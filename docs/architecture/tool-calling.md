@@ -19,7 +19,7 @@ How a tool call travels from the model to your code and back, which calls run at
    | Step | What happens on failure |
    | --- | --- |
    | Look up the tool in the active registry | `tool not found: <name>` |
-   | Arguments the adapter could not parse (`ArgumentsError`), then `types.ValidateToolArgs` against the declared schema | Error result wrapping `types.ErrInvalidToolArguments`. The tool and the gate never see the call. |
+   | Arguments the adapter could not parse (`ArgumentsError`), then `types.CoerceToolArgs` against the declared schema (see [argument checks](#argument-checks)) | Error result wrapping `types.ErrInvalidToolArguments`. The tool and the gate never see the call. |
    | `ToolGate` (plus the `ApprovalPolicy` capability defaults when `RiskDefaults` is set) may allow, rewrite the arguments, deny, or require approval | Deny: `refused: <reason>`. Arguments a person edits while approving are validated and gated again. |
    | Markers on a `types.MarkedTool` (`agent.Approval`, `agent.Markers`) wait for a decision. An approval policy grant can answer it. | Denial is a refused result |
    | Per-tool quota (`Budget.ToolQuota`), charged only once the call is cleared | `types.ErrToolQuotaExceeded` as the result |
@@ -29,6 +29,27 @@ How a tool call travels from the model to your code and back, which calls run at
 5. **The next model turn** reads those results, unless a stop tool ended the run (see [StopAtTools](#other-controls)) or a handoff moved control.
 
 A failed call never ends the run on its own. The model sees the error and can correct the call. `MaxConsecutiveErrors` (default 2, `agent/forcing.go`) stops the run with `ErrToolErrorLimit` after that many turns in a row where every call failed. A refused call does not count as a failure.
+
+### Argument checks
+
+`types.CoerceToolArgs` (`agent/types/toolargs.go`) checks the top-level properties of a call: each required property is present, and each declared property has its declared JSON type. A nullable property accepts null, and an optional property sent as null counts as absent. It does not check enums, nested properties, array items or formats.
+
+A JSON string sent for a property declared as an array or an object is decoded, when it holds exactly one JSON value of that type. Models send one when history holds a call made while the property was a string, and some models encode a nested argument twice. Numbers in the decoded value are `json.Number`, as saige reads arguments back from a record, so a large integer stays exact. The decoded value takes the same check. The gate, an `ApprovalPolicy` grant, a flow `Approving` tool, `BeforeTool` hooks and the tool get it. These stay refused with the same error as before:
+
+| Sent | For | Result |
+| --- | --- | --- |
+| A string that is not JSON, is empty, holds JSON of another type (`"5"`, `"null"`, an object for an array), or holds more than one value (`"[1][2]"`) | An array or object property | `property "edits" must be array, got string` |
+| A string over 1 MiB | An array or object property | Not parsed, refused as above |
+| A string such as `"5"` or `"true"` | An integer, number or boolean property | Refused, never parsed |
+| Any string | A string property, or an undeclared or untyped one | Passed as sent |
+
+Only top-level properties are decoded. A string inside an object or an array is passed as sent, because the check does not descend into it. A string is decoded once. Its first character after any leading space must open the declared type, so other strings are not parsed, and the decoded arguments replace the call's own. Arguments a person edits while approving, and arguments a `BeforeTool` hook changes, are checked the same way.
+
+The conversation and the `PartEnd` tool call keep the arguments as the model sent them. The decoding is a function of those arguments and the tool's current schema, so a resumed or replayed call decodes them the same way.
+
+**A person approves the call as the model sent it.** The `MarkerDelta`, the `types.ApprovalRequest` a durable runner records (`agent/durable/local`, `agent/durable/anchor`), flow's approval question (`event.QuestionTool.Arguments`) and the saige-mcp elicitation all show the model's arguments, the same form the conversation shows. The approved call runs with exactly what those arguments decode to, so a JSON string and its decoded value are one approval. A durable runner compares the recorded request on replay, and it does not change when the tool's schema changes between the park and the resume. In the agent loop, a call a gate or a person rewrote is asked about as it will run, so an approval never covers another value: a replay that would ask about a different value is a conflict (`ErrConflict`), and the call does not run.
+
+`types.ValidateToolArgs` decodes nothing. The loop uses it for a final answer checked against `WithResponseSchema`, which the caller decodes itself. saige-mcp checks every call with `types.CoerceToolArgs` before it asks for approval or runs the tool, because the MCP SDK leaves the check to the server.
 
 ## Client tools and server tools
 

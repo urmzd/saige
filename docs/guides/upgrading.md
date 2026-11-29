@@ -1,5 +1,18 @@
 # Upgrading to this release
 
+## A JSON string for an array or object argument is decoded
+
+What changes for existing callers of the agent loop, the durable engines, flow and saige-mcp:
+
+| Change | Effect |
+| --- | --- |
+| A tool call that sends a JSON string for a top-level property declared as an array or an object runs with the decoded value, when the string holds exactly one JSON value of that type (`types.CoerceToolArgs`) | Before, the call was refused with `property "edits" must be array, got string`, and the model had to repeat it. Gates, `ApprovalPolicy` grants, flow `Approving` tools, `BeforeTool` hooks and the tool now get the decoded slice or map, with numbers as `json.Number`. The decoded value takes the same check as one sent decoded. A string is never valid for such a property, so no call that passed before changes. |
+| Strings that are not JSON, are empty, hold JSON of another type or more than one value, or are over 1 MiB are still refused, with the same error | A string for a string, integer, number or boolean property is never parsed. A string nested inside an object or array argument is passed as sent. |
+| The conversation, the `PartEnd` tool call and flow's `run.delta.tool.call.v1` keep the arguments as the model sent them | A resumed or replayed call decodes them again with the tool's current schema, so a call parked while a property was a string runs with the decoded value after its schema becomes an array. |
+| A person approves the call as the model sent it: the `MarkerDelta`, the recorded `types.ApprovalRequest`, flow's approval question and the saige-mcp elicitation show the model's arguments | The approved call runs with what they decode to. The request a durable runner records does not change with the tool's schema, so a resume after a schema change completes. In the agent loop, a call a gate or a person rewrote is asked about as it will run. |
+| saige-mcp checks a call's arguments against the tool's schema before it asks for approval or runs the tool | Before, the bridge passed any arguments to the tool. A call missing a required property, or with a value of the wrong type, now gets an "invalid tool arguments" error result. |
+| `types.ValidateToolArgs` is unchanged and decodes nothing | A host that checks tool arguments itself and wants the new behavior calls `types.CoerceToolArgs` and passes on the arguments it returns. |
+
 ## Claude rows are priced as Anthropic publishes them
 
 The embedded catalog (revision `2026-11-28.2`) gives Claude Opus 4.5 a row of its own and prices every Claude model that Anthropic's pricing page prices. Rates are per million tokens, read on 2026-11-28.

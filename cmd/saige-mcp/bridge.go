@@ -134,13 +134,21 @@ func (b bridge) register(server *mcp.Server, tool agenttypes.Tool) {
 		if args == nil {
 			args = make(map[string]any)
 		}
+		// The SDK leaves checking arguments to the handler. They are
+		// checked as the agent loop checks them, and a JSON string sent
+		// for an array or object property runs decoded.
+		checked, err := agenttypes.CoerceToolArgs(def.Parameters, args)
+		if err != nil {
+			return errorResult(err.Error()), nil
+		}
 
 		if needsApproval {
+			// The person is asked about the call as the client sent it.
 			if refusal := b.approve(ctx, req.Session, def.Name, marker, args); refusal != "" {
 				return errorResult(refusal), nil
 			}
 		}
-		return execute(ctx, t, args), nil
+		return execute(ctx, t, checked), nil
 	})
 }
 

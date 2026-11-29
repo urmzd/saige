@@ -607,7 +607,14 @@ func (p *parker) need(tc saigetypes.ToolCallPart) (event.Question, bool) {
 		return q, true
 	}
 	if a, t, ok := approvingOf(p.tools, tc.Name); ok {
-		if req, ok := a.Approval(tc); ok {
+		// The tool decides on the arguments as the call will run with
+		// them, as approvalGate asks it when the call runs; the question
+		// shows them as the model sent them.
+		decided := tc
+		if args, err := saigetypes.CoerceToolArgs(t.Definition().Parameters, tc.Arguments); err == nil {
+			decided.Arguments = args
+		}
+		if req, ok := a.Approval(decided); ok {
 			q.Kind = event.QuestionApproval
 			q.Prompt, q.AskedOf = clipText(req.Prompt), clipText(req.AskedOf)
 			q.Approvers = cleanApprovers(req.Approvers)

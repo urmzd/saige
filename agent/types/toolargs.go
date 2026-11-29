@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"maps"
 	"math"
 	"reflect"
 	"sort"
@@ -26,6 +28,10 @@ var ErrInvalidToolArguments = errors.New("invalid tool arguments")
 //
 // The error wraps ErrInvalidToolArguments and names every failing property in
 // sorted order, so the model can correct all of them in one retry.
+//
+// ValidateToolArgs decodes nothing, so a string sent for an array or object
+// property fails it. The agent loop checks a call with CoerceToolArgs, which
+// decodes such a string first.
 func ValidateToolArgs(schema ParameterSchema, args map[string]any) error {
 	if schema.Type != "" && schema.Type != SchemaObject {
 		return nil
@@ -66,6 +72,87 @@ func ValidateToolArgs(schema ParameterSchema, args map[string]any) error {
 		return nil
 	}
 	return fmt.Errorf("%w: %s", ErrInvalidToolArguments, strings.Join(problems, "; "))
+}
+
+// maxCoercedArgBytes is the longest string CoerceToolArgs decodes. A longer
+// one is left as sent and refused, so a runaway argument costs one length
+// check, not a parse.
+const maxCoercedArgBytes = 1 << 20
+
+// CoerceToolArgs returns the arguments a tool runs with, and the error
+// ValidateToolArgs reports for them.
+//
+// A top-level property declared as an array or an object whose value is a
+// string is decoded when the string holds JSON of that type: a model may copy
+// a call from history made when the property was a string, or encode a nested
+// argument twice. The decoded value then takes the same check a value sent
+// decoded takes. A string is never a valid value for such a property, so this
+// changes no call that ValidateToolArgs accepts.
+//
+// Nothing else is decoded: a string property keeps its string, an integer,
+// number or boolean property is never parsed from one, and a string of JSON
+// of another type, a string that is not JSON, or one over 1 MiB stays a
+// string and is refused with the error ValidateToolArgs gives. Values below
+// the top level are left as sent, because ValidateToolArgs does not check them.
+// Numbers in a decoded value are json.Number, so a large integer stays exact.
+//
+// args is not modified. The result is args itself when nothing was decoded,
+// and a copy with the decoded values otherwise.
+func CoerceToolArgs(schema ParameterSchema, args map[string]any) (map[string]any, error) {
+	out := args
+	if schema.Type == "" || schema.Type == SchemaObject {
+		copied := false
+		for name, value := range args {
+			s, ok := value.(string)
+			if !ok {
+				continue
+			}
+			decoded, ok := decodeJSONArg(schema.Properties[name].Type, s)
+			if !ok {
+				continue
+			}
+			if !copied {
+				out, copied = maps.Clone(args), true
+			}
+			out[name] = decoded
+		}
+	}
+	return out, ValidateToolArgs(schema, out)
+}
+
+// decodeJSONArg decodes s when it holds a JSON array for an array type or a
+// JSON object for an object type. The first byte is checked before parsing,
+// so a string that cannot be one is not parsed at all.
+func decodeJSONArg(typ, s string) (any, bool) {
+	var open byte
+	switch typ {
+	case SchemaArray:
+		open = '['
+	case SchemaObject:
+		open = '{'
+	default:
+		return nil, false
+	}
+	if len(s) > maxCoercedArgBytes {
+		return nil, false
+	}
+	trimmed := strings.TrimLeft(s, " \t\r\n")
+	if trimmed == "" || trimmed[0] != open {
+		return nil, false
+	}
+	// Numbers stay json.Number, as saige reads tool arguments from a
+	// record, so an integer above 2^53 reaches the tool exact. Anything
+	// after the one value refuses the string.
+	dec := json.NewDecoder(strings.NewReader(trimmed))
+	dec.UseNumber()
+	var v any
+	if err := dec.Decode(&v); err != nil {
+		return nil, false
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
+		return nil, false
+	}
+	return v, matchesJSONType(typ, v)
 }
 
 // matchesJSONType reports whether a decoded value fits a JSON Schema type.

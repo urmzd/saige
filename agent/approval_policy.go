@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"reflect"
 	"slices"
 	"sync"
 	"time"
@@ -205,6 +206,21 @@ func (s *approvalState) verdict(p *ApprovalPolicy, def types.ToolDef, args map[s
 type callApproval struct {
 	approval types.CallApproval
 	records  []types.ApprovalPart
+	// sent and decoded are the call's arguments as the model sent them and
+	// as types.CoerceToolArgs decoded them.
+	sent, decoded map[string]any
+}
+
+// asked is the call a person is asked about: as the model sent it while it
+// is still to run with exactly what that decodes to, so the request a
+// durable runner records does not depend on the tool's schema, and the
+// person sees the call the conversation shows. A call a gate or a person
+// rewrote is asked about as it will run.
+func (ca *callApproval) asked(tc types.ToolCallPart) types.ToolCallPart {
+	if ca.sent != nil && reflect.DeepEqual(tc.Arguments, ca.decoded) {
+		tc.Arguments = ca.sent
+	}
+	return tc
 }
 
 // policyVerdict decides a call under the policy. Under a durable runner the
@@ -236,7 +252,7 @@ func (a *Agent) policyVerdict(ctx context.Context, st *approvalState, tc types.T
 func (a *Agent) requestApproval(ctx context.Context, stream *EventStream, tc types.ToolCallPart, def types.ToolDef, markers []types.Marker, phase string, ca *callApproval) (decision, bool) {
 	st := stream.approvals
 	if a.cfg.ApprovalPolicy == nil || st == nil {
-		d, ok := a.awaitApprovalPhase(ctx, stream, tc, markers, phase)
+		d, ok := a.awaitApprovalPhase(ctx, stream, ca.asked(tc), markers, phase)
 		if ok {
 			ca.approval = types.CallApproval{Required: true, Approver: d.approver}
 		}
@@ -262,7 +278,7 @@ func (a *Agent) requestApproval(ctx context.Context, stream *EventStream, tc typ
 		return decision{approved: true}, true
 	}
 
-	d, ok := a.awaitApprovalPhase(ctx, stream, tc, markers, phase)
+	d, ok := a.awaitApprovalPhase(ctx, stream, ca.asked(tc), markers, phase)
 	switch {
 	case ok:
 		ca.approval = types.CallApproval{Required: true, Approver: d.approver}

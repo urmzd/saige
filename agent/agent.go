@@ -2829,14 +2829,21 @@ func (a *Agent) executeOneTool(ctx context.Context, stream *EventStream, tc type
 
 	// Arguments the model sent malformed, or that do not fit the declared
 	// parameters, never reach the gate or the tool. The model gets the reason
-	// back as a tool error and can correct the call.
+	// back as a tool error and can correct the call. A JSON string sent for
+	// an array or object property is decoded here, once: gates, policies,
+	// hooks and the tool see the decoded value. tc is this call's copy, so
+	// the conversation keeps the arguments as the model sent them, and a
+	// person is asked about them in that form (callApproval.asked).
 	def := tool.Definition()
 	if tc.ArgumentsError != "" {
 		return failedTool(stream, tc.ID, tc.Name, fmt.Sprintf("%s: %s", types.ErrInvalidToolArguments, tc.ArgumentsError))
 	}
-	if err := types.ValidateToolArgs(def.Parameters, tc.Arguments); err != nil {
+	args, err := types.CoerceToolArgs(def.Parameters, tc.Arguments)
+	if err != nil {
 		return failedTool(stream, tc.ID, tc.Name, err.Error())
 	}
+	ca.sent, ca.decoded = tc.Arguments, args
+	tc.Arguments = args
 
 	if res, done := a.gateTool(ctx, stream, &tc, def, &ca); done {
 		return res
@@ -3006,8 +3013,9 @@ func (a *Agent) gateTool(ctx context.Context, stream *EventStream, tc *types.Too
 // refuses the call and a gate rewrite still applies. A second approval
 // request is not raised, because a human already decided on these arguments.
 func (a *Agent) recheckEditedArgs(ctx context.Context, stream *EventStream, tc *types.ToolCallPart, def types.ToolDef, args map[string]any) (toolResult, bool) {
+	args, err := types.CoerceToolArgs(def.Parameters, args)
 	tc.Arguments = args
-	if err := types.ValidateToolArgs(def.Parameters, args); err != nil {
+	if err != nil {
 		return failedTool(stream, tc.ID, tc.Name, err.Error()), true
 	}
 	decision := a.toolGate().Check(ctx, def, args)
