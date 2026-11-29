@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.56.3 (2026-11-29)
+
+### Bug Fixes
+
+- **sandbox**: stop the gVisor conformance flake (#194) ([1d75b31](https://github.com/urmzd/saige/commit/1d75b31795fc0849dfcafde55bbd2dc69f82bec3))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.56.2...v0.56.3)
+
+
 ## 0.56.2 (2026-11-29)
 
 ### Bug Fixes
