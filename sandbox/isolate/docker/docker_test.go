@@ -163,6 +163,54 @@ func TestCLIFailures(t *testing.T) {
 	}
 }
 
+// What the daemon says of a container decides whether an instance died.
+func TestDeadState(t *testing.T) {
+	for _, c := range []struct {
+		state string
+		want  string
+		dead  bool
+	}{
+		{`{"Status":"running","Running":true,"OOMKilled":false,"ExitCode":0,"Error":""}`, "", false},
+		{`{"Status":"paused","Running":true,"Paused":true,"ExitCode":0}`, "", false},
+		{`{"Status":"exited","Running":false,"OOMKilled":true,"ExitCode":137,"Error":""}`, "the container is exited with exit code 137, killed at its memory limit", true},
+		{`{"Status":"exited","Running":false,"OOMKilled":false,"ExitCode":2,"Error":"boom"}`, "the container is exited with exit code 2: boom", true},
+		{`{"Status":"dead","Running":false,"ExitCode":0}`, "the container is dead with exit code 0", true},
+		// Not an answer: the command's own result stands.
+		{`{"Status":"created","Running":false,"ExitCode":0}`, "", false},
+		{`not json`, "", false},
+		{`{}`, "", false},
+		{``, "", false},
+	} {
+		if got, dead := deadState([]byte(c.state)); got != c.want || dead != c.dead {
+			t.Errorf("deadState(%s) = %q, %v, want %q, %v", c.state, got, dead, c.want, c.dead)
+		}
+	}
+}
+
+// A restart ends its container's commands on purpose: a command that
+// crossed one, or started under one, is not asked whether the instance died.
+func TestRestartedCommandsAreNotAskedAboutDeath(t *testing.T) {
+	i := &instance{}
+	since := 0
+	if i.restarted("c", since) {
+		t.Fatal("restarted before any restart")
+	}
+	done := i.restart("c")
+	if !i.restarted("c", since) || !i.restarted("c", 1) {
+		t.Fatal("a restart under way is not seen")
+	}
+	if i.restarted("other", 0) {
+		t.Fatal("a restart of one container is seen on another")
+	}
+	done()
+	if !i.restarted("c", since) {
+		t.Fatal("a command from before the restart does not see it")
+	}
+	if i.restarted("c", 1) {
+		t.Fatal("a command from after the restart sees it")
+	}
+}
+
 func TestStartRefusesWhatItCannotEnforce(t *testing.T) {
 	d := &Driver{bin: "docker", runtime: RuntimeRunc}
 	for _, spec := range []isolate.Spec{
@@ -305,6 +353,106 @@ func TestCloseRemovesEverything(t *testing.T) {
 		t.Fatalf("instance directory survived: %v", err)
 	}
 	assertNoLeftovers(t, d)
+}
+
+// An instance whose container ended under a command says so, with the
+// daemon's account, instead of handing back the exit code the CLI reports
+// for a command it lost. Every later command says the same.
+func TestExecReportsADeadInstance(t *testing.T) {
+	d, opts := dockerDriver(t, Config{})
+	ctx := context.Background()
+	inst, err := d.Start(ctx, isolate.Spec{Image: opts.Image})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := inst.Close(ctx); err != nil {
+			t.Errorf("close: %v", err)
+		}
+		assertNoLeftovers(t, d)
+	})
+	env := map[string]string{"PATH": opts.Env["PATH"]}
+
+	// A command that ends itself with a signal is the command's exit, in
+	// an instance that lives on.
+	st, err := inst.Exec(ctx, isolate.Command{Argv: []string{"/bin/sh", "-c", "kill -9 $$"}, Env: env}, isolate.Stdio{})
+	if err != nil || st.Code != 137 {
+		t.Fatalf("a killed command: %+v, %v, want exit 137", st, err)
+	}
+	if st, err := inst.Exec(ctx, isolate.Command{Argv: []string{"/no/such/binary"}, Env: env}, isolate.Stdio{}); !errors.Is(err, isolate.ErrStart) || errors.Is(err, isolate.ErrInstanceDied) {
+		t.Fatalf("a missing binary: %+v, %v, want ErrStart", st, err)
+	}
+
+	type outcome struct {
+		st  isolate.ExitStatus
+		err error
+	}
+	done := make(chan outcome, 1)
+	go func() {
+		st, err := inst.Exec(ctx, isolate.Command{Argv: []string{"/bin/sh", "-c", "touch started; sleep 60"}, Env: env}, isolate.Stdio{})
+		done <- outcome{st, err}
+	}()
+	deadline := time.Now().Add(30 * time.Second)
+	for {
+		if rc, err := inst.Files().Read(ctx, "started"); err == nil {
+			rc.Close()
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the command did not start")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	// The sandbox ends under the command, as it does when the host kills it.
+	if out, err := exec.Command("docker", "kill", inst.(*instance).workload).CombinedOutput(); err != nil {
+		t.Fatalf("docker kill: %v: %s", err, out)
+	}
+	select {
+	case o := <-done:
+		if !errors.Is(o.err, isolate.ErrInstanceDied) {
+			t.Fatalf("the running command: %+v, %v, want ErrInstanceDied", o.st, o.err)
+		}
+		if !strings.Contains(o.err.Error(), "exit code 137") {
+			t.Errorf("the error does not carry the container's state: %v", o.err)
+		}
+	case <-time.After(30 * time.Second):
+		t.Fatal("the command outlived its instance")
+	}
+	if st, err := inst.Exec(ctx, isolate.Command{Argv: []string{"true"}, Env: env}, isolate.Stdio{}); !errors.Is(err, isolate.ErrInstanceDied) {
+		t.Fatalf("a later command: %+v, %v, want ErrInstanceDied", st, err)
+	}
+}
+
+// Under gVisor the memory limit bounds the whole sandbox, so a workload
+// that reaches it ends the instance, and Exec names the limit. A runtime
+// that shares the host kernel loses only the process: an exit status.
+func TestMemoryLimitEndsAGVisorInstance(t *testing.T) {
+	d, opts := dockerDriver(t, Config{})
+	ctx := context.Background()
+	inst, err := d.Start(ctx, isolate.Spec{Image: opts.Image, Resources: isolate.Resources{MemoryBytes: 128 << 20}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := inst.Close(ctx); err != nil {
+			t.Errorf("close: %v", err)
+		}
+		assertNoLeftovers(t, d)
+	})
+	var stderr strings.Builder
+	st, err := inst.Exec(ctx, isolate.Command{
+		Argv: []string{"python3", "-c", "x = b'x' * (512 << 20)"},
+		Env:  map[string]string{"PATH": opts.Env["PATH"]},
+	}, isolate.Stdio{Stderr: &stderr})
+	if d.runtime != RuntimeGVisor {
+		if err != nil || st.Code == 0 {
+			t.Fatalf("over the memory limit: %+v, %v, stderr %q, want a failed command", st, err, stderr.String())
+		}
+		return
+	}
+	if !errors.Is(err, isolate.ErrInstanceDied) || !strings.Contains(err.Error(), "memory limit") {
+		t.Fatalf("over the memory limit: %+v, %v, stderr %q, want ErrInstanceDied naming the memory limit", st, err, stderr.String())
+	}
 }
 
 // A pool over the real driver: leases are fresh instances, and nothing is

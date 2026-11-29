@@ -33,6 +33,7 @@ func init() {
 		"sandbox.controlplane.unknown_task": controlplane.ErrUnknownTask,
 
 		"sandbox.isolate.closed":          isolate.ErrClosed,
+		"sandbox.isolate.instance_died":   isolate.ErrInstanceDied,
 		"sandbox.isolate.invalid_command": isolate.ErrInvalidCommand,
 		"sandbox.isolate.invalid_spec":    isolate.ErrInvalidSpec,
 		"sandbox.isolate.start":           isolate.ErrStart,

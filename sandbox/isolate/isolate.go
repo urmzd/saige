@@ -88,6 +88,12 @@ var (
 	ErrTimeout = errors.New("isolate: timeout")
 	// ErrClosed is returned by an instance or pool used after Close.
 	ErrClosed = errors.New("isolate: closed")
+	// ErrInstanceDied is returned by Exec when the instance itself ended
+	// under a command, or before one could start: its sandbox was killed
+	// or crashed, for example at the host's memory limit. It says nothing
+	// about the command, which has no exit status. The instance does not
+	// come back: close it and start another.
+	ErrInstanceDied = errors.New("isolate: the instance died")
 )
 
 // Driver starts instances. Implementations must be safe for concurrent use.
@@ -106,7 +112,8 @@ type Instance interface {
 	// Exec runs cmd to completion inside the instance. A non-zero exit
 	// is an ExitStatus, not an error; errors mean the command could not
 	// start (ErrStart, ErrInvalidCommand), timed out (ErrTimeout), ctx
-	// ended, or the instance is closed (ErrClosed).
+	// ended, the instance is closed (ErrClosed), or the instance itself
+	// ended (ErrInstanceDied).
 	Exec(ctx context.Context, cmd Command, stdio Stdio) (ExitStatus, error)
 	// Files is the instance's work directory as a workspace, for the
 	// host to seed inputs and collect outputs. It is valid until Close.
