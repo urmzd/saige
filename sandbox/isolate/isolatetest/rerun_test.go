@@ -33,7 +33,7 @@ func (i *scripted) Project() workspace.Workspace { return nil }
 func (i *scripted) Me() workspace.Workspace      { return nil }
 func (i *scripted) Close(context.Context) error  { return nil }
 
-var died = fmt.Errorf("%w: docker: the container is exited with exit code 137, killed at its memory limit", isolate.ErrInstanceDied)
+var errDied = fmt.Errorf("%w: docker: the container is exited with exit code 137, killed at its memory limit", isolate.ErrInstanceDied)
 
 // Only a dead instance runs a check again, in a fresh instance and a bounded
 // number of times. A check that fails is the answer the first time.
@@ -51,10 +51,10 @@ func TestRerunOnDeath(t *testing.T) {
 		{"a pass", []answer{{0, nil}}, answer{0, nil}, 0, 0},
 		{"a failed check is not run again", []answer{{1, nil}}, answer{1, nil}, 0, 0},
 		{"a command that could not start is not run again", []answer{{0, isolate.ErrStart}}, answer{0, isolate.ErrStart}, 0, 0},
-		{"a death, then a pass", []answer{{0, died}, {0, nil}}, answer{0, nil}, 1, 1},
-		{"a death, then a failed check", []answer{{0, died}, {1, nil}, {0, nil}}, answer{1, nil}, 1, 1},
-		{"deaths up to the bound, then a pass", []answer{{0, died}, {0, died}, {0, nil}}, answer{0, nil}, 2, 2},
-		{"deaths past the bound", []answer{{0, died}, {0, died}, {0, died}, {0, nil}}, answer{0, died}, 2, 3},
+		{"a death, then a pass", []answer{{0, errDied}, {0, nil}}, answer{0, nil}, 1, 1},
+		{"a death, then a failed check", []answer{{0, errDied}, {1, nil}, {0, nil}}, answer{1, nil}, 1, 1},
+		{"deaths up to the bound, then a pass", []answer{{0, errDied}, {0, errDied}, {0, nil}}, answer{0, nil}, 2, 2},
+		{"deaths past the bound", []answer{{0, errDied}, {0, errDied}, {0, errDied}, {0, nil}}, answer{0, errDied}, 2, 3},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			var insts []*scripted
