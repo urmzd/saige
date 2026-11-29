@@ -767,10 +767,16 @@ func (i *instance) Exec(ctx context.Context, c isolate.Command, stdio isolate.St
 	if runErr != nil && !errors.As(runErr, &exitErr) {
 		return isolate.ExitStatus{}, fmt.Errorf("%w: docker exec: %w", isolate.ErrStart, runErr)
 	}
-	code := cmd.ProcessState.ExitCode()
+	return i.outcome(ctx, name, restarts, cmd.ProcessState.ExitCode(), errTail.String(), outTail.String())
+}
+
+// outcome is Exec's result for a docker exec that ended with code, given
+// the ends of what the CLI wrote and the restarts of the container name
+// when the command began.
+func (i *instance) outcome(ctx context.Context, name string, restarts, code int, stderr, stdout string) (isolate.ExitStatus, error) {
 	failed := ""
-	for _, tail := range []*tailBuffer{errTail, outTail} {
-		if msg := tail.String(); failed == "" && code != 0 && cliFailed(code, msg) {
+	for _, msg := range []string{stderr, stdout} {
+		if failed == "" && code != 0 && cliFailed(code, msg) {
 			failed = lastLine(msg)
 		}
 	}
@@ -779,10 +785,10 @@ func (i *instance) Exec(ctx context.Context, c isolate.Command, stdio isolate.St
 	// Ask whether the compartment is still there before calling it the
 	// command's result.
 	if (failed != "" || code < 0 || code >= 125) && !i.restarted(name, restarts) {
-		sctx, scancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
-		defer scancel()
+		sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
+		defer cancel()
 		var grace time.Duration
-		if lostCommand(code, errTail.String()) {
+		if lostCommand(code, stderr) {
 			grace = deathGrace
 		}
 		if state, dead := i.d.died(sctx, name, grace); dead {
