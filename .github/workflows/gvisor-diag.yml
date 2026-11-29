@@ -1,5 +1,5 @@
-# TEMPORARY: diagnostics for the gVisor conformance flake. Removed before the
-# pull request is final.
+# TEMPORARY: verification loops for the gVisor conformance flake. Removed
+# before the pull request is final.
 name: gVisor diagnostics
 
 on:
@@ -11,24 +11,20 @@ permissions:
 
 jobs:
   diag:
-    name: diag (${{ matrix.name }})
+    name: verify (${{ matrix.name }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: base
-            mem: "67108864"
-            pids_base: "64"
-          - name: base-2
-            mem: "67108864"
-            pids_base: "64"
-          - name: mem-256m
-            mem: "268435456"
-            pids_base: "64"
-          - name: host-pids-high
-            mem: "67108864"
-            pids_base: "4096"
+          - name: boundary-1
+            args: -count=30 -run '^(TestConformance|TestRemoteConformance|TestExecReportsADeadInstance|TestMemoryLimitEndsAGVisorInstance)$/^Boundary$'
+          - name: boundary-2
+            args: -count=30 -run '^(TestConformance|TestRemoteConformance|TestExecReportsADeadInstance|TestMemoryLimitEndsAGVisorInstance)$/^Boundary$'
+          - name: boundary-3
+            args: -count=30 -run '^(TestConformance|TestRemoteConformance|TestExecReportsADeadInstance|TestMemoryLimitEndsAGVisorInstance)$/^Boundary$'
+          - name: whole-package
+            args: -count=5
     env:
       GVISOR_RELEASE: "20261012"
       GVISOR_SHA512: 9606445eed5aedfcf05310e7ccef61d994089914c6622fc82624c24d2b18db1b2210f40e40a7be27b8b7772859de7d95c501b4eba66423053c960bf671377c5e
@@ -43,37 +39,26 @@ jobs:
           echo "${GVISOR_SHA512}  $RUNNER_TEMP/gvisor.tar.bz2" | sha512sum --check --strict
           tar -xjf "$RUNNER_TEMP/gvisor.tar.bz2" -C "$RUNNER_TEMP" runsc
           sudo install -m 0755 "$RUNNER_TEMP/runsc" /usr/local/bin/runsc
-          sudo mkdir -p /var/log/runsc && sudo chmod 0777 /var/log/runsc
-          sudo runsc install -- --oci-seccomp --host-uds=all --panic-log=/var/log/runsc/panic-%ID%.log
+          sudo runsc install -- --oci-seccomp --host-uds=all
           sudo systemctl restart docker
           runsc --version
-          cat /etc/docker/daemon.json
-          docker info 2>/dev/null | grep -i -E "cgroup|runtime|kernel|memory|cpus"
-          free -m
-          nproc
-          uname -a
-      - name: Record docker events
-        run: |
-          nohup docker events --filter type=container --filter event=oom --filter event=die > "$RUNNER_TEMP/events.log" 2>&1 &
-      - name: Boundary sequence, measured
+      - name: Loop
         env:
           SANDBOX_DOCKER_TEST_RUNTIME: runsc
           SANDBOX_DOCKER_TEST_REQUIRED: "1"
-          SANDBOX_DIAG: "1"
-          SANDBOX_DIAG_ITERS: "60"
-          SANDBOX_DIAG_MEM: ${{ matrix.mem }}
-          SANDBOX_DIAG_PIDS_BASE: ${{ matrix.pids_base }}
-        run: go test -count=1 -v -run 'TestDiagBoundary' -timeout 30m ./sandbox/isolate/docker/
-      - name: Evidence
+        run: go test -race -v -timeout 40m ${{ matrix.args }} ./sandbox/isolate/docker/ > "$RUNNER_TEMP/test.log" 2>&1 || echo "FAILED" >> "$RUNNER_TEMP/failed"
+      - name: Result
         if: always()
         run: |
-          echo "::group::docker events"
-          cat "$RUNNER_TEMP/events.log" || true
+          grep -c -E '^--- PASS' "$RUNNER_TEMP/test.log" | sed 's/^/top-level passes: /'
+          grep -c -E '^--- FAIL' "$RUNNER_TEMP/test.log" | sed 's/^/top-level failures: /' || true
+          grep -E '^(--- (PASS|FAIL)|    --- (PASS|FAIL): Test[A-Za-z]*/Boundary)' "$RUNNER_TEMP/test.log" | sed -E 's/ \([0-9.]+s\)//' | sort | uniq -c
+          echo "::group::failures"
+          grep -E -B2 -A12 'isolatetest.go|docker_test.go:[0-9]+: [^r]' "$RUNNER_TEMP/test.log" | head -300 || true
           echo "::endgroup::"
           echo "::group::kernel log"
-          sudo dmesg -T | grep -i -E "oom|killed process|out of memory|memory cgroup|pids|fork rejected|segfault|runsc|exe\[" | tail -200 || true
+          sudo dmesg -T | grep -i -E "killed process|oom-kill:" | tail -80 || true
+          sudo dmesg -T | grep -c -i "Memory cgroup out of memory" | sed 's/^/cgroup OOM kills: /' || true
           echo "::endgroup::"
-          echo "::group::panic logs"
-          sudo sh -c 'ls -la /var/log/runsc/; for f in /var/log/runsc/*; do [ -s "$f" ] && { echo "== $f"; head -c 6000 "$f"; echo; }; done' || true
-          echo "::endgroup::"
-          free -m
+          tail -5 "$RUNNER_TEMP/test.log"
+          test ! -e "$RUNNER_TEMP/failed"
