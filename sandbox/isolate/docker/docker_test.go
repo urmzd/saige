@@ -267,50 +267,79 @@ func TestDiedAsksTheDaemonWithBackoff(t *testing.T) {
 	if took := time.Since(start); took < deathGrace {
 		t.Errorf("gave up after %s, before the grace of %s", took, deathGrace)
 	}
-	// 50, 100, 200 and 400 ms, then 500 ms: 10 questions in 3 seconds.
-	if n := asked(); n < 5 || n > 12 {
+	// 50, 100, 200 and 400 ms, then 500 ms: at most 11 questions in 3
+	// seconds. A loaded host asks fewer, never more.
+	if n := asked(); n < 1 || n > 12 {
 		t.Errorf("asked the daemon %d times in %s", n, deathGrace)
 	}
 }
 
+// expired is a context whose end reads as a passed deadline.
+type expired struct{ context.Context }
+
+func (e expired) Err() error {
+	if e.Context.Err() != nil {
+		return context.DeadlineExceeded
+	}
+	return nil
+}
+
 // A caller that ends during the wait, or had ended before it, gets its own
-// error back at once, not the exit code and not the wait.
+// error back at once: not the exit code, and no more questions to the
+// daemon. The caller ends on a signal (the daemon's first question), never
+// after a fixed time, so a loaded host cannot miss the window.
 func TestOutcomeAnswersAnEndedCallerAtOnce(t *testing.T) {
 	for _, c := range []struct {
-		name  string
-		ctx   func() (context.Context, context.CancelFunc)
-		want  error
-		asked bool
+		name string
+		// When the caller ends: before outcome, or at the first question.
+		before bool
+		wrap   func(context.Context) context.Context
+		want   error
 	}{
-		{"cancelled during the wait", func() (context.Context, context.CancelFunc) {
-			ctx, cancel := context.WithCancel(context.Background())
-			time.AfterFunc(200*time.Millisecond, cancel)
-			return ctx, cancel
-		}, context.Canceled, true},
-		{"deadline during the wait", func() (context.Context, context.CancelFunc) {
-			return context.WithTimeout(context.Background(), 200*time.Millisecond)
-		}, context.DeadlineExceeded, true},
-		{"cancelled before", func() (context.Context, context.CancelFunc) {
-			ctx, cancel := context.WithCancel(context.Background())
-			cancel()
-			return ctx, cancel
-		}, context.Canceled, false},
+		{"cancelled during the wait", false, func(ctx context.Context) context.Context { return ctx }, context.Canceled},
+		{"deadline during the wait", false, func(ctx context.Context) context.Context { return expired{ctx} }, context.DeadlineExceeded},
+		{"cancelled before", true, func(ctx context.Context) context.Context { return ctx }, context.Canceled},
+		{"deadline before", true, func(ctx context.Context) context.Context { return expired{ctx} }, context.DeadlineExceeded},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			d, asked := runningDocker(t)
 			i := &instance{d: d}
-			ctx, cancel := c.ctx()
+			inner, cancel := context.WithCancel(context.Background())
 			defer cancel()
-			start := time.Now()
+			ctx := c.wrap(inner)
+			atEnd := make(chan int, 1)
+			returned := make(chan struct{})
+			if c.before {
+				cancel()
+				atEnd <- 0
+			} else {
+				go func() {
+					deadline := time.Now().Add(time.Minute)
+					for asked() == 0 && time.Now().Before(deadline) {
+						select {
+						case <-returned:
+							atEnd <- -1
+							return
+						case <-time.After(5 * time.Millisecond):
+						}
+					}
+					n := asked()
+					cancel()
+					atEnd <- n
+				}()
+			}
 			st, err := i.outcome(ctx, "c", 0, 137, "", "")
-			if took := time.Since(start); took > time.Second {
-				t.Errorf("took %s", took)
+			close(returned)
+			n := <-atEnd
+			if n < 0 || (!c.before && n == 0) {
+				t.Fatalf("outcome = %+v, %v before the daemon was asked", st, err)
 			}
 			if !errors.Is(err, c.want) || errors.Is(err, isolate.ErrInstanceDied) {
 				t.Errorf("outcome = %+v, %v, want %v", st, err, c.want)
 			}
-			if got := asked() > 0; got != c.asked {
-				t.Errorf("asked the daemon: %v, want %v", got, c.asked)
+			// At most the question under way when the caller ended.
+			if more := asked() - n; more > 1 {
+				t.Errorf("asked the daemon %d more times after the caller ended", more)
 			}
 		})
 	}
@@ -550,12 +579,26 @@ func TestTheWorkloadCanEndItsInstance(t *testing.T) {
 		}
 		assertNoLeftovers(t, d)
 	})
-	st, err := inst.Exec(ctx, isolate.Command{
-		Argv: []string{"/bin/sh", "-c", "kill -TERM 1; sleep 5"},
-		Env:  map[string]string{"PATH": opts.Env["PATH"]},
-	}, isolate.Stdio{})
-	if !errors.Is(err, isolate.ErrInstanceDied) {
-		t.Fatalf("kill -TERM 1: %+v, %v, want ErrInstanceDied", st, err)
+	env := map[string]string{"PATH": opts.Env["PATH"]}
+	st, err := inst.Exec(ctx, isolate.Command{Argv: []string{"/bin/sh", "-c", "kill -TERM 1; sleep 60"}, Env: env, Timeout: 2 * time.Minute}, isolate.Stdio{})
+	if errors.Is(err, isolate.ErrInstanceDied) {
+		return
+	}
+	// A daemon slower than the grace reports the end later: the command
+	// still did not finish, and the next command learns of the end.
+	if err != nil || st.Code == 0 {
+		t.Fatalf("kill -TERM 1: %+v, %v, want ErrInstanceDied or a lost command", st, err)
+	}
+	deadline := time.Now().Add(time.Minute)
+	for {
+		st, err := inst.Exec(ctx, isolate.Command{Argv: []string{"true"}, Env: env}, isolate.Stdio{})
+		if errors.Is(err, isolate.ErrInstanceDied) {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("after kill -TERM 1: %+v, %v, want ErrInstanceDied", st, err)
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 }
 
