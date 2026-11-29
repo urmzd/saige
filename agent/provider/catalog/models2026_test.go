@@ -19,19 +19,23 @@ func TestCurrentModelRows(t *testing.T) {
 		chatTools     types.ChatCompletionsTools
 		efforts       string
 		input, output float64
+		// asOf is the date the rates were last read, when it is not the
+		// date these rows were added.
+		asOf string
 	}{
-		{"anthropic", "claude-haiku-5-5", false, "", "low medium high xhigh max", 0.1, 0.5},
-		{"anthropic", "claude-sonnet-5-5", true, "", "low medium high xhigh max", 2, 10},
-		{"anthropic", "claude-opus-5-5", true, "", "low medium high xhigh max", 4, 20},
-		{"anthropic", "claude-fable-5-1", true, "", "low medium high xhigh max", 10, 50},
-		{"anthropic", "claude-mythos-5-1", true, "", "low medium high xhigh max", 10, 50},
-		{"openai", "gpt-6-luna", false, types.ChatToolsNoReasoning, "none low medium high xhigh max", 0.1, 0.5},
-		{"openai", "gpt-6-sol", false, types.ChatToolsNoReasoning, "none low medium high xhigh max", 2, 10},
-		{"openai", "gpt-6.1-sol", false, types.ChatToolsResponsesOnly, "low medium high xhigh max", 2, 10},
-		{"openai", "gpt-6-astra", false, types.ChatToolsResponsesOnly, "low medium high xhigh max", 10, 50},
-		{"openai", "gpt-5.6-luna", false, "", "none low medium high xhigh max", 0.2, 1.2},
-		{"google", "gemini-3.1-flash-lite", false, "", "minimal low medium high", 0.25, 1.5},
-		{"google", "gemini-3.8-flash", false, "", "low medium high", 0.75, 3.75},
+		{"anthropic", "claude-haiku-5-5", false, "", "low medium high xhigh max", 0.1, 0.5, ""},
+		// Its cache hit price was corrected on a later reading.
+		{"anthropic", "claude-sonnet-5-5", true, "", "low medium high xhigh max", 2, 10, "2026-11-28"},
+		{"anthropic", "claude-opus-5-5", true, "", "low medium high xhigh max", 4, 20, ""},
+		{"anthropic", "claude-fable-5-1", true, "", "low medium high xhigh max", 10, 50, ""},
+		{"anthropic", "claude-mythos-5-1", true, "", "low medium high xhigh max", 10, 50, ""},
+		{"openai", "gpt-6-luna", false, types.ChatToolsNoReasoning, "none low medium high xhigh max", 0.1, 0.5, ""},
+		{"openai", "gpt-6-sol", false, types.ChatToolsNoReasoning, "none low medium high xhigh max", 2, 10, ""},
+		{"openai", "gpt-6.1-sol", false, types.ChatToolsResponsesOnly, "low medium high xhigh max", 2, 10, ""},
+		{"openai", "gpt-6-astra", false, types.ChatToolsResponsesOnly, "low medium high xhigh max", 10, 50, ""},
+		{"openai", "gpt-5.6-luna", false, "", "none low medium high xhigh max", 0.2, 1.2, ""},
+		{"google", "gemini-3.1-flash-lite", false, "", "minimal low medium high", 0.25, 1.5, ""},
+		{"google", "gemini-3.8-flash", false, "", "low medium high", 0.75, 3.75, ""},
 	} {
 		c, known := Lookup(tt.provider, tt.model)
 		if !known {
@@ -47,7 +51,11 @@ func TestCurrentModelRows(t *testing.T) {
 		if got := strings.Join(c.ReasoningEfforts, " "); got != tt.efforts {
 			t.Errorf("%s: efforts %q", tt.model, got)
 		}
-		if c.Pricing.InputPerMTok != tt.input || c.Pricing.OutputPerMTok != tt.output || c.Pricing.AsOf != "2026-10-09" {
+		asOf := tt.asOf
+		if asOf == "" {
+			asOf = "2026-10-09"
+		}
+		if c.Pricing.InputPerMTok != tt.input || c.Pricing.OutputPerMTok != tt.output || c.Pricing.AsOf != asOf {
 			t.Errorf("%s: pricing %+v", tt.model, c.Pricing)
 		}
 		for _, n := range c.Notes {
