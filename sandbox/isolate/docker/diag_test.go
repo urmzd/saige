@@ -66,8 +66,6 @@ read e < /tmp/err
 echo "n=$n alive=$alive first=$first last=$last max=$max cur=$cur err=$e"; [ $n -lt 100 ]`
 	bad := 0
 	hist := map[string]int{}
-	num := func(s string) int64 { v, _ := strconv.ParseInt(s, 10, 64); return v }
-	var idleMin, idleMax, memPeak, pidsPeak int64
 	for it := 0; it < iters; it++ {
 		func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
@@ -82,25 +80,19 @@ echo "n=$n alive=$alive first=$first last=$last max=$max cur=$cur err=$e"; [ $n 
 				t.Fatal(err)
 			}
 			cg := diagHostCgroup(namePrefix + inst.ID())
-			run := func(script string) (isolate.ExitStatus, string, string, error) {
+			run := func(script string) (isolate.ExitStatus, error, string, string) {
 				var out, errb bytes.Buffer
 				cmd := isolate.Command{Argv: []string{"/bin/sh", "-c", script}, Env: map[string]string{"PATH": "/usr/local/bin:/usr/bin:/bin"}, Timeout: time.Minute}
 				st, err := inst.Exec(context.Background(), cmd, isolate.Stdio{Stdout: &out, Stderr: &errb})
-				return st, out.String(), errb.String(), err
+				return st, err, out.String(), errb.String()
 			}
 			for _, s := range before {
-				if st, _, se, err := run(s); err != nil || st.Code != 0 {
+				if st, err, _, se := run(s); err != nil || st.Code != 0 {
 					t.Errorf("iter %d: %q: exit %d err %v stderr %q", it, s, st.Code, err, se)
 				}
 			}
 			hostBefore := diagRead(cg + "/pids.current")
-			if idle := num(diagRead(cg + "/memory.current")); idle > 0 {
-				if idleMin == 0 || idle < idleMin {
-					idleMin = idle
-				}
-				idleMax = max(idleMax, idle)
-			}
-			st, out, se, err := run(pids)
+			st, err, out, se := run(pids)
 			line := strings.TrimSpace(out)
 			key := line
 			if i := strings.Index(line, " first="); i > 0 {
@@ -108,11 +100,9 @@ echo "n=$n alive=$alive first=$first last=$last max=$max cur=$cur err=$e"; [ $n 
 			}
 			hist[key]++
 			host := "host pids before=" + hostBefore + " peak=" + diagRead(cg+"/pids.peak") + " max=" + diagRead(cg+"/pids.max") + " events{" + diagRead(cg+"/pids.events") + "} mem.peak=" + diagRead(cg+"/memory.peak") + " mem.events{" + diagRead(cg+"/memory.events") + "}"
-			memPeak = max(memPeak, num(diagRead(cg+"/memory.peak")))
-			pidsPeak = max(pidsPeak, num(diagRead(cg+"/pids.peak")))
 			if err != nil || st.Code != 0 {
 				bad++
-				_, after, _, _ := run(`read max < /sys/fs/cgroup/pids/pids.max; echo "after: max=$max"; ps -o pid,ppid,args | head -40`)
+				_, _, after, _ := run(`read max < /sys/fs/cgroup/pids/pids.max; echo "after: max=$max"; ps -o pid,ppid,args | head -40`)
 				t.Errorf("iter %d: PIDS CHECK FAILED: exit %d err %v\n  out: %s\n  stderr: %q\n  %s\n  %s", it, st.Code, err, line, se, host, after)
 				return
 			}
@@ -121,7 +111,7 @@ echo "n=$n alive=$alive first=$first last=$last max=$max cur=$cur err=$e"; [ $n 
 			}
 		}()
 	}
-	t.Logf("SUMMARY iters=%d failed=%d host memory after six commands min=%dK max=%dK, peak max=%dK, host pids peak max=%d", iters, bad, idleMin>>10, idleMax>>10, memPeak>>10, pidsPeak)
+	t.Logf("SUMMARY iters=%d failed=%d", iters, bad)
 	for k, v := range hist {
 		t.Logf("  %4d x %s", v, k)
 	}
