@@ -1,5 +1,17 @@
 # Upgrading to this release
 
+## A dead sandbox instance is an error, and gVisor needs release 20261116
+
+What changes for existing callers of `sandbox/isolate` and its Docker driver:
+
+| Change | Effect |
+| --- | --- |
+| `Instance.Exec` returns `isolate.ErrInstanceDied` (wire code `sandbox.isolate.instance_died`) when the instance itself ended under a command or before one could start | Before, the Docker driver returned the exit code the CLI reported for a lost command, such as 137 or 128, or `ErrStart` with "container ... is not running". Match `isolate.ErrInstanceDied`, close the instance and start another. The workload can cause it, for example with `kill -TERM 1` or by reaching its memory limit, so do not retry the work automatically and do not count it as a host fault. |
+| Under gVisor a workload that reaches its memory limit ends the whole instance | The memory limit bounds gVisor's own memory with the workload's (24 to 42 MiB for an idle instance with runsc release 20261012). Leave that room in `Resources.MemoryBytes`. |
+| Exec waits up to 3 seconds for the daemon after a command exits 137, or 128 from runsc, while the container still runs | The wait asks the daemon about 10 times. A caller whose context ends during the wait gets its own error back at once. |
+
+**Security: run runsc release 20261116 or later.** Earlier runsc releases check the PIDs limit on some forks only, so a burst of forks runs past `Resources.PIDs`. With a limit of 64, 60 to 100 of 100 forks started with release 20261012. gVisor commit 173505fa3e fixed it, and release 20261116 is the first to include it. Anyone who runs the Docker driver on gVisor must upgrade runsc to 20261116 or newer. CI pins that release.
+
 ## Claude rows are priced as Anthropic publishes them
 
 The embedded catalog (revision `2026-11-28.2`) gives Claude Opus 4.5 a row of its own and prices every Claude model that Anthropic's pricing page prices. Rates are per million tokens, read on 2026-11-28.

@@ -471,8 +471,13 @@ func (s suite) boundary(t *testing.T) {
 		// By behavior, whichever cgroup enforces it: of 100 processes,
 		// fewer than the limit start, and the checks after this one show
 		// the instance survived. Only builtins run after the forks, which
-		// may have used up the limit. runsc before release 20261116
-		// checked the limit on some forks only, and let 60 to 100 start.
+		// may have used up the limit. Four processes run before the
+		// forks (init, the idle process, the shell and its subshell), so
+		// a runtime that holds the limit starts 60. The bound is the
+		// limit itself, which lets a leak of up to 3 pass but cannot
+		// fail on a correct runtime, whatever it runs beside the forks.
+		// runsc before release 20261116 checked the limit on some forks
+		// only, and let 60 to 100 start.
 		{"pids limit", `rm -f /tmp/pids; ( i=0; while [ $i -lt 100 ]; do sleep 30 & echo $! >> /tmp/pids; i=$((i+1)); done ) 2>/dev/null; n=0; while read p; do kill $p; n=$((n+1)); done < /tmp/pids; echo "$n of 100 started"; [ $n -lt ` + strconv.Itoa(boundaryPIDs) + ` ]`},
 		// cgroup v2, or the v1 layout gVisor presents.
 		{"memory limit", `f=/sys/fs/cgroup/memory.max; [ -e $f ] || f=/sys/fs/cgroup/memory/memory.limit_in_bytes; [ "$(cat $f)" = ` + strconv.Itoa(boundaryMemory) + ` ]`},
