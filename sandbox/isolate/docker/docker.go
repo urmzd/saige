@@ -108,6 +108,11 @@ const (
 	// command's exit reaches the CLI before the container's reaches the
 	// daemon.
 	deathGrace = 3 * time.Second
+	// deathPollFirst is the first wait between two questions to the
+	// daemon in deathGrace. Each wait doubles, up to deathPollMax, so a
+	// whole grace asks about 10 times.
+	deathPollFirst = 50 * time.Millisecond
+	deathPollMax   = 500 * time.Millisecond
 )
 
 // Config configures a Driver.
@@ -688,9 +693,10 @@ func (i *instance) Me() workspace.Workspace { return i.meWS }
 // work directory and the mounts are kept.
 //
 // When the compartment itself has ended (the host killed the sandbox at
-// its memory limit, the runtime crashed), Exec fails with
-// isolate.ErrInstanceDied and the daemon's account of the end, not with
-// the exit code the CLI reports for a command it lost.
+// its memory limit, the runtime crashed, or the workload ended the
+// compartment's first process), Exec fails with isolate.ErrInstanceDied
+// and the daemon's account of the end, not with the exit code the CLI
+// reports for a command it lost.
 func (i *instance) Exec(ctx context.Context, c isolate.Command, stdio isolate.Stdio) (isolate.ExitStatus, error) {
 	if err := c.Validate(); err != nil {
 		return isolate.ExitStatus{}, err
@@ -784,14 +790,23 @@ func (i *instance) outcome(ctx context.Context, name string, restarts, code int,
 	// code a shell keeps for a command that could not run or was killed.
 	// Ask whether the compartment is still there before calling it the
 	// command's result.
+	// The asking is on the caller's time: a caller that ended gets its own
+	// error at once, not the wait.
 	if (failed != "" || code < 0 || code >= 125) && !i.restarted(name, restarts) {
-		sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
+		if err := ctx.Err(); err != nil {
+			return isolate.ExitStatus{}, fmt.Errorf("isolate: docker: %w", err)
+		}
+		sctx, cancel := context.WithTimeout(ctx, cleanupTimeout)
 		defer cancel()
 		var grace time.Duration
 		if lostCommand(code, stderr) {
 			grace = deathGrace
 		}
-		if state, dead := i.d.died(sctx, name, grace); dead {
+		state, dead := i.d.died(sctx, name, grace)
+		if err := ctx.Err(); err != nil {
+			return isolate.ExitStatus{}, fmt.Errorf("isolate: docker: %w", err)
+		}
+		if dead {
 			if i.isClosed() {
 				return isolate.ExitStatus{}, isolate.ErrClosed
 			}
@@ -850,6 +865,7 @@ func lostCommand(code int, stderr string) bool {
 // the command's own result standing.
 func (d *Driver) died(ctx context.Context, name string, grace time.Duration) (string, bool) {
 	deadline := time.Now().Add(grace)
+	wait := deathPollFirst
 	for {
 		out, err := d.cli(ctx, nil, "inspect", "--type", "container", "--format", "{{json .State}}", name)
 		if err != nil {
@@ -861,14 +877,18 @@ func (d *Driver) died(ctx context.Context, name string, grace time.Duration) (st
 		if state, dead := deadState(out); dead {
 			return state, true
 		}
-		if !time.Now().Before(deadline) {
+		left := time.Until(deadline)
+		if left <= 0 {
 			return "", false
 		}
+		t := time.NewTimer(min(wait, left))
 		select {
 		case <-ctx.Done():
+			t.Stop()
 			return "", false
-		case <-time.After(50 * time.Millisecond):
+		case <-t.C:
 		}
+		wait = min(2*wait, deathPollMax)
 	}
 }
 

@@ -232,6 +232,96 @@ func TestRestartedCommandsAreNotAskedAboutDeath(t *testing.T) {
 	}
 }
 
+// runningDocker is a docker CLI that says every container runs, and
+// counts how often it was asked.
+func runningDocker(t *testing.T) (*Driver, func() int) {
+	t.Helper()
+	dir := t.TempDir()
+	count := filepath.Join(dir, "count")
+	bin := filepath.Join(dir, "docker")
+	script := "#!/bin/sh\necho x >> \"$COUNT\"\necho '{\"Status\":\"running\",\"Running\":true}'\n"
+	if err := os.WriteFile(bin, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	asked := func() int {
+		b, err := os.ReadFile(count)
+		if errors.Is(err, os.ErrNotExist) {
+			return 0
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Count(string(b), "x")
+	}
+	return &Driver{bin: bin, runtime: RuntimeGVisor, env: []string{"COUNT=" + count}}, asked
+}
+
+// A workload can make Exec wait for the daemon (exit 137), so the wait
+// asks the daemon a few times with growing pauses, not every 50 ms.
+func TestDiedAsksTheDaemonWithBackoff(t *testing.T) {
+	d, asked := runningDocker(t)
+	start := time.Now()
+	if state, dead := d.died(context.Background(), "c", deathGrace); dead {
+		t.Fatalf("died = %q, true for a running container", state)
+	}
+	if took := time.Since(start); took < deathGrace {
+		t.Errorf("gave up after %s, before the grace of %s", took, deathGrace)
+	}
+	// 50, 100, 200 and 400 ms, then 500 ms: 10 questions in 3 seconds.
+	if n := asked(); n < 5 || n > 12 {
+		t.Errorf("asked the daemon %d times in %s", n, deathGrace)
+	}
+}
+
+// A caller that ends during the wait, or had ended before it, gets its own
+// error back at once, not the exit code and not the wait.
+func TestOutcomeAnswersAnEndedCallerAtOnce(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		ctx   func() (context.Context, context.CancelFunc)
+		want  error
+		asked bool
+	}{
+		{"cancelled during the wait", func() (context.Context, context.CancelFunc) {
+			ctx, cancel := context.WithCancel(context.Background())
+			time.AfterFunc(200*time.Millisecond, cancel)
+			return ctx, cancel
+		}, context.Canceled, true},
+		{"deadline during the wait", func() (context.Context, context.CancelFunc) {
+			return context.WithTimeout(context.Background(), 200*time.Millisecond)
+		}, context.DeadlineExceeded, true},
+		{"cancelled before", func() (context.Context, context.CancelFunc) {
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+			return ctx, cancel
+		}, context.Canceled, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d, asked := runningDocker(t)
+			i := &instance{d: d}
+			ctx, cancel := c.ctx()
+			defer cancel()
+			start := time.Now()
+			st, err := i.outcome(ctx, "c", 0, 137, "", "")
+			if took := time.Since(start); took > time.Second {
+				t.Errorf("took %s", took)
+			}
+			if !errors.Is(err, c.want) || errors.Is(err, isolate.ErrInstanceDied) {
+				t.Errorf("outcome = %+v, %v, want %v", st, err, c.want)
+			}
+			if got := asked() > 0; got != c.asked {
+				t.Errorf("asked the daemon: %v, want %v", got, c.asked)
+			}
+		})
+	}
+	// A caller that is still there gets the command's exit code after the
+	// grace, when the daemon says the container runs.
+	d, _ := runningDocker(t)
+	if st, err := (&instance{d: d}).outcome(context.Background(), "c", 0, 137, "", ""); err != nil || st.Code != 137 {
+		t.Errorf("outcome = %+v, %v, want exit 137", st, err)
+	}
+}
+
 func TestStartRefusesWhatItCannotEnforce(t *testing.T) {
 	d := &Driver{bin: "docker", runtime: RuntimeRunc}
 	for _, spec := range []isolate.Spec{
@@ -441,6 +531,31 @@ func TestExecReportsADeadInstance(t *testing.T) {
 	}
 	if st, err := inst.Exec(ctx, isolate.Command{Argv: []string{"true"}, Env: env}, isolate.Stdio{}); !errors.Is(err, isolate.ErrInstanceDied) {
 		t.Fatalf("a later command: %+v, %v, want ErrInstanceDied", st, err)
+	}
+}
+
+// The workload can end its own instance: the first process runs as the
+// workload's user, and ending it ends the compartment. Exec reports that as
+// a dead instance, which is why ErrInstanceDied is not a host fault.
+func TestTheWorkloadCanEndItsInstance(t *testing.T) {
+	d, opts := dockerDriver(t, Config{})
+	ctx := context.Background()
+	inst, err := d.Start(ctx, isolate.Spec{Image: opts.Image})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := inst.Close(ctx); err != nil {
+			t.Errorf("close: %v", err)
+		}
+		assertNoLeftovers(t, d)
+	})
+	st, err := inst.Exec(ctx, isolate.Command{
+		Argv: []string{"/bin/sh", "-c", "kill -TERM 1; sleep 5"},
+		Env:  map[string]string{"PATH": opts.Env["PATH"]},
+	}, isolate.Stdio{})
+	if !errors.Is(err, isolate.ErrInstanceDied) {
+		t.Fatalf("kill -TERM 1: %+v, %v, want ErrInstanceDied", st, err)
 	}
 }
 
