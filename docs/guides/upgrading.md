@@ -1,5 +1,14 @@
 # Upgrading to this release
 
+## Claude Opus 4.5 gets its own catalog row
+
+The embedded catalog (revision `2026-11-28.1`) separates Claude Opus 4.5 from the `claude-opus-4` family row, which also matches Claude Opus 4 and 4.1.
+
+| Change | Effect |
+| --- | --- |
+| `claude-opus-4-5` and `claude-opus-4-5-20251101` resolve to a new `anthropic/claude-opus-4-5` row priced at $5 / $25 per million tokens, cached input $0.50, batch cached input $0.25 | Before, they resolved to the `claude-opus-4` row at $15 / $75, so cost accounting and budgets charged an Opus 4.5 run three times its list price. `ModelCapabilities.Family` for these ids is now `claude-opus-4-5`. |
+| The `claude-opus-4` row, which now matches Claude Opus 4 and 4.1 alone, has a maximum output of 32,000 tokens | Revision `2026-11-27.1` set 64,000, which is Opus 4.5's limit. A request for `claude-opus-4-1` or `claude-opus-4-20250514` with a larger output cap is refused by a platform that still serves them. An output cap set on a request for those ids is now checked against 32,000. |
+
 ## Turns the output limit cuts short, and tool call progress
 
 What changes for existing callers of the agent loop, `flow` and the Anthropic adapter:

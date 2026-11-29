@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/urmzd/saige/main/agent/provider/catalog/catalog.schema.json",
   "version": 2,
-  "revision": "2026-11-27.1",
+  "revision": "2026-11-28.1",
   "model_templates": {
     "anthropic.base": {
       "limits": {
@@ -226,6 +226,14 @@
       }
     },
     "anthropic/claude-opus-4": {
+      "extends": "anthropic.base",
+      "tier": "frontier",
+      "superseded_by": "claude-opus-5-5",
+      "limits": {
+        "max_output_tokens": 32000
+      }
+    },
+    "anthropic/claude-opus-4-5": {
       "extends": "anthropic.base",
       "tier": "frontier",
       "superseded_by": "claude-opus-5-5",
@@ -2431,6 +2439,26 @@
           "transport": "batch",
           "discount": 0.5,
           "cached_input_per_mtok": 0.75
+        }
+      }
+    },
+    {
+      "model": "anthropic/claude-opus-4-5",
+      "endpoint": "anthropic",
+      "extends": "anthropic.thinking",
+      "pricing": {
+        "currency": "USD",
+        "input_per_mtok": 5,
+        "output_per_mtok": 25,
+        "cached_input_per_mtok": 0.5,
+        "as_of": "2026-11-28",
+        "source": "vendor list price"
+      },
+      "tiers": {
+        "batch": {
+          "transport": "batch",
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.25
         }
       }
     },
