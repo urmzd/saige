@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.56.2 (2026-11-29)
+
+### Bug Fixes
+
+- **agent**: run a tool with the decoded value of a JSON string sent for an array or object argument (#195) ([96187d1](https://github.com/urmzd/saige/commit/96187d1370dd74548a4022276982f87a100cb270))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.56.1...v0.56.2)
+
+
 ## 0.56.1 (2026-11-29)
 
 ### Bug Fixes
