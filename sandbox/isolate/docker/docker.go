@@ -103,6 +103,11 @@ const (
 	socketBytes = 1 << 20
 	// cleanupTimeout bounds the restart after a timed-out command.
 	cleanupTimeout = 30 * time.Second
+	// deathGrace is how long the daemon has to report the end of a
+	// container whose command the runtime lost (lostCommand): the
+	// command's exit reaches the CLI before the container's reaches the
+	// daemon.
+	deathGrace = 3 * time.Second
 )
 
 // Config configures a Driver.
@@ -776,7 +781,11 @@ func (i *instance) Exec(ctx context.Context, c isolate.Command, stdio isolate.St
 	if (failed != "" || code < 0 || code >= 125) && !i.restarted(name, restarts) {
 		sctx, scancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
 		defer scancel()
-		if state, dead := i.d.died(sctx, name); dead {
+		var grace time.Duration
+		if lostCommand(code, errTail.String()) {
+			grace = deathGrace
+		}
+		if state, dead := i.d.died(sctx, name, grace); dead {
 			if i.isClosed() {
 				return isolate.ExitStatus{}, isolate.ErrClosed
 			}
@@ -814,18 +823,47 @@ func (i *instance) restarted(name string, since int) bool {
 	return i.restarts[name] != since || i.restarting[name] > 0
 }
 
-// died asks the daemon whether the container name has ended, and returns
-// what the daemon knows about why. A daemon that does not answer is not a
-// yes: the command's own result stands.
-func (d *Driver) died(ctx context.Context, name string) (string, bool) {
-	out, err := d.cli(ctx, nil, "inspect", "--type", "container", "--format", "{{json .State}}", name)
-	if err != nil {
-		if strings.Contains(err.Error(), "No such container") {
-			return "the container is gone", true
-		}
-		return "", false
+// lostCommand reports whether a docker exec exit is the one a runtime gives
+// a command it lost with its sandbox, not one the command chose: SIGKILL,
+// which ends every process of a container whose first process ended, or
+// runsc failing to reach its sandbox.
+func lostCommand(code int, stderr string) bool {
+	switch code {
+	case 137:
+		return true
+	case 128:
+		return strings.Contains(stderr, "urpc method")
 	}
-	return deadState(out)
+	return false
+}
+
+// died asks the daemon whether the container name has ended, and returns
+// what the daemon knows about why. It asks again for up to grace while the
+// daemon says the container runs. Only the daemon's word makes an instance
+// dead: a daemon that does not answer, or says the container runs, leaves
+// the command's own result standing.
+func (d *Driver) died(ctx context.Context, name string, grace time.Duration) (string, bool) {
+	deadline := time.Now().Add(grace)
+	for {
+		out, err := d.cli(ctx, nil, "inspect", "--type", "container", "--format", "{{json .State}}", name)
+		if err != nil {
+			if strings.Contains(err.Error(), "No such container") {
+				return "the container is gone", true
+			}
+			return "", false
+		}
+		if state, dead := deadState(out); dead {
+			return state, true
+		}
+		if !time.Now().Before(deadline) {
+			return "", false
+		}
+		select {
+		case <-ctx.Done():
+			return "", false
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
 }
 
 // deadState reads docker inspect's State and reports whether the container

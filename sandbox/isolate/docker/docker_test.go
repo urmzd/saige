@@ -187,6 +187,27 @@ func TestDeadState(t *testing.T) {
 	}
 }
 
+// Only an exit a runtime gives a command it lost makes the driver wait
+// for the daemon to report the container's end.
+func TestLostCommand(t *testing.T) {
+	for _, c := range []struct {
+		code   int
+		stderr string
+		want   bool
+	}{
+		{128, `waiting on pid 21: waiting on PID 21 in sandbox "eb8f": urpc method "containerManager.WaitPID" failed: EOF`, true},
+		{128, "fatal: not a git repository", false},
+		{137, "", true},
+		{127, "sh: nope: not found", false},
+		{1, `urpc method "containerManager.WaitPID" failed: EOF`, false},
+		{0, "", false},
+	} {
+		if got := lostCommand(c.code, c.stderr); got != c.want {
+			t.Errorf("lostCommand(%d, %q) = %v", c.code, c.stderr, got)
+		}
+	}
+}
+
 // A restart ends its container's commands on purpose: a command that
 // crossed one, or started under one, is not asked whether the instance died.
 func TestRestartedCommandsAreNotAskedAboutDeath(t *testing.T) {
