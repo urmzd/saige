@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.56.1 (2026-11-29)
+
+### Bug Fixes
+
+- **catalog**: price every Claude row, and give Claude Opus 4.5 its own (#193) ([26e7c90](https://github.com/urmzd/saige/commit/26e7c90be20c64fda1f8279cd352cb74faa1a6b6))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.56.0...v0.56.1)
+
+
 ## 0.56.0 (2026-11-28)
 
 ### Features
