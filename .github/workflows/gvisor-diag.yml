@@ -17,14 +17,18 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: boundary-1
-            args: -count=30 -run '^(TestConformance|TestRemoteConformance|TestExecReportsADeadInstance|TestMemoryLimitEndsAGVisorInstance)$/^Boundary$'
-          - name: boundary-2
-            args: -count=30 -run '^(TestConformance|TestRemoteConformance|TestExecReportsADeadInstance|TestMemoryLimitEndsAGVisorInstance)$/^Boundary$'
-          - name: boundary-3
-            args: -count=30 -run '^(TestConformance|TestRemoteConformance|TestExecReportsADeadInstance|TestMemoryLimitEndsAGVisorInstance)$/^Boundary$'
-          - name: whole-package
-            args: -count=5
+          - name: loop-1
+            diag: ""
+            args: -race -count=30 -run '^(TestConformance|TestRemoteConformance|TestExecReportsADeadInstance|TestMemoryLimitEndsAGVisorInstance)$/^Boundary$'
+          - name: loop-2
+            diag: ""
+            args: -race -count=30 -run '^(TestConformance|TestRemoteConformance|TestExecReportsADeadInstance|TestMemoryLimitEndsAGVisorInstance)$/^Boundary$'
+          - name: pids-1
+            diag: "1"
+            args: -count=1 -run '^TestDiagPids$'
+          - name: pids-2
+            diag: "1"
+            args: -count=1 -run '^TestDiagPids$'
     env:
       GVISOR_RELEASE: "20261012"
       GVISOR_SHA512: 9606445eed5aedfcf05310e7ccef61d994089914c6622fc82624c24d2b18db1b2210f40e40a7be27b8b7772859de7d95c501b4eba66423053c960bf671377c5e
@@ -46,7 +50,9 @@ jobs:
         env:
           SANDBOX_DOCKER_TEST_RUNTIME: runsc
           SANDBOX_DOCKER_TEST_REQUIRED: "1"
-        run: go test -race -v -timeout 40m ${{ matrix.args }} ./sandbox/isolate/docker/ > "$RUNNER_TEMP/test.log" 2>&1 || echo "FAILED" >> "$RUNNER_TEMP/failed"
+          SANDBOX_DIAG: ${{ matrix.diag }}
+          SANDBOX_DIAG_ITERS: "110"
+        run: go test -v -timeout 40m ${{ matrix.args }} ./sandbox/isolate/docker/ > "$RUNNER_TEMP/test.log" 2>&1 || echo "FAILED" >> "$RUNNER_TEMP/failed"
       - name: Result
         if: always()
         run: |
@@ -55,9 +61,11 @@ jobs:
           grep -E '^(--- (PASS|FAIL)|    --- (PASS|FAIL): Test[A-Za-z]*/Boundary)' "$RUNNER_TEMP/test.log" | sed -E 's/ \([0-9.]+s\)//' | sort | uniq -c
           echo "::group::failures"
           grep -E -B2 -A12 'isolatetest.go|docker_test.go:[0-9]+: [^r]' "$RUNNER_TEMP/test.log" | head -300 || true
+          grep -E -A48 'PIDS CHECK FAILED' "$RUNNER_TEMP/test.log" | head -400 || true
+          grep -E -A12 'diag_test.go:[0-9]+: (iter [0-2]:|SUMMARY)' "$RUNNER_TEMP/test.log" | head -80 || true
           echo "::endgroup::"
           echo "::group::kernel log"
-          sudo dmesg -T | grep -i -E "killed process|oom-kill:" | tail -80 || true
+          sudo dmesg -T | grep -i -E "killed process|fork rejected|pids" | tail -60 || true
           sudo dmesg -T | grep -c -i "Memory cgroup out of memory" | sed 's/^/cgroup OOM kills: /' || true
           echo "::endgroup::"
           tail -5 "$RUNNER_TEMP/test.log"
