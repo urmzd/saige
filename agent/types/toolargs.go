@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"math"
 	"reflect"
@@ -93,6 +94,7 @@ const maxCoercedArgBytes = 1 << 20
 // of another type, a string that is not JSON, or one over 1 MiB stays a
 // string and is refused with the error ValidateToolArgs gives. Values below
 // the top level are left as sent, because ValidateToolArgs does not check them.
+// Numbers in a decoded value are json.Number, so a large integer stays exact.
 //
 // args is not modified. The result is args itself when nothing was decoded,
 // and a copy with the decoded values otherwise.
@@ -138,8 +140,16 @@ func decodeJSONArg(typ, s string) (any, bool) {
 	if trimmed == "" || trimmed[0] != open {
 		return nil, false
 	}
+	// Numbers stay json.Number, as saige reads tool arguments from a
+	// record, so an integer above 2^53 reaches the tool exact. Anything
+	// after the one value refuses the string.
+	dec := json.NewDecoder(strings.NewReader(trimmed))
+	dec.UseNumber()
 	var v any
-	if err := json.Unmarshal([]byte(trimmed), &v); err != nil {
+	if err := dec.Decode(&v); err != nil {
+		return nil, false
+	}
+	if _, err := dec.Token(); !errors.Is(err, io.EOF) {
 		return nil, false
 	}
 	return v, matchesJSONType(typ, v)

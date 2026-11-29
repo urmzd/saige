@@ -102,7 +102,14 @@ func TestCoerceToolArgs(t *testing.T) {
 			want: map[string]any{"edits": []any{map[string]any{"old": "a", "new": "b"}}}},
 		{name: "JSON string of an array with surrounding space", schema: schema,
 			args: map[string]any{"edits": " \n[1, 2]\t"},
-			want: map[string]any{"edits": []any{float64(1), float64(2)}}},
+			want: map[string]any{"edits": []any{json.Number("1"), json.Number("2")}}},
+		{name: "JSON string keeps a large integer exact", schema: schema,
+			args: map[string]any{"edits": `[9007199254740993]`},
+			want: map[string]any{"edits": []any{json.Number("9007199254740993")}}},
+		{name: "JSON string holding two values", schema: schema,
+			args: map[string]any{"edits": `[1][2]`}, wantErr: `property "edits" must be array, got string`},
+		{name: "JSON string holding an array then an object", schema: schema,
+			args: map[string]any{"opts": `{"a":1} {}`}, wantErr: `property "opts" must be object, got string`},
 		{name: "JSON string of an object", schema: schema,
 			args: map[string]any{"opts": `{"tags":["x"]}`},
 			want: map[string]any{"opts": map[string]any{"tags": []any{"x"}}}},
@@ -205,5 +212,28 @@ func TestValidateToolArgsDoesNotDecode(t *testing.T) {
 	schema := ParameterSchema{Type: "object", Properties: map[string]PropertyDef{"edits": {Type: "array"}}}
 	if err := ValidateToolArgs(schema, map[string]any{"edits": `[1]`}); err == nil {
 		t.Fatal("ValidateToolArgs accepted a string for an array property")
+	}
+}
+
+// A value sent as a JSON string reaches the tool exactly as the same value
+// sent decoded does once saige reads it back from a record, numbers included.
+func TestCoerceToolArgsMatchesARealValue(t *testing.T) {
+	schema := ParameterSchema{Type: "object", Properties: map[string]PropertyDef{
+		"ids":  {Type: "array"},
+		"opts": {Type: "object"},
+	}}
+	const ids, opts = `[9007199254740993, 1.5, -0]`, `{"n":18446744073709551617,"list":[1e3]}`
+	var real map[string]any
+	dec := json.NewDecoder(strings.NewReader(`{"ids":` + ids + `,"opts":` + opts + `}`))
+	dec.UseNumber()
+	if err := dec.Decode(&real); err != nil {
+		t.Fatal(err)
+	}
+	got, err := CoerceToolArgs(schema, map[string]any{"ids": ids, "opts": opts})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, real) {
+		t.Fatalf("decoded string = %#v, want the real value %#v", got, real)
 	}
 }

@@ -2830,10 +2830,10 @@ func (a *Agent) executeOneTool(ctx context.Context, stream *EventStream, tc type
 	// Arguments the model sent malformed, or that do not fit the declared
 	// parameters, never reach the gate or the tool. The model gets the reason
 	// back as a tool error and can correct the call. A JSON string sent for
-	// an array or object property is decoded here, once, and everything
-	// after this sees the decoded value. tc is this call's copy, so the
-	// conversation keeps the arguments as the model sent them, and a replay
-	// decodes them the same way.
+	// an array or object property is decoded here, once: gates, policies,
+	// hooks and the tool see the decoded value. tc is this call's copy, so
+	// the conversation keeps the arguments as the model sent them, and a
+	// person is asked about them in that form (callApproval.asked).
 	def := tool.Definition()
 	if tc.ArgumentsError != "" {
 		return failedTool(stream, tc.ID, tc.Name, fmt.Sprintf("%s: %s", types.ErrInvalidToolArguments, tc.ArgumentsError))
@@ -2842,6 +2842,7 @@ func (a *Agent) executeOneTool(ctx context.Context, stream *EventStream, tc type
 	if err != nil {
 		return failedTool(stream, tc.ID, tc.Name, err.Error())
 	}
+	ca.sent, ca.decoded = tc.Arguments, args
 	tc.Arguments = args
 
 	if res, done := a.gateTool(ctx, stream, &tc, def, &ca); done {

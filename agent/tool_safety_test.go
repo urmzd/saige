@@ -360,6 +360,8 @@ func TestJSONStringForArrayPropertyRunsDecoded(t *testing.T) {
 		call []types.Delta
 		edit map[string]any
 		hook bool
+		// marked asks a person about the call; they approve it as asked.
+		marked bool
 	}{
 		{
 			name: "streamed by the model",
@@ -374,6 +376,11 @@ func TestJSONStringForArrayPropertyRunsDecoded(t *testing.T) {
 			gate: types.PrefixApprovalGate("", "edit_"),
 			call: agenttest.ToolCallResponse("c1", "edit_file", map[string]any{"path": "main.go", "edits": []any{}}),
 			edit: map[string]any{"path": "main.go", "edits": sent},
+		},
+		{
+			name:   "approved as the model sent it",
+			call:   agenttest.ToolCallResponse("c1", "edit_file", map[string]any{"path": "main.go", "edits": sent}),
+			marked: true,
 		},
 		{
 			name: "rewritten by a hook",
@@ -400,7 +407,11 @@ func TestJSONStringForArrayPropertyRunsDecoded(t *testing.T) {
 					return nil
 				}}))
 			}
-			a := must.Get(New(Config{Provider: provider, Tools: types.NewToolRegistry(tool), ToolGate: gate}, opts...))
+			var registered types.Tool = tool
+			if tt.marked {
+				registered = types.WithMarkers(tool, types.Marker{Kind: "human_approval"})
+			}
+			a := must.Get(New(Config{Provider: provider, Tools: types.NewToolRegistry(registered), ToolGate: gate}, opts...))
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
 			stream := a.Invoke(ctx, []types.Message{types.UserMsg(types.Text("go"))})
@@ -408,6 +419,9 @@ func TestJSONStringForArrayPropertyRunsDecoded(t *testing.T) {
 			for d := range stream.Deltas() {
 				switch v := d.(type) {
 				case types.MarkerDelta:
+					if tt.marked && v.Arguments["edits"] != sent {
+						t.Errorf("the person was shown edits %#v, want the call as the model sent it", v.Arguments["edits"])
+					}
 					if err := stream.ResolveMarkerErr(v.ToolCallID, Resolution{Approved: true, ModifiedArgs: tt.edit}); err != nil {
 						t.Errorf("resolve: %v", err)
 					}

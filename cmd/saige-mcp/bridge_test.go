@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -255,5 +256,49 @@ func TestServerNegotiatesHandshakeProtocol(t *testing.T) {
 	}
 	if res := call(t, cs, "store"); res.IsError || !asked || runs.Load() != 1 {
 		t.Fatalf("IsError=%v asked=%v runs=%d, want an approved run", res.IsError, asked, runs.Load())
+	}
+}
+
+// The bridge checks arguments as the agent loop does: a JSON string for an
+// array property runs decoded, and arguments that do not fit the schema are
+// refused before the tool runs.
+func TestBridgeChecksArguments(t *testing.T) {
+	var got []map[string]any
+	tool := &agenttypes.ToolFunc{
+		Def: agenttypes.ToolDef{Name: "edit", Parameters: agenttypes.ParameterSchema{Type: "object", Required: []string{"path"},
+			Properties: map[string]agenttypes.PropertyDef{"path": {Type: "string"}, "edits": {Type: "array"}}}},
+		Fn: func(_ context.Context, args map[string]any) (string, error) {
+			got = append(got, args)
+			return "edited", nil
+		},
+	}
+	cs := session(t, bridge{approval: approvalDeny}, nil, tool)
+	for _, tc := range []struct {
+		name    string
+		args    map[string]any
+		want    map[string]any
+		wantErr string
+	}{
+		{"real array", map[string]any{"path": "a", "edits": []any{"x"}}, map[string]any{"path": "a", "edits": []any{"x"}}, ""},
+		{"JSON string for an array", map[string]any{"path": "a", "edits": `["x"]`}, map[string]any{"path": "a", "edits": []any{"x"}}, ""},
+		{"text for an array", map[string]any{"path": "a", "edits": "x"}, nil, `property "edits" must be array, got string`},
+		{"missing required", map[string]any{"edits": []any{}}, nil, `missing required property "path"`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got = nil
+			res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "edit", Arguments: tc.args})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.wantErr != "" {
+				if !res.IsError || !strings.Contains(resultText(res), tc.wantErr) || len(got) != 0 {
+					t.Fatalf("result %q (error %v), tool ran %d times; want a refusal containing %q", resultText(res), res.IsError, len(got), tc.wantErr)
+				}
+				return
+			}
+			if res.IsError || len(got) != 1 || !reflect.DeepEqual(got[0], tc.want) {
+				t.Fatalf("result %q, tool got %#v; want it run once with %#v", resultText(res), got, tc.want)
+			}
+		})
 	}
 }
