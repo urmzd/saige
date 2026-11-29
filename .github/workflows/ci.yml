@@ -114,8 +114,11 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # A pinned gVisor release, checked against this digest before use.
-      GVISOR_RELEASE: "20261012"
-      GVISOR_SHA512: 9606445eed5aedfcf05310e7ccef61d994089914c6622fc82624c24d2b18db1b2210f40e40a7be27b8b7772859de7d95c501b4eba66423053c960bf671377c5e
+      # 20261116 is the first release that checks the PIDs limit on every
+      # fork (gVisor commit 173505fa3e). Earlier releases checked it on some
+      # forks only, so the suite's 100 forks now and then all started.
+      GVISOR_RELEASE: "20261116"
+      GVISOR_SHA512: c87d792d5842efb70c38ee822124cfe0821a547715e7abcf3f2b14997cd02784edaa0b91e238ec5c27a25a1b9e00bf98113398eb62a0778d8d20d4e222f8b0e0
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
