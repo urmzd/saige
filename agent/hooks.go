@@ -697,8 +697,9 @@ func (a *Agent) beforeToolHooks(ctx context.Context, stream *EventStream, tc *ty
 		return failedTool(stream, tc.ID, tc.Name, err.Error()), true
 	}
 	if rec.Changed {
-		tc.Arguments = rec.Arguments
-		if err := types.ValidateToolArgs(def.Parameters, tc.Arguments); err != nil {
+		args, err := types.CoerceToolArgs(def.Parameters, rec.Arguments)
+		tc.Arguments = args
+		if err != nil {
 			return failedTool(stream, tc.ID, tc.Name, err.Error()), true
 		}
 	}
