@@ -426,9 +426,9 @@ func (d *Driver) runArgs(id string, c container, labels map[string]string) []str
 // workload reaching it starves gVisor and ends the instance. The driver
 // instead enforces the limit inside the sandbox (guestPIDs) and gives the
 // host cgroup room for gVisor's own threads.
-const (
-	gvisorThreadsPerTask = 4
-	gvisorThreadsBase    = 64
+var (
+	gvisorThreadsPerTask int64 = 4
+	gvisorThreadsBase    int64 = 64
 )
 
 // hostPIDs is the --pids-limit for a compartment limited to pids.
