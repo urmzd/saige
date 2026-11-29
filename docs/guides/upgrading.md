@@ -1,5 +1,16 @@
 # Upgrading to this release
 
+## A JSON string for an array or object argument is decoded
+
+What changes for existing callers of the agent loop:
+
+| Change | Effect |
+| --- | --- |
+| A tool call that sends a JSON string for a top-level property declared as an array or an object runs with the decoded value, when the string holds JSON of that type (`types.CoerceToolArgs`) | Before, the call was refused with `property "edits" must be array, got string`, and the model had to repeat it. The gate, the approval prompt, `BeforeTool` hooks and the tool now get the decoded slice or map. The decoded value takes the same check as one sent decoded. A string is never valid for such a property, so no call that passed before changes. |
+| Strings that are not JSON, are empty, hold JSON of another type, or are over 1 MiB are still refused, with the same error | A string for a string, integer, number or boolean property is never parsed. A string nested inside an object or array argument is passed as sent. |
+| The conversation, the `PartEnd` tool call and flow's `run.delta.tool.call.v1` keep the arguments as the model sent them | A resumed or replayed call decodes them again with the tool's current schema, so a call parked while a property was a string runs with the decoded value after its schema becomes an array. |
+| `types.ValidateToolArgs` is unchanged and decodes nothing | A host that checks tool arguments itself and wants the new behavior calls `types.CoerceToolArgs` and passes on the arguments it returns. |
+
 ## Claude rows are priced as Anthropic publishes them
 
 The embedded catalog (revision `2026-11-28.2`) gives Claude Opus 4.5 a row of its own and prices every Claude model that Anthropic's pricing page prices. Rates are per million tokens, read on 2026-11-28.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -338,4 +339,128 @@ func TestMarkerFoundThroughDecorator(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A model that sends a JSON string for an array property gets the call run
+// with the decoded array, and no tool error. The conversation keeps the
+// call as the model sent it.
+func TestJSONStringForArrayPropertyRunsDecoded(t *testing.T) {
+	def := types.ToolDef{Name: "edit_file", Parameters: types.ParameterSchema{
+		Type: "object", Required: []string{"path", "edits"},
+		Properties: map[string]types.PropertyDef{
+			"path":  {Type: "string"},
+			"edits": {Type: "array", Items: &types.PropertyDef{Type: "object"}},
+		},
+	}}
+	const sent = `[{"old":"a","new":"b"}]`
+	want := []any{map[string]any{"old": "a", "new": "b"}}
+	tests := []struct {
+		name string
+		gate types.ToolGate
+		call []types.Delta
+		edit map[string]any
+		hook bool
+	}{
+		{
+			name: "streamed by the model",
+			call: []types.Delta{
+				types.PartStart{Index: 0, Kind: types.KindToolCall, ID: "c1", Name: "edit_file"},
+				types.PartDelta{Index: 0, Args: `{"path":"main.go","edits":"[{\"old\":\"a\",\"new\":\"b\"}]"}`},
+				types.PartEnd{Index: 0},
+			},
+		},
+		{
+			name: "edited by the approver",
+			gate: types.PrefixApprovalGate("", "edit_"),
+			call: agenttest.ToolCallResponse("c1", "edit_file", map[string]any{"path": "main.go", "edits": []any{}}),
+			edit: map[string]any{"path": "main.go", "edits": sent},
+		},
+		{
+			name: "rewritten by a hook",
+			call: agenttest.ToolCallResponse("c1", "edit_file", map[string]any{"path": "main.go", "edits": []any{}}),
+			hook: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tool := &agenttest.MockTool{Def: def, Result: "edited"}
+			var gateArgs map[string]any
+			gate := types.Gates(types.GateFunc(func(_ context.Context, _ types.ToolDef, args map[string]any) types.GateDecision {
+				gateArgs = args
+				return types.Allow()
+			}))
+			if tt.gate != nil {
+				gate = types.Gates(tt.gate, gate)
+			}
+			provider := &agenttest.ScriptedProvider{Responses: [][]types.Delta{tt.call, agenttest.TextResponse("done")}}
+			var opts []Option
+			if tt.hook {
+				opts = append(opts, WithHooks(Hooks{BeforeTool: func(_ context.Context, ev *BeforeToolEvent) error {
+					ev.Arguments["edits"] = sent
+					return nil
+				}}))
+			}
+			a := must.Get(New(Config{Provider: provider, Tools: types.NewToolRegistry(tool), ToolGate: gate}, opts...))
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			stream := a.Invoke(ctx, []types.Message{types.UserMsg(types.Text("go"))})
+			var ends []types.ToolExecEndDelta
+			for d := range stream.Deltas() {
+				switch v := d.(type) {
+				case types.MarkerDelta:
+					if err := stream.ResolveMarkerErr(v.ToolCallID, Resolution{Approved: true, ModifiedArgs: tt.edit}); err != nil {
+						t.Errorf("resolve: %v", err)
+					}
+				case types.ToolExecEndDelta:
+					ends = append(ends, v)
+				}
+			}
+			if err := stream.Wait(); err != nil {
+				t.Fatalf("run failed: %v", err)
+			}
+			if tool.CallCount() != 1 {
+				t.Fatalf("tool ran %d times, want once", tool.CallCount())
+			}
+			got, ok := tool.Calls[0]["edits"].([]any)
+			if !ok || !reflect.DeepEqual(got, want) {
+				t.Fatalf("handler got edits %#v (%T), want the decoded slice %#v", tool.Calls[0]["edits"], tool.Calls[0]["edits"], want)
+			}
+			if _, ok := gateArgs["edits"].([]any); !ok {
+				t.Errorf("gate saw edits %#v, want a slice", gateArgs["edits"])
+			}
+			if len(ends) != 1 || ends[0].Error != "" {
+				t.Fatalf("tool end deltas = %+v, want one without an error", ends)
+			}
+			if results := toolResults(t, a); len(results) != 1 || results[0].IsError {
+				t.Fatalf("tool results = %+v, want one result that is not an error", results)
+			}
+			if !tt.hook && tt.edit == nil {
+				if args := storedCall(t, a, "c1").Arguments; args["edits"] != sent {
+					t.Errorf("stored call edits = %#v, want what the model sent", args["edits"])
+				}
+			}
+		})
+	}
+}
+
+// storedCall returns the tool call with id from the active branch.
+func storedCall(t *testing.T, a *Agent, id string) types.ToolCallPart {
+	t.Helper()
+	msgs, err := a.Tree().FlattenBranch(a.Tree().Active())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range msgs {
+		am, ok := m.(types.AssistantMessage)
+		if !ok {
+			continue
+		}
+		for _, p := range am.Parts {
+			if tc, ok := p.(types.ToolCallPart); ok && tc.ID == id {
+				return tc
+			}
+		}
+	}
+	t.Fatalf("no stored tool call %q", id)
+	return types.ToolCallPart{}
 }
