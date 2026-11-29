@@ -46,6 +46,7 @@ package docker
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -102,6 +103,16 @@ const (
 	socketBytes = 1 << 20
 	// cleanupTimeout bounds the restart after a timed-out command.
 	cleanupTimeout = 30 * time.Second
+	// deathGrace is how long the daemon has to report the end of a
+	// container whose command the runtime lost (lostCommand): the
+	// command's exit reaches the CLI before the container's reaches the
+	// daemon.
+	deathGrace = 3 * time.Second
+	// deathPollFirst is the first wait between two questions to the
+	// daemon in deathGrace. Each wait doubles, up to deathPollMax, so a
+	// whole grace asks about 10 times.
+	deathPollFirst = 50 * time.Millisecond
+	deathPollMax   = 500 * time.Millisecond
 )
 
 // Config configures a Driver.
@@ -426,6 +437,12 @@ func (d *Driver) runArgs(id string, c container, labels map[string]string) []str
 // workload reaching it starves gVisor and ends the instance. The driver
 // instead enforces the limit inside the sandbox (guestPIDs) and gives the
 // host cgroup room for gVisor's own threads.
+//
+// The memory limit has no such room: it is the host cgroup's alone, and
+// gVisor's own memory counts against it (measured with release 20261012:
+// 24 to 42 MiB for an idle instance, up to 69 MiB with 64 processes). A
+// workload that reaches it does not see a failed allocation. The host
+// kills the whole sandbox, and Exec reports isolate.ErrInstanceDied.
 const (
 	gvisorThreadsPerTask = 4
 	gvisorThreadsBase    = 64
@@ -496,6 +513,13 @@ type instance struct {
 	running sync.WaitGroup
 	once    sync.Once
 	err     error
+
+	// The restarts of each container that began and that are under way,
+	// by name, guarded by mu. A restart ends the container's commands on
+	// purpose, so a command it crossed is not asked whether the instance
+	// died.
+	restarts   map[string]int
+	restarting map[string]int
 }
 
 // layout makes the instance's work, project and person directories. When
@@ -667,6 +691,12 @@ func (i *instance) Me() workspace.Workspace { return i.meWS }
 // started any other way. The restart ends every process in that
 // compartment, other running commands included, and clears its /tmp; the
 // work directory and the mounts are kept.
+//
+// When the compartment itself has ended (the host killed the sandbox at
+// its memory limit, the runtime crashed, or the workload ended the
+// compartment's first process), Exec fails with isolate.ErrInstanceDied
+// and the daemon's account of the end, not with the exit code the CLI
+// reports for a command it lost.
 func (i *instance) Exec(ctx context.Context, c isolate.Command, stdio isolate.Stdio) (isolate.ExitStatus, error) {
 	if err := c.Validate(); err != nil {
 		return isolate.ExitStatus{}, err
@@ -690,6 +720,7 @@ func (i *instance) Exec(ctx context.Context, c isolate.Command, stdio isolate.St
 		return isolate.ExitStatus{}, isolate.ErrClosed
 	}
 	i.running.Add(1)
+	restarts := i.restarts[name]
 	i.mu.Unlock()
 	defer i.running.Done()
 
@@ -725,6 +756,7 @@ func (i *instance) Exec(ctx context.Context, c isolate.Command, stdio isolate.St
 	if runCtx.Err() != nil {
 		rctx, rcancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
 		defer rcancel()
+		defer i.restart(name)()
 		if _, err := i.d.cli(rctx, nil, "restart", "--time", "0", name); err != nil && !i.isClosed() {
 			return isolate.ExitStatus{}, fmt.Errorf("isolate: docker: ending a stopped command: %w", err)
 		}
@@ -741,13 +773,146 @@ func (i *instance) Exec(ctx context.Context, c isolate.Command, stdio isolate.St
 	if runErr != nil && !errors.As(runErr, &exitErr) {
 		return isolate.ExitStatus{}, fmt.Errorf("%w: docker exec: %w", isolate.ErrStart, runErr)
 	}
-	code := cmd.ProcessState.ExitCode()
-	for _, tail := range []*tailBuffer{errTail, outTail} {
-		if msg := tail.String(); code != 0 && cliFailed(code, msg) {
-			return isolate.ExitStatus{}, fmt.Errorf("%w: docker exec: %s", isolate.ErrStart, lastLine(msg))
+	return i.outcome(ctx, name, restarts, cmd.ProcessState.ExitCode(), errTail.String(), outTail.String())
+}
+
+// outcome is Exec's result for a docker exec that ended with code, given
+// the ends of what the CLI wrote and the restarts of the container name
+// when the command began.
+func (i *instance) outcome(ctx context.Context, name string, restarts, code int, stderr, stdout string) (isolate.ExitStatus, error) {
+	failed := ""
+	for _, msg := range []string{stderr, stdout} {
+		if failed == "" && code != 0 && cliFailed(code, msg) {
+			failed = lastLine(msg)
 		}
 	}
+	// An exit the command may not have chosen: the CLI's own failure, or a
+	// code a shell keeps for a command that could not run or was killed.
+	// Ask whether the compartment is still there before calling it the
+	// command's result.
+	// The asking is on the caller's time: a caller that ended gets its own
+	// error at once, not the wait.
+	if (failed != "" || code < 0 || code >= 125) && !i.restarted(name, restarts) {
+		if err := ctx.Err(); err != nil {
+			return isolate.ExitStatus{}, fmt.Errorf("isolate: docker: %w", err)
+		}
+		sctx, cancel := context.WithTimeout(ctx, cleanupTimeout)
+		defer cancel()
+		var grace time.Duration
+		if lostCommand(code, stderr) {
+			grace = deathGrace
+		}
+		state, dead := i.d.died(sctx, name, grace)
+		if err := ctx.Err(); err != nil {
+			return isolate.ExitStatus{}, fmt.Errorf("isolate: docker: %w", err)
+		}
+		if dead {
+			if i.isClosed() {
+				return isolate.ExitStatus{}, isolate.ErrClosed
+			}
+			return isolate.ExitStatus{}, fmt.Errorf("%w: docker: %s", isolate.ErrInstanceDied, state)
+		}
+	}
+	if failed != "" {
+		return isolate.ExitStatus{}, fmt.Errorf("%w: docker exec: %s", isolate.ErrStart, failed)
+	}
 	return isolate.ExitStatus{Code: code}, nil
+}
+
+// restart records that a restart of the container name begins, and returns
+// the function that records its end.
+func (i *instance) restart(name string) func() {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	if i.restarts == nil {
+		i.restarts, i.restarting = map[string]int{}, map[string]int{}
+	}
+	i.restarts[name]++
+	i.restarting[name]++
+	return func() {
+		i.mu.Lock()
+		defer i.mu.Unlock()
+		i.restarting[name]--
+	}
+}
+
+// restarted reports whether a restart of the container name began after a
+// command read since from restarts, or is under way.
+func (i *instance) restarted(name string, since int) bool {
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	return i.restarts[name] != since || i.restarting[name] > 0
+}
+
+// lostCommand reports whether a docker exec exit is the one a runtime gives
+// a command it lost with its sandbox, not one the command chose: SIGKILL,
+// which ends every process of a container whose first process ended, or
+// runsc failing to reach its sandbox.
+func lostCommand(code int, stderr string) bool {
+	switch code {
+	case 137:
+		return true
+	case 128:
+		return strings.Contains(stderr, "urpc method")
+	}
+	return false
+}
+
+// died asks the daemon whether the container name has ended, and returns
+// what the daemon knows about why. It asks again for up to grace while the
+// daemon says the container runs. Only the daemon's word makes an instance
+// dead: a daemon that does not answer, or says the container runs, leaves
+// the command's own result standing.
+func (d *Driver) died(ctx context.Context, name string, grace time.Duration) (string, bool) {
+	deadline := time.Now().Add(grace)
+	wait := deathPollFirst
+	for {
+		out, err := d.cli(ctx, nil, "inspect", "--type", "container", "--format", "{{json .State}}", name)
+		if err != nil {
+			if strings.Contains(err.Error(), "No such container") {
+				return "the container is gone", true
+			}
+			return "", false
+		}
+		if state, dead := deadState(out); dead {
+			return state, true
+		}
+		left := time.Until(deadline)
+		if left <= 0 {
+			return "", false
+		}
+		t := time.NewTimer(min(wait, left))
+		select {
+		case <-ctx.Done():
+			t.Stop()
+			return "", false
+		case <-t.C:
+		}
+		wait = min(2*wait, deathPollMax)
+	}
+}
+
+// deadState reads docker inspect's State and reports whether the container
+// has ended, with a description of how.
+func deadState(state []byte) (string, bool) {
+	var st struct {
+		Status    string
+		Running   bool
+		OOMKilled bool
+		ExitCode  int
+		Error     string
+	}
+	if err := json.Unmarshal(state, &st); err != nil || st.Running || (st.Status != "exited" && st.Status != "dead") {
+		return "", false
+	}
+	msg := fmt.Sprintf("the container is %s with exit code %d", st.Status, st.ExitCode)
+	if st.OOMKilled {
+		msg += ", killed at its memory limit"
+	}
+	if st.Error != "" {
+		msg += ": " + st.Error
+	}
+	return msg, true
 }
 
 // cliFailed reports whether a docker exec exit came from the CLI or the

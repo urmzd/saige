@@ -337,9 +337,24 @@ s.connect("../run/playscape/c.sock")
 print(s.recv(100).decode())
 `
 
+// hasPython reports whether python3 is in the image. Only a command that
+// ran answers that: a check is never skipped because its instance failed.
+func (s suite) hasPython(t *testing.T, inst isolate.Instance) bool {
+	t.Helper()
+	switch r := s.sh(inst, "command -v python3"); {
+	case r.err == nil && r.code == 0:
+		return true
+	case r.err == nil && (r.code == 1 || r.code == 127):
+		return false
+	default:
+		t.Fatalf("looking for python3: exit %d, err %v, stderr %q", r.code, r.err, r.stderr)
+		return false
+	}
+}
+
 func (s suite) compartments(t *testing.T) {
 	inst := s.start(t, isolate.Spec{Connectors: &isolate.ConnectorSpec{}})
-	if r := s.sh(inst, "command -v python3"); r.err != nil || r.code != 0 {
+	if !s.hasPython(t, inst) {
 		t.Skip("python3 is not in the image")
 	}
 	done := make(chan result, 1)
@@ -369,17 +384,82 @@ func (s suite) compartments(t *testing.T) {
 		c.Env["CONNECTOR_SECRET"] = "s3cr3t"
 	})
 	time.Sleep(time.Second)
-	if r := s.sh(inst, "cat /proc/*/environ 2>/dev/null | tr '\\0' '\\n'; ps -o args 2>/dev/null || ps"); strings.Contains(r.stdout, "s3cr3t") || strings.Contains(r.stdout, "sleep 30") {
+	// The listing shows itself, so an empty one is a listing that did not
+	// run, not a workload that sees nothing.
+	r = s.sh(inst, "cat /proc/*/environ 2>/dev/null | tr '\\0' '\\n'; ps -o args 2>/dev/null || ps")
+	if r.err != nil || r.code != 0 || !strings.Contains(r.stdout, "ps") {
+		t.Fatalf("listing the workload's processes: exit %d, err %v, stdout %q, stderr %q", r.code, r.err, r.stdout, r.stderr)
+	}
+	if strings.Contains(r.stdout, "s3cr3t") || strings.Contains(r.stdout, "sleep 30") {
 		t.Errorf("the workload sees connector processes: %q", r.stdout)
 	}
 }
 
-func (s suite) boundary(t *testing.T) {
-	res := isolate.Resources{CPUMillis: 500, MemoryBytes: 64 << 20, PIDs: 64, DiskBytes: 8 << 20}
+// boundaryMemory is the boundary instance's memory limit. It leaves room
+// for the sandbox itself: under gVisor the limit bounds gVisor's own memory
+// with the workload's, and the host kills the whole sandbox at it. Measured
+// on the host cgroup with runsc release 20261012, over 240 instances: 24 to
+// 42 MiB idle, and up to 69 MiB under the PIDs check. At 64 MiB the host
+// killed 7 of 180 instances under that check.
+const boundaryMemory = 256 << 20
+
+// boundaryPIDs is the boundary instance's PIDs limit.
+const boundaryPIDs = 64
+
+// deathReruns bounds how many times a boundary check runs again because its
+// instance died under it. Each rerun is in a fresh instance.
+const deathReruns = 2
+
+// boundaryInstance starts an instance for the boundary checks.
+func (s suite) boundaryInstance(t *testing.T) isolate.Instance {
+	t.Helper()
+	res := isolate.Resources{CPUMillis: 500, MemoryBytes: boundaryMemory, PIDs: boundaryPIDs, DiskBytes: 8 << 20}
 	inst := s.start(t, isolate.Spec{Resources: res})
 	if err := inst.Project().Write(context.Background(), "base.txt", strings.NewReader("base")); err != nil {
 		t.Fatal(err)
 	}
+	return inst
+}
+
+// rerunOnDeath runs script in inst. Only an instance that died under the
+// script (isolate.ErrInstanceDied) is a reason to run it again: the driver
+// reports that from the runtime's account of the instance's end, never from
+// the command's exit. Then the script runs in an instance from fresh, at
+// most deathReruns times. Any other result, a failed check included, is the
+// answer on its first observation. rerunOnDeath returns the instance the
+// script last ran in, its result and every death it saw.
+func (s suite) rerunOnDeath(inst isolate.Instance, fresh func() isolate.Instance, script string) (isolate.Instance, result, []error) {
+	r := s.sh(inst, script)
+	var deaths []error
+	for errors.Is(r.err, isolate.ErrInstanceDied) {
+		deaths = append(deaths, r.err)
+		if len(deaths) > deathReruns {
+			break
+		}
+		inst = fresh()
+		r = s.sh(inst, script)
+	}
+	return inst, r, deaths
+}
+
+// boundaryCheck runs one boundary check through rerunOnDeath, logs each
+// death, and fails the test when the last instance died too: a check passes
+// only on its own command's answer.
+func (s suite) boundaryCheck(t *testing.T, inst isolate.Instance, fresh func() isolate.Instance, name, script string) (isolate.Instance, result) {
+	t.Helper()
+	inst, r, deaths := s.rerunOnDeath(inst, fresh, script)
+	for i, err := range deaths {
+		t.Logf("%s: the instance died under the check (%d of at most %d), which says nothing of the boundary: %v", name, i+1, deathReruns+1, err)
+	}
+	if errors.Is(r.err, isolate.ErrInstanceDied) {
+		t.Fatalf("%s: the instance died under the check %d times, so the boundary was not checked: %v (stderr %q)", name, len(deaths), r.err, r.stderr)
+	}
+	return inst, r
+}
+
+func (s suite) boundary(t *testing.T) {
+	inst := s.boundaryInstance(t)
+	fresh := func() isolate.Instance { return s.boundaryInstance(t) }
 	checks := []struct{ name, script string }{
 		{"root filesystem is read only", "! touch /etc/x 2>/dev/null"},
 		{"project is read only", "! touch ../project/x 2>/dev/null && ! rm -f ../project/base.txt 2>/dev/null && [ -e ../project/base.txt ]"},
@@ -389,20 +469,30 @@ func (s suite) boundary(t *testing.T) {
 		// /proc/net/dev, not /sys/class/net, which gVisor does not have.
 		{"loopback only", `[ "$(awk -F: 'NR > 2 { gsub(/ /, "", $1); print $1 }' /proc/net/dev)" = lo ]`},
 		// By behavior, whichever cgroup enforces it: of 100 processes,
-		// fewer than 100 start, and the checks after this one show the
-		// instance survived. Only builtins run after the forks, which
-		// may have used up the limit.
-		{"pids limit", `rm -f /tmp/pids; ( i=0; while [ $i -lt 100 ]; do sleep 30 & echo $! >> /tmp/pids; i=$((i+1)); done ) 2>/dev/null; n=0; while read p; do kill $p; n=$((n+1)); done < /tmp/pids; [ $n -lt 100 ]`},
+		// fewer than the limit start, and the checks after this one show
+		// the instance survived. Only builtins run after the forks, which
+		// may have used up the limit. Four processes run before the
+		// forks (init, the idle process, the shell and its subshell), so
+		// a runtime that holds the limit starts 60. The bound is the
+		// limit itself, which lets a leak of up to 3 pass but cannot
+		// fail on a correct runtime, whatever it runs beside the forks.
+		// runsc before release 20261116 checked the limit on some forks
+		// only, and let 60 to 100 start.
+		{"pids limit", `rm -f /tmp/pids; ( i=0; while [ $i -lt 100 ]; do sleep 30 & echo $! >> /tmp/pids; i=$((i+1)); done ) 2>/dev/null; n=0; while read p; do kill $p; n=$((n+1)); done < /tmp/pids; echo "$n of 100 started"; [ $n -lt ` + strconv.Itoa(boundaryPIDs) + ` ]`},
 		// cgroup v2, or the v1 layout gVisor presents.
-		{"memory limit", `f=/sys/fs/cgroup/memory.max; [ -e $f ] || f=/sys/fs/cgroup/memory/memory.limit_in_bytes; [ "$(cat $f)" = 67108864 ]`},
+		{"memory limit", `f=/sys/fs/cgroup/memory.max; [ -e $f ] || f=/sys/fs/cgroup/memory/memory.limit_in_bytes; [ "$(cat $f)" = ` + strconv.Itoa(boundaryMemory) + ` ]`},
 		{"scratch is bounded", `! dd if=/dev/zero of=/tmp/fill bs=1048576 count=16 2>/dev/null`},
 	}
 	for _, c := range checks {
-		if r := s.sh(inst, c.script); r.err != nil || r.code != 0 {
-			t.Errorf("%s: %q: exit %d, err %v, stderr %q", c.name, c.script, r.code, r.err, r.stderr)
+		var r result
+		inst, r = s.boundaryCheck(t, inst, fresh, c.name, c.script)
+		if r.err != nil || r.code != 0 {
+			t.Errorf("%s: %q: exit %d, err %v, stdout %q, stderr %q", c.name, c.script, r.code, r.err, r.stdout, r.stderr)
 		}
 	}
-	t.Run("DeniedSyscalls", func(t *testing.T) { s.deniedSyscalls(t, inst) })
+	t.Run("DeniedSyscalls", func(t *testing.T) {
+		s.deniedSyscalls(t, inst, func() isolate.Instance { return s.boundaryInstance(t) })
+	})
 }
 
 // syscalls calls each syscall a workload is denied, with arguments that
@@ -449,11 +539,11 @@ print(" ".join(bad))
 sys.exit(1 if bad else 0)
 `
 
-func (s suite) deniedSyscalls(t *testing.T, inst isolate.Instance) {
-	if r := s.sh(inst, "command -v python3"); r.err != nil || r.code != 0 {
+func (s suite) deniedSyscalls(t *testing.T, inst isolate.Instance, fresh func() isolate.Instance) {
+	if !s.hasPython(t, inst) {
 		t.Skip("python3 is not in the image")
 	}
-	r := s.sh(inst, "exec python3 -c '"+syscalls+"'")
+	_, r := s.boundaryCheck(t, inst, fresh, "denied syscalls", "exec python3 -c '"+syscalls+"'")
 	if r.err != nil || r.code != 0 {
 		t.Errorf("syscalls not denied with EPERM: %s (exit %d, err %v, stderr %q)", strings.TrimSpace(r.stdout), r.code, r.err, r.stderr)
 	}

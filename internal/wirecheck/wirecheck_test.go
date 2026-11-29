@@ -371,6 +371,7 @@ func sentinels() []sentinel {
 		{"sandbox/controlplane", "ErrNotFound", p42.ErrNotFound},
 		{"sandbox/controlplane", "ErrUnknownTask", p42.ErrUnknownTask},
 		{"sandbox/isolate", "ErrClosed", p43.ErrClosed},
+		{"sandbox/isolate", "ErrInstanceDied", p43.ErrInstanceDied},
 		{"sandbox/isolate", "ErrInvalidCommand", p43.ErrInvalidCommand},
 		{"sandbox/isolate", "ErrInvalidSpec", p43.ErrInvalidSpec},
 		{"sandbox/isolate", "ErrStart", p43.ErrStart},
