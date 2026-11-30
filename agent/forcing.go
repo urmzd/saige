@@ -23,8 +23,11 @@ const (
 	MaxIterError MaxIterPolicy = iota
 	// MaxIterForceFinal makes one more model call with tools disabled and an
 	// instruction to answer now, and records that reply as the final answer.
-	// The run then ends without an error. If the call produces nothing, the
-	// limit's error is returned. If the call fails, its own error is. If the
+	// The run then ends without an error. If the reply holds no text (it is
+	// empty, or reasoning alone), or does not match the run's response
+	// schema in tool or prompt output mode, the limit's error is returned.
+	// If the call fails, its own error is. Config.ForceFinalLimits narrows
+	// the limits it applies to. If the
 	// output limit cuts the reply short with no answer kept, or in the
 	// middle of a tool call, the error returned matches both the limit's
 	// error and types.ErrResponseTruncated: the run ended at its limit, and
@@ -251,7 +254,7 @@ func skipToolCalls(stream *EventStream, calls []types.ToolCallPart, reason strin
 
 // finishAtLimit ends a run that reached a step limit with work pending.
 func (a *Agent) finishAtLimit(ctx context.Context, stream *EventStream, tr *tree.Tree, branch types.BranchID, active activeContext, limitErr error, cont *continuation) error {
-	if a.cfg.OnMaxIter != MaxIterForceFinal {
+	if a.cfg.OnMaxIter != MaxIterForceFinal || !forcedAt(a.cfg.ForceFinalLimits, limitErr) {
 		return limitErr
 	}
 	a.cfg.Logger.Info("step limit reached, forcing a final answer", "agent", a.cfg.Name, "reason", limitErr)
@@ -316,15 +319,45 @@ func (a *Agent) finishAtLimit(ctx context.Context, stream *EventStream, tr *tree
 	}
 	// The model was told not to call tools. A call it makes anyway is not
 	// run, and is dropped so the recorded answer has no unanswered call.
+	// A reply with no text, such as reasoning alone, is no answer.
 	final := withoutToolCalls(*msg)
-	if len(final.Parts) == 0 {
+	if !hasText(final.Parts) {
 		return limitErr
+	}
+	// The forced answer is a final answer, and a schema the run answers in
+	// applies to it. There is no step left to repair it in.
+	if err := a.output(ctx).textAnswerError(&final); err != nil {
+		return fmt.Errorf("%w: the forced final answer does not match the response schema: %w", limitErr, err)
 	}
 	if _, err := a.appendNode(ctx, tr, branch, final); err != nil {
 		return err
 	}
 	stream.forced, stream.forcedReason = true, limitErr.Error()
 	return nil
+}
+
+// forcedAt reports whether limits, ForceFinalLimits, let a forced answer
+// replace limitErr. Empty lets every limit.
+func forcedAt(limits []error, limitErr error) bool {
+	if len(limits) == 0 {
+		return true
+	}
+	for _, l := range limits {
+		if errors.Is(limitErr, l) {
+			return true
+		}
+	}
+	return false
+}
+
+// hasText reports whether parts hold text that is not only space.
+func hasText(parts []types.AssistantPart) bool {
+	for _, p := range parts {
+		if t, ok := p.(types.TextPart); ok && strings.TrimSpace(t.Text) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // withoutToolCalls returns msg without its tool-use blocks.

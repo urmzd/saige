@@ -114,6 +114,15 @@ type Spec struct {
 	Answerers    []string `json:"answerers,omitempty"`
 	// TaggedOnly runs the agent only when a message names it.
 	TaggedOnly bool `json:"tagged_only,omitempty"`
+	// MaxSteps bounds the model calls one turn of the agent makes while it
+	// calls tools. 0 uses the runtime's limit (native.WithMaxIter). A value
+	// below 0 or above native.MaxStepLimit is refused. A host may set it on
+	// its copy of a pinned spec, as it may set Effort.
+	MaxSteps int `json:"max_steps,omitempty"`
+	// FailAtStepLimit makes a turn that reaches its step limit fail with
+	// the limit's error even when the runtime forces a final answer
+	// (native.WithForceFinal): for an agent whose answer must be complete.
+	FailAtStepLimit bool `json:"fail_at_step_limit,omitempty"`
 }
 
 // Output is the shape an agent's final answer takes.
@@ -270,6 +279,12 @@ type Result struct {
 	Stopped *Stop `json:"stopped,omitempty"`
 	// Parked is set when the turn ended at a question for a person.
 	Parked *Parked `json:"parked,omitempty"`
+	// Forced is set when the turn reached a step limit and Text is the
+	// answer the model was asked for with tools withheld (see
+	// native.WithForceFinal). The work may be unfinished. ForcedReason
+	// names the limit.
+	Forced       bool   `json:"forced,omitempty"`
+	ForcedReason string `json:"forced_reason,omitempty"`
 }
 
 // Hold is a host's request that a run wait for a person before it does

@@ -319,7 +319,7 @@ Output truncation (`agent/forcing.go`, `agent/submit.go`):
 | `MaxIterPolicy` | Result |
 | --- | --- |
 | `MaxIterError` (default) | The run returns the limit's error |
-| `MaxIterForceFinal` | One more call with tools disabled and `DefaultForceFinalPrompt` (or `ForceFinalPrompt`). Its reply is recorded as the final answer and the run ends without an error. An empty reply returns the limit's error, and a failed call its own. A reply the output limit cut short with no answer kept returns an error that matches both the limit's error and `ErrResponseTruncated` |
+| `MaxIterForceFinal` | One more call with tools disabled and `DefaultForceFinalPrompt` (or `ForceFinalPrompt`). Its reply is recorded as the final answer and the run ends without an error. A reply with no text, or one that does not match the response schema in tool or prompt output mode, returns the limit's error, and a failed call its own. `ForceFinalLimits` narrows the limits it applies to. A reply the output limit cut short with no answer kept returns an error that matches both the limit's error and `ErrResponseTruncated` |
 
 `MaxHandoffs` is not covered by `OnMaxIter`: it always returns `ErrHandoffLimitExceeded`. A child runs under `MaxIterForceFinal` whatever the parent uses, so a child at its cap returns a forced answer as its result instead of failing.
 

@@ -36,6 +36,11 @@ type Access = turn.Policy
 // version, the digest it was pinned with, and the compiled spec.
 type Revision = turn.Pinned
 
+// MaxStepLimit is the highest Spec.MaxSteps a revision may set. Every step
+// is a model call that resends the turn's growing context, so a turn of
+// more than a thousand is a runaway, not a plan.
+const MaxStepLimit = 1000
+
 // validate checks the fields this package needs to construct an agent. It
 // does not resolve tools or sources: those depend on what a deployment has
 // registered.
@@ -45,6 +50,10 @@ func validate(r Revision) error {
 	}
 	if r.Spec.Provider == "" {
 		return fmt.Errorf("%w: agent %q version %s names no provider", ErrInvalid, r.Spec.Name, r.Version)
+	}
+	if r.Spec.MaxSteps < 0 || r.Spec.MaxSteps > MaxStepLimit {
+		return fmt.Errorf("%w: agent %q version %s has a step limit of %d; it must be 0 (the runtime's) to %d",
+			ErrInvalid, r.Spec.Name, r.Version, r.Spec.MaxSteps, MaxStepLimit)
 	}
 	return nil
 }

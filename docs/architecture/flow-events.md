@@ -82,7 +82,7 @@ one. Nothing else in the envelope says what `data` holds.
 | `run.started.v1` | `Started` | |
 | `run.parked.v1` | `Parked` | Carries the question; a park on several carries them all in `questions`, the first also in `question` |
 | `run.resumed.v1` | `Resumed` | A park on several questions resumes with every answer in `answers` |
-| `run.completed.v1` | `Completed` | Terminal, carries the run's usage |
+| `run.completed.v1` | `Completed` | Terminal, carries the run's usage. `forced` and `forced_reason` are set when the answer was forced at a step limit, and left out otherwise |
 | `run.failed.v1` | `Failed` | Terminal, carries the error |
 | `run.stopped.v1` | `Stopped` | Terminal, carries the reason, the asker and the partial answer |
 | `run.child.parked.v1` | `ChildParked` | |

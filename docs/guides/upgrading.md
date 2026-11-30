@@ -1,5 +1,22 @@
 # Upgrading to this release
 
+## A step limit per agent, and a forced final answer in flow
+
+What changes for existing callers of the agent loop, `flow/turn`, `flow/turn/native`, `flow/runtime`, `flow/message` and the Slack and GitHub connectors:
+
+| Change | Effect |
+| --- | --- |
+| `turn.Spec.MaxSteps` is new: the most model calls one turn of the agent makes while it calls tools | Additive. 0, the value every existing spec has, keeps the runtime's limit (`native.WithMaxIter`, default 10). A value from 1 to `native.MaxStepLimit` (1000) replaces it for that agent, higher or lower. A value below 0 or above 1000 fails `native.New` and `native.ResolveTools` with `native.ErrInvalid`. The field is left out of a spec's JSON when 0, so stored specs read the same. |
+| `native.WithForceFinal(prompt)` is new | Additive. Without it a turn at its iteration limit fails with `ErrMaxIterations`, as before. With it the model is called once more with tools withheld and `prompt` (saige's `DefaultForceFinalPrompt` when empty), and its reply ends the turn as its answer. It costs one more model call. It covers the iteration limit only: `ErrToolErrorLimit` and `ErrRepeatedToolCalls` still fail the turn, and the tool error limit is still retried. |
+| `turn.Spec.FailAtStepLimit` is new | Additive. A spec that sets it fails at its step limit even when the runtime uses `WithForceFinal`. Use it for an agent whose answer must be complete. |
+| A forced reply with no text, or one that does not match the response schema in tool or prompt output mode, fails with the limit's error (`agent`) | Before, a reply of reasoning alone ended the run without an error and with no answer, and a prose reply passed a schema it did not match. `errors.Is(err, types.ErrMaxIterations)` holds for both. The schema error is wrapped in it. |
+| `agent.Config.ForceFinalLimits` is new | Additive. It names the limits `MaxIterForceFinal` answers at, matched with `errors.Is`. Empty, the default, keeps every limit forced as before. `native.WithForceFinal` sets it to `types.ErrMaxIterations`. |
+| `native.Result`, `turn.Result`, `runtime.Outcome` and `runtime.Output` gain `Forced` and `ForcedReason`, and `agent.EventStream` gains `Forced()` | Additive. `Forced` is set only for a forced answer, and `ForcedReason` is the limit's error as it reads, such as `agent: max iterations reached`. |
+| `run.completed.v1` gains `forced` and `forced_reason` | Additive and left out when not forced, so a body written before reads as not forced, and readers that do not know the fields ignore them. The renderer still renders the answer alone. |
+| A parent reads a note with the answer of a called run that was forced: `[the delegated run reached its step limit (...) and was made to answer without tools; its answer may be incomplete]` | Before, a called run at its limit failed and the parent read "the delegated run failed: max iterations reached". A called run that was stopped and had said something now reaches its parent's model the same way, with `[the delegated run was stopped: ...]` before its partial answer. Before, the note was dropped when there was text. |
+| `render.View` gains `Forced` and `ForcedReason`, and the Slack and GitHub sinks add "stopped at its step limit: the answer may be incomplete" under a forced answer | The run's status stays `completed`. A GitHub check's conclusion stays `neutral` unless a host's `Conclusion` hook, which can now read `View.Forced`, says otherwise. |
+| `flow/message` ends a forced run with the new stop reason `step_limit` (`message.StopStepLimit`) | Before, it was `end_turn`. A reader that treats any stop reason it does not know as a failure must accept `step_limit` as a completed message. |
+
 ## A dead sandbox instance is an error, and gVisor needs release 20261116
 
 What changes for existing callers of `sandbox/isolate` and its Docker driver:
