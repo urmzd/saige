@@ -472,3 +472,16 @@ func (s *EventStream) StopToolCallID() string {
 		return ""
 	}
 }
+
+// Forced reports whether the run's answer was forced at a step limit
+// (MaxIterForceFinal), and reason, the limit's error as it reads. The work
+// may be unfinished. It reports false until the run has ended: read it
+// after Wait.
+func (s *EventStream) Forced() (reason string, forced bool) {
+	select {
+	case <-s.done:
+		return s.forcedReason, s.forced
+	default:
+		return "", false
+	}
+}

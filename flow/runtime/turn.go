@@ -89,7 +89,8 @@ func (r *Runtime) runOne(ctx context.Context, in Input, req Request, emit func(c
 	if slot.set {
 		return slot.out, err
 	}
-	out := Outcome{Text: res.Text, Prompt: res.Prompt, Chunks: bodies, Citations: res.Citations, Stopped: res.Stopped}
+	out := Outcome{Text: res.Text, Prompt: res.Prompt, Chunks: bodies, Citations: res.Citations, Stopped: res.Stopped,
+		Forced: res.Forced, ForcedReason: res.ForcedReason}
 	if err != nil {
 		return out, err
 	}

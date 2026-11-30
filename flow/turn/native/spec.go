@@ -46,6 +46,9 @@ func validate(r Revision) error {
 	if r.Spec.Provider == "" {
 		return fmt.Errorf("%w: agent %q version %s names no provider", ErrInvalid, r.Spec.Name, r.Version)
 	}
+	if r.Spec.MaxSteps < 0 {
+		return fmt.Errorf("%w: agent %q version %s has a negative step limit (%d)", ErrInvalid, r.Spec.Name, r.Version, r.Spec.MaxSteps)
+	}
 	return nil
 }
 

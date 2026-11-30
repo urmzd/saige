@@ -813,7 +813,8 @@ func (s *Sandbox) runTask(ctx context.Context, rt tool.Runtime, input []byte) ([
 		return nil, err
 	}
 
-	out := Outcome{Text: res.Text, Prompt: res.Prompt, Chunks: res.Chunks, Citations: res.Citations, Stopped: res.Stopped, Parked: res.Parked}
+	out := Outcome{Text: res.Text, Prompt: res.Prompt, Chunks: res.Chunks, Citations: res.Citations, Stopped: res.Stopped, Parked: res.Parked,
+		Forced: res.Forced, ForcedReason: res.ForcedReason}
 	if out.Stopped != nil || out.Parked != nil {
 		// Half an answer is not the run's answer artifact.
 		return json.Marshal(out)

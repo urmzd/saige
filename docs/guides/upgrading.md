@@ -1,5 +1,16 @@
 # Upgrading to this release
 
+## A step limit per agent, and a forced final answer in flow
+
+What changes for existing callers of `flow/turn`, `flow/turn/native`, `flow/runtime` and the agent loop:
+
+| Change | Effect |
+| --- | --- |
+| `turn.Spec.MaxSteps` is new: the most model calls one turn of the agent makes while it calls tools | Additive. 0, the value every existing spec has, keeps the runtime's limit (`native.WithMaxIter`, default 10). A positive value replaces it for that agent, higher or lower. A negative value fails `native.New` and `native.ResolveTools` with `native.ErrInvalid`. The field is left out of a spec's JSON when 0, so stored specs read the same. |
+| `native.WithForceFinal(prompt)` is new | Additive. Without it a turn at its step limit fails with `ErrMaxIterations`, as before. With it the model is called once more with tools withheld and `prompt` (saige's `DefaultForceFinalPrompt` when empty), and its reply ends the turn as its answer. It also covers saige's consecutive failed tool turns and repeated tool calls. Each forced answer is one more model call. A forced call that answers nothing, or that the output limit cuts short before it answers, still fails the turn with the limit's error. |
+| `native.Result`, `turn.Result` and `runtime.Outcome` gain `Forced` and `ForcedReason`, and `agent.EventStream` gains `Forced()` | Additive. `Forced` is set only for a forced answer, and `ForcedReason` is the limit's error as it reads, such as `agent: max iterations reached`. |
+| `run.completed.v1` gains `forced` and `forced_reason` | Additive and left out when not forced, so a body written before reads as not forced and readers that do not know the fields ignore them. The renderer still renders the answer alone. A sink that shows the answer to a person should say the agent stopped at its step limit when `forced` is set: the work may be unfinished. |
+
 ## A dead sandbox instance is an error, and gVisor needs release 20261116
 
 What changes for existing callers of `sandbox/isolate` and its Docker driver:

@@ -486,6 +486,29 @@ its currency is `USD` and treats anything in `other_costs` as spend it cannot
 compare. A total's `as_of` is the oldest date among its calls, and empty when
 any was priced from a card with no date.
 
+### Step limits
+
+A native turn makes at most `native.DefaultMaxIter` (10) model calls while
+it calls tools. `native.WithMaxIter(n)` sets the limit for every agent a
+runtime runs, and a spec's `MaxSteps` replaces it for one agent. 0 keeps the
+runtime's limit, and a negative value fails `native.New` with `ErrInvalid`.
+A host may set `MaxSteps` on its copy of a pinned spec, as it sets `Effort`.
+
+By default a turn at its limit with work pending fails with
+`ErrMaxIterations`, which is not retried (see below).
+`native.WithForceFinal(prompt)` asks for an answer instead. The model is
+called once more with tools withheld and `prompt` (saige's
+`DefaultForceFinalPrompt` when empty), and its reply is the answer. The same
+holds when saige's other step limits trip: consecutive failed tool turns and
+repeated tool calls.
+
+A forced answer may describe unfinished work, so it is marked.
+`native.Result.Forced` and `ForcedReason` (the limit's error as it reads)
+carry it to `turn.Result`, `runtime.Outcome` and `run.completed.v1`, whose
+renderer still renders the answer alone. A sink tells the person the agent
+stopped at its limit. A forced call that answers nothing, or is cut short
+before it answers, fails the turn with the limit's error as before.
+
 ### Which failed turns are retried
 
 A failed turn is retried by running it again, model calls included, so a

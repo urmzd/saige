@@ -87,7 +87,12 @@ type Spec struct {
 	// as "low" or "high". Empty is the model's default. A host sets it on
 	// its copy of a pinned spec for one turn, as it may set Provider and
 	// Model; it is never applied to a fallback, which may not take it.
-	Effort       string   `json:"effort,omitempty"`
+	Effort string `json:"effort,omitempty"`
+	// MaxSteps bounds the model calls one turn of the agent makes while it
+	// calls tools. 0 uses the runtime's limit (native.WithMaxIter); a
+	// negative value is refused. A host may set it on its copy of a pinned
+	// spec, as it may set Effort.
+	MaxSteps     int      `json:"max_steps,omitempty"`
 	SystemPrompt string   `json:"system_prompt,omitempty"`
 	Tools        []string `json:"tools,omitempty"`
 	Sources      []Source `json:"sources,omitempty"`
@@ -270,6 +275,12 @@ type Result struct {
 	Stopped *Stop `json:"stopped,omitempty"`
 	// Parked is set when the turn ended at a question for a person.
 	Parked *Parked `json:"parked,omitempty"`
+	// Forced is set when the turn reached a step limit and Text is the
+	// answer the model was asked for with tools withheld (see
+	// native.WithForceFinal). The work may be unfinished. ForcedReason
+	// names the limit.
+	Forced       bool   `json:"forced,omitempty"`
+	ForcedReason string `json:"forced_reason,omitempty"`
 }
 
 // Hold is a host's request that a run wait for a person before it does

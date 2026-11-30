@@ -402,6 +402,11 @@ type Outcome struct {
 	// then what it had said so far. A turn sets it from
 	// native.Result.Parked.
 	Parked *native.Parked `json:"parked,omitempty"`
+	// Forced is set when the turn reached a step limit and Text is the
+	// answer it was asked for with tools withheld (native.WithForceFinal).
+	// ForcedReason names the limit. run.completed.v1 carries both.
+	Forced       bool   `json:"forced,omitempty"`
+	ForcedReason string `json:"forced_reason,omitempty"`
 }
 
 // Acceptance is what a caller learns when a run is accepted. It carries the
@@ -923,6 +928,7 @@ func (r *Runtime) runTurn(ctx context.Context, in Input) (Output, error) {
 
 	if err := at.publish(ctx, event.Completed{
 		Attempt: attempt, Text: out.Text, Usage: out.Usage,
+		Forced: out.Forced, ForcedReason: out.ForcedReason,
 	}); err != nil {
 		return Output{}, err
 	}
