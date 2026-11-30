@@ -110,6 +110,7 @@ func StatusLabel(s render.Status) string {
 //	waiting on a person: Deploy to prod?   what a parked run asked, and of whom
 //	answered: approved by ana              how the question was resolved
 //	stopped: Stopped by a user             why the answer is not finished
+//	stopped at its step limit: ...         an answer forced at the step limit
 //
 // Sections that are empty are omitted entirely rather than rendered as a
 // heading with nothing under it, so the first delta of a run produces a
@@ -177,9 +178,18 @@ func Layout(m Markup, v render.View) string {
 		}
 		sections = append(sections, line)
 	}
+	if v.Status == render.StatusDone && v.Forced {
+		// The agent ran out of steps and was made to answer from what it
+		// had: said in the body for the same reason a stop is.
+		sections = append(sections, m.Bold(ForcedLabel)+": the answer may be incomplete")
+	}
 
 	return strings.Join(sections, "\n\n")
 }
+
+// ForcedLabel is the human words for a completed run whose answer was
+// forced at its step limit (render.View.Forced).
+const ForcedLabel = "stopped at its step limit"
 
 // layoutQuestion renders what a run waits on a person for. It is plain
 // words, never a spinner or an ellipsis: a run waiting on a person is not

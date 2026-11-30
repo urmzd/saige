@@ -489,6 +489,10 @@ func TestEndings(t *testing.T) {
 		{"context window", failedContext, message.StopContextWindow},
 		{"failed", failedRetry, message.StopFailed},
 		{"stopped", stopped, message.StopStopped},
+		{"forced at its step limit", func() []event.Envelope {
+			return newTree().on(root, event.Accepted{}, event.Text{Text: "Two files read."},
+				event.Completed{Text: "Two files read.", Forced: true, ForcedReason: "agent: max iterations reached"}).envs
+		}, message.StopStepLimit},
 		{"max tokens", func() []event.Envelope {
 			return newTree().on(root, event.Accepted{},
 				event.Failed{Error: "response truncated (finish reason max_tokens)", Terminal: true}).envs

@@ -1308,10 +1308,7 @@ func (t *childRunTool) Execute(ctx context.Context, args map[string]any) (string
 			}
 		}
 	}
-	if a.Text == "" && a.Note != "" {
-		return "", errors.New(a.Note)
-	}
-	return a.Text, nil
+	return childAnswer(a)
 }
 
 // hostCallContext gives a unified host tool the same stop propagation, child

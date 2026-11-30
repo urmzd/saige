@@ -123,3 +123,30 @@ func TestACompletedRunIsNotMarkedForced(t *testing.T) {
 		t.Errorf("the completed event carries a forced field: %s", raw)
 	}
 }
+
+// A parent whose called run was forced to answer at its step limit reads,
+// with the answer, that the run stopped early and why. Without the note the
+// answer reads as a finished one.
+func TestAParentReadsThatItsCalledRunWasForced(t *testing.T) {
+	w := newWorld(t)
+	p := newParking(t, w)
+	w.specs.set(native.Spec{
+		Name: "lead", Provider: native.ProviderOffline, Model: "scripted", SystemPrompt: "Lead.",
+		Access: native.Access{Spawn: []string{"ops"}},
+	})
+	p.exec = sandboxOf(t, w.specs, map[string]saigetypes.Provider{
+		"lead": routed{tool: runtime.DelegateToolName("ops"), args: map[string]any{"text": "review"}, done: "Lead got:"},
+		"ops":  &stopsWhenTold{},
+	}, runtime.WithAgentOptions(native.WithMaxIter(1), native.WithForceFinal(limitPrompt)))
+	rt := p.rt(t, runtime.WithChildRuns())
+	p.workers(t, rt, 2, 0)
+
+	parent := p.accept(t, rt, tag("lead", "evt-forced-child", "review it"))
+	out := p.result(t, rt, parent)
+	if !strings.Contains(out.Text, "I stopped at my step limit.") {
+		t.Fatalf("the parent answered %q, want the child's answer in it", out.Text)
+	}
+	if !strings.Contains(out.Text, "reached its step limit") || !strings.Contains(out.Text, saigetypes.ErrMaxIterations.Error()) {
+		t.Errorf("the parent read %q, want a note that the called run reached its step limit and why", out.Text)
+	}
+}

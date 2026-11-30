@@ -44,6 +44,8 @@
         "window": 200000,
         "tokens": 900
       }
-    }
+    },
+    "forced": true,
+    "forced_reason": "agent: max iterations reached"
   }
 }

@@ -2,8 +2,6 @@ package event_test
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/urmzd/saige/flow/event"
@@ -40,15 +38,12 @@ func TestACompletedBodyCarriesWhetherItsAnswerWasForced(t *testing.T) {
 // forced.
 func TestACompletedBodyWrittenBeforeForcedIsNotForced(t *testing.T) {
 	t.Parallel()
-	data, err := os.ReadFile(filepath.Join("testdata", event.TypeCompleted+".json"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	var env event.Envelope
-	if err := json.Unmarshal(data, &env); err != nil {
+	old := `{"id":"e1","source":"fiber://run/r1","type":"run.completed.v1","channel":"slack://T1/C1","tenant":"acme","run":"r1","seq":3,"data":{"attempt":1,"text":"Deployed."}}`
+	if err := json.Unmarshal([]byte(old), &env); err != nil {
 		t.Fatal(err)
 	}
-	if got := env.Data.(event.Completed); got.Forced || got.ForcedReason != "" {
+	if got := env.Data.(event.Completed); got.Forced || got.ForcedReason != "" || got.Text != "Deployed." {
 		t.Errorf("decoded %+v, want it not forced", got)
 	}
 }

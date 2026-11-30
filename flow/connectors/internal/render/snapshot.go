@@ -24,6 +24,8 @@ type snapshot struct {
 	Actions                                  []snapshotAction
 	Seq                                      uint64
 	At                                       json.RawMessage
+	Forced                                   bool
+	ForcedReason                             string
 }
 type snapshotPiece struct {
 	Seq    uint64
@@ -49,7 +51,7 @@ func (d *Doc) MarshalJSON() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := snapshot{Format: 1, Window: d.Window, Agent: d.agent, RunID: d.runID, Version: d.version, Channel: d.channel, Tenant: d.tenant, Status: d.status, StatusSeq: d.statusSeq, Error: d.errText, Reason: d.reason, FinalText: d.finalText, Text: d.text.String(), Thinking: d.thinking.String(), Question: d.question, Waiting: d.waiting, Answered: d.answered, Mark: d.mark, Seen: d.seen, Seq: d.seq, At: at}
+	s := snapshot{Format: 1, Window: d.Window, Agent: d.agent, RunID: d.runID, Version: d.version, Channel: d.channel, Tenant: d.tenant, Status: d.status, StatusSeq: d.statusSeq, Error: d.errText, Reason: d.reason, FinalText: d.finalText, Text: d.text.String(), Thinking: d.thinking.String(), Question: d.question, Waiting: d.waiting, Answered: d.answered, Mark: d.mark, Seen: d.seen, Seq: d.seq, At: at, Forced: d.forced, ForcedReason: d.forcedReason}
 	for _, p := range d.pending {
 		s.Pending = append(s.Pending, snapshotPiece{p.seq, p.str, p.txt})
 	}
@@ -74,7 +76,7 @@ func (d *Doc) UnmarshalJSON(data []byte) error {
 	if s.Format != 1 {
 		return fmt.Errorf("render: unsupported snapshot format %d", s.Format)
 	}
-	*d = Doc{Window: s.Window, agent: s.Agent, runID: s.RunID, version: s.Version, channel: s.Channel, tenant: s.Tenant, status: s.Status, statusSeq: s.StatusSeq, errText: s.Error, reason: s.Reason, finalText: s.FinalText, question: s.Question, waiting: s.Waiting, answered: s.Answered, mark: s.Mark, seen: s.Seen, seq: s.Seq, toolAt: map[string]int{}, citeAt: map[string]int{}}
+	*d = Doc{Window: s.Window, agent: s.Agent, runID: s.RunID, version: s.Version, channel: s.Channel, tenant: s.Tenant, status: s.Status, statusSeq: s.StatusSeq, errText: s.Error, reason: s.Reason, finalText: s.FinalText, question: s.Question, waiting: s.Waiting, answered: s.Answered, mark: s.Mark, seen: s.Seen, seq: s.Seq, forced: s.Forced, forcedReason: s.ForcedReason, toolAt: map[string]int{}, citeAt: map[string]int{}}
 	if err := json.Unmarshal(s.At, &d.at); err != nil {
 		return err
 	}

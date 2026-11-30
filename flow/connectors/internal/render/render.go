@@ -200,6 +200,12 @@ type View struct {
 	// Reason is why the run was stopped, from lifecycle.stopped, in the words
 	// of whoever asked. Empty otherwise, and empty when no reason was given.
 	Reason string
+	// Forced is set when the run completed with an answer it was made to
+	// give at its step limit, with tools withheld: the work may be
+	// unfinished. ForcedReason is the limit's error as it reads. Both come
+	// from run.completed.v1.
+	Forced       bool
+	ForcedReason string
 	// Question is what the run is waiting on a person for, while it is
 	// parked on one.
 	Question *Question
@@ -266,6 +272,10 @@ type Doc struct {
 	errText   string
 	reason    string
 	finalText string
+	// forced and forcedReason are a completed run's answer forced at its
+	// step limit (event.Completed.Forced).
+	forced       bool
+	forcedReason string
 
 	question *Question
 	answered *Answered
@@ -336,6 +346,21 @@ func (d *Doc) Apply(e event.Envelope) bool {
 	return changed
 }
 
+// completed applies run.completed.v1: the run is done, with its whole
+// answer, and whether that answer was forced at its step limit.
+func (d *Doc) completed(seq uint64, latest bool, b event.Completed) bool {
+	changed := d.setStatus(seq, StatusDone, "")
+	if latest && b.Text != "" && b.Text != d.finalText {
+		d.finalText = b.Text
+		changed = true
+	}
+	if latest && (b.Forced != d.forced || b.ForcedReason != d.forcedReason) {
+		d.forced, d.forcedReason = b.Forced, b.ForcedReason
+		changed = true
+	}
+	return changed
+}
+
 // effect applies the body-specific change and reports whether anything moved.
 func (d *Doc) effect(e event.Envelope) bool {
 	latest := e.Seq == 0 || e.Seq >= d.statusSeq
@@ -381,12 +406,7 @@ func (d *Doc) effect(e event.Envelope) bool {
 		d.waiting = q
 		return true
 	case event.Completed:
-		changed := d.setStatus(e.Seq, StatusDone, "")
-		if latest && b.Text != "" && b.Text != d.finalText {
-			d.finalText = b.Text
-			changed = true
-		}
-		return changed
+		return d.completed(e.Seq, latest, b)
 	case event.Failed:
 		return d.setStatus(e.Seq, StatusFailed, b.Error)
 	case event.Stopped:
@@ -693,6 +713,9 @@ func (d *Doc) View() View {
 		Reason:  d.reason,
 		Seq:     d.seq,
 		At:      d.at,
+	}
+	if d.forced && d.status == StatusDone {
+		v.Forced, v.ForcedReason = true, d.forcedReason
 	}
 	if d.status == StatusParked && d.question != nil {
 		q := *d.question

@@ -491,23 +491,35 @@ any was priced from a card with no date.
 A native turn makes at most `native.DefaultMaxIter` (10) model calls while
 it calls tools. `native.WithMaxIter(n)` sets the limit for every agent a
 runtime runs, and a spec's `MaxSteps` replaces it for one agent. 0 keeps the
-runtime's limit, and a negative value fails `native.New` with `ErrInvalid`.
-A host may set `MaxSteps` on its copy of a pinned spec, as it sets `Effort`.
+runtime's limit. A value below 0 or above `native.MaxStepLimit` (1000) fails
+`native.New` and `native.ResolveTools` with `ErrInvalid`. A host may set
+`MaxSteps` on its copy of a pinned spec, as it sets `Effort`.
 
 By default a turn at its limit with work pending fails with
 `ErrMaxIterations`, which is not retried (see below).
 `native.WithForceFinal(prompt)` asks for an answer instead. The model is
 called once more with tools withheld and `prompt` (saige's
-`DefaultForceFinalPrompt` when empty), and its reply is the answer. The same
-holds when saige's other step limits trip: consecutive failed tool turns and
-repeated tool calls.
+`DefaultForceFinalPrompt` when empty), and its reply is the answer. It
+applies to the iteration limit only. A turn whose tool calls kept failing
+(`ErrToolErrorLimit`) or repeated (`ErrRepeatedToolCalls`) fails as before,
+because a summary of failed work would read as finished work. A spec with
+`FailAtStepLimit` set is never forced.
 
-A forced answer may describe unfinished work, so it is marked.
-`native.Result.Forced` and `ForcedReason` (the limit's error as it reads)
-carry it to `turn.Result`, `runtime.Outcome` and `run.completed.v1`, whose
-renderer still renders the answer alone. A sink tells the person the agent
-stopped at its limit. A forced call that answers nothing, or is cut short
-before it answers, fails the turn with the limit's error as before.
+The forced turn still fails with `ErrMaxIterations` when the reply holds no
+text (it is empty, or reasoning alone), when it does not match the spec's
+`Output` schema in saige's tool or prompt output mode, or when the output
+limit cuts it short before it answers.
+
+A forced answer may describe unfinished work, so it is marked everywhere it
+goes:
+
+| Where | What it carries |
+| --- | --- |
+| `native.Result`, `turn.Result`, `runtime.Outcome`, `runtime.Output` | `Forced`, and `ForcedReason`, the limit's error as it reads |
+| `run.completed.v1` | `forced` and `forced_reason`. The renderer still renders the answer alone |
+| A parent that called the run | The answer after a note: "the delegated run reached its step limit (...) and was made to answer without tools; its answer may be incomplete" |
+| The Slack and GitHub sinks (`render.View.Forced`) | A line under the answer: "stopped at its step limit: the answer may be incomplete". A host's GitHub `Conclusion` hook reads `View.Forced` |
+| `flow/message` | The stop reason `step_limit` instead of `end_turn` |
 
 ### Which failed turns are retried
 

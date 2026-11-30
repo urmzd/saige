@@ -485,17 +485,20 @@ func WithMaxIter(n int) Option {
 	}
 }
 
-// WithForceFinal makes a turn that reaches a step limit with work pending
-// end with an answer instead of an error: the model is called once more,
-// with tools withheld and prompt as the instruction, and its reply is the
-// answer (saige's MaxIterForceFinal). Empty prompt sends
-// saige's DefaultForceFinalPrompt. The step limits are the iteration limit,
-// saige's consecutive failed tool turns, and its repeated tool calls.
+// WithForceFinal makes a turn that reaches its iteration limit with work
+// pending end with an answer instead of an error: the model is called once
+// more, with tools withheld and prompt as the instruction, and its reply is
+// the answer (saige's MaxIterForceFinal). Empty prompt sends saige's
+// DefaultForceFinalPrompt. It applies to the iteration limit only: a turn
+// whose tool calls kept failing (ErrToolErrorLimit) or repeated
+// (ErrRepeatedToolCalls) fails as before. A spec with FailAtStepLimit is
+// not forced.
 //
-// Result.Forced reports that the answer was forced, and ForcedReason which
-// limit was reached: the work may be unfinished, and a host should say so.
-// A forced call that answers nothing, or is cut short before it answers,
-// fails the turn with the limit's error, as it does without this option.
+// Result.Forced reports that the answer was forced, and ForcedReason the
+// limit's error as it reads: the work may be unfinished, and a host should
+// say so. A forced reply with no text, one that does not match the spec's
+// Output schema where saige checks it (tool and prompt output modes), and
+// one cut short before it answers fail the turn with ErrMaxIterations.
 func WithForceFinal(prompt string) Option {
 	return func(c *config) { c.forceFinal, c.forcePrompt = true, prompt }
 }
@@ -844,9 +847,14 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 		// continuation's replay) forwards that it can.
 		ResponseSchema: r.schema,
 	}
-	if r.forceFinal {
+	if r.forceFinal && !r.rev.Spec.FailAtStepLimit {
+		// The iteration limit only. After the tool error limit or repeated
+		// calls, every step may have failed, and a summary of it would read
+		// as finished work; those keep failing (and the tool error limit
+		// keeps its retry).
 		agentCfg.OnMaxIter = saige.MaxIterForceFinal
 		agentCfg.ForceFinalPrompt = r.forcePrompt
+		agentCfg.ForceFinalLimits = []error{saigetypes.ErrMaxIterations}
 	}
 	if t.Budget != nil {
 		b := t.Budget

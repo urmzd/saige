@@ -402,7 +402,11 @@ func (p *Projector) apply(r *runState, e event.Envelope) {
 	case event.Resumed:
 		p.resume(r, b, e.Time)
 	case event.Completed:
-		p.end(r, StopEndTurn, b.Text, b.Usage, e.Time)
+		reason := StopEndTurn
+		if b.Forced {
+			reason = StopStepLimit
+		}
+		p.end(r, reason, b.Text, b.Usage, e.Time)
 	case event.Failed:
 		if !b.Terminal {
 			p.closeAll(r)
@@ -728,7 +732,7 @@ func (p *Projector) end(r *runState, reason, text string, usage *event.RunUsage,
 			continue
 		}
 		switch reason {
-		case StopEndTurn:
+		case StopEndTurn, StopStepLimit:
 		case StopStopped:
 			p.setStatus(c, StatusStopped, nil, at)
 		default:
@@ -760,7 +764,7 @@ func (p *Projector) endLane(l *lane, reason string, u *Usage) {
 	switch reason {
 	case StopStopped:
 		state = "stopped"
-	case StopEndTurn:
+	case StopEndTurn, StopStepLimit:
 	default:
 		state = "failed"
 	}

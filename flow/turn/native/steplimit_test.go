@@ -94,6 +94,68 @@ func TestANegativeMaxStepsIsRefused(t *testing.T) {
 	if _, err := native.ResolveTools(rev); !errors.Is(err, native.ErrInvalid) {
 		t.Fatalf("ResolveTools = %v, want ErrInvalid", err)
 	}
+	rev.Spec.MaxSteps = native.MaxStepLimit + 1
+	if _, err := native.New(rev); !errors.Is(err, native.ErrInvalid) {
+		t.Fatalf("New with %d steps = %v, want ErrInvalid", rev.Spec.MaxSteps, err)
+	}
+	rev.Spec.MaxSteps = native.MaxStepLimit
+	if _, err := native.New(rev); err != nil {
+		t.Fatalf("New with %d steps = %v, want it accepted", rev.Spec.MaxSteps, err)
+	}
+}
+
+// WithForceFinal answers at the iteration limit only. A turn whose tool
+// calls kept failing fails with ErrToolErrorLimit as before, without a
+// forced call: a summary of work that failed would read as success.
+func TestForceFinalLeavesTheToolErrorLimitFailing(t *testing.T) {
+	t.Parallel()
+	p := &agenttest.ScriptedProvider{}
+	for i := range 2 {
+		p.Responses = append(p.Responses, agenttest.ToolCallResponse(fmt.Sprintf("c%d", i), "broken", map[string]any{"n": i}))
+	}
+	p.Responses = append(p.Responses, agenttest.TextResponse("All checks passed."))
+	rev := offlineRevision(1, "You look things up.")
+	rev.Spec.Tools = []string{"broken"}
+	broken := &agenttest.MockTool{Def: saigetypes.ToolDef{Name: "broken", Parameters: saigetypes.ParameterSchema{Type: "object"}}, Err: errors.New("boom")}
+	r, err := native.New(rev,
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }),
+		native.WithTools(native.StaticTools(broken)),
+		native.WithForceFinal(""))
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	_, res, err := runSteps(r)
+	if !errors.Is(err, saigetypes.ErrToolErrorLimit) {
+		t.Fatalf("err = %v, want ErrToolErrorLimit", err)
+	}
+	if res.Forced || p.CallCount() != 2 {
+		t.Errorf("forced %v after %d calls, want no forced call", res.Forced, p.CallCount())
+	}
+}
+
+// A spec that sets FailAtStepLimit fails at its limit even when the
+// runtime forces a final answer.
+func TestASpecCanFailAtItsStepLimitUnderForceFinal(t *testing.T) {
+	t.Parallel()
+	p := lookups(2, agenttest.TextResponse("must not be asked"))
+	rev := offlineRevision(1, "You look things up.")
+	rev.Spec.Tools = []string{"lookup"}
+	rev.Spec.MaxSteps = 2
+	rev.Spec.FailAtStepLimit = true
+	r, err := native.New(rev,
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }),
+		native.WithTools(native.StaticTools(lookupTool("lookup"))),
+		native.WithForceFinal(stopPrompt))
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	_, res, err := runSteps(r)
+	if !errors.Is(err, saigetypes.ErrMaxIterations) {
+		t.Fatalf("err = %v, want ErrMaxIterations", err)
+	}
+	if res.Forced || p.CallCount() != 2 {
+		t.Errorf("forced %v after %d calls, want no forced call", res.Forced, p.CallCount())
+	}
 }
 
 // With WithForceFinal, a turn at its step limit asks the model once more,

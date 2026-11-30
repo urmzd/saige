@@ -87,12 +87,7 @@ type Spec struct {
 	// as "low" or "high". Empty is the model's default. A host sets it on
 	// its copy of a pinned spec for one turn, as it may set Provider and
 	// Model; it is never applied to a fallback, which may not take it.
-	Effort string `json:"effort,omitempty"`
-	// MaxSteps bounds the model calls one turn of the agent makes while it
-	// calls tools. 0 uses the runtime's limit (native.WithMaxIter); a
-	// negative value is refused. A host may set it on its copy of a pinned
-	// spec, as it may set Effort.
-	MaxSteps     int      `json:"max_steps,omitempty"`
+	Effort       string   `json:"effort,omitempty"`
 	SystemPrompt string   `json:"system_prompt,omitempty"`
 	Tools        []string `json:"tools,omitempty"`
 	Sources      []Source `json:"sources,omitempty"`
@@ -119,6 +114,15 @@ type Spec struct {
 	Answerers    []string `json:"answerers,omitempty"`
 	// TaggedOnly runs the agent only when a message names it.
 	TaggedOnly bool `json:"tagged_only,omitempty"`
+	// MaxSteps bounds the model calls one turn of the agent makes while it
+	// calls tools. 0 uses the runtime's limit (native.WithMaxIter). A value
+	// below 0 or above native.MaxStepLimit is refused. A host may set it on
+	// its copy of a pinned spec, as it may set Effort.
+	MaxSteps int `json:"max_steps,omitempty"`
+	// FailAtStepLimit makes a turn that reaches its step limit fail with
+	// the limit's error even when the runtime forces a final answer
+	// (native.WithForceFinal): for an agent whose answer must be complete.
+	FailAtStepLimit bool `json:"fail_at_step_limit,omitempty"`
 }
 
 // Output is the shape an agent's final answer takes.
