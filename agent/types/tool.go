@@ -264,7 +264,7 @@ func (r *ToolRegistry) Execute(ctx context.Context, name string, args map[string
 	t, ok := r.tools[name]
 	r.mu.RUnlock()
 	if !ok {
-		return "", fmt.Errorf("%w: %s", ErrToolNotFound, name)
+		return "", r.NotFound(name)
 	}
 	return t.Execute(ctx, args)
 }

@@ -65,14 +65,13 @@ func (t *sessionTool) Definition() saigetypes.ToolDef {
 		p["cursors"] = saigetypes.PropertyDef{Type: "array", Description: "For message waits, one last-seen cursor per session; omitted cursors start at its current transcript head", Items: &saigetypes.PropertyDef{Type: "object", Properties: map[string]saigetypes.PropertyDef{"session": {Type: "string"}, "since": {Type: "integer"}}, Required: []string{"session", "since"}}}
 		required = []string{"sessions"}
 	case "session_read":
-		p["session"] = saigetypes.PropertyDef{Type: "string"}
+		p["session"] = saigetypes.PropertyDef{Type: "string", Description: "A session ID (s_ and 32 hex digits) in your session tree. Omit it, or pass \"current\", to read your own session"}
 		p["since"] = saigetypes.PropertyDef{Type: "integer"}
 		p["summary"] = saigetypes.PropertyDef{Type: "boolean"}
-		required = []string{"session"}
 	case "session_status":
 		p["parent"] = saigetypes.PropertyDef{Type: "string", Description: "Parent session, defaults to your session"}
 	case "session_link":
-		p["session"] = saigetypes.PropertyDef{Type: "string"}
+		p["session"] = saigetypes.PropertyDef{Type: "string", Description: "The ID (s_ and 32 hex digits) of another session in your session tree to link to yours. A session cannot link to itself"}
 		p["kind"] = saigetypes.PropertyDef{Type: "string", Description: "context or evidence"}
 		required = []string{"session"}
 	}
@@ -127,9 +126,10 @@ func (t *sessionTool) Execute(ctx context.Context, args map[string]any) (string,
 	id, _ := args["session"].(string)
 	if t.name == "session_status" {
 		id, _ = args["parent"].(string)
-		if id == "" {
-			id = t.request.Session.ID
-		}
+	}
+	id = t.sessionID(id)
+	if t.name == "session_link" && id == t.request.Session.ID {
+		return "", fmt.Errorf("%w: a session cannot link to itself; name another session's ID", session.ErrInvalid)
 	}
 	target, err := t.runtime.sessionAccess(ctx, *t.request.Session, id)
 	if err != nil {
@@ -210,6 +210,21 @@ func (t *sessionTool) Execute(ctx context.Context, args map[string]any) (string,
 	}
 	raw, err := json.Marshal(out)
 	return string(raw), err
+}
+
+// currentSession is the word a model may pass for its own session.
+const currentSession = "current"
+
+// sessionID is the session a verb's argument names: the turn's own session
+// for an empty argument or the word "current", whose access is still
+// checked like any other. A session ID is "s_" and 32 hex digits, so no
+// session is named "current".
+func (t *sessionTool) sessionID(arg string) string {
+	arg = strings.TrimSpace(arg)
+	if arg == "" || strings.EqualFold(arg, currentSession) {
+		return t.request.Session.ID
+	}
+	return arg
 }
 
 // sessionAccess confines agent reads to the same tree. A link records context;

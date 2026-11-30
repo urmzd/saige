@@ -2824,7 +2824,9 @@ func (a *Agent) executeOneTool(ctx context.Context, stream *EventStream, tc type
 
 	tool, found := tools.Get(tc.Name)
 	if !found {
-		return failedTool(stream, tc.ID, tc.Name, fmt.Sprintf("tool not found: %s", tc.Name))
+		// tools is the registry this turn offered, so the answer names
+		// only tools the model was shown.
+		return failedTool(stream, tc.ID, tc.Name, tools.NotFound(tc.Name).Error())
 	}
 
 	// Arguments the model sent malformed, or that do not fit the declared

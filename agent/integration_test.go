@@ -511,6 +511,31 @@ func TestAgentToolNotFound(t *testing.T) {
 	}
 }
 
+// A call to a tool the turn does not have is answered with the names of the
+// tools it does have, closest first, so the model stops guessing.
+func TestAgentToolNotFoundNamesTheOfferedTools(t *testing.T) {
+	tool := func(name string) types.Tool {
+		return &types.ToolFunc{Def: types.ToolDef{Name: name}, Fn: func(context.Context, map[string]any) (string, error) { return "ok", nil }}
+	}
+	provider := &toolCallProvider{toolName: "mcp__gmail__list_threads", toolID: "call-1", toolArgs: map[string]any{}, response: "done"}
+	agent := must.Get(New(Config{
+		Provider:     provider,
+		SystemPrompt: "sys",
+		Tools:        types.NewToolRegistry(tool("read_file"), tool("gmail_list_threads")),
+	}))
+	stream := agent.Invoke(context.Background(), []types.Message{types.UserMsg(types.Text("call it"))})
+	deltas := collectDeltas(stream)
+	stream.Wait()
+	ends := collectDeltasByType[types.ToolExecEndDelta](deltas)
+	if len(ends) != 1 {
+		t.Fatalf("ToolExecEndDelta count = %d, want 1", len(ends))
+	}
+	want := "tool not found: mcp__gmail__list_threads"
+	if got := ends[0].Error; !strings.HasPrefix(got, want) || !strings.Contains(got, ": gmail_list_threads, read_file") {
+		t.Errorf("error = %q, want it to start %q and name gmail_list_threads first", got, want)
+	}
+}
+
 func TestAgentToolReturnsError(t *testing.T) {
 	tool := &types.ToolFunc{
 		Def: types.ToolDef{Name: "failing", Description: "always fails"},

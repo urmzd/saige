@@ -165,6 +165,20 @@ func TestDeferredToolsHiddenToolIsNotExecutable(t *testing.T) {
 	}
 }
 
+// The answer to a call to an unknown name names only the tools the turn is
+// offered: a hidden tool stays hidden until it is discovered.
+func TestDeferredToolsNotFoundNamesNoHiddenTool(t *testing.T) {
+	policy := NewDeferredTools()
+	_, deltas, _ := runDeferred(t, policy, [][]types.Delta{
+		agenttest.ToolCallResponse("c1", "email_send", map[string]any{}),
+		agenttest.TextResponse("done"),
+	}, policy.Tool(), mockTool("send_email", "Send an email"))
+	end := toolEnd(deltas, "c1")
+	if !strings.Contains(end.Error, ToolSearchName) || strings.Contains(end.Error, "send_email") {
+		t.Errorf("error = %q, want only the offered %s named", end.Error, ToolSearchName)
+	}
+}
+
 func TestDeferredToolsSelect(t *testing.T) {
 	defs := []types.ToolDef{{Name: "a"}, {Name: "b"}, {Name: ToolSearchName}}
 	tests := []struct {
