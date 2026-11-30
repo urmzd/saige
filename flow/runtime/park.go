@@ -591,7 +591,7 @@ func (r *Runtime) stoppedWhileParked(ctx context.Context, at *attemptLog, out Ou
 	}); err != nil {
 		return Output{}, err
 	}
-	r.answerParent(ctx, at.in, out.Text, &stop, nil)
+	r.answerParent(ctx, at.in, out.Text, &stop, "", nil)
 	return Output{
 		Text: out.Text, LastSeq: at.band.close, Attempt: at.attempt,
 		Events: out.Chunks + 3 + 2*parks + 1, Stopped: &stop, Usage: out.Usage,
@@ -1450,17 +1450,43 @@ func (r *Runtime) childEnded(ctx context.Context, q event.Question) (*event.Answ
 	var out Output
 	if err := json.Unmarshal(rec.Output, &out); err == nil {
 		a.Text = out.Text
-		if out.Stopped != nil {
+		switch {
+		case out.Stopped != nil:
 			a.Note = "the delegated run was stopped: " + out.Stopped.Reason
+		case out.Forced:
+			a.Note = forcedNote(out.ForcedReason)
 		}
 	}
 	return a, true
 }
 
+// forcedNote is what a parent reads with the answer of a run it called
+// that was made to answer at its step limit (native.WithForceFinal), so
+// its model does not take the answer for finished work.
+func forcedNote(reason string) string {
+	return "the delegated run reached its step limit (" + clip(reason) +
+		") and was made to answer without tools; its answer may be incomplete"
+}
+
+// childAnswer is what a parent's model reads for the answer of a run it
+// called: the text alone, the text after the note when the run ended early
+// (it was stopped, or forced at its step limit), or the note as the tool's
+// error when there is no text.
+func childAnswer(a event.Answer) (string, error) {
+	switch {
+	case a.Note == "":
+		return a.Text, nil
+	case a.Text == "":
+		return "", errors.New(a.Note)
+	default:
+		return "[" + a.Note + "]\n" + a.Text, nil
+	}
+}
+
 // answerParent tells the run that started this one for a delegation how it
 // ended, and wakes it. It is best effort: a parent that is not told reads the
 // child's ending from the ledger when its janitor poll comes.
-func (r *Runtime) answerParent(ctx context.Context, in Input, text string, stopped *native.Stop, failure error) {
+func (r *Runtime) answerParent(ctx context.Context, in Input, text string, stopped *native.Stop, forcedReason string, failure error) {
 	r.wakeSessionListeners(ctx, in)
 	if in.Parent == nil || in.Parent.QuestionID == "" || r.stops == nil {
 		return
@@ -1485,6 +1511,8 @@ func (r *Runtime) answerParent(ctx context.Context, in Input, text string, stopp
 		a.Text, a.Note = "", "the delegated run failed: "+clip(failure.Error())
 	case stopped != nil:
 		a.Note = "the delegated run was stopped: " + stopped.Reason
+	case forcedReason != "":
+		a.Note = forcedNote(forcedReason)
 	}
 	if _, err := r.resolve(ctx, in.Parent.RunID, resolution{QuestionID: in.Parent.QuestionID, Answer: &a}); err != nil {
 		r.logger.Warn("flow/runtime: could not answer the parent run; its poll will", "run_id", a.RunID, "parent", in.Parent.RunID, "error", err)

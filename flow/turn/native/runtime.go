@@ -125,10 +125,12 @@ func RevisionOf(def turn.Pinned) (Revision, error) {
 // ResultOf is a Runner's result as a turn.Result.
 func ResultOf(res Result) (turn.Result, error) {
 	out := turn.Result{
-		Text:      res.Text,
-		Prompt:    res.Prompt,
-		Citations: res.Citations,
-		Stopped:   res.Stopped,
+		Text:         res.Text,
+		Prompt:       res.Prompt,
+		Citations:    res.Citations,
+		Stopped:      res.Stopped,
+		Forced:       res.Forced,
+		ForcedReason: res.ForcedReason,
 	}
 	if err := recode(res.Usage, &out.Usage); err != nil {
 		return out, err

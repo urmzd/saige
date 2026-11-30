@@ -108,6 +108,10 @@ const (
 	StopContextWindow = "model_context_window_exceeded"
 	StopStopped       = "stopped"
 	StopFailed        = "failed"
+	// StopStepLimit ends a run that completed with an answer it was made to
+	// give at its step limit, with tools withheld (run.completed.v1 with
+	// forced set). The run is done, and the answer may be incomplete.
+	StopStepLimit = "step_limit"
 )
 
 // MessageStop ends a message. At the root it is sent only once every call

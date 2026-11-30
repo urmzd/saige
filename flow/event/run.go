@@ -120,6 +120,13 @@ type Completed struct {
 	Text string `json:"text,omitempty"`
 	// Usage is what the run spent, everything it delegated included.
 	Usage *RunUsage `json:"usage,omitempty"`
+	// Forced is set when the agent reached a step limit and Text is the
+	// answer it gave when asked with tools withheld: the work may be
+	// unfinished, and a sink should say so. ForcedReason names the limit.
+	// Both are left out of a run that finished on its own, and the renderer
+	// renders Text alone either way.
+	Forced       bool   `json:"forced,omitempty"`
+	ForcedReason string `json:"forced_reason,omitempty"`
 }
 
 // Failed is the body of run.failed.v1 (was lifecycle.failed). Terminal

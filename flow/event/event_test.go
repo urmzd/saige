@@ -49,7 +49,7 @@ func samples() []event.Body {
 		event.Started{Attempt: 1},
 		event.Parked{Attempt: 1, Reason: "waiting on a person", Question: &q},
 		event.Resumed{Attempt: 2, Answer: &event.Answer{QuestionID: "q1", Decision: event.DecisionApprove, Note: "go", By: "ana", At: at}},
-		event.Completed{Attempt: 2, Text: "Deployed.", Usage: &event.RunUsage{Own: usage, Total: usage, Context: &event.ContextUsage{Model: "m", Window: 200000, Tokens: 900}}},
+		event.Completed{Attempt: 2, Text: "Deployed.", Usage: &event.RunUsage{Own: usage, Total: usage, Context: &event.ContextUsage{Model: "m", Window: 200000, Tokens: 900}}, Forced: true, ForcedReason: "agent: max iterations reached"},
 		event.Failed{Attempt: 1, Error: "provider unavailable", Terminal: true},
 		event.Stopped{Attempt: 1, Reason: "wrong repo", By: "ana", Text: "I was", Usage: &event.RunUsage{Own: usage, Total: usage}},
 		event.ChildParked{RunID: "r2", Agent: "deployer", Question: q},

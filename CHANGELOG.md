@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.57.0 (2026-11-30)
+
+### Features
+
+- **flow**: a step limit per agent and a forced final answer at the limit (#200) ([984f9a0](https://github.com/urmzd/saige/commit/984f9a089ee0ecd2c2a77fb024929daf168f039a))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.56.3...v0.57.0)
+
+
 ## 0.56.3 (2026-11-29)
 
 ### Bug Fixes

@@ -290,6 +290,12 @@ type Result struct {
 	// Parked is set when the turn ended at a question for a person: Text is
 	// what it had said so far, and a turn with Turn.Resume continues it.
 	Parked *Parked
+	// Forced is set when the turn reached a step limit and Text is the
+	// answer the model gave when asked with tools withheld (see
+	// WithForceFinal). The work may be unfinished. ForcedReason names the
+	// limit, as its error reads.
+	Forced       bool
+	ForcedReason string
 }
 
 // Runner runs turns of one pinned revision.
@@ -312,7 +318,10 @@ type Runner struct {
 	retriever Retriever
 	files     *resolve.Resolver
 	maxIter   int
-	logger    *slog.Logger
+	// forceFinal and forcePrompt are WithForceFinal's.
+	forceFinal  bool
+	forcePrompt string
+	logger      *slog.Logger
 	// compaction is the history budget; its zero value never compacts.
 	compaction Compaction
 	// toolArgs scrubs tool arguments before events carry them; nil
@@ -370,7 +379,11 @@ type config struct {
 	groups    map[string]ToolGroup
 	retriever Retriever
 	maxIter   int
-	logger    *slog.Logger
+	// forceFinal asks for a final answer at a step limit, with
+	// forcePrompt as the instruction; see WithForceFinal.
+	forceFinal  bool
+	forcePrompt string
+	logger      *slog.Logger
 	// compaction and promptCache are the context policy; see context.go.
 	compaction  Compaction
 	promptCache string
@@ -463,12 +476,31 @@ func WithRetriever(r Retriever) Option {
 }
 
 // WithMaxIter bounds tool-calling iterations per turn (default DefaultMaxIter).
+// A spec's MaxSteps, when set, replaces it for that agent.
 func WithMaxIter(n int) Option {
 	return func(c *config) {
 		if n > 0 {
 			c.maxIter = n
 		}
 	}
+}
+
+// WithForceFinal makes a turn that reaches its iteration limit with work
+// pending end with an answer instead of an error: the model is called once
+// more, with tools withheld and prompt as the instruction, and its reply is
+// the answer (saige's MaxIterForceFinal). Empty prompt sends saige's
+// DefaultForceFinalPrompt. It applies to the iteration limit only: a turn
+// whose tool calls kept failing (ErrToolErrorLimit) or repeated
+// (ErrRepeatedToolCalls) fails as before. A spec with FailAtStepLimit is
+// not forced.
+//
+// Result.Forced reports that the answer was forced, and ForcedReason the
+// limit's error as it reads: the work may be unfinished, and a host should
+// say so. A forced reply with no text, one that does not match the spec's
+// Output schema where saige checks it (tool and prompt output modes), and
+// one cut short before it answers fail the turn with ErrMaxIterations.
+func WithForceFinal(prompt string) Option {
+	return func(c *config) { c.forceFinal, c.forcePrompt = true, prompt }
 }
 
 // WithLogger sets the logger. Default is slog.Default().
@@ -512,12 +544,23 @@ func New(rev Revision, opts ...Option) (*Runner, error) {
 		unavailable: unavailable,
 		retriever:   cfg.retriever,
 		files:       cfg.files,
-		maxIter:     cfg.maxIter,
+		maxIter:     stepLimit(rev, cfg.maxIter),
+		forceFinal:  cfg.forceFinal,
+		forcePrompt: cfg.forcePrompt,
 		logger:      cfg.logger,
 		compaction:  cfg.compaction,
 		toolArgs:    cfg.toolArgs,
 		schema:      schema,
 	}, nil
+}
+
+// stepLimit is the iteration limit a turn of rev runs with: the spec's own
+// MaxSteps, or the runtime's when the spec sets none.
+func stepLimit(rev Revision, runtime int) int {
+	if rev.Spec.MaxSteps > 0 {
+		return rev.Spec.MaxSteps
+	}
+	return runtime
 }
 
 // Granted is what a revision's tool grants resolve to in one process: the
@@ -804,6 +847,15 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 		// continuation's replay) forwards that it can.
 		ResponseSchema: r.schema,
 	}
+	if r.forceFinal && !r.rev.Spec.FailAtStepLimit {
+		// The iteration limit only. After the tool error limit or repeated
+		// calls, every step may have failed, and a summary of it would read
+		// as finished work; those keep failing (and the tool error limit
+		// keeps its retry).
+		agentCfg.OnMaxIter = saige.MaxIterForceFinal
+		agentCfg.ForceFinalPrompt = r.forcePrompt
+		agentCfg.ForceFinalLimits = []error{saigetypes.ErrMaxIterations}
+	}
 	if t.Budget != nil {
 		b := t.Budget
 		if b.CostMicros < 0 || b.Tokens < 0 || b.Requests < 0 || (b.CostMicros == 0 && b.Tokens == 0 && b.Requests == 0) {
@@ -1029,6 +1081,9 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 	}
 	if streamErr != nil {
 		return res, fmt.Errorf("native: agent %q version %s: %w", r.rev.Spec.Name, r.rev.Version, streamErr)
+	}
+	if reason, forced := stream.Forced(); forced {
+		res.Forced, res.ForcedReason = true, reason
 	}
 	return res, nil
 }

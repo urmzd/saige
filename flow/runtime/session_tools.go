@@ -3,7 +3,6 @@ package runtime
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -118,10 +117,7 @@ func (t *sessionTool) Execute(ctx context.Context, args map[string]any) (string,
 				}
 			}
 		}
-		if answer.Note != "" && answer.Text == "" {
-			return "", errors.New(answer.Note)
-		}
-		return answer.Text, nil
+		return childAnswer(answer)
 	}
 	id, _ := args["session"].(string)
 	if t.name == "session_status" {

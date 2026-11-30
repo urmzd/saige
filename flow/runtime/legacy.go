@@ -52,7 +52,7 @@ func (r *Runtime) failRunFromBeforeUnion(ctx context.Context, old v1Input) (Outp
 	}
 	// A child run from before the union has a parent from before it, which
 	// is failed the same way when this wakes it.
-	r.answerParent(ctx, in, "", nil, err)
+	r.answerParent(ctx, in, "", nil, "", err)
 	return Output{}, err
 }
 

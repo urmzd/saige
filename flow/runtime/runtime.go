@@ -272,6 +272,11 @@ type Output struct {
 	// when the run made no model call, and for an output recorded before
 	// usage was.
 	Usage *event.RunUsage `json:"usage,omitempty"`
+	// Forced is set when the run's answer was forced at its agent's step
+	// limit (native.WithForceFinal), and ForcedReason names the limit. A
+	// parent that called the run reads a note saying so with the answer.
+	Forced       bool   `json:"forced,omitempty"`
+	ForcedReason string `json:"forced_reason,omitempty"`
 }
 
 // Request is one turn as the runtime runs it: the trigger's content, plus the
@@ -402,6 +407,11 @@ type Outcome struct {
 	// then what it had said so far. A turn sets it from
 	// native.Result.Parked.
 	Parked *native.Parked `json:"parked,omitempty"`
+	// Forced is set when the turn reached a step limit and Text is the
+	// answer it was asked for with tools withheld (native.WithForceFinal).
+	// ForcedReason names the limit. run.completed.v1 carries both.
+	Forced       bool   `json:"forced,omitempty"`
+	ForcedReason string `json:"forced_reason,omitempty"`
 }
 
 // Acceptance is what a caller learns when a run is accepted. It carries the
@@ -875,7 +885,7 @@ func (r *Runtime) runTurn(ctx context.Context, in Input) (Output, error) {
 			if e := r.closeRunBudget(ctx, in); e != nil {
 				return Output{}, e
 			}
-			r.answerParent(ctx, in, "", nil, err)
+			r.answerParent(ctx, in, "", nil, "", err)
 		}
 		return Output{}, err
 	}
@@ -914,7 +924,7 @@ func (r *Runtime) runTurn(ctx context.Context, in Input) (Output, error) {
 		}); err != nil {
 			return Output{}, err
 		}
-		r.answerParent(ctx, in, out.Text, out.Stopped, nil)
+		r.answerParent(ctx, in, out.Text, out.Stopped, "", nil)
 		return Output{
 			Version: in.Pin.Version, Text: out.Text, LastSeq: b.close, Attempt: attempt,
 			Events: events, Stopped: out.Stopped, Usage: out.Usage,
@@ -923,13 +933,19 @@ func (r *Runtime) runTurn(ctx context.Context, in Input) (Output, error) {
 
 	if err := at.publish(ctx, event.Completed{
 		Attempt: attempt, Text: out.Text, Usage: out.Usage,
+		Forced: out.Forced, ForcedReason: out.ForcedReason,
 	}); err != nil {
 		return Output{}, err
 	}
-	r.answerParent(ctx, in, out.Text, nil, nil)
+	forcedReason := ""
+	if out.Forced {
+		forcedReason = firstNonEmpty(out.ForcedReason, "step limit reached")
+	}
+	r.answerParent(ctx, in, out.Text, nil, forcedReason, nil)
 	return Output{
 		Version: in.Pin.Version, Text: out.Text, LastSeq: b.close, Attempt: attempt,
 		Events: events, Stored: out.Stored, Usage: out.Usage,
+		Forced: out.Forced, ForcedReason: out.ForcedReason,
 	}, nil
 }
 

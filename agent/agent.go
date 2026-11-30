@@ -184,6 +184,11 @@ type Config struct {
 	OnMaxIter MaxIterPolicy
 	// ForceFinalPrompt replaces DefaultForceFinalPrompt for MaxIterForceFinal.
 	ForceFinalPrompt string
+	// ForceFinalLimits names the limits MaxIterForceFinal answers at,
+	// matched with errors.Is against the limit's error:
+	// types.ErrMaxIterations, ErrToolErrorLimit or ErrRepeatedToolCalls.
+	// A limit not named returns its error. Empty means every limit.
+	ForceFinalLimits []error
 	// WrapUpAt adds a wrap-up note to the conversation once this many model
 	// turns of a user turn have run with work still pending: it says how
 	// many turns remain and that the agent must return its result now. 0
