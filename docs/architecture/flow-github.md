@@ -334,6 +334,42 @@ pages of 30. Only a page number is read from the `Link` header (up to
 10000), and one answer is read up to 4 MiB. Comments deleted between the
 requests are `ErrCommentsChanged`.
 
+## A checkout
+
+`CheckoutAPI` reads one commit of a repository as plain files, for a host
+that places a repository in a run's sandbox. `HTTPAPI` implements it:
+
+- `ResolveCommit(ctx, owner, repo, ref)` returns the full SHA a branch, tag
+  or commit names; an empty ref is the default branch. A ref is at most 200
+  characters of letters, digits and `._/-`, with no empty, `.` or `..`
+  segment (`ValidCheckoutRef`). It follows no redirect.
+- `Checkout(ctx, owner, repo, sha, dst, limits)` reads the archive at a full
+  SHA (`/repos/{owner}/{repo}/tarball/{sha}`) and writes it into `dst`, an
+  `*os.Root`. The token goes only to the API host. The archive's signed link
+  is fetched with no `Authorization`, only on GitHub's archive host
+  (`codeload.github.com`, or a GitHub Enterprise Server's own host or its
+  `codeload.` subdomain), and is never put in an error.
+
+What a checkout writes is regular files and directories, every path inside
+`dst`. Links, hard links and special files are skipped and listed in
+`Skipped` with why, so nothing a repository holds can point outside the
+tree. No `.git` directory, remote or credential is written, and nothing in
+the repository runs.
+
+| Bound | Default | Over it |
+|---|---|---|
+| Compressed archive | 256 MiB | the checkout fails |
+| All files | 512 MiB | the checkout fails |
+| Files | 50,000 | the checkout fails |
+| One file | 16 MiB | that file is skipped |
+| Path depth | 64 directories | that path is skipped |
+| Download and writing | 5 minutes | the checkout fails |
+
+A zero field in `CheckoutLimits` takes its default. An archive whose global
+header names another commit, or that holds more than one top directory, is
+`ErrCheckoutArchive`. A failed checkout may have written part of the tree,
+so the caller removes `dst`.
+
 ## Where the answer lands
 
 The GitHub sink subscribes to `github://` channels with the run types, so a run
