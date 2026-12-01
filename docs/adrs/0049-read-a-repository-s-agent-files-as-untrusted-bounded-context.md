@@ -128,7 +128,7 @@ type Origin struct {
 type Manifest struct {
 	Origin       Origin
 	Instructions []Instruction
-	Skills       []skills.Skill // every one Untrusted, Source "repo:<path>"
+	Skills       []Skill       // each wraps an untrusted skills.Skill, Source "repo:<path>"
 	Agents       []AgentFile    // recorded, never run
 	Skipped      []Skip         // path and reason: over a bound, malformed, link out of the tree, unsupported
 	Digest       string         // sha256 over every entry's path, format and hash
@@ -138,12 +138,11 @@ type Instruction struct {
 	Paths   []string // every path holding this text, the first is canonical
 	Format  Format   // agents-md, claude-md, claude-rule, gemini-md, copilot, copilot-path, cursor-rule, cursorrules
 	Scope   Scope    // Repository, Directory(dir), or Globs(patterns)
-	Audience []string // from excludeAgent, for example "code-review"
+	ExcludeAgents []string // Copilot's excludeAgent, for example "code-review"
 	Text    string   // imports resolved and inlined, comments stripped as the tool does
 	Imports []Import // each imported file with its own path and hash
 	Hash    string   // sha256 of Text
 	Bytes   int
-	Cut     bool     // Text was cut at a bound
 }
 
 // Select returns the instructions that apply to work on paths, root first
