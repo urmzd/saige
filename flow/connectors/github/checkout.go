@@ -14,6 +14,8 @@ import (
 	"path"
 	"strings"
 	"time"
+
+	"github.com/urmzd/saige/flow/connectors/internal/httpjson"
 )
 
 // A checkout is one commit of a repository written as plain files into a
@@ -29,9 +31,18 @@ import (
 // a partial tree for the commit.
 
 // CheckoutAPI reads one commit of one repository as files.
+//
+// HTTPAPI implements it with the token it was made with, which it sends to
+// the API host only. The *http.Client it was given must not authenticate on
+// its own (set an Authorization header, sign requests): the archive's signed
+// download link is fetched through the same transport, and a transport that
+// adds a credential would send it to the archive host.
 type CheckoutAPI interface {
 	// ResolveCommit returns the full commit SHA ref names in owner/repo.
-	// An empty ref is the repository's default branch.
+	// An empty ref is the repository's default branch. A ref that is a
+	// commit SHA, or an abbreviation of one, must be on the default
+	// branch's history (ErrCheckoutRef otherwise): GitHub serves a commit
+	// pushed only to a fork through its parent repository too.
 	ResolveCommit(ctx context.Context, owner, repo, ref string) (string, error)
 	// Checkout writes owner/repo at the full commit sha into dst, which
 	// must be empty, within limits.
@@ -70,6 +81,12 @@ type CheckoutLimits struct {
 	FileBytes    int64
 	Depth        int
 	Timeout      time.Duration
+	// Entries bounds every entry read: files, directories and the ones
+	// skipped. Zero is twice Files.
+	Entries int
+	// InflatedBytes bounds what the archive inflates to, skipped files
+	// and tar headers included. Zero is twice Bytes.
+	InflatedBytes int64
 }
 
 func (l CheckoutLimits) withDefaults() CheckoutLimits {
@@ -90,6 +107,12 @@ func (l CheckoutLimits) withDefaults() CheckoutLimits {
 	}
 	if l.Timeout <= 0 {
 		l.Timeout = DefaultCheckoutTimeout
+	}
+	if l.Entries <= 0 {
+		l.Entries = 2 * l.Files
+	}
+	if l.InflatedBytes <= 0 {
+		l.InflatedBytes = 2 * l.Bytes
 	}
 	return l
 }
@@ -118,6 +141,9 @@ var (
 	ErrCheckoutRef = errors.New("github: not a usable ref")
 	// ErrCheckoutArchive reports an archive that is not one commit's tree.
 	ErrCheckoutArchive = errors.New("github: the archive is not the commit's tree")
+	// ErrCheckoutNotFound reports a repository, ref or commit GitHub does
+	// not find for the token: it is missing, or the token cannot read it.
+	ErrCheckoutNotFound = errors.New("github: not found for this token")
 )
 
 // ValidCheckoutRef reports whether ref is a branch, tag or commit name
@@ -163,6 +189,46 @@ func (a *HTTPAPI) ResolveCommit(ctx context.Context, owner, repo, ref string) (s
 	if !ValidCheckoutRef(ref) {
 		return "", fmt.Errorf("%w: %q", ErrCheckoutRef, ref)
 	}
+	sha, err := a.commitOf(ctx, owner, repo, ref)
+	if err != nil {
+		return "", err
+	}
+	if len(ref) >= 7 && isHex(ref) && strings.HasPrefix(sha, strings.ToLower(ref)) {
+		// A commit named by its SHA: it must be on the default branch's
+		// history, or it may be a fork's.
+		if err := a.onDefaultBranch(ctx, owner, repo, sha); err != nil {
+			return "", err
+		}
+	}
+	return sha, nil
+}
+
+// onDefaultBranch checks that sha is the default branch's head or behind
+// it.
+func (a *HTTPAPI) onDefaultBranch(ctx context.Context, owner, repo, sha string) error {
+	var meta struct {
+		DefaultBranch string `json:"default_branch"`
+	}
+	if err := a.getJSON(ctx, fmt.Sprintf("/repos/%s/%s", owner, repo), &meta); err != nil {
+		return fmt.Errorf("github: read %s/%s: %w", owner, repo, err)
+	}
+	if !ValidCheckoutRef(meta.DefaultBranch) {
+		return fmt.Errorf("github: %s/%s names no usable default branch", owner, repo)
+	}
+	var cmp struct {
+		Status string `json:"status"`
+	}
+	if err := a.getJSON(ctx, fmt.Sprintf("/repos/%s/%s/compare/%s...%s?per_page=1", owner, repo, url.PathEscape(meta.DefaultBranch), sha), &cmp); err != nil {
+		return fmt.Errorf("github: compare %s with %s in %s/%s: %w", sha, meta.DefaultBranch, owner, repo, err)
+	}
+	if cmp.Status != "behind" && cmp.Status != "identical" {
+		return fmt.Errorf("%w: commit %s is not on %s's history (%s)", ErrCheckoutRef, sha, meta.DefaultBranch, cmp.Status)
+	}
+	return nil
+}
+
+// commitOf is the full SHA ref names.
+func (a *HTTPAPI) commitOf(ctx context.Context, owner, repo, ref string) (string, error) {
 	resp, err := a.get(ctx, fmt.Sprintf("/repos/%s/%s/commits/%s", owner, repo, url.PathEscape(ref)), "application/vnd.github.sha", true)
 	if err != nil {
 		return "", fmt.Errorf("github: resolve %s in %s/%s: %w", ref, owner, repo, err)
@@ -195,7 +261,11 @@ func (a *HTTPAPI) Checkout(ctx context.Context, owner, repo, sha string, dst *os
 	ctx, cancel := context.WithTimeout(ctx, limits.Timeout)
 	defer cancel()
 
-	resp, err := a.get(ctx, fmt.Sprintf("/repos/%s/%s/tarball/%s", owner, repo, sha), "application/vnd.github+json", false)
+	// The archive's own redirect is to GitHub's archive host, never another
+	// repository, so a context marked for reads by reference
+	// (ReadWhereNamed, a run's own repository) does not refuse it; the
+	// redirect is checked below.
+	resp, err := a.get(unmarked{ctx}, fmt.Sprintf("/repos/%s/%s/tarball/%s", owner, repo, sha), "application/vnd.github+json", false)
 	if err != nil {
 		return Checkout{}, fmt.Errorf("github: archive of %s/%s: %w", owner, repo, err)
 	}
@@ -206,7 +276,7 @@ func (a *HTTPAPI) Checkout(ctx context.Context, owner, repo, sha string, dst *os
 			// The link is signed: it is never put in an error or a log.
 			return Checkout{}, fmt.Errorf("github: archive of %s/%s: the download link is not GitHub's", owner, repo)
 		}
-		resp, err = a.download(ctx, loc)
+		resp, err = a.download(unmarked{ctx}, loc)
 		if err != nil {
 			return Checkout{}, fmt.Errorf("github: archive of %s/%s: %w", owner, repo, err)
 		}
@@ -260,11 +330,32 @@ func (a *HTTPAPI) get(ctx context.Context, p, accept string, ok200 bool) (*http.
 		return resp, nil
 	}
 	drain(resp)
+	if resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusUnprocessableEntity {
+		return nil, fmt.Errorf("%w: status %d", ErrCheckoutNotFound, resp.StatusCode)
+	}
 	return nil, fmt.Errorf("status %d", resp.StatusCode)
 }
 
 func (a *HTTPAPI) getJSON(ctx context.Context, p string, out any) error {
-	return a.client.Do(ctx, http.MethodGet, p, nil, out)
+	err := a.client.Do(ctx, http.MethodGet, p, nil, out)
+	var herr *httpjson.Error
+	if errors.As(err, &herr) && herr.Status == http.StatusNotFound {
+		return fmt.Errorf("%w: %v", ErrCheckoutNotFound, err)
+	}
+	return err
+}
+
+// unmarked is ctx without the marks of reads by reference (ReadWhereNamed,
+// ownRead): whereNamedTransport refuses every redirect on a marked context,
+// and the archive's redirect is the one GitHub always answers with.
+type unmarked struct{ context.Context }
+
+func (u unmarked) Value(key any) any {
+	switch key.(type) {
+	case whereNamedKey, ownReadKey:
+		return nil
+	}
+	return u.Context.Value(key)
 }
 
 // download fetches the archive at its signed link with no header of the
@@ -320,13 +411,22 @@ func drain(resp *http.Response) {
 // capped fails a read past n bytes, so an archive over its bound is an
 // error and not a quiet truncation.
 type capped struct {
-	r io.Reader
-	n int64
+	r    io.Reader
+	n    int64
+	what string
+}
+
+func (c *capped) over() error {
+	what := c.what
+	if what == "" {
+		what = "the archive is larger than its bound"
+	}
+	return fmt.Errorf("%w: %s", ErrCheckoutTooLarge, what)
 }
 
 func (c *capped) Read(p []byte) (int, error) {
 	if c.n < 0 {
-		return 0, fmt.Errorf("%w: the archive is larger than its bound", ErrCheckoutTooLarge)
+		return 0, c.over()
 	}
 	if int64(len(p)) > c.n+1 {
 		p = p[:c.n+1]
@@ -334,7 +434,7 @@ func (c *capped) Read(p []byte) (int, error) {
 	n, err := c.r.Read(p)
 	c.n -= int64(n)
 	if c.n < 0 {
-		return n, fmt.Errorf("%w: the archive is larger than its bound", ErrCheckoutTooLarge)
+		return n, c.over()
 	}
 	return n, err
 }
@@ -349,7 +449,7 @@ func extract(r io.Reader, dst *os.Root, sha string, lim CheckoutLimits, out *Che
 		return fmt.Errorf("%w: %v", ErrCheckoutArchive, err)
 	}
 	defer func() { _ = gz.Close() }()
-	tr := tar.NewReader(gz)
+	tr := tar.NewReader(&capped{r: gz, n: lim.InflatedBytes, what: "the archive inflates past its bound"})
 	skip := func(p, reason string) {
 		if len(out.Skipped) >= MaxCheckoutSkipped {
 			out.SkippedMore++
@@ -357,7 +457,7 @@ func extract(r io.Reader, dst *os.Root, sha string, lim CheckoutLimits, out *Che
 		}
 		out.Skipped = append(out.Skipped, CheckoutSkip{Path: p, Reason: reason})
 	}
-	top := ""
+	top, entries, named := "", 0, false
 	for {
 		h, err := tr.Next()
 		if errors.Is(err, io.EOF) {
@@ -370,16 +470,29 @@ func extract(r io.Reader, dst *os.Root, sha string, lim CheckoutLimits, out *Che
 			return fmt.Errorf("%w: %v", ErrCheckoutArchive, err)
 		}
 		if h.Typeflag == tar.TypeXGlobalHeader {
-			if c := strings.TrimSpace(h.PAXRecords["comment"]); c != "" && !strings.EqualFold(c, sha) {
-				return fmt.Errorf("%w: it is of commit %s", ErrCheckoutArchive, c)
+			// GitHub's archive opens with a global header whose comment is
+			// the commit. It must come first and name this commit.
+			c := strings.TrimSpace(h.PAXRecords["comment"])
+			if named || entries > 0 || !strings.EqualFold(c, sha) {
+				return fmt.Errorf("%w: it does not open by naming commit %s", ErrCheckoutArchive, sha)
 			}
+			named = true
 			continue
+		}
+		if !named {
+			return fmt.Errorf("%w: it does not open by naming commit %s", ErrCheckoutArchive, sha)
+		}
+		if entries++; entries > lim.Entries {
+			return fmt.Errorf("%w: more than %d entries", ErrCheckoutTooLarge, lim.Entries)
 		}
 		first, rest, _ := strings.Cut(h.Name, "/")
 		if top == "" {
+			if !topOf(first, sha) {
+				return fmt.Errorf("%w: its top directory is not named for commit %s", ErrCheckoutArchive, sha)
+			}
 			top = first
 		}
-		if first != top || first == "" {
+		if first != top {
 			return fmt.Errorf("%w: it holds more than one top directory", ErrCheckoutArchive)
 		}
 		rest = strings.TrimSuffix(rest, "/")
@@ -389,6 +502,10 @@ func extract(r io.Reader, dst *os.Root, sha string, lim CheckoutLimits, out *Che
 		display := clip(rest)
 		if !fs.ValidPath(rest) || strings.ContainsAny(rest, "\\\x00") {
 			skip(display, "not a usable path")
+			continue
+		}
+		if gitPath(rest) {
+			skip(display, "in a .git directory, which a checkout never writes")
 			continue
 		}
 		if strings.Count(rest, "/")+1 > lim.Depth {
@@ -426,10 +543,41 @@ func extract(r io.Reader, dst *os.Root, sha string, lim CheckoutLimits, out *Che
 			skip(display, "not a regular file")
 		}
 	}
-	if top == "" {
+	if top == "" && !named {
 		return fmt.Errorf("%w: it is empty", ErrCheckoutArchive)
 	}
 	return nil
+}
+
+func isHex(s string) bool {
+	for _, r := range s {
+		if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'f' || r >= 'A' && r <= 'F') {
+			return false
+		}
+	}
+	return true
+}
+
+// topOf reports whether dir is GitHub's top directory for commit sha:
+// "<owner>-<repo>-<short>", where short is at least 7 characters of sha.
+func topOf(dir, sha string) bool {
+	i := strings.LastIndex(dir, "-")
+	if i < 0 {
+		return false
+	}
+	short := strings.ToLower(dir[i+1:])
+	return len(short) >= 7 && strings.HasPrefix(sha, short)
+}
+
+// gitPath reports whether a path is in, or is, a .git directory, in any
+// case.
+func gitPath(p string) bool {
+	for _, seg := range strings.Split(p, "/") {
+		if strings.EqualFold(seg, ".git") {
+			return true
+		}
+	}
+	return false
 }
 
 // writeEntry writes one regular file. It is made new, never written

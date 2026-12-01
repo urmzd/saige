@@ -342,25 +342,44 @@ that places a repository in a run's sandbox. `HTTPAPI` implements it:
 - `ResolveCommit(ctx, owner, repo, ref)` returns the full SHA a branch, tag
   or commit names; an empty ref is the default branch. A ref is at most 200
   characters of letters, digits and `._/-`, with no empty, `.` or `..`
-  segment (`ValidCheckoutRef`). It follows no redirect.
+  segment (`ValidCheckoutRef`). It follows no redirect. A ref that is a
+  commit SHA, or an abbreviation of at least 7 hex characters, must be the
+  default branch's head or behind it (the compare API's `behind` or
+  `identical`), else `ErrCheckoutRef`: GitHub serves a commit pushed only to
+  a fork through its parent repository too. Pin a branch or tag for
+  anything else.
 - `Checkout(ctx, owner, repo, sha, dst, limits)` reads the archive at a full
   SHA (`/repos/{owner}/{repo}/tarball/{sha}`) and writes it into `dst`, an
   `*os.Root`. The token goes only to the API host. The archive's signed link
   is fetched with no `Authorization`, only on GitHub's archive host
   (`codeload.github.com`, or a GitHub Enterprise Server's own host or its
-  `codeload.` subdomain), and is never put in an error.
+  `codeload.` subdomain), and is never put in an error. The archive's own
+  redirect is followed on a context marked by `ReadWhereNamed` or a run's
+  own read too: it leads to the archive host, never another repository.
+
+The `*http.Client` an `HTTPAPI` is made with must not authenticate on its
+own. The token goes in the API's headers, which the download does not
+send; a transport that adds a credential to every request would send it to
+the archive host.
 
 What a checkout writes is regular files and directories, every path inside
-`dst`. Links, hard links and special files are skipped and listed in
-`Skipped` with why, so nothing a repository holds can point outside the
-tree. No `.git` directory, remote or credential is written, and nothing in
-the repository runs.
+`dst`. Links, hard links, special files and anything under a `.git`
+directory (in any case) are skipped and listed in `Skipped` with why, so
+nothing a repository holds can point outside the tree or configure git. No
+remote or credential is written, and nothing in the repository runs.
+
+The archive must open with its global header naming the commit, and its
+one top directory must end in the commit's short SHA; otherwise it is
+`ErrCheckoutArchive`. A repository, ref or commit GitHub does not find for
+the token is `ErrCheckoutNotFound`.
 
 | Bound | Default | Over it |
 |---|---|---|
 | Compressed archive | 256 MiB | the checkout fails |
 | All files | 512 MiB | the checkout fails |
 | Files | 50,000 | the checkout fails |
+| Entries: files, directories and skipped ones | twice the files | the checkout fails |
+| Inflated archive, skipped files and headers included | twice all files | the checkout fails |
 | One file | 16 MiB | that file is skipped |
 | Path depth | 64 directories | that path is skipped |
 | Download and writing | 5 minutes | the checkout fails |

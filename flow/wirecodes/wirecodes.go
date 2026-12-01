@@ -105,6 +105,7 @@ func init() {
 		"flow.connectors.cron.expression":           cron.ErrExpression,
 		"flow.connectors.cron.schedule":             cron.ErrSchedule,
 		"flow.connectors.github.checkout_archive":   github.ErrCheckoutArchive,
+		"flow.connectors.github.checkout_not_found": github.ErrCheckoutNotFound,
 		"flow.connectors.github.checkout_ref":       github.ErrCheckoutRef,
 		"flow.connectors.github.checkout_too_large": github.ErrCheckoutTooLarge,
 		"flow.connectors.github.comments_changed":   github.ErrCommentsChanged,
