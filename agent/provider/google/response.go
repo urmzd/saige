@@ -206,8 +206,24 @@ func (r *responseMapper) toolCall(fc *genai.FunctionCall) {
 		args = map[string]any{}
 	}
 	raw, _ := json.Marshal(args)
-	r.whole(types.PartStart{Kind: types.KindToolCall, ID: id, Name: fc.Name},
-		types.ToolCallPart{ID: id, Name: fc.Name, Arguments: args}, types.PartDelta{Args: string(raw)})
+	name := functionName(fc.Name)
+	r.whole(types.PartStart{Kind: types.KindToolCall, ID: id, Name: name},
+		types.ToolCallPart{ID: id, Name: name, Arguments: args}, types.PartDelta{Args: string(raw)})
+}
+
+// defaultAPIPrefix is the namespace Gemini sometimes puts on a function
+// call's name, as in "default_api:github_workflow_status". Gemini's docs do
+// not describe it; it was seen in production. A declared name cannot hold
+// a colon, so removing it never changes a name the caller declared.
+const defaultAPIPrefix = "default_api:"
+
+// functionName returns the declared name a function call refers to: the
+// name without the default_api: prefix. Any other name is kept as sent.
+func functionName(name string) string {
+	if rest, ok := strings.CutPrefix(name, defaultAPIPrefix); ok && rest != "" {
+		return rest
+	}
+	return name
 }
 
 // media maps generated media: image and video parts whole, audio as a run

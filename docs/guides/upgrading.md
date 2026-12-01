@@ -1,5 +1,16 @@
 # Upgrading to this release
 
+## Unknown tool names, the own session, and Gemini's default_api: prefix
+
+What changes for existing callers of the agent loop, `flow/runtime` and the Gemini adapter:
+
+| Change | Effect |
+| --- | --- |
+| The result of a call to a tool the turn does not have names the tools it does have, closest first (`ToolRegistry.NotFound`) | The text still starts `tool not found: <name>` and the error still wraps `types.ErrToolNotFound`, so `errors.Is` and prefix matches hold. A match on the whole text no longer holds: it goes on with `. Call one of your tools by its exact name. Closest: a, b (2 of 2)`. At most 10 names in 512 bytes are listed, the echoed name is cut at 128 bytes, and a registry with no tools says `This turn has no tools.` `ToolRegistry.Execute` returns the same error. Only the registry's tools are named: the agent loop passes the turn's registry, so a hidden or deferred tool stays hidden. |
+| `session_read` no longer requires `session`. An omitted or empty value, or `current` in any case, reads the caller's own session | Before, `{"session":"current"}` failed with `session: not found`. The own session takes the same access check as any other, and reading it records no link. `session_status` takes `current` for `parent` too. The `session` property of `session_read` and `session_link` has a description. |
+| `session_link` with `current`, or with the caller's own ID, fails with `session.ErrInvalid` and the text `a session cannot link to itself` | Before, `current` failed with `session: not found` and the own ID with a bare `session: invalid`. `session` stays required on `session_link`, because a session cannot link to itself. |
+| The Gemini adapter removes a `default_api:` prefix from a function call's name | Before, `default_api:github_workflow_status` reached the agent loop as is and failed with `tool not found`. The conversation keeps the call under the declared name. Only that exact prefix is removed, only by the Gemini adapter, and only when a name follows it. Gemini's function calling docs describe no prefix, and the Vertex AI reference allows letters, digits, `_`, `.` and `-` in a declared name, so the removal never changes a declared name. A dotted `default_api.` name is passed as sent. |
+
 ## A step limit per agent, and a forced final answer in flow
 
 What changes for existing callers of the agent loop, `flow/turn`, `flow/turn/native`, `flow/runtime`, `flow/message` and the Slack and GitHub connectors:

@@ -1,0 +1,12 @@
+start 0 thinking
+delta 0 signature="Y2FsbC1zaWc="
+end 0 {"type":"thinking","text":"","signature":"Y2FsbC1zaWc="}
+start 1 tool_call id=fc1 name=github_workflow_status
+delta 1 args="{\"run\":\"7\"}"
+end 1 {"type":"tool_call","id":"fc1","name":"github_workflow_status","arguments":{"run":"7"}}
+start 2 tool_call id=fc2 name=default_api.github_workflow_status
+delta 2 args="{}"
+end 2 {"type":"tool_call","id":"fc2","name":"default_api.github_workflow_status"}
+start 3 tool_call id=fc3 name=my_default_api:status
+delta 3 args="{}"
+end 3 {"type":"tool_call","id":"fc3","name":"my_default_api:status"}

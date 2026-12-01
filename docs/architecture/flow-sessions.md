@@ -28,6 +28,13 @@ it. With no names, a turn is offered none: a host that calls agents through its
 own tool (`runtime.WithCallTool`) can keep `session_read` and `session_link`
 and leave the calling verbs out. Sessions themselves do not change.
 
+`session_read` reads the caller's own session when `session` is omitted, empty
+or the word `current`; `session_status` treats `parent` the same way. The own
+session goes through the same access check as any other. A session ID is `s_`
+and 32 hex digits, so no session is named `current`. `session_link` takes the
+word too, and refuses a link from a session to itself with
+`session.ErrInvalid`.
+
 A recorded parent stop fences child admission before and after reservation.
 If acceptance races the stop, the runtime records the child's stop before
 acknowledging the call, including calls started with `wait: false`.

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"regexp"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -234,3 +235,20 @@ func TestConcurrentAdmissionNeverExceedsEightAndGrantsDoNotCrossTenants(t *testi
 		t.Fatal("revocation lost")
 	}
 }
+
+// A session ID is "s_" and 32 hex digits, so no session is named "current",
+// the word session_read and session_link take for the caller's own session.
+func TestSessionIDsCannotBeTheWordCurrent(t *testing.T) {
+	s := session.NewMemory()
+	for _, o := range []session.Open{{Parent: "console://acme/current", Agent: "current", Label: "current"}, {Parent: "current", Agent: "lead"}} {
+		r, err := s.Open(context.Background(), "acme", o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !sessionIDFormat.MatchString(r.ID) || r.ID != (session.Key{Tenant: "acme", Parent: o.Parent, Agent: o.Agent, Label: o.Label}).ID() {
+			t.Errorf("session ID %q is not s_ and 32 hex digits", r.ID)
+		}
+	}
+}
+
+var sessionIDFormat = regexp.MustCompile(`^s_[0-9a-f]{32}$`)

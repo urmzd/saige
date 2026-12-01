@@ -47,6 +47,14 @@ var streamFixtures = map[string][]string{
 		chunk(`{"functionCall":{"id":"fc1","name":"get_weather","args":{"city":"Oslo"}},"thoughtSignature":"`+b64("call-sig")+`"},`+
 			`{"functionCall":{"id":"fc2","name":"get_weather","args":{"city":"Rome"}}}`, stop),
 	},
+	// A call Gemini named with the default_api: prefix it sometimes adds,
+	// as gemini-3-flash-preview did in production; a name that only holds
+	// the words elsewhere, or a dotted name, is kept as sent.
+	"default_api_prefix": {
+		chunk(`{"functionCall":{"id":"fc1","name":"default_api:github_workflow_status","args":{"run":"7"}},"thoughtSignature":"`+b64("call-sig")+`"},`+
+			`{"functionCall":{"id":"fc2","name":"default_api.github_workflow_status","args":{}}},`+
+			`{"functionCall":{"id":"fc3","name":"my_default_api:status","args":{}}}`, stop),
+	},
 	"code_execution": {
 		chunk(`{"executableCode":{"id":"x1","language":"PYTHON","code":"print(1+1)"}}`),
 		chunk(`{"codeExecutionResult":{"id":"x1","outcome":"OUTCOME_OK","output":"2\n"}}`),

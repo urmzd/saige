@@ -12,13 +12,13 @@ How a tool call travels from the model to your code and back, which calls run at
 
 ## Lifecycle of one turn
 
-1. **The model asks.** The adapter streams the assistant turn. One turn can hold several tool calls (`tool_use` blocks on Anthropic, function calls on OpenAI and Gemini). The loop collects them in request order (`assistantToolCalls`, `agent/agent.go`).
+1. **The model asks.** The adapter streams the assistant turn. One turn can hold several tool calls (`tool_use` blocks on Anthropic, function calls on OpenAI and Gemini). The loop collects them in request order (`assistantToolCalls`, `agent/agent.go`). The Gemini adapter removes a `default_api:` prefix that Gemini sometimes puts on a function call's name, so `default_api:get_weather` calls `get_weather` (`functionName`, `agent/provider/google/response.go`). Gemini's docs do not describe the prefix; it was seen in production. A declared name cannot hold a colon, so no declared name changes. Other names, such as `default_api.get_weather`, are passed as sent.
 2. **Guards run first.** A turn that repeats the previous turn's calls exactly is answered without running them once `MaxRepeatIterations` is exceeded. More than one handoff call in a turn fails every call in it with `ambiguous handoff` (`executeToolsConcurrently`).
 3. **Each call is checked, then run** (`executeOneTool`, `agent/agent.go`), in this order:
 
    | Step | What happens on failure |
    | --- | --- |
-   | Look up the tool in the active registry | `tool not found: <name>` |
+   | Look up the tool in the active registry | `tool not found: <name>`, then the names of the registry's tools, closest to `<name>` first: at most 10 names in 512 bytes, with how many tools there are (`ToolRegistry.NotFound`). The registry is the one the turn offered, so a hidden or deferred tool is never named. The error wraps `types.ErrToolNotFound`. |
    | Arguments the adapter could not parse (`ArgumentsError`), then `types.CoerceToolArgs` against the declared schema (see [argument checks](#argument-checks)) | Error result wrapping `types.ErrInvalidToolArguments`. The tool and the gate never see the call. |
    | `ToolGate` (plus the `ApprovalPolicy` capability defaults when `RiskDefaults` is set) may allow, rewrite the arguments, deny, or require approval | Deny: `refused: <reason>`. Arguments a person edits while approving are validated and gated again. |
    | Markers on a `types.MarkedTool` (`agent.Approval`, `agent.Markers`) wait for a decision. An approval policy grant can answer it. | Denial is a refused result |
