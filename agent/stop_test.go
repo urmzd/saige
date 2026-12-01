@@ -42,6 +42,23 @@ func (p *probeProvider) callCtx(i int) context.Context {
 	return p.ctxs[i]
 }
 
+// gateTracer holds a run at its start, before its input is on the branch,
+// until release is closed. entered is closed when the run reaches it.
+type gateTracer struct {
+	entered chan struct{}
+	release chan struct{}
+}
+
+func newGateTracer() *gateTracer {
+	return &gateTracer{entered: make(chan struct{}), release: make(chan struct{})}
+}
+
+func (g *gateTracer) StartAgent(ctx context.Context, _ string) (context.Context, func(error)) {
+	close(g.entered)
+	<-g.release
+	return ctx, nil
+}
+
 // stopTool is a tool whose behaviour a test scripts: it reports when it
 // starts, then returns at once, waits for its context, or waits for release
 // while ignoring its context.
@@ -976,11 +993,18 @@ func TestStopIsIdempotentAndWellDefinedAtEveryPoint(t *testing.T) {
 
 	t.Run("a stop before the run starts keeps the input and makes no provider call", func(t *testing.T) {
 		provider := newProbeProvider(stepCall{before: agenttest.TextResponse("never sent")})
-		a := must.Get(New(Config{Provider: provider}))
+		// The run waits at its start until the stop is in. Without the
+		// gate nothing holds it: its deltas fit the stream's buffer, so it
+		// can end before Stop is called, and Stop then rightly returns
+		// ErrRunFinished.
+		gate := newGateTracer()
+		a := must.Get(New(Config{Provider: provider, RunTracer: gate}))
 		stream := a.Invoke(context.Background(), []types.Message{types.UserMsg(types.Text("start"))})
+		<-gate.entered
 		if err := stream.Stop(first); err != nil {
 			t.Fatalf("Stop: %v", err)
 		}
+		close(gate.release)
 		got := <-collect(stream)
 		requireStopped(t, stream, got, first)
 		rest := requireStopRecord(t, branchMessages(t, a), first)
@@ -988,9 +1012,9 @@ func TestStopIsIdempotentAndWellDefinedAtEveryPoint(t *testing.T) {
 		if len(rest) != 2 || textOf(rest[1]) != "start" {
 			t.Fatalf("want only the input before the stop record, got %#v", rest)
 		}
-		// The stop can land before or just after the call is made, never
-		// after its answer is recorded.
-		if n := len(provider.requests()); n > 1 {
+		// The stop was in before the input reached the branch, so it takes
+		// effect there and the model is never called.
+		if n := len(provider.requests()); n != 0 {
 			t.Fatalf("provider calls = %d", n)
 		}
 	})
