@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.57.1 (2026-12-01)
+
+### Bug Fixes
+
+- **tools**: name the offered tools on an unknown call, read the own session, strip Gemini's default_api: prefix (#201) ([2797ab3](https://github.com/urmzd/saige/commit/2797ab3ffad1a6d608b28a3a02015bc82e5f40c6))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.57.0...v0.57.1)
+
+
 ## 0.57.0 (2026-11-30)
 
 ### Features
