@@ -1,8 +1,8 @@
 # 0049. Read a repository's agent files as untrusted, bounded context
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-01
-- **Source:** design only; no code yet. The host side is Humagen RFC 0014.
+- **Source:** PR #202. The host side is Humagen RFC 0014 (urmzd/humagen#609).
 
 ## Context
 
@@ -324,11 +324,29 @@ that sets nothing.
 5. `saige import` and `saige agent run --project-context` reuse `Discover`,
    so the local CLI reads a repository the way a host does.
 
+## Decided
+
+These were open in the first draft and are now settled. Each considered
+alternative is kept on one line.
+
+1. **Subagent files are recorded, never run.** `.claude/agents` and similar
+   files appear in `Manifest.Agents` with their path and hash, and no runtime
+   binds them.
+   Considered: binding them later with the calling agent's model and tools.
+2. **Every recognized format is read, and duplicates are removed** by content
+   hash and scope, as in "Duplicates" above. A host may narrow the formats.
+   Considered: reading AGENTS.md only.
+3. **Commands and prompt files are `Invocation: Person`.** A runtime never
+   lists them to the model; it loads one only when the trigger names it.
+   Considered: listing them to the model with the other skills.
+
+The host-side decisions (off by default, the default branch head, skills
+behind a second switch, third-party repositories as data only, a 24,000
+character budget) are recorded in Humagen RFC 0014. saige takes none of them:
+the host passes the tree, the ref and the bounds.
+
 ## Open questions
 
 1. Cursor's documentation URL redirected to a third-party host when it was
    checked. The `.mdc` mapping above matches saige's existing
-   `CursorRulesSource`; confirm it against Cursor's own pages before step 1.
-2. Should `Agents` (`.claude/agents`) become callable later, bound with the
-   calling agent's model and tools only? This proposal records them and runs
-   none.
+   `CursorRulesSource`; confirm it against Cursor's own pages.

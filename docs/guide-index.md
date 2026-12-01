@@ -119,4 +119,4 @@ These decisions describe saige's orchestration and cache boundaries. See [the AP
 | [0046](adrs/0046-an-offering-is-a-model-on-an-endpoint-and-its-parameters-are-data.md) | An offering is a model on an endpoint, and its parameters are data | Accepted |
 | [0047](adrs/0047-never-take-a-vendor-file-id-from-an-untrusted-client.md) | Never take a vendor file ID from an untrusted client | Accepted |
 | [0048](adrs/0048-host-an-agent-in-other-harnesses-through-one-session-layer.md) | Host an agent in other harnesses through one session layer | Accepted |
-| [0049](adrs/0049-read-a-repository-s-agent-files-as-untrusted-bounded-context.md) | Read a repository's agent files as untrusted, bounded context | Proposed |
+| [0049](adrs/0049-read-a-repository-s-agent-files-as-untrusted-bounded-context.md) | Read a repository's agent files as untrusted, bounded context | Accepted |
