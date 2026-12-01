@@ -207,6 +207,22 @@ func SkillName(s string) string {
 	return name
 }
 
+// CursorRuleHeader is what a Cursor rule file says about itself.
+type CursorRuleHeader struct {
+	Description string
+	Globs       []string
+	AlwaysApply bool
+	// Body is the rule's text after its header.
+	Body string
+}
+
+// ParseCursorRule reads an .mdc file leniently, as Cursor does. A file with
+// no header is all body.
+func ParseCursorRule(data []byte) CursorRuleHeader {
+	r := parseCursorRule(data)
+	return CursorRuleHeader{Description: r.description, Globs: r.globs, AlwaysApply: r.alwaysApply, Body: r.body}
+}
+
 type cursorRuleFile struct {
 	description string
 	globs       []string

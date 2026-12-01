@@ -21,6 +21,7 @@
 package skills
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -182,6 +183,10 @@ type SnapshotOptions struct {
 	// os.DirFS follows a link anywhere. Without it a link rejects the
 	// package.
 	FollowLinks bool
+	// NameFromDir names a package whose SKILL.md has no name after its
+	// directory, as Claude Code does. A name that is present must still
+	// match the directory.
+	NameFromDir bool
 }
 
 // Snapshot copies the skill package at dir in fsys into an immutable Skill
@@ -241,7 +246,15 @@ func Snapshot(fsys fs.FS, dir string, opts SnapshotOptions) (Skill, error) {
 	if !ok {
 		return Skill{}, fmt.Errorf("%w: no %s", ErrInvalidSkill, SkillFile)
 	}
-	meta, body, err := ParseSkill(raw)
+	var (
+		meta SkillMeta
+		body string
+	)
+	if opts.NameFromDir {
+		meta, body, err = parseSkillNamed(raw, path.Base(dir))
+	} else {
+		meta, body, err = ParseSkill(raw)
+	}
 	if err != nil {
 		return Skill{}, err
 	}
@@ -324,6 +337,47 @@ func ParseSkill(data []byte) (SkillMeta, string, error) {
 		return SkillMeta{}, "", err
 	}
 	return meta, body, nil
+}
+
+// parseSkillNamed is ParseSkill with name as the name when the header
+// gives none.
+func parseSkillNamed(data []byte, name string) (SkillMeta, string, error) {
+	if !utf8.Valid(data) {
+		return SkillMeta{}, "", fmt.Errorf("%w: %s is not UTF-8", ErrInvalidSkill, SkillFile)
+	}
+	fm, body, err := ParseSkillFile(data)
+	if err != nil {
+		return SkillMeta{}, "", err
+	}
+	if _, ok := fm["name"]; !ok {
+		if fm == nil {
+			fm = Frontmatter{}
+		}
+		fm["name"] = name
+	}
+	meta, err := metaFromFrontmatter(fm)
+	if err != nil {
+		return SkillMeta{}, "", err
+	}
+	return meta, body, nil
+}
+
+// FileSkill makes a skill from one file that is not a SKILL.md, such as a
+// slash command: fm holds at least its name and description, body is its
+// instructions, and data is the file as it is, which the skill's hash
+// covers. The skill has no resources.
+func FileSkill(fm Frontmatter, body string, data []byte, opts SnapshotOptions) (Skill, error) {
+	if !utf8.Valid(data) {
+		return Skill{}, fmt.Errorf("%w: not UTF-8", ErrInvalidSkill)
+	}
+	meta, err := metaFromFrontmatter(fm)
+	if err != nil {
+		return Skill{}, err
+	}
+	if opts.Bounds.withDefaults().MaxFileBytes < int64(len(data)) {
+		return Skill{}, fmt.Errorf("%w: larger than %d bytes", ErrBoundsExceeded, opts.Bounds.withDefaults().MaxFileBytes)
+	}
+	return sealSkill(meta, body, map[string][]byte{SkillFile: bytes.Clone(data)}, opts), nil
 }
 
 // metaFromFrontmatter validates a parsed header and returns its fields.
