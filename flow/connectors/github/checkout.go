@@ -512,35 +512,8 @@ func extract(r io.Reader, dst *os.Root, sha string, lim CheckoutLimits, out *Che
 			skip(display, fmt.Sprintf("deeper than %d directories", lim.Depth))
 			continue
 		}
-		switch h.Typeflag {
-		case tar.TypeDir:
-			if err := dst.MkdirAll(rest, 0o755); err != nil {
-				skip(display, "its directory could not be made")
-			}
-		case tar.TypeReg:
-			if h.Size > lim.FileBytes {
-				skip(display, fmt.Sprintf("larger than %d bytes", lim.FileBytes))
-				continue
-			}
-			if out.Files+1 > lim.Files {
-				return fmt.Errorf("%w: more than %d files", ErrCheckoutTooLarge, lim.Files)
-			}
-			if out.Bytes+h.Size > lim.Bytes {
-				return fmt.Errorf("%w: more than %d bytes of files", ErrCheckoutTooLarge, lim.Bytes)
-			}
-			if err := writeEntry(dst, rest, h, tr); err != nil {
-				if errors.Is(err, ErrCheckoutTooLarge) || errors.Is(err, ErrCheckoutArchive) {
-					return err
-				}
-				skip(display, "it could not be written")
-				continue
-			}
-			out.Files++
-			out.Bytes += h.Size
-		case tar.TypeSymlink, tar.TypeLink:
-			skip(display, "a link, which a checkout never writes")
-		default:
-			skip(display, "not a regular file")
+		if err := place(dst, rest, h, tr, lim, out, func(reason string) { skip(display, reason) }); err != nil {
+			return err
 		}
 	}
 	if top == "" && !named {
@@ -549,13 +522,42 @@ func extract(r io.Reader, dst *os.Root, sha string, lim CheckoutLimits, out *Che
 	return nil
 }
 
-func isHex(s string) bool {
-	for _, r := range s {
-		if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'f' || r >= 'A' && r <= 'F') {
-			return false
+func isHex(s string) bool { return strings.Trim(s, "0123456789abcdefABCDEF") == "" }
+
+// place writes one entry at rest, or skips it with why. It fails only past
+// a bound or on an archive that ends early.
+func place(dst *os.Root, rest string, h *tar.Header, r io.Reader, lim CheckoutLimits, out *Checkout, skip func(reason string)) error {
+	switch h.Typeflag {
+	case tar.TypeDir:
+		if err := dst.MkdirAll(rest, 0o755); err != nil {
+			skip("its directory could not be made")
 		}
+	case tar.TypeReg:
+		if h.Size > lim.FileBytes {
+			skip(fmt.Sprintf("larger than %d bytes", lim.FileBytes))
+			return nil
+		}
+		if out.Files+1 > lim.Files {
+			return fmt.Errorf("%w: more than %d files", ErrCheckoutTooLarge, lim.Files)
+		}
+		if out.Bytes+h.Size > lim.Bytes {
+			return fmt.Errorf("%w: more than %d bytes of files", ErrCheckoutTooLarge, lim.Bytes)
+		}
+		if err := writeEntry(dst, rest, h, r); err != nil {
+			if errors.Is(err, ErrCheckoutTooLarge) || errors.Is(err, ErrCheckoutArchive) {
+				return err
+			}
+			skip("it could not be written")
+			return nil
+		}
+		out.Files++
+		out.Bytes += h.Size
+	case tar.TypeSymlink, tar.TypeLink:
+		skip("a link, which a checkout never writes")
+	default:
+		skip("not a regular file")
 	}
-	return true
+	return nil
 }
 
 // topOf reports whether dir is GitHub's top directory for commit sha:
