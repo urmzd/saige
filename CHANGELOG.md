@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.63.0 (2026-12-02)
+
+### Features
+
+- **projectcontext**: give turns pinned repository guidance (#210) ([c9442d2](https://github.com/urmzd/saige/commit/c9442d2bcf1502a8d049ba6134fb24ae38262ac7))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.62.0...v0.63.0)
+
+
 ## 0.59.0 (2026-12-02)
 
 ### Features
