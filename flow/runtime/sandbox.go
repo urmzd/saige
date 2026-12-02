@@ -396,6 +396,7 @@ func (s *Sandbox) Turn(ctx context.Context, def turnrt.Pinned, in turnrt.Input, 
 		return turnrt.Result{}, fmt.Errorf("%w: turn of %s@%s carries the request of %s@%s", ErrInvalid,
 			def.Name, def.Version, req.Definition.Name, req.Definition.Version)
 	}
+	req.Repository = in.Repository
 	out, err := s.execute(ctx, req, emit)
 	report(ctx, out)
 	res := turnrt.Result{Text: out.Text, Prompt: out.Prompt, Citations: out.Citations, Stopped: out.Stopped}
@@ -802,7 +803,7 @@ func (s *Sandbox) runTask(ctx context.Context, rt tool.Runtime, input []byte) ([
 	}
 
 	res, err := runner.Run(tctx, native.Turn{
-		Text: req.Text, Meta: req.Meta, Ephemeral: req.Ephemeral, Shared: req.Shared, History: req.History, Instructions: req.Instructions,
+		Text: req.Text, Meta: req.Meta, Ephemeral: req.Ephemeral, Shared: req.Shared, History: req.History, Instructions: req.Instructions, Repository: req.Repository,
 		Attachments: req.Attachments, Tenant: req.Tenant,
 		Stop: stop, Compact: compact, Holds: holds, Accounting: req.Accounting,
 		Park: req.Park, QuestionTTL: req.QuestionTTL, Resume: req.Resume, Budget: req.Budget,
