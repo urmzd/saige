@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.62.0 (2026-12-02)
+
+### Features
+
+- **projectcontext**: read a repository's agent files from a GitHub tree or a workspace snapshot (#207) ([6ce9de7](https://github.com/urmzd/saige/commit/6ce9de704cb1b4a70ad31032679ba8ffde432bfb))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.61.0...v0.62.0)
+
+
 ## 0.59.0 (2026-12-02)
 
 ### Features
