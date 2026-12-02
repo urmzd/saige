@@ -212,3 +212,19 @@ func TestWorkloadIdentityFailureNeedsNoBody(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+// An adapter with an API key has no exchange: an error that only reads like
+// one stays what the generic classifier makes of it.
+func TestKeyedAdapterErrorIsNotAnExchangeFailure(t *testing.T) {
+	a, err := New(Config{APIKey: "k", Model: "claude-haiku-5-5"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, msg := range []string{"tool said: oauth token request failed (status 503)", "tool said: token exchange request failed: boom"} {
+		out := classifyAnthropicError("m", errors.New(msg), true, a.federated)
+		var pe *types.ProviderError
+		if !errors.As(out, &pe) || pe.Code != 0 || pe.Kind != types.ErrorKindPermanent {
+			t.Fatalf("%q classified as %#v", msg, out)
+		}
+	}
+}

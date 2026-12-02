@@ -116,7 +116,7 @@ func (a *Adapter) submitBatch(ctx context.Context, reqs []types.BatchRequest, li
 	if err != nil {
 		// No batch exists until the create call, so a failed upload is
 		// definite whatever its cause.
-		return types.BatchHandle{}, fmt.Errorf("%w: upload batch input: %w", batch.ErrNotSubmitted, classifyOpenAIError(model, err, true))
+		return types.BatchHandle{}, fmt.Errorf("%w: upload batch input: %w", batch.ErrNotSubmitted, classifyOpenAIError(model, err, true, a.federated))
 	}
 	params := openai.BatchNewParams{InputFileID: file.ID, Endpoint: endpoint, CompletionWindow: openai.BatchNewParamsCompletionWindow24h}
 	if opts.Tag != "" {
@@ -124,7 +124,7 @@ func (a *Adapter) submitBatch(ctx context.Context, reqs []types.BatchRequest, li
 	}
 	b, err := a.client.Batches.New(ctx, params)
 	if err != nil {
-		return types.BatchHandle{}, classifyOpenAIError(model, err, true)
+		return types.BatchHandle{}, classifyOpenAIError(model, err, true, a.federated)
 	}
 	return types.BatchHandle{Provider: providerName, Model: model, ID: b.ID,
 		Meta: map[string]string{metaEndpoint: string(endpoint)}}, nil
@@ -550,5 +550,5 @@ func (a *Adapter) batchError(err error) error {
 	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
 		return fmt.Errorf("%w: %w", types.ErrBatchNotFound, err)
 	}
-	return classifyOpenAIError(string(a.model), err, true)
+	return classifyOpenAIError(string(a.model), err, true, a.federated)
 }

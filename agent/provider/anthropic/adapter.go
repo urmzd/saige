@@ -47,6 +47,9 @@ var (
 // Adapter wraps the official Anthropic SDK client and implements types.Provider,
 // types.NamedProvider and types.StructuredOutputProvider.
 type Adapter struct {
+	// federated is set when Identity authenticates the adapter, so a failed
+	// token exchange is classified by its cause.
+	federated       bool
 	cachePolicy     PromptCachePolicy
 	client          anthropic.Client
 	model           anthropic.Model
@@ -212,6 +215,7 @@ func New(cfg Config, opts ...Option) (*Adapter, error) {
 			return nil, err
 		}
 		clientOpts = append(clientOpts, fed.base)
+		a.federated = true
 	case cfg.APIKey != "":
 		clientOpts = append(clientOpts, option.WithAPIKey(cfg.APIKey))
 	}
@@ -611,7 +615,7 @@ const streamErrorPrefix = "received error while streaming: "
 // error event inside the stream is classified by its error type, for example
 // overloaded_error. Anything else is a transport failure, transient only while
 // no output has reached the consumer.
-func classifyAnthropicError(model string, err error, beforeOutput bool) error {
+func classifyAnthropicError(model string, err error, beforeOutput, federated bool) error {
 	var apiErr *anthropic.Error
 	if errors.As(err, &apiErr) && apiErr.StatusCode < 300 {
 		// The SDK reports an error event inside a 200 stream as an API error
@@ -625,7 +629,7 @@ func classifyAnthropicError(model string, err error, beforeOutput bool) error {
 		}
 		return streamcheck.HTTPError("anthropic", model, apiErr.StatusCode, header, apiErr.RawJSON(), err)
 	}
-	if kind, status, ok := workload.Classify(err); ok {
+	if kind, status, ok := workload.ClassifyAnthropic(err); ok && federated {
 		// A refused or failed workload identity exchange: classified by what
 		// went wrong, so retry and fallback act on the cause.
 		return &types.ProviderError{Provider: providerName, Model: model, Kind: kind, Code: status, Err: err}

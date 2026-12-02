@@ -180,7 +180,7 @@ func (g *GCP) fetch(ctx context.Context) (string, error) {
 	}
 	if res.StatusCode != http.StatusOK {
 		return "", &Error{
-			Kind:   statusKind(res.StatusCode, false),
+			Kind:   StatusKind(res.StatusCode, false),
 			Status: res.StatusCode,
 			Err:    fmt.Errorf("workload identity: gcp metadata server answered %d: %s", res.StatusCode, snippet(body)),
 		}

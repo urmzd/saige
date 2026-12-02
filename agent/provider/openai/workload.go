@@ -2,8 +2,11 @@ package openai
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/openai/openai-go/v3/auth"
@@ -68,4 +71,48 @@ func (s subjectToken) TokenType() auth.SubjectTokenType { return s.kind }
 
 func (s subjectToken) GetToken(ctx context.Context, _ auth.HTTPDoer) (string, error) {
 	return s.src.Token(ctx)
+}
+
+// exchangeStatus matches openai-go's error for an exchange answer that is
+// not an OAuth error body: any status but 400, 401 and 403, or a body that
+// is not JSON. The SDK exports no type for it. A test pins the wording.
+var exchangeStatus = regexp.MustCompile(`token exchange failed with status (\d{3})`)
+
+// oauthCodeKind maps the OAuth error code of a refused exchange to a kind.
+// The code says more than the status: a 400 that reports
+// temporarily_unavailable or server_error is an outage, not a refusal.
+func oauthCodeKind(code string) (types.ErrorKind, bool) {
+	switch code {
+	case "invalid_request", "invalid_client", "invalid_grant", "invalid_scope", "invalid_target",
+		"unauthorized_client", "unsupported_grant_type", "invalid_subject_token", "access_denied":
+		return types.ErrorKindAuth, true
+	case "temporarily_unavailable", "server_error":
+		return types.ErrorKindUnavailable, true
+	}
+	return 0, false
+}
+
+// classifyExchange says what went wrong in an identity token exchange, or
+// in a Source that failed inside it. It returns false for any other error.
+// Call it only for errors of an adapter that uses a workload identity.
+func classifyExchange(err error) (kind types.ErrorKind, status int, ok bool) {
+	var we *workload.Error
+	if errors.As(err, &we) {
+		return we.Kind, we.Status, true
+	}
+	var oe *auth.OAuthError
+	if errors.As(err, &oe) {
+		if k, known := oauthCodeKind(string(oe.ErrorCode)); known {
+			return k, oe.StatusCode, true
+		}
+		return workload.StatusKind(oe.StatusCode, true), oe.StatusCode, true
+	}
+	if m := exchangeStatus.FindStringSubmatch(err.Error()); m != nil {
+		status, _ = strconv.Atoi(m[1])
+		return workload.StatusKind(status, true), status, true
+	}
+	if workload.ClassifyTransport(err) {
+		return types.ErrorKindUnavailable, 0, true
+	}
+	return 0, 0, false
 }

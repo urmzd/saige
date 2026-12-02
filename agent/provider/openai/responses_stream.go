@@ -434,7 +434,7 @@ func (r *ResponsesAdapter) consume(stream responsesStream, structured bool) <-ch
 		case s.failure != nil:
 			out <- types.ErrorDelta{Error: s.failure}
 		case err != nil:
-			out <- types.ErrorDelta{Error: classifyOpenAIError(model, err, !s.emitted)}
+			out <- types.ErrorDelta{Error: classifyOpenAIError(model, err, !s.emitted, r.base.federated)}
 		case s.finish == "":
 			out <- types.ErrorDelta{Error: streamcheck.StreamError(providerName, model, streamcheck.ErrIncompleteStream, !s.emitted)}
 		case types.IsContentFilterFinishReason(s.finish):

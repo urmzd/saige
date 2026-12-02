@@ -27,6 +27,7 @@ type fakeOpenAI struct {
 	*httptest.Server
 	expiresIn  int
 	failStatus int
+	failBody   string
 
 	mu         sync.Mutex
 	exchanges  []map[string]any
@@ -54,7 +55,11 @@ func (f *fakeOpenAI) serve(w http.ResponseWriter, r *http.Request) {
 		if f.failStatus != 0 {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(f.failStatus)
-			_, _ = io.WriteString(w, `{"error":"invalid_grant"}`)
+			body := f.failBody
+			if body == "" {
+				body = `{"error":"invalid_grant"}`
+			}
+			_, _ = io.WriteString(w, body)
 			return
 		}
 		tok := fmt.Sprintf("openai-wif-test-%d", len(f.issued)+1)

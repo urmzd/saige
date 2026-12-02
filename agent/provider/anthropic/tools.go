@@ -193,7 +193,7 @@ func (a *Adapter) ListModels(ctx context.Context) ([]catalog.RemoteModel, error)
 		})
 	}
 	if err := pager.Err(); err != nil {
-		return nil, classifyAnthropicError(string(a.model), err, true)
+		return nil, classifyAnthropicError(string(a.model), err, true, a.federated)
 	}
 	return out, nil
 }

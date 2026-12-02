@@ -12,6 +12,8 @@ import (
 type Embedder struct {
 	client openai.Client
 	model  openai.EmbeddingModel
+	// federated is set when Identity authenticates the embedder.
+	federated bool
 }
 
 // NewEmbedder creates a new OpenAI embedder. Unlike the chat adapter it keeps
@@ -39,8 +41,9 @@ func NewEmbedder(cfg Config, opts ...Option) (*Embedder, error) {
 		return nil, err
 	}
 	return &Embedder{
-		client: openai.NewClient(clientOpts...),
-		model:  openai.EmbeddingModel(cfg.Model),
+		client:    openai.NewClient(clientOpts...),
+		model:     openai.EmbeddingModel(cfg.Model),
+		federated: cfg.Identity != nil,
 	}, nil
 }
 
@@ -53,7 +56,7 @@ func (e *Embedder) Embed(ctx context.Context, texts []string) ([][]float32, erro
 		Model: e.model,
 	})
 	if err != nil {
-		return nil, classifyOpenAIError(string(e.model), err, true)
+		return nil, classifyOpenAIError(string(e.model), err, true, e.federated)
 	}
 
 	embeddings := make([][]float32, len(texts))

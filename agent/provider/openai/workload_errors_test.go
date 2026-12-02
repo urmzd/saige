@@ -3,6 +3,7 @@ package openai
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync/atomic"
@@ -210,5 +211,70 @@ func TestWorkloadIdentityFailureNeedsNoBody(t *testing.T) {
 	a, _, _ := newFailing(t, failure{exchange: http.StatusServiceUnavailable})
 	if err := stream(a); !types.IsUnavailable(err) {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// The OAuth error code of a refused exchange decides its kind, not the
+// status alone: a 400 that reports an outage is an outage.
+func TestWorkloadIdentityOAuthCodeKind(t *testing.T) {
+	for _, tc := range []struct {
+		code   string
+		status int
+		kind   types.ErrorKind
+	}{
+		{"invalid_grant", 400, types.ErrorKindAuth},
+		{"invalid_client", 401, types.ErrorKindAuth},
+		{"invalid_subject_token", 400, types.ErrorKindAuth},
+		{"unauthorized_client", 400, types.ErrorKindAuth},
+		{"access_denied", 403, types.ErrorKindAuth},
+		{"temporarily_unavailable", 400, types.ErrorKindUnavailable},
+		{"temporarily_unavailable", 503, types.ErrorKindUnavailable},
+		{"server_error", 400, types.ErrorKindUnavailable},
+		{"server_error", 500, types.ErrorKindUnavailable},
+		{"unknown_code", 400, types.ErrorKindAuth},
+		{"unknown_code", 401, types.ErrorKindAuth},
+	} {
+		t.Run(fmt.Sprintf("%s/%d", tc.code, tc.status), func(t *testing.T) {
+			md := workloadtest.NewMetadata(t)
+			api := newFakeOpenAI(t, 3600)
+			api.failStatus = tc.status
+			api.failBody = fmt.Sprintf(`{"error":%q}`, tc.code)
+			a, err := New(Config{Identity: gcpIdentity(t, md), Model: "gpt-4o"}, api.options()...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			p := must.Get(retry.New(a, retry.Config{MaxAttempts: 3, BaseDelay: time.Millisecond, MaxDelay: time.Millisecond}))
+			err = stream(p)
+			if got := types.KindOf(err); got != tc.kind {
+				t.Fatalf("kind = %v, want %v; err = %v", got, tc.kind, err)
+			}
+			var pe *types.ProviderError
+			if !errors.As(err, &pe) || pe.Code != tc.status {
+				t.Fatalf("err = %#v, want code %d", err, tc.status)
+			}
+			want := 1
+			if tc.kind.Transient() {
+				want = 3
+			}
+			if got := exchangeCount(api); got != want {
+				t.Fatalf("exchanges = %d, want %d", got, want)
+			}
+		})
+	}
+}
+
+// An adapter with an API key has no exchange: an error that only reads like
+// one stays what the generic classifier makes of it.
+func TestKeyedAdapterErrorIsNotAnExchangeFailure(t *testing.T) {
+	a, err := New(Config{APIKey: "k", Model: "gpt-4o"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, msg := range []string{"tool said: token exchange failed with status 503", "tool said: OAuth error (status 401): invalid_grant"} {
+		out := a.classify(errors.New(msg), true)
+		var pe *types.ProviderError
+		if !errors.As(out, &pe) || pe.Code != 0 || pe.Kind != types.ErrorKindPermanent {
+			t.Fatalf("%q classified as %#v", msg, out)
+		}
 	}
 }
