@@ -104,9 +104,11 @@ keeps one instruction per distinct content hash and scope, with every path
 that holds it. A file whose only content is imports of files already in the
 manifest adds nothing.
 
-Skills with the same name from two locations are both listed as found, and
-the first in this order is offered: `.agents/skills`, `.claude/skills`,
-`.github/skills`, `.gemini/skills`, `.codex/skills`, Cursor rules, commands.
+When two skills have the same name, the first in this order is offered and
+the other is listed in `Skipped` as a duplicate: `.agents/skills`,
+`.claude/skills`, `.github/skills`, `.gemini/skills`, `.codex/skills`, then
+Cursor rules, then commands. A skill package always outranks a Cursor rule or
+a command of the same name.
 An untrusted skill never shadows a trusted one (ADR 0028).
 
 ## The package
@@ -131,7 +133,7 @@ type Manifest struct {
 	Skills       []Skill       // each wraps an untrusted skills.Skill, Source "repo:<path>"
 	Agents       []AgentFile    // recorded, never run
 	Skipped      []Skip         // path and reason: over a bound, malformed, link out of the tree, unsupported
-	Digest       string         // sha256 over every entry's path, format and hash
+	Digest       string         // sha256 over every field of the result and the limits and formats used
 }
 
 type Instruction struct {
@@ -161,13 +163,20 @@ chooses, never in this package:
 
 | Reader | Where | Notes |
 |---|---|---|
-| `os.Root.FS()` | the standard library | A local checkout. A link that leaves the root fails that file. |
-| `github.TreeFS(ctx, api, ref, sha)` | `flow/connectors/github` | One recursive tree read at a full SHA, then blob reads by path. A truncated tree is an error, never a partial manifest. Links resolve inside the tree only. |
+| `os.Root.FS()` | the standard library | A local checkout. `os.Root` still follows a link that stays inside the root, so it does not keep a link from reaching a refused folder; `Discover` does that itself (below). |
+| `github.TreeFS(ctx, api, ref, sha)` | `flow/connectors/github` | One recursive tree read at a full SHA, then blob reads by path. A truncated tree is an error, never a partial manifest. A link is reported as a link and never resolved. |
 | `workspace.FS(ws)` | `sandbox/workspace` | A snapshot the host placed, read through the enforcement point. Never the run's working directory, which the agent can change. |
 
 `Discover` opens only candidate files: names in the table above, and
 `SKILL.md` packages under the skill directories. It skips `.git`,
 `node_modules` and `vendor`.
+
+`Discover` never passes a symbolic link, whatever the reader does with
+links. The walk does not descend a linked directory, a file found as a link
+is skipped, an import checks every component of its path and is skipped
+when any component is a link, and a link inside a skill package rejects the
+package. So a path's text is the path that is read, and the refusal list
+below applies to what is really opened.
 
 ### Bounds
 
@@ -183,13 +192,16 @@ only lower them.
 | All instructions | 128 KiB | Several formats at a few scopes |
 | Instruction files | 64 | |
 | Import hops | 4 | Claude Code's limit |
+| Imports per instruction file | 32 | One file cannot make the reader open hundreds |
 | Skills | 64 | |
 | One skill package | 50 files, 1 MiB per file, 4 MiB in all | Tighter than ADR 0028's local bounds, because a remote reader pays per file |
-| Whole manifest | 16 MiB | |
+| Every byte read, together | 16 MiB | Checked before each read, with the per-file and per-package bounds |
 
 An import is resolved only inside the tree: an absolute path, a `~` path, or
-a path that leaves the root is listed in `Skipped`, never read. A cycle is an
-error for that file only.
+a path that leaves the root is listed in `Skipped`, never read. A cycle skips
+that import and the file keeps the rest. Every budget is checked before a file
+is opened, never after: the instruction budget before each import, and the
+whole-manifest budget before every read.
 
 ## Runtime contract
 
@@ -266,11 +278,16 @@ Per runtime:
 These files run code, connect servers or grant permissions in the tools that
 read them, so a reader skips them and a projection masks them:
 
-`.claude/settings.json`, `.claude/settings.local.json`, `.mcp.json`,
-`.codex/config.toml`, `.codex/hooks`, `.gemini/settings.json`, `.gemini/extensions`,
-`.cursor/mcp.json`, `.vscode/`, `.env*`, any `hooks` directory under an
-agent folder, and skill `scripts/` as executables (they stay readable as text
-resources).
+`.claude/settings.json`, `.claude/settings.local.json`, `.claude/hooks`,
+`.mcp.json`, `.codex/config.toml`, `.codex/hooks`, `.codex/rules` (Codex's
+command approval rules), `.gemini/settings.json`, `.gemini/extensions`,
+`.gemini/hooks`, `.cursor/mcp.json`, `.cursor/hooks.json`, `.cursor/hooks`,
+`.cursor/environment.json`, `.github/hooks`, `.agents/hooks`, `.vscode`,
+`.git`, and `.env` and `.env.*`. A name is refused as any component of a
+path and in any letter case, because a case-insensitive disk opens
+`.CLAUDE/hooks` as `.claude/hooks`; a refused file inside a skill package is
+left out of the package. Skill `scripts/` are never executables (they stay
+readable as text resources).
 
 Claude Code applies settings-file hooks and a skill's `allowed-tools` even
 before a folder is trusted, and connects `.mcp.json` servers without asking in
