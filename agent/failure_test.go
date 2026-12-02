@@ -126,6 +126,7 @@ func TestSubAgentFailureFailsParentToolResult(t *testing.T) {
 	}
 	if end == nil {
 		t.Fatal("no ToolExecEndDelta for delegation call-1")
+		return
 	}
 	if end.Error == "" {
 		t.Error("ToolExecEndDelta.Error is empty, want child provider error")

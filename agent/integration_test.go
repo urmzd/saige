@@ -3402,6 +3402,7 @@ func TestFeedback(t *testing.T) {
 	}
 	if fbNode == nil {
 		t.Fatal("expected feedback node")
+		return
 	}
 	if fbNode.State != types.NodeFeedback {
 		t.Errorf("expected NodeFeedback state, got %d", fbNode.State)

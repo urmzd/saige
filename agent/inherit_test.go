@@ -179,6 +179,7 @@ func TestHandoffMemberInheritsEntryProvider(t *testing.T) {
 	m := a.activeMember("specialist")
 	if m == nil {
 		t.Fatal("specialist must be a member of the group")
+		return
 	}
 	if got := types.NameOf(m.provider); got != "entry-provider" {
 		t.Errorf("provider = %q, want the entry agent's when the def sets none", got)
