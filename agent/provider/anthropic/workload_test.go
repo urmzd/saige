@@ -12,6 +12,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/anthropics/anthropic-sdk-go/option"
 	"github.com/urmzd/saige/agent/provider/workload"
 	"github.com/urmzd/saige/agent/provider/workload/workloadtest"
 	"github.com/urmzd/saige/agent/types"
@@ -162,6 +163,44 @@ func TestWorkloadIdentitySharesTheTokenAcrossAdapters(t *testing.T) {
 	defer api.mu.Unlock()
 	if len(api.issued) != 1 || len(api.authHeader) != 3 {
 		t.Fatalf("exchanges = %d, requests = %d", len(api.issued), len(api.authHeader))
+	}
+}
+
+// paths records the path of every request a client sends.
+type paths struct {
+	mu   sync.Mutex
+	seen []string
+}
+
+func (p *paths) RoundTrip(r *http.Request) (*http.Response, error) {
+	p.mu.Lock()
+	p.seen = append(p.seen, r.URL.Path)
+	p.mu.Unlock()
+	return http.DefaultTransport.RoundTrip(r)
+}
+
+// A caller's HTTP client carries the exchange too, not only the API calls,
+// and adapters given the same client still share one token.
+func TestWorkloadIdentityExchangesWithTheCallersClient(t *testing.T) {
+	md := workloadtest.NewMetadata(t)
+	api := newFakeAnthropic(t, 3600)
+	id := identity(t, md)
+	seen := &paths{}
+	client := &http.Client{Transport: seen}
+	for range 2 {
+		a, err := New(Config{Identity: id, Model: "claude-haiku-5-5"}, WithBaseURL(api.URL), WithRequestOptions(option.WithHTTPClient(client)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := streamOnce(t, a); err != nil {
+			t.Fatal(err)
+		}
+	}
+	seen.mu.Lock()
+	defer seen.mu.Unlock()
+	want := []string{"/v1/oauth/token", "/v1/messages", "/v1/messages"}
+	if strings.Join(seen.seen, " ") != strings.Join(want, " ") {
+		t.Fatalf("the caller's client sent %v, want %v", seen.seen, want)
 	}
 }
 

@@ -1,8 +1,11 @@
 package workload_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -90,6 +93,70 @@ func TestGCPSourceFailuresAreErrors(t *testing.T) {
 	src, _ = workload.NewGCP(workload.GCPConfig{Audience: "aud", MetadataURL: "http://127.0.0.1:1"})
 	if _, err := src.Token(context.Background()); err == nil || !strings.Contains(err.Error(), "unreachable") {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+// A caller waiting for a fetch another started gives up when its own
+// context ends, and the fetch still serves the callers that wait for it.
+func TestGCPSourceWaiterHonorsItsContext(t *testing.T) {
+	md := workloadtest.NewMetadata(t)
+	hold := make(chan struct{})
+	md.SetHold(hold)
+	src, _ := workload.NewGCP(workload.GCPConfig{Audience: "aud", MetadataURL: md.URL})
+
+	patient := make(chan error, 1)
+	go func() {
+		_, err := src.Token(context.Background())
+		patient <- err
+	}()
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	_, err := src.Token(ctx)
+	if waited := time.Since(start); err == nil || !errors.Is(err, context.DeadlineExceeded) || waited > time.Second {
+		t.Fatalf("a caller with a 100ms deadline returned after %v with %v", waited, err)
+	}
+	close(hold)
+	if err := <-patient; err != nil {
+		t.Fatalf("the patient caller: %v", err)
+	}
+	if n := md.Requests(); n != 1 {
+		t.Fatalf("requests = %d, want 1 shared fetch", n)
+	}
+}
+
+// A metadata server that does not answer fails the fetch at FetchTimeout.
+func TestGCPSourceFetchTimesOut(t *testing.T) {
+	md := workloadtest.NewMetadata(t)
+	hold := make(chan struct{})
+	t.Cleanup(func() { close(hold) })
+	md.SetHold(hold)
+	src, _ := workload.NewGCP(workload.GCPConfig{Audience: "aud", MetadataURL: md.URL})
+	workload.SetFetchTimeout(src, 100*time.Millisecond)
+	start := time.Now()
+	_, err := src.Token(context.Background())
+	if waited := time.Since(start); err == nil || !strings.Contains(err.Error(), "unreachable") || waited > 2*time.Second {
+		t.Fatalf("returned after %v with %v", waited, err)
+	}
+	if workload.FetchTimeout != 5*time.Second {
+		t.Fatalf("FetchTimeout = %v", workload.FetchTimeout)
+	}
+}
+
+// A GCP source prints and logs its audience, never its cached token.
+func TestGCPSourceNeverPrintsItsToken(t *testing.T) {
+	md := workloadtest.NewMetadata(t)
+	src, _ := workload.NewGCP(workload.GCPConfig{Audience: "aud", MetadataURL: md.URL})
+	tok, err := src.Token(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var logged bytes.Buffer
+	slog.New(slog.NewJSONHandler(&logged, nil)).Info("source", "gcp", src)
+	for _, out := range []string{fmt.Sprintf("%v", src), fmt.Sprintf("%+v", src), fmt.Sprintf("%#v", src), fmt.Sprint(src), logged.String()} {
+		if strings.Contains(out, tok) || !strings.Contains(out, "aud") {
+			t.Fatalf("printed %q", out)
+		}
 	}
 }
 

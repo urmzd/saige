@@ -29,6 +29,9 @@ type Metadata struct {
 	Lifetime time.Duration
 	// Fail, when set, is the status every request answers with.
 	Fail int
+	// Hold, when set before a request, keeps each request waiting until it
+	// is closed or the request is canceled.
+	Hold chan struct{}
 
 	mu        sync.Mutex
 	requests  int
@@ -46,6 +49,16 @@ func NewMetadata(t testing.TB) *Metadata {
 }
 
 func (m *Metadata) serve(w http.ResponseWriter, r *http.Request) {
+	m.mu.Lock()
+	hold := m.Hold
+	m.mu.Unlock()
+	if hold != nil {
+		select {
+		case <-hold:
+		case <-r.Context().Done():
+			return
+		}
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.requests++
@@ -71,6 +84,13 @@ func (m *Metadata) serve(w http.ResponseWriter, r *http.Request) {
 	m.tokens = append(m.tokens, tok)
 	w.Header().Set("Metadata-Flavor", "Google")
 	_, _ = w.Write([]byte(tok))
+}
+
+// SetHold sets Hold while the server runs.
+func (m *Metadata) SetHold(c chan struct{}) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.Hold = c
 }
 
 // Requests is how many requests the server answered.

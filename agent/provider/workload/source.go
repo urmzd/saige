@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
@@ -26,6 +27,10 @@ const identityPath = "/computeMetadata/v1/instance/service-accounts/default/iden
 // is fetched again.
 const DefaultRefreshBefore = 5 * time.Minute
 
+// FetchTimeout bounds one metadata request, as openai-go's
+// GCPIDTokenProvider does.
+const FetchTimeout = 5 * time.Second
+
 // maxTokenBytes bounds an identity token read from a server or a file.
 const maxTokenBytes = 64 << 10
 
@@ -38,8 +43,8 @@ type GCPConfig struct {
 	// MetadataURL is the metadata server's address. Empty is
 	// DefaultMetadataURL. Tests point it at a fake server.
 	MetadataURL string
-	// HTTPClient sends the metadata request. Nil is a client with a
-	// 10 second timeout.
+	// HTTPClient sends the metadata request. Nil is http.DefaultClient's
+	// transport. Each request is bounded by FetchTimeout either way.
 	HTTPClient *http.Client
 	// RefreshBefore is how long before expiry a cached token is replaced.
 	// Zero is DefaultRefreshBefore.
@@ -49,15 +54,26 @@ type GCPConfig struct {
 // GCP is a Source that reads a Google-signed ID token from the metadata
 // server. It asks for format=full, so the token carries the service
 // account's email claim. It caches the token and fetches a new one
-// RefreshBefore its expiry. It is safe for concurrent use.
+// RefreshBefore its expiry. It is safe for concurrent use: callers that
+// need a new token share one fetch, and each waits only as long as its own
+// context allows. It never prints its token (String, GoString, LogValue).
 type GCP struct {
 	cfg      GCPConfig
 	endpoint string
 	now      func() time.Time
+	timeout  time.Duration
 
-	mu     sync.Mutex
-	token  string
-	expiry time.Time
+	mu       sync.Mutex
+	token    string
+	expiry   time.Time
+	inflight *gcpFetch
+}
+
+// gcpFetch is one metadata request that several callers may wait on.
+type gcpFetch struct {
+	done chan struct{}
+	tok  string
+	err  error
 }
 
 // NewGCP returns a GCP Source. An empty audience or a malformed metadata
@@ -76,34 +92,71 @@ func NewGCP(cfg GCPConfig) (*GCP, error) {
 	}
 	u.RawQuery = url.Values{"audience": {cfg.Audience}, "format": {"full"}}.Encode()
 	if cfg.HTTPClient == nil {
-		cfg.HTTPClient = &http.Client{Timeout: 10 * time.Second}
+		cfg.HTTPClient = &http.Client{}
 	}
 	if cfg.RefreshBefore <= 0 {
 		cfg.RefreshBefore = DefaultRefreshBefore
 	}
-	return &GCP{cfg: cfg, endpoint: u.String(), now: time.Now}, nil
+	return &GCP{cfg: cfg, endpoint: u.String(), now: time.Now, timeout: FetchTimeout}, nil
 }
 
 // Kind implements Source: the metadata server returns an ID token.
 func (g *GCP) Kind() Kind { return IDToken }
 
+// String describes the source without its token.
+func (g *GCP) String() string { return fmt.Sprintf("workload.GCP{audience: %q}", g.cfg.Audience) }
+
+// GoString is String, so %#v does not print the token either.
+func (g *GCP) GoString() string { return g.String() }
+
+// LogValue implements slog.LogValuer without the token.
+func (g *GCP) LogValue() slog.Value {
+	return slog.GroupValue(slog.String("source", "gcp"), slog.String("audience", g.cfg.Audience))
+}
+
 // Token implements Source. It returns the cached token while more than
-// RefreshBefore of its life remains, and otherwise fetches a new one.
+// RefreshBefore of its life remains, and otherwise fetches a new one. A
+// fetch already under way is shared. The fetch runs apart from ctx, bounded
+// by FetchTimeout, so one caller giving up does not fail the others; ctx
+// only bounds how long this caller waits.
 func (g *GCP) Token(ctx context.Context) (string, error) {
 	g.mu.Lock()
-	defer g.mu.Unlock()
 	if g.token != "" && g.now().Add(g.cfg.RefreshBefore).Before(g.expiry) {
-		return g.token, nil
+		tok := g.token
+		g.mu.Unlock()
+		return tok, nil
 	}
+	f := g.inflight
+	if f == nil {
+		f = &gcpFetch{done: make(chan struct{})}
+		g.inflight = f
+		go g.run(context.WithoutCancel(ctx), f)
+	}
+	g.mu.Unlock()
+	select {
+	case <-f.done:
+		return f.tok, f.err
+	case <-ctx.Done():
+		return "", fmt.Errorf("workload identity: waiting for the gcp metadata server: %w", ctx.Err())
+	}
+}
+
+// run makes one metadata request and publishes its result to every waiter.
+func (g *GCP) run(ctx context.Context, f *gcpFetch) {
+	ctx, cancel := context.WithTimeout(ctx, g.timeout)
+	defer cancel()
 	tok, err := g.fetch(ctx)
-	if err != nil {
-		return "", err
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if err == nil {
+		g.token, g.expiry = "", time.Time{}
+		if exp, ok := expiryOf(tok); ok {
+			g.token, g.expiry = tok, exp
+		}
 	}
-	g.token, g.expiry = "", time.Time{}
-	if exp, ok := expiryOf(tok); ok {
-		g.token, g.expiry = tok, exp
-	}
-	return tok, nil
+	f.tok, f.err = tok, err
+	g.inflight = nil
+	close(f.done)
 }
 
 func (g *GCP) fetch(ctx context.Context) (string, error) {

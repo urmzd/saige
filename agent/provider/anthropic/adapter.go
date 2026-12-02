@@ -202,15 +202,16 @@ func New(cfg Config, opts ...Option) (*Adapter, error) {
 	// an auth token, workload identity from the environment, or the profile
 	// `ant auth login` wrote.
 	var clientOpts []option.RequestOption
+	var fed federationOptions
 	switch {
 	case cfg.Identity != nil && cfg.APIKey != "":
 		return nil, fmt.Errorf("%w: anthropic: set APIKey or Identity, not both", types.ErrInvalidConfig)
 	case cfg.Identity != nil:
-		o, err := federation(cfg.Identity)
-		if err != nil {
+		var err error
+		if fed, err = federation(cfg.Identity); err != nil {
 			return nil, err
 		}
-		clientOpts = append(clientOpts, o)
+		clientOpts = append(clientOpts, fed.base)
 	case cfg.APIKey != "":
 		clientOpts = append(clientOpts, option.WithAPIKey(cfg.APIKey))
 	}
@@ -219,6 +220,9 @@ func New(cfg Config, opts ...Option) (*Adapter, error) {
 	}
 	clientOpts = append(clientOpts, option.WithMaxRetries(a.maxRetries))
 	clientOpts = append(clientOpts, a.requestOpts...)
+	if fed.auth != nil {
+		clientOpts = append(clientOpts, fed.auth)
+	}
 	a.client = anthropic.NewClient(clientOpts...)
 	return a, nil
 }

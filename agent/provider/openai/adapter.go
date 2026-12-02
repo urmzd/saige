@@ -61,7 +61,9 @@ func (c *config) clientOptions(cfg Config, defaultRetries *int) ([]option.Reques
 		}
 		// The bearer token goes only where the adapter says: OpenAI's own
 		// address unless WithBaseURL names another, never OPENAI_BASE_URL.
+		// The headers the SDK adds from the environment go too.
 		opts = append(opts, option.WithBaseURL(cmp.Or(c.baseURL, DefaultBaseURL)), wi)
+		opts = append(opts, withoutEnvironmentHeaders()...)
 	default:
 		opts = append(opts, option.WithAPIKey(cfg.APIKey))
 		if c.baseURL != "" {

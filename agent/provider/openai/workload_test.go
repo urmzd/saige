@@ -32,6 +32,7 @@ type fakeOpenAI struct {
 	exchanges  []map[string]any
 	issued     []string
 	authHeader []string
+	headers    []http.Header
 }
 
 func newFakeOpenAI(t *testing.T, expiresIn int) *fakeOpenAI {
@@ -62,6 +63,7 @@ func (f *fakeOpenAI) serve(w http.ResponseWriter, r *http.Request) {
 		_, _ = fmt.Fprintf(w, `{"access_token":%q,"issued_token_type":"urn:ietf:params:oauth:token-type:access_token","token_type":"Bearer","expires_in":%d}`, tok, f.expiresIn)
 	case "/chat/completions":
 		f.authHeader = append(f.authHeader, r.Header.Get("Authorization"))
+		f.headers = append(f.headers, r.Header.Clone())
 		w.Header().Set("Content-Type", "text/event-stream")
 		_, _ = io.WriteString(w, chunk(`"delta":{"content":"ok"}`)+finish("stop")+usageChunk+"data: [DONE]\n\n")
 	default:
@@ -141,6 +143,50 @@ func TestWorkloadIdentityExchangesAndRefreshes(t *testing.T) {
 	}
 	if md.Requests() != 1 {
 		t.Fatalf("metadata requests = %d, want 1: the ID token lives an hour", md.Requests())
+	}
+}
+
+// The headers the SDK takes from the environment are not sent with a
+// workload identity's token; a header the caller sets is.
+func TestWorkloadIdentityDropsEnvironmentHeaders(t *testing.T) {
+	t.Setenv("OPENAI_ORG_ID", "org-env")
+	t.Setenv("OPENAI_PROJECT_ID", "proj-env")
+	t.Setenv("OPENAI_CUSTOM_HEADERS", "X-Env-One: 1\nX-Env-Two: 2")
+	md := workloadtest.NewMetadata(t)
+	api := newFakeOpenAI(t, 3600)
+	opts := append(api.options(), WithRequestOptions(option.WithHeader("X-Caller", "kept")))
+	a, err := New(Config{Identity: gcpIdentity(t, md), Model: "gpt-4o"}, opts...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := streamOnce(t, a); err != nil {
+		t.Fatal(err)
+	}
+	api.mu.Lock()
+	h := api.headers[0]
+	api.mu.Unlock()
+	for _, name := range []string{"OpenAI-Organization", "OpenAI-Project", "X-Env-One", "X-Env-Two"} {
+		if v := h.Get(name); v != "" {
+			t.Errorf("%s: %q was sent", name, v)
+		}
+	}
+	if h.Get("X-Caller") != "kept" {
+		t.Errorf("the caller's header was dropped: %v", h)
+	}
+
+	// With a key, the environment's headers are still sent.
+	keyed, err := New(Config{APIKey: "k", Model: "gpt-4o"}, api.options()...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := streamOnce(t, keyed); err != nil {
+		t.Fatal(err)
+	}
+	api.mu.Lock()
+	h = api.headers[1]
+	api.mu.Unlock()
+	if h.Get("OpenAI-Project") != "proj-env" || h.Get("X-Env-One") != "1" {
+		t.Errorf("a keyed adapter lost the environment's headers: %v", h)
 	}
 }
 

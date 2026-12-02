@@ -97,6 +97,7 @@ claude, err := anthropic.New(anthropic.Config{Identity: id, Model: "claude-sonne
 
 - `workload.NewGCP` reads a Google-signed ID token from the metadata server with `format=full`, so it carries the `email` claim. It works on GKE with Workload Identity.
 - `workload.File(path)` reads a JWT from a file on every exchange, such as a projected Kubernetes service account token.
+- Anthropic accepts a JWT that carries a `jti` claim only once. A second exchange with the same token fails with `jti_reused` in the Claude Console's authentication history. Kubernetes projected tokens carry a `jti`, so the file must hold a new token before each refresh. Rotate it well within the minted token's lifetime, or use `workload.NewGCP` instead.
 - Build one `Identity` and pass the same pointer to every adapter. Adapters built from it share one access token.
 - Setting both `APIKey` and `Identity` is an error. An adapter with an `Identity` reads no key or base URL from the environment.
 

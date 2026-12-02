@@ -3,6 +3,8 @@ package openai
 import (
 	"context"
 	"fmt"
+	"os"
+	"strings"
 
 	"github.com/openai/openai-go/v3/auth"
 	"github.com/openai/openai-go/v3/option"
@@ -38,6 +40,22 @@ func workloadIdentity(id *workload.Identity) (option.RequestOption, error) {
 		})
 	})
 	return o.(option.RequestOption), nil
+}
+
+// withoutEnvironmentHeaders removes the headers openai.NewClient adds from
+// OPENAI_ORG_ID, OPENAI_PROJECT_ID and OPENAI_CUSTOM_HEADERS. A workload
+// identity names its own project through its service account, and a header
+// meant for a key's project must not ride along with its token. A caller
+// that wants one sets it with WithRequestOptions, which applies after.
+func withoutEnvironmentHeaders() []option.RequestOption {
+	opts := []option.RequestOption{option.WithHeaderDel("OpenAI-Organization"), option.WithHeaderDel("OpenAI-Project")}
+	// Parsed as openai.DefaultClientOptions parses it.
+	for _, line := range strings.Split(os.Getenv("OPENAI_CUSTOM_HEADERS"), "\n") {
+		if name, _, ok := strings.Cut(line, ":"); ok && strings.TrimSpace(name) != "" {
+			opts = append(opts, option.WithHeaderDel(strings.TrimSpace(name)))
+		}
+	}
+	return opts
 }
 
 // subjectToken is a workload.Source as the SDK's subject token provider.
