@@ -10,14 +10,14 @@ instruction cursor-rule globs:*.tsx paths=.cursor/rules/frontend/react.mdc bytes
 instruction agents-override-md dir:services/api paths=services/api/AGENTS.override.md bytes=45
 instruction agents-md dir:services/web paths=services/web/AGENTS.md bytes=24
 instruction agents-md dir:services/web/components paths=services/web/components/AGENTS.md bytes=36
-skill cursor-rule model repository name=db path=.cursor/rules/db.mdc resources=0
-skill cursor-rule person repository name=manual path=.cursor/rules/manual.mdc resources=0
 skill agents-skill model repository name=review path=.agents/skills/review/SKILL.md resources=0
 skill claude-skill person repository name=deploy path=.claude/skills/deploy/SKILL.md resources=0
 skill claude-skill model repository name=release path=.claude/skills/release/SKILL.md resources=1 allowed=Bash(git|tag:*)|Read ignored=model,hooks
 skill copilot-skill model repository name=triage path=.github/skills/triage/SKILL.md resources=0
 skill gemini-skill model repository name=docs path=.gemini/skills/docs/SKILL.md resources=0
 skill codex-skill model repository name=lint path=.codex/skills/lint/SKILL.md resources=0
+skill cursor-rule model repository name=db path=.cursor/rules/db.mdc resources=0
+skill cursor-rule person repository name=manual path=.cursor/rules/manual.mdc resources=0
 skill claude-command person repository name=frontend-component path=.claude/commands/frontend/component.md resources=0 allowed=Read|Write
 skill gemini-command person repository name=git-commit path=.gemini/commands/git/commit.toml resources=0
 agent claude-agent name=reviewer path=.claude/agents/reviewer.md

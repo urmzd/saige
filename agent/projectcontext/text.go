@@ -26,16 +26,50 @@ func (h header) first(k string) string {
 	return ""
 }
 
+// list returns a key's values, each split at commas outside quotes, braces
+// and brackets, so a glob such as src/**/*.{ts,tsx} stays whole.
 func (h header) list(k string) []string {
 	var out []string
 	for _, v := range h.values[k] {
-		for _, part := range strings.Split(v, ",") {
+		for _, part := range splitTopLevel(v) {
 			if part = unquote(part); part != "" {
 				out = append(out, part)
 			}
 		}
 	}
 	return out
+}
+
+// splitTopLevel splits s at commas that are outside quotes, braces and
+// brackets.
+func splitTopLevel(s string) []string {
+	var (
+		out   []string
+		quote byte
+		level int
+		start int
+	)
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case quote != 0:
+			if c == '\\' && quote == '"' {
+				i++
+			} else if c == quote {
+				quote = 0
+			}
+		case c == '"' || c == '\'':
+			quote = c
+		case c == '{' || c == '[':
+			level++
+		case (c == '}' || c == ']') && level > 0:
+			level--
+		case c == ',' && level == 0:
+			out = append(out, s[start:i])
+			start = i + 1
+		}
+	}
+	return append(out, s[start:])
 }
 
 func (h header) truthy(k string) bool { return strings.EqualFold(h.first(k), "true") }
@@ -112,7 +146,7 @@ func splitHeader(text string) (header, string) {
 		switch {
 		case v == "" || block:
 		case strings.HasPrefix(v, "[") && strings.HasSuffix(v, "]"):
-			for _, part := range strings.Split(v[1:len(v)-1], ",") {
+			for _, part := range splitTopLevel(v[1 : len(v)-1]) {
 				if part = unquote(part); part != "" {
 					h.values[key] = append(h.values[key], part)
 				}

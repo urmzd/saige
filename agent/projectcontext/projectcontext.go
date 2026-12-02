@@ -30,10 +30,9 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
+	"encoding/json"
 	"io/fs"
 	"sort"
-	"strings"
 
 	"github.com/urmzd/saige/agent/skills"
 )
@@ -328,26 +327,35 @@ func Discover(ctx context.Context, fsys fs.FS, origin Origin, opts ...Option) (M
 		}
 		return m.Skipped[i].Reason < m.Skipped[j].Reason
 	})
-	m.Digest = digest(m)
+	m.Digest = digest(m, d.limits, d.allow)
 	return m, nil
 }
 
-// digest hashes every entry by path, format and content hash.
-func digest(m Manifest) string {
-	h := sha256.New()
-	for _, in := range m.Instructions {
-		fmt.Fprintf(h, "i\x00%s\x00%s\x00%s\x00%s\x00%s\x00%s\n", strings.Join(in.Paths, ","), in.Format, in.Scope.Kind, in.Scope.Dir, strings.Join(in.Scope.Globs, ","), in.Hash)
+// digest hashes the whole result and the options that shaped it: every
+// field of every entry (scopes, imports, audiences, ignored fields, skill
+// metadata and resource hashes, skips) and the limits and formats in force.
+// The Origin is left out, so one tree read twice gives one digest; a host
+// pins the origin beside it.
+func digest(m Manifest, limits Limits, formats map[Format]bool) string {
+	m.Origin, m.Digest = Origin{}, ""
+	var fs []Format
+	for f := range formats {
+		fs = append(fs, f)
 	}
-	for _, s := range m.Skills {
-		fmt.Fprintf(h, "s\x00%s\x00%s\x00%s\x00%s\n", s.Path, s.Format, s.Invocation, s.Package.Hash)
+	sort.Slice(fs, func(i, j int) bool { return fs[i] < fs[j] })
+	data, err := json.Marshal(struct {
+		Limits   Limits   `json:"limits"`
+		Formats  []Format `json:"formats"`
+		All      bool     `json:"all_formats"`
+		Manifest Manifest `json:"manifest"`
+	}{limits, fs, formats == nil, m})
+	if err != nil {
+		// Every field is a string, a number, a slice or a map of strings,
+		// so this cannot happen; a digest that cannot be made is empty and
+		// a host that pins it fails closed.
+		return ""
 	}
-	for _, a := range m.Agents {
-		fmt.Fprintf(h, "a\x00%s\x00%s\x00%s\n", a.Path, a.Format, a.Hash)
-	}
-	for _, s := range m.Skipped {
-		fmt.Fprintf(h, "x\x00%s\x00%s\n", s.Path, s.Reason)
-	}
-	return "sha256:" + hex.EncodeToString(h.Sum(nil))
+	return hashText(data)
 }
 
 func hashText(b []byte) string {

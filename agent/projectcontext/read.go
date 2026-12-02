@@ -87,13 +87,23 @@ func (d *discovery) readInstructions() error {
 			d.skip(c.path, ReasonCount, fmt.Sprintf("more than %d instruction files", d.limits.Instructions))
 			continue
 		}
+		if info, err := fs.Stat(d.fsys, c.path); err == nil && d.totalBytes+info.Size() > d.limits.TotalBytes {
+			d.skip(c.path, ReasonTotal, fmt.Sprintf("instructions past %d bytes", d.limits.TotalBytes))
+			continue
+		}
 		text, err := d.readText(c.path, d.limits.InstructionBytes)
 		if err != nil {
+			if cerr := d.ctx.Err(); cerr != nil {
+				return cerr
+			}
 			d.skipErr(c.path, err)
 			continue
 		}
 		count++
 		in, ok, err := d.parseInstruction(c, text)
+		if cerr := d.ctx.Err(); cerr != nil {
+			return cerr
+		}
 		if err != nil {
 			d.skip(c.path, ReasonMalformed, err.Error())
 			continue
@@ -228,18 +238,33 @@ func (d *discovery) parseInstruction(c candidate, text string) (parsed, bool, er
 }
 
 // resolveImports appends each file text imports, depth first, after the
-// text, under a line naming it. Imports resolve inside the tree only,
-// never through a link, at most Limits.ImportDepth hops.
+// text, under a line naming it. An import resolves inside the tree only,
+// never through a link in any component, at most Limits.ImportDepth hops
+// and Limits.Imports files, and within the instruction budget, which is
+// checked before each file is read. A cycle skips that import.
 func (d *discovery) resolveImports(from, text string, strip bool) (string, []Import) {
 	var (
 		b       strings.Builder
 		imports []Import
+		lookups int
+		stopped bool
 		done    = map[string]bool{from: true}
 	)
 	b.WriteString(text)
+	stop := func(p string, r Reason, detail string) {
+		d.skip(p, r, detail)
+		stopped = true
+	}
 	var visit func(file, text string, depth int, chain map[string]bool)
 	visit = func(file, text string, depth int, chain map[string]bool) {
 		for _, tok := range importTokens(text) {
+			if stopped || d.ctx.Err() != nil {
+				return
+			}
+			if lookups++; lookups > 4*d.limits.Imports {
+				stop(from, ReasonImportCount, fmt.Sprintf("more than %d @ references", 4*d.limits.Imports))
+				return
+			}
 			target, ok := resolveImport(file, tok)
 			if !ok {
 				d.skip(file, ReasonImportOutside, "@"+tok)
@@ -249,16 +274,13 @@ func (d *discovery) resolveImports(from, text string, strip bool) (string, []Imp
 				d.skip(target, ReasonRefused, "imported by "+file)
 				continue
 			}
-			e, ok := d.entry(target)
-			if !ok || e.IsDir() {
+			e, reason, ok := d.realPath(target)
+			if reason != "" {
+				d.skip(target, reason, "imported by "+file)
+				continue
+			}
+			if !ok || !e.Type().IsRegular() {
 				continue // not a file: an @ that is not an import
-			}
-			if e.Type()&fs.ModeSymlink != 0 {
-				d.skip(target, ReasonSymlink, "imported by "+file)
-				continue
-			}
-			if !e.Type().IsRegular() {
-				continue
 			}
 			if chain[target] {
 				d.skip(target, ReasonImportCycle, "imported by "+file)
@@ -271,8 +293,19 @@ func (d *discovery) resolveImports(from, text string, strip bool) (string, []Imp
 				d.skip(target, ReasonImportDepth, fmt.Sprintf("more than %d hops from %s", d.limits.ImportDepth, from))
 				continue
 			}
+			if len(imports) >= d.limits.Imports {
+				stop(target, ReasonImportCount, fmt.Sprintf("more than %d imports in %s", d.limits.Imports, from))
+				return
+			}
+			if info, err := fs.Stat(d.fsys, target); err == nil && d.totalBytes+int64(b.Len())+info.Size() > d.limits.TotalBytes {
+				stop(target, ReasonTotal, fmt.Sprintf("instructions past %d bytes", d.limits.TotalBytes))
+				return
+			}
 			body, err := d.readText(target, d.limits.InstructionBytes)
 			if err != nil {
+				if d.ctx.Err() != nil {
+					return
+				}
 				d.skipErr(target, err)
 				continue
 			}
@@ -343,57 +376,31 @@ func (d *discovery) snapshotOptions(p string) skills.SnapshotOptions {
 // disclosure only. Everything else is listed as ignored.
 var skillHonored = []string{"name", "description", "license", "compatibility", "metadata", "allowed-tools", "disable-model-invocation", "user-invocable", "paths", "when_to_use", "argument-hint"}
 
-// readSkills snapshots skill packages and single-file skills, then keeps
-// the first skill of each name.
+// readSkills reads skill packages and single-file skills, then keeps the
+// first skill of each name in the order ADR 0049 gives.
 func (d *discovery) readSkills() error {
 	found := append([]Skill(nil), d.ruleSkills...)
 	for _, c := range d.packages {
-		if err := d.ctx.Err(); err != nil {
-			return err
+		s, err := d.readPackage(c)
+		if cerr := d.ctx.Err(); cerr != nil {
+			return cerr
 		}
-		file := c.path + "/" + skills.SkillFile
-		e, ok := d.entry(file)
-		if !ok {
-			continue // a directory without SKILL.md is not a package
-		}
-		if !e.Type().IsRegular() {
-			d.skip(file, ReasonSymlink, "symbolic links are not followed")
-			continue
-		}
-		raw, err := d.readText(file, d.limits.SkillFileBytes)
 		if err != nil {
-			d.skipErr(file, err)
+			d.skipErr(c.path+"/"+skills.SkillFile, err)
 			continue
 		}
-		h, _ := splitHeader(raw)
-		if !h.has("description") {
-			d.skip(file, ReasonMalformed, "no description")
-			continue
+		if s != nil {
+			found = append(found, *s)
 		}
-		pkg, err := skills.Snapshot(d.fsys, c.path, d.snapshotOptions(file))
-		if err != nil {
-			d.skip(file, skillReason(err), err.Error())
-			continue
-		}
-		s := Skill{Path: file, Format: c.format, Scope: scopeOf(c.owner), Invocation: InvocationModel, Ignored: h.ignored(skillHonored...), Package: pkg}
-		if h.truthy("disable-model-invocation") {
-			s.Invocation = InvocationPerson
-		}
-		if globs := h.list("paths"); len(globs) > 0 {
-			if g, err := globsUnder(c.owner, globs); err == nil {
-				s.Scope = Scope{Kind: ScopeGlobs, Globs: g}
-			}
-		}
-		found = append(found, s)
 	}
 	for _, c := range d.files {
 		if c.kind != kindCommand {
 			continue
 		}
-		if err := d.ctx.Err(); err != nil {
-			return err
-		}
 		s, err := d.readCommand(c)
+		if cerr := d.ctx.Err(); cerr != nil {
+			return cerr
+		}
 		if err != nil {
 			d.skipErr(c.path, err)
 			continue
@@ -403,8 +410,8 @@ func (d *discovery) readSkills() error {
 
 	sort.SliceStable(found, func(i, j int) bool {
 		a, b := found[i], found[j]
-		if formatRank[a.Format] != formatRank[b.Format] {
-			return formatRank[a.Format] < formatRank[b.Format]
+		if skillRank[a.Format] != skillRank[b.Format] {
+			return skillRank[a.Format] < skillRank[b.Format]
 		}
 		if depth(a.Scope.Dir) != depth(b.Scope.Dir) {
 			return depth(a.Scope.Dir) < depth(b.Scope.Dir)
@@ -425,6 +432,99 @@ func (d *discovery) readSkills() error {
 		d.skills = append(d.skills, s)
 	}
 	return nil
+}
+
+// readPackage reads one skill package under the rules every other read
+// follows: refused files are left out and listed, a link rejects the
+// package, the directory, depth, file and byte limits hold before each
+// read, and the context is checked on every entry. A directory without a
+// SKILL.md is not a package and gives nil.
+func (d *discovery) readPackage(c candidate) (*Skill, error) {
+	file := c.path + "/" + skills.SkillFile
+	e, reason, ok := d.realPath(file)
+	switch {
+	case reason != "":
+		return nil, &errSkip{reason, "symbolic links are not followed"}
+	case !ok:
+		return nil, nil
+	case !e.Type().IsRegular():
+		return nil, &errSkip{ReasonSymlink, "SKILL.md is not a regular file"}
+	}
+	files := map[string][]byte{}
+	var total int64
+	err := fs.WalkDir(d.fsys, c.path, func(p string, e fs.DirEntry, err error) error {
+		if cerr := d.ctx.Err(); cerr != nil {
+			return cerr
+		}
+		if err != nil {
+			return &errSkip{ReasonUnreadable, err.Error()}
+		}
+		rel := strings.TrimPrefix(p, c.path+"/")
+		if p == c.path {
+			return nil
+		}
+		if refusedPath(p) {
+			d.skip(p, ReasonRefused, "runs code or grants permission")
+			if e.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if e.Type()&fs.ModeSymlink != 0 {
+			return &errSkip{ReasonSymlink, rel + " is a symbolic link"}
+		}
+		if e.IsDir() {
+			if depth(p) > d.limits.Depth {
+				return &errSkip{ReasonDepth, rel + " is deeper than the limit"}
+			}
+			if d.dirs++; d.dirs > d.limits.Directories {
+				d.skip(p, ReasonDirectories, fmt.Sprintf("stopped after %d directories", d.limits.Directories))
+				return &errSkip{ReasonDirectories, "the package needs more directories than the limit"}
+			}
+			return nil
+		}
+		if !e.Type().IsRegular() {
+			return nil
+		}
+		if len(files) >= d.limits.SkillFiles {
+			return &errSkip{ReasonTooLarge, fmt.Sprintf("more than %d files", d.limits.SkillFiles)}
+		}
+		info, err := e.Info()
+		if err != nil {
+			return &errSkip{ReasonUnreadable, err.Error()}
+		}
+		if total+info.Size() > d.limits.SkillBytes {
+			return &errSkip{ReasonTooLarge, fmt.Sprintf("more than %d bytes in the package", d.limits.SkillBytes)}
+		}
+		data, err := d.readBytes(p, d.limits.SkillFileBytes)
+		if err != nil {
+			return err
+		}
+		total += int64(len(data))
+		files[rel] = data
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	h, _ := splitHeader(strings.ReplaceAll(strings.TrimPrefix(string(files[skills.SkillFile]), "\ufeff"), "\r\n", "\n"))
+	if !h.has("description") {
+		return nil, &errSkip{ReasonMalformed, "no description"}
+	}
+	pkg, err := skills.SnapshotFiles(path.Base(c.path), files, d.snapshotOptions(file))
+	if err != nil {
+		return nil, &errSkip{skillReason(err), err.Error()}
+	}
+	s := Skill{Path: file, Format: c.format, Scope: scopeOf(c.owner), Invocation: InvocationModel, Ignored: h.ignored(skillHonored...), Package: pkg}
+	if h.truthy("disable-model-invocation") {
+		s.Invocation = InvocationPerson
+	}
+	if globs := h.list("paths"); len(globs) > 0 {
+		if g, err := globsUnder(c.owner, globs); err == nil {
+			s.Scope = Scope{Kind: ScopeGlobs, Globs: g}
+		}
+	}
+	return &s, nil
 }
 
 func skillReason(err error) Reason {

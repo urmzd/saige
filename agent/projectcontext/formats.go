@@ -57,9 +57,9 @@ var skillRoots = map[string]Format{
 	dirCodex:  FormatCodexSkill,
 }
 
-// formatRank orders formats: instructions in one directory are read in this
-// order, so a CLAUDE.md that only imports AGENTS.md folds into it, and
-// skills with one name are offered in this order.
+// formatRank orders instruction formats: instructions in one directory are
+// read in this order, so a CLAUDE.md that only imports AGENTS.md folds into
+// it.
 var formatRank = map[Format]int{
 	FormatAgentsOverride: 0,
 	FormatAgentsMD:       1,
@@ -70,14 +70,19 @@ var formatRank = map[Format]int{
 	FormatClaudeRule:     6,
 	FormatCopilotPath:    7,
 	FormatCursorRule:     8,
-	FormatAgentsSkill:    10,
-	FormatClaudeSkill:    11,
-	FormatCopilotSkill:   12,
-	FormatGeminiSkill:    13,
-	FormatCodexSkill:     14,
-	FormatClaudeCommand:  16,
-	FormatGeminiCommand:  17,
-	FormatClaudeAgent:    18,
+}
+
+// skillRank is the order in which skills of one name are offered (ADR 0049):
+// skill packages by folder, then Cursor rules, then commands.
+var skillRank = map[Format]int{
+	FormatAgentsSkill:   0,
+	FormatClaudeSkill:   1,
+	FormatCopilotSkill:  2,
+	FormatGeminiSkill:   3,
+	FormatCodexSkill:    4,
+	FormatCursorRule:    5,
+	FormatClaudeCommand: 6,
+	FormatGeminiCommand: 7,
 }
 
 // refusedIn lists, per agent folder, the first path segments under it that
@@ -92,8 +97,9 @@ var refusedIn = map[string]map[string]bool{
 	dirAgents: {segHooks: true},
 }
 
-// refusedAnywhere are names refused in any directory.
-var refusedAnywhere = map[string]bool{".mcp.json": true, ".vscode": true}
+// refusedAnywhere are names refused as any component of a path: a file or a
+// directory with one of these names is never opened, wherever it sits.
+var refusedAnywhere = map[string]bool{".mcp.json": true, ".vscode": true, ".git": true}
 
 // splitAgentFolder finds the first agent folder in rel. It returns the
 // directory that holds it, the folder, and the segments below it.
@@ -120,17 +126,20 @@ func isEnvFile(base string) bool {
 }
 
 // refusedPath reports whether rel, a file or a directory, is one Discover
-// never opens.
+// never opens. Every component is checked, in any letter case, because a
+// case-insensitive disk opens .CLAUDE/hooks as .claude/hooks and an import
+// may name a file inside a refused directory.
 func refusedPath(rel string) bool {
-	base := path.Base(rel)
-	if refusedAnywhere[base] || isEnvFile(base) {
-		return true
+	segs := strings.Split(strings.ToLower(rel), "/")
+	for i, s := range segs {
+		if refusedAnywhere[s] || isEnvFile(s) {
+			return true
+		}
+		if agentFolders[s] && i+1 < len(segs) && refusedIn[s][segs[i+1]] {
+			return true
+		}
 	}
-	_, folder, rest, ok := splitAgentFolder(rel)
-	if !ok || len(rest) == 0 {
-		return false
-	}
-	return refusedIn[folder][rest[0]]
+	return false
 }
 
 // memoryFiles are the instruction files named by their base name.
@@ -160,7 +169,7 @@ func classify(rel string) class {
 		}
 		return class{}
 	}
-	if base == "CLAUDE.local.md" || base == "AGENTS.local.md" {
+	if lower := strings.ToLower(base); lower == "claude.local.md" || lower == "agents.local.md" {
 		if !inFolder || (len(rest) == 1 && folder == dirClaude) {
 			return class{kind: kindPersonal}
 		}
