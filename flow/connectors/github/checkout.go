@@ -189,6 +189,11 @@ func (a *HTTPAPI) ResolveCommit(ctx context.Context, owner, repo, ref string) (s
 	if !ValidCheckoutRef(ref) {
 		return "", fmt.Errorf("%w: %q", ErrCheckoutRef, ref)
 	}
+	if len(ref) < 7 && isHex(ref) {
+		// GitHub would resolve it as an abbreviated commit, too short to
+		// check against the default branch's history.
+		return "", fmt.Errorf("%w: %q is too short to name a commit; give 7 characters or more, or a branch or tag", ErrCheckoutRef, ref)
+	}
 	sha, err := a.commitOf(ctx, owner, repo, ref)
 	if err != nil {
 		return "", err
@@ -458,6 +463,9 @@ func extract(r io.Reader, dst *os.Root, sha string, lim CheckoutLimits, out *Che
 		out.Skipped = append(out.Skipped, CheckoutSkip{Path: p, Reason: reason})
 	}
 	top, entries, named := "", 0, false
+	// made is every directory written so far, so the ones a path makes
+	// count against Entries once, as the archive's own directories do.
+	made := map[string]bool{}
 	for {
 		h, err := tr.Next()
 		if errors.Is(err, io.EOF) {
@@ -511,6 +519,18 @@ func extract(r io.Reader, dst *os.Root, sha string, lim CheckoutLimits, out *Che
 		if strings.Count(rest, "/")+1 > lim.Depth {
 			skip(display, fmt.Sprintf("deeper than %d directories", lim.Depth))
 			continue
+		}
+		if h.Typeflag == tar.TypeDir || h.Typeflag == tar.TypeReg && h.Size <= lim.FileBytes {
+			parent := path.Dir(rest)
+			if h.Typeflag == tar.TypeDir {
+				made[rest] = true // counted as this entry
+			}
+			for d := parent; d != "." && !made[d]; d = path.Dir(d) {
+				made[d] = true
+				if entries++; entries > lim.Entries {
+					return fmt.Errorf("%w: more than %d entries, the directories its paths make included", ErrCheckoutTooLarge, lim.Entries)
+				}
+			}
 		}
 		if err := place(dst, rest, h, tr, lim, out, func(reason string) { skip(display, reason) }); err != nil {
 			return err
