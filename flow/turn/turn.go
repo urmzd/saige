@@ -163,7 +163,9 @@ type Budget struct {
 }
 
 type Input struct {
-	Budget *Budget `json:"budget,omitempty"`
+	// Repository is the repository guidance selected and pinned by the host.
+	Repository *RepositoryContext `json:"repository,omitempty"`
+	Budget     *Budget            `json:"budget,omitempty"`
 	// Trigger is the event the turn answers. The prompt is its catalog
 	// rendering, and so is the retrieval query.
 	Trigger event.Envelope `json:"trigger"`

@@ -243,6 +243,8 @@ type Turn struct {
 	// asked, which is what a caller that keeps history records. Retrieval
 	// does not search it.
 	Ephemeral string
+	// Repository is the guidance pinned by the host for this turn.
+	Repository *turn.RepositoryContext
 	// Accounting is the prefix a model call's usage is keyed under:
 	// "<prefix>/<n>" for the turn's nth call. saige's own AccountingID, when
 	// it reports one, is carried beside it and not used as the key. The caller makes it unique to this execution (pkg/runtime
@@ -822,11 +824,17 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 	// its text, and the request's on the last message. They are the most
 	// volatile thing a turn sends, so they go after everything a later turn
 	// could share a cached prefix with.
-	input, provider, pending, err := r.continuation(ctx, t, prompt)
+	repoText, repoRecord := repositoryGuidance(t.Repository)
+	input, provider, pending, err := r.continuation(ctx, t, prompt, repoText)
 	if err != nil {
 		return res, fmt.Errorf("native: agent %q version %s: %w", r.rev.Spec.Name, r.rev.Version, err)
 	}
 
+	if t.Repository != nil && t.Resume == nil {
+		if err := send(repoRecord); err != nil {
+			return res, err
+		}
+	}
 	park := &parker{
 		enabled: t.Park,
 		tools:   r.tools,
@@ -1062,7 +1070,7 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 	settle()
 	if _, stopped := stream.Stopped(); !stopped && park.isParking() {
 		if _, cancelled := stopping.cancelled(); !cancelled {
-			parked, err := r.parkedOf(agent, park, t, len(res.Compactions) > 0)
+			parked, err := r.parkedOf(agent, park, t, repoText != "", len(res.Compactions) > 0)
 			if err != nil {
 				return res, fmt.Errorf("native: agent %q version %s: park: %w", r.rev.Spec.Name, r.rev.Version, err)
 			}
@@ -1277,18 +1285,20 @@ var _ Tools = ToolsFunc(nil)
 // sends its history and request to the revision's provider. A continuation
 // sends the conversation its parked turn had, and its first call is answered
 // with the message that turn parked on (see replayFirst).
-func (r *Runner) continuation(ctx context.Context, t Turn, prompt string) ([]saigetypes.Message, saigetypes.Provider, *saigetypes.AssistantMessage, error) {
-	if t.Resume == nil {
-		input, err := r.conversation(ctx, t, prompt)
-		return input, r.provider, nil, err
-	}
+func (r *Runner) continuation(ctx context.Context, t Turn, prompt, guidance string) ([]saigetypes.Message, saigetypes.Provider, *saigetypes.AssistantMessage, error) {
 	var input []saigetypes.Message
-	if !t.Resume.Whole {
+	if t.Resume == nil || !t.Resume.Whole {
 		base, err := r.conversation(ctx, t, prompt)
 		if err != nil {
 			return nil, nil, nil, err
 		}
 		input = base
+		if guidance != "" {
+			input = append([]saigetypes.Message{saigetypes.UserMsg(saigetypes.Text(guidance))}, input...)
+		}
+	}
+	if t.Resume == nil {
+		return input, r.provider, nil, nil
 	}
 	for i, raw := range t.Resume.Transcript {
 		m, err := DecodeMessage(raw)
@@ -1309,14 +1319,18 @@ func (r *Runner) continuation(ctx context.Context, t Turn, prompt string) ([]sai
 }
 
 // parkedOf records where a turn that parked stopped.
-func (r *Runner) parkedOf(agent *saige.Agent, park *parker, t Turn, compacted bool) (*Parked, error) {
+func (r *Runner) parkedOf(agent *saige.Agent, park *parker, t Turn, guidance, compacted bool) (*Parked, error) {
 	tr := agent.Tree()
 	branch, err := tr.FlattenBranch(tr.Active())
 	if err != nil {
 		return nil, err
 	}
 	whole := compacted || (t.Resume != nil && t.Resume.Whole)
-	return park.parked(branch, len(t.History)+1, whole)
+	base := len(t.History) + 1
+	if guidance {
+		base++
+	}
+	return park.parked(branch, base, whole)
 }
 
 func firstOf(values ...string) string {

@@ -57,6 +57,7 @@ func (rt *Runtime) Turn(ctx context.Context, def turn.Pinned, in turn.Input, emi
 	}
 	t := Turn{
 		Instructions: in.Instructions,
+		Repository:   in.Repository,
 		Budget:       in.Budget,
 		Stop:         turn.StopSignal(ctx),
 		Compact:      turn.CompactSignal(ctx),
