@@ -320,6 +320,10 @@ type Request struct {
 	// only (event.Request.Ephemeral). The thread records the request
 	// without it.
 	Ephemeral string `json:"ephemeral,omitempty"`
+	// Shared is what the model is sent at the head of the request, ahead of
+	// Ephemeral, as a block a prompt cache may end a shared prefix after
+	// (event.Request.Shared). The thread records the request without it.
+	Shared string `json:"shared,omitempty"`
 	// History is the thread's conversation so far, oldest first, as pinned at
 	// accept time. Like Definition it is a resolved value: a turn replays
 	// it and must not go looking for a newer one.
@@ -1088,6 +1092,7 @@ func (r *Runtime) executeAgent(ctx context.Context, in Input, resume *native.Par
 		Text:       text,
 		Meta:       meta,
 		Ephemeral:  in.request().Ephemeral,
+		Shared:     in.request().Shared,
 		History:    history,
 		Session:    in.Session,
 		Definition: rev,

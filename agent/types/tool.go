@@ -17,6 +17,14 @@ type ToolDef struct {
 	// ask, or deny by class. It is never sent to the provider. The zero value
 	// is treated as ToolCapabilityUnknown.
 	Capability ToolCapability `json:"capability,omitempty"`
+	// Volatile marks a tool that the same agent is not offered on every
+	// turn, or whose definition differs from one caller to the next: a
+	// person's own plugins, a tool server's catalog, a tool added for one
+	// turn. ToolRegistry lists volatile tools after the others, so the tools
+	// every turn shares stay one byte-stable prefix, and a provider that
+	// caches a request prefix ends its tool breakpoint before them. It is
+	// never sent to the provider.
+	Volatile bool `json:"volatile,omitempty"`
 }
 
 // ToolCapability classifies what a tool can change.
@@ -237,8 +245,18 @@ func (r *ToolRegistry) Definitions() []ToolDef {
 	for _, t := range r.tools {
 		defs = append(defs, t.Definition())
 	}
-	sort.Slice(defs, func(i, j int) bool { return defs[i].Name < defs[j].Name })
+	sort.Slice(defs, func(i, j int) bool { return toolBefore(defs[i], defs[j]) })
 	return defs
+}
+
+// toolBefore is the order a registry lists tools in: every tool that is not
+// Volatile, then the volatile ones, each group by name. A turn that gains or
+// loses a volatile tool then sends the same bytes up to the last stable one.
+func toolBefore(a, b ToolDef) bool {
+	if a.Volatile != b.Volatile {
+		return !a.Volatile
+	}
+	return a.Name < b.Name
 }
 
 // All returns every registered tool, sorted by name so callers that rebuild a

@@ -1129,7 +1129,12 @@ so the next run's request starts with this one's and the prompt cache reads
 the whole conversation; after a turn that retrieved passages, the shared
 prefix ends before that turn's request.
 
-### Ephemeral context: sent for one turn, never journaled
+### Shared and ephemeral context
+
+`Request.Shared` is the host's already authorized context for this turn.
+The native turn puts it in a separate block ahead of `Request.Ephemeral`.
+The provider can cache the prefix through that block. The thread journal and
+retrieval leave both fields out, and a retry uses the pinned request.
 
 An ingress body's `Request.Ephemeral` is text the model is sent ahead of that
 request, for that turn only: what belongs to the person asking rather than to
@@ -1141,7 +1146,7 @@ shared conversation does not keep it:
   thread journal records the request without it, and a later turn on the same
   key, whoever asks it, is not shown it.
 - It reaches the turn as `runtime.Request.Ephemeral` and `native.Turn.Ephemeral`,
-  and the model at the head of the request message, ahead of the trigger
+  and the model after any shared context, ahead of the trigger
   context, the retrieved passages and the text. It is on the turn's own record
   (`Outcome.Prompt`), which a continuation of a parked turn sends again.
 - Retrieval does not search it.

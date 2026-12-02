@@ -133,7 +133,11 @@ func (m requestMapper) messages(msgs []types.Message) ([]anthropic.TextBlockPara
 func (m requestMapper) userBlock(path types.PartPath, c types.UserPart) (anthropic.ContentBlockParamUnion, bool, error) {
 	switch bc := c.(type) {
 	case types.TextPart:
-		return anthropic.NewTextBlock(bc.Text), true, nil
+		b := anthropic.NewTextBlock(bc.Text)
+		if bc.CacheBoundary {
+			b.OfText.CacheControl = boundaryMarker()
+		}
+		return b, true, nil
 	case types.ToolResultPart:
 		b, err := m.toolResult(path, bc)
 		return b, err == nil, err
