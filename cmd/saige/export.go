@@ -359,35 +359,15 @@ func (s *exportSource) planMCP(plan *exportPlan, harness, path string) error {
 
 // ── skills ──────────────────────────────────────────────────────────
 
-// skillFrontmatter is the agentskills.io frontmatter, in its field order.
-type skillFrontmatter struct {
-	Name          string            `yaml:"name"`
-	Description   string            `yaml:"description"`
-	License       string            `yaml:"license,omitempty"`
-	Compatibility string            `yaml:"compatibility,omitempty"`
-	Metadata      map[string]string `yaml:"metadata,omitempty"`
-	AllowedTools  string            `yaml:"allowed-tools,omitempty"`
-}
-
-// skillFile renders a skill's SKILL.md with only the spec's fields, and
-// generatedBy recorded in its metadata.
+// skillFile records which exporter produced a generated copy.
 func skillFile(s skills.Skill, generatedBy string) ([]byte, error) {
-	meta := map[string]string{}
+	meta := make(map[string]string, len(s.Metadata)+1)
 	for k, v := range s.Metadata {
 		meta[k] = v
 	}
 	meta[exportedByKey] = generatedBy
-	fm := skillFrontmatter{Name: s.Name, Description: s.Description, License: s.License, Compatibility: s.Compatibility,
-		Metadata: meta, AllowedTools: strings.Join(s.AllowedTools, " ")}
-	var buf bytes.Buffer
-	enc := yaml.NewEncoder(&buf)
-	enc.SetIndent(2)
-	if err := enc.Encode(fm); err != nil {
-		return nil, err
-	}
-	head := buf.Bytes()
-	body := strings.TrimLeft(s.Body, "\n")
-	return []byte("---\n" + string(head) + "---\n\n" + body), nil
+	s.Metadata = meta
+	return skills.RenderFile(s)
 }
 
 func (s *exportSource) planSkills(plan *exportPlan, dir string, force bool) error {
