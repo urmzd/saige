@@ -629,13 +629,14 @@ func classifyAnthropicError(model string, err error, beforeOutput, federated boo
 		}
 		return streamcheck.HTTPError("anthropic", model, apiErr.StatusCode, header, apiErr.RawJSON(), err)
 	}
-	if kind, status, ok := workload.ClassifyAnthropic(err); ok && federated {
-		// A refused or failed workload identity exchange: classified by what
-		// went wrong, so retry and fallback act on the cause.
-		return &types.ProviderError{Provider: providerName, Model: model, Kind: kind, Code: status, Err: err}
-	}
 	if payload, ok := strings.CutPrefix(err.Error(), streamErrorPrefix); ok {
 		return streamcheck.EventError("anthropic", model, payload, err)
+	}
+	if kind, status, ok := workload.ClassifyAnthropic(err); ok && federated {
+		// Stream events are classified above, so only an error that came before
+		// any response was streamed reaches here. A refused or failed workload identity exchange: classified by what
+		// went wrong, so retry and fallback act on the cause.
+		return &types.ProviderError{Provider: providerName, Model: model, Kind: kind, Code: status, Err: err}
 	}
 	return streamcheck.StreamError("anthropic", model, err, beforeOutput)
 }

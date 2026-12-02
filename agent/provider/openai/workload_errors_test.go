@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/openai/openai-go/v3/packages/ssestream"
 	"github.com/urmzd/saige/agent/provider/fallback"
 	"github.com/urmzd/saige/agent/provider/retry"
 	"github.com/urmzd/saige/agent/provider/workload/workloadtest"
@@ -275,6 +276,22 @@ func TestKeyedAdapterErrorIsNotAnExchangeFailure(t *testing.T) {
 		var pe *types.ProviderError
 		if !errors.As(out, &pe) || pe.Code != 0 || pe.Kind != types.ErrorKindPermanent {
 			t.Fatalf("%q classified as %#v", msg, out)
+		}
+	}
+}
+
+// An error event inside a stream is classified as an event, on a workload
+// adapter as on a keyed one, whatever its text says.
+func TestFederatedStreamEventIsNotAnExchangeFailure(t *testing.T) {
+	ev := &ssestream.StreamError{
+		Message: "token exchange failed with status 401",
+		Event:   ssestream.Event{Type: "error", Data: []byte(`{"error":{"type":"server_error","message":"token exchange failed with status 401"}}`)},
+	}
+	for _, federated := range []bool{false, true} {
+		out := classifyOpenAIError("m", ev, true, federated)
+		var pe *types.ProviderError
+		if !errors.As(out, &pe) || pe.Code != 0 || pe.Kind != types.ErrorKindUnavailable {
+			t.Fatalf("federated=%v: classified as %#v", federated, out)
 		}
 	}
 }

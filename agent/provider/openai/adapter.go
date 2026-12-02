@@ -545,14 +545,15 @@ func classifyOpenAIError(model string, err error, beforeOutput, federated bool) 
 		}
 		return streamcheck.HTTPError(providerName, model, apiErr.StatusCode, header, msg, err)
 	}
-	if kind, status, ok := classifyExchange(err); ok && federated {
-		// A refused or failed workload identity exchange: classified by what
-		// went wrong, so retry and fallback act on the cause.
-		return &types.ProviderError{Provider: providerName, Model: model, Kind: kind, Code: status, Err: err}
-	}
 	var streamErr *ssestream.StreamError
 	if errors.As(err, &streamErr) {
 		return streamcheck.EventError(providerName, model, string(streamErr.Event.Data), err)
+	}
+	if kind, status, ok := classifyExchange(err); ok && federated {
+		// Stream events are classified above, so only an error that came before
+		// any response was streamed reaches here. A refused or failed workload identity exchange: classified by what
+		// went wrong, so retry and fallback act on the cause.
+		return &types.ProviderError{Provider: providerName, Model: model, Kind: kind, Code: status, Err: err}
 	}
 	return streamcheck.StreamError(providerName, model, err, beforeOutput)
 }

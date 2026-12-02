@@ -228,3 +228,16 @@ func TestKeyedAdapterErrorIsNotAnExchangeFailure(t *testing.T) {
 		}
 	}
 }
+
+// An error event inside a stream is classified as an event, on a workload
+// adapter as on a keyed one, whatever its text says.
+func TestFederatedStreamEventIsNotAnExchangeFailure(t *testing.T) {
+	err := errors.New(`received error while streaming: {"type":"api_error","message":"oauth token request failed (status 401)"}`)
+	for _, federated := range []bool{false, true} {
+		out := classifyAnthropicError("m", err, true, federated)
+		var pe *types.ProviderError
+		if !errors.As(out, &pe) || pe.Code != 0 || pe.Kind != types.ErrorKindUnavailable {
+			t.Fatalf("federated=%v: classified as %#v", federated, out)
+		}
+	}
+}
