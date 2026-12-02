@@ -20,7 +20,8 @@ type Fake struct {
 	pullCommits   map[string][]PRCommit
 	writers       map[string]bool
 	files         map[string]map[string]string
-	commits       []FakeCommit
+	treeData      fakeTrees
+	commits      []FakeCommit
 	mu            sync.Mutex
 	contexts      map[string]Context
 	repositories  map[string]RepositoryContext
