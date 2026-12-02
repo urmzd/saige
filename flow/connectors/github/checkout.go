@@ -520,17 +520,8 @@ func extract(r io.Reader, dst *os.Root, sha string, lim CheckoutLimits, out *Che
 			skip(display, fmt.Sprintf("deeper than %d directories", lim.Depth))
 			continue
 		}
-		if h.Typeflag == tar.TypeDir || h.Typeflag == tar.TypeReg && h.Size <= lim.FileBytes {
-			parent := path.Dir(rest)
-			if h.Typeflag == tar.TypeDir {
-				made[rest] = true // counted as this entry
-			}
-			for d := parent; d != "." && !made[d]; d = path.Dir(d) {
-				made[d] = true
-				if entries++; entries > lim.Entries {
-					return fmt.Errorf("%w: more than %d entries, the directories its paths make included", ErrCheckoutTooLarge, lim.Entries)
-				}
-			}
+		if err := countDirs(made, rest, h, lim, &entries); err != nil {
+			return err
 		}
 		if err := place(dst, rest, h, tr, lim, out, func(reason string) { skip(display, reason) }); err != nil {
 			return err
@@ -543,6 +534,25 @@ func extract(r io.Reader, dst *os.Root, sha string, lim CheckoutLimits, out *Che
 }
 
 func isHex(s string) bool { return strings.Trim(s, "0123456789abcdefABCDEF") == "" }
+
+// countDirs counts against Entries the directories writing h at rest will
+// make that no earlier entry made. A directory entry is itself counted as
+// its entry; a file or directory that will be skipped makes none.
+func countDirs(made map[string]bool, rest string, h *tar.Header, lim CheckoutLimits, entries *int) error {
+	if h.Typeflag != tar.TypeDir && (h.Typeflag != tar.TypeReg || h.Size > lim.FileBytes) {
+		return nil
+	}
+	if h.Typeflag == tar.TypeDir {
+		made[rest] = true
+	}
+	for d := path.Dir(rest); d != "." && !made[d]; d = path.Dir(d) {
+		made[d] = true
+		if *entries++; *entries > lim.Entries {
+			return fmt.Errorf("%w: more than %d entries, the directories its paths make included", ErrCheckoutTooLarge, lim.Entries)
+		}
+	}
+	return nil
+}
 
 // place writes one entry at rest, or skips it with why. It fails only past
 // a bound or on an archive that ends early.
