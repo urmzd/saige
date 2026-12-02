@@ -4728,7 +4728,7 @@
       },
       "notes": [
         "Chat Completions is not supported: provider.Build serves this model through the Responses API",
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "the model page does not list reasoning effort values; the template's are declared",
         "input is capped at 272,000 tokens",
         "the Batch API is not supported",
@@ -4781,7 +4781,7 @@
       },
       "notes": [
         "Chat Completions is not supported: provider.Build serves this model through the Responses API",
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "the model page does not list reasoning effort values; the template's are declared",
         "no cached-input discount",
         "batch is listed at $10.5 input / $84 output per 1M tokens"
@@ -4847,7 +4847,7 @@
         }
       },
       "notes": [
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and 1.5x output; the shorter tier is declared here"
       ]
     },
@@ -4905,7 +4905,7 @@
         }
       },
       "notes": [
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "input is capped at 272,000 tokens"
       ]
     },
@@ -4963,7 +4963,7 @@
         }
       },
       "notes": [
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "deprecated by the vendor: shuts down on 2027-04-01, replaced by gpt-6-luna"
       ]
     },
@@ -5013,7 +5013,7 @@
       },
       "notes": [
         "Chat Completions is not supported: provider.Build serves this model through the Responses API",
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "the model page does not list reasoning effort values; the template's are declared",
         "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and 1.5x output; the shorter tier is declared here",
         "no cached-input discount",
@@ -5081,7 +5081,7 @@
         }
       },
       "notes": [
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and 1.5x output; the shorter tier is declared here"
       ]
     },
@@ -5147,7 +5147,7 @@
       },
       "notes": [
         "Chat Completions is not supported: provider.Build serves this model through the Responses API",
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and 1.5x output; the shorter tier is declared here",
         "no cached-input discount"
       ]
@@ -5274,7 +5274,7 @@
       },
       "notes": [
         "temperature and top_p require reasoning effort none (the default effort is medium)",
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and cache rates and 1.5x output; the shorter tier is declared here",
         "prompt cache retention is 24h only: in_memory is rejected by the API"
       ]
@@ -5402,7 +5402,7 @@
       },
       "notes": [
         "temperature and top_p require reasoning effort none (the default effort is medium)",
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and cache rates and 1.5x output; the shorter tier is declared here",
         "prompt cache retention is 24h only: in_memory is rejected by the API"
       ]
@@ -5530,7 +5530,7 @@
       },
       "notes": [
         "temperature and top_p require reasoning effort none (the default effort is medium)",
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and cache rates and 1.5x output; the shorter tier is declared here",
         "prompt cache retention is 24h only: in_memory is rejected by the API"
       ]
@@ -5617,7 +5617,7 @@
       },
       "notes": [
         "Chat Completions is not supported: provider.Build serves this model through the Responses API",
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "the model page does not list reasoning effort values; the template's are declared",
         "no cached-input discount",
         "deprecated by the vendor: shuts down on 2026-12-11, replaced by gpt-6.2-sol with reasoning.mode pro"
@@ -5706,7 +5706,7 @@
         "reasoning effort none is not supported, so temperature, top_p and logprobs are never accepted",
         "tool calling requires the Responses API: provider.Build serves this model through it",
         "the vendor page states no default effort; medium is assumed",
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and cache rates and 1.5x output; the shorter tier is declared here",
         "prompt cache retention is 24h only: in_memory is rejected by the API"
       ]
@@ -5853,7 +5853,7 @@
       "notes": [
         "temperature and top_p require reasoning effort none (the default effort is medium)",
         "Chat Completions accepts tools only with reasoning effort none: the chat adapter sends none when tools are offered and no effort is set, and rejects another effort",
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and cache rates and 1.5x output; the shorter tier is declared here",
         "prompt cache retention is 24h only: in_memory is rejected by the API"
       ]
@@ -6000,7 +6000,7 @@
       "notes": [
         "temperature and top_p require reasoning effort none (the default effort is medium)",
         "Chat Completions accepts tools only with reasoning effort none: the chat adapter sends none when tools are offered and no effort is set, and rejects another effort",
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and cache rates and 1.5x output; the shorter tier is declared here",
         "prompt cache retention is 24h only: in_memory is rejected by the API"
       ]
@@ -6088,7 +6088,7 @@
       "notes": [
         "reasoning effort none and minimal are not supported, so temperature, top_p and logprobs are never accepted",
         "tool calling requires the Responses API: provider.Build serves this model through it",
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and cache rates and 1.5x output; the shorter tier is declared here",
         "prompt cache retention is 24h only: in_memory is rejected by the API"
       ]
@@ -6234,7 +6234,7 @@
       "notes": [
         "temperature and top_p require reasoning effort none (the default effort is medium)",
         "Chat Completions accepts tools only with reasoning effort none: the chat adapter sends none when tools are offered and no effort is set, and rejects another effort",
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and cache rates and 1.5x output; the shorter tier is declared here",
         "prompt cache retention is 24h only: in_memory is rejected by the API"
       ]
@@ -6321,7 +6321,7 @@
       "notes": [
         "reasoning effort none, minimal and max are not supported, so temperature, top_p and logprobs are never accepted",
         "tool calling requires the Responses API: provider.Build serves this model through it",
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and cache rates and 1.5x output; the shorter tier is declared here",
         "prompt cache retention is 24h only: in_memory is rejected by the API"
       ]
@@ -6408,7 +6408,7 @@
       "notes": [
         "reasoning effort none, minimal and max are not supported, so temperature, top_p and logprobs are never accepted",
         "tool calling requires the Responses API: provider.Build serves this model through it",
-        "input is text and images; PDF input is not listed",
+        "input is text and images; PDF input follows OpenAI's PDF guide, which accepts PDFs on image models",
         "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and cache rates and 1.5x output; the shorter tier is declared here",
         "prompt cache retention is 24h only: in_memory is rejected by the API"
       ]
