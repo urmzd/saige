@@ -628,7 +628,7 @@ func classifyAnthropicError(model string, err error, beforeOutput bool) error {
 	if kind, status, ok := workload.Classify(err); ok {
 		// A refused or failed workload identity exchange: classified by what
 		// went wrong, so retry and fallback act on the cause.
-		return &types.ProviderError{Provider: "anthropic", Model: model, Kind: kind, Code: status, Err: err}
+		return &types.ProviderError{Provider: providerName, Model: model, Kind: kind, Code: status, Err: err}
 	}
 	if payload, ok := strings.CutPrefix(err.Error(), streamErrorPrefix); ok {
 		return streamcheck.EventError("anthropic", model, payload, err)
