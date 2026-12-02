@@ -139,8 +139,9 @@ type Parked struct {
 	Whole      bool              `json:"whole,omitempty"`
 	// RepositoryFiles and RepositoryRunes keep scoped guidance from being
 	// given twice or extending the turn's budget after it resumes.
-	RepositoryFiles []string `json:"repository_files,omitempty"`
-	RepositoryRunes int      `json:"repository_runes,omitempty"`
+	RepositoryDigest string   `json:"repository_digest,omitempty"`
+	RepositoryFiles  []string `json:"repository_files,omitempty"`
+	RepositoryRunes  int      `json:"repository_runes,omitempty"`
 	// Pending is the model's message whose tool calls wait for the answer.
 	Pending json.RawMessage `json:"pending"`
 	// Answers are the answers the pending batch already has, by tool call

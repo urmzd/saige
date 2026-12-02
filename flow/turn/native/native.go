@@ -762,6 +762,9 @@ func (r *Runner) SystemPrompt() string { return r.rev.Spec.SystemPrompt }
 //nolint:gocyclo // a single pass over a turn's stream and loop state; splitting it would scatter shared state
 func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, event.Body) error) (Result, error) {
 	var res Result
+	if t.Resume != nil && t.Resume.RepositoryDigest != repositoryDigest(t.Repository) {
+		return res, fmt.Errorf("%w: parked turn repository guidance differs from its pin", ErrInvalid)
+	}
 
 	// A stop that was already waiting when the turn began ends it here,
 	// before retrieval and before any model call. The request is recorded as
@@ -1097,6 +1100,7 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 				return res, fmt.Errorf("native: agent %q version %s: park: %w", r.rev.Spec.Name, r.rev.Version, err)
 			}
 			parked.Prompt = res.Prompt
+			parked.RepositoryDigest = repositoryDigest(t.Repository)
 			if scoped != nil {
 				parked.RepositoryFiles, parked.RepositoryRunes = scoped.delivered, scoped.used
 			}
