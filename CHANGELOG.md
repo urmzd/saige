@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.58.0 (2026-12-02)
+
+### Features
+
+- **github**: read one commit of a repository as plain files (#204) ([20ef8b1](https://github.com/urmzd/saige/commit/20ef8b10d718743a61d2e173bf8025b4afb714da))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.57.1...v0.58.0)
+
+
 ## 0.57.1 (2026-12-01)
 
 ### Bug Fixes
