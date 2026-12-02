@@ -264,10 +264,12 @@ type Result struct {
 	// bodies emitted.
 	Text string `json:"text"`
 	// Prompt is the request message exactly as the model was sent it,
-	// retrieved passages included. It is the turn's own record: a host that
-	// keeps history for later turns records the request as it was asked (the
-	// trigger as the catalog renders it), so each later turn retrieves its own
-	// passages for its own request.
+	// retrieved passages and the request's ephemeral context included. It is
+	// the turn's own record: a host that keeps history for later turns
+	// records the request as it was asked (the trigger as the catalog renders
+	// it, which leaves event.Request.Ephemeral out), so each later turn
+	// retrieves its own passages for its own request and is sent only its own
+	// ephemeral context.
 	Prompt string `json:"prompt,omitempty"`
 	// Citations counts the retrieved passages the turn was grounded in.
 	Citations int `json:"citations,omitempty"`

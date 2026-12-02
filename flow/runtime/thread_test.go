@@ -804,3 +804,110 @@ func TestTheSandboxReplaysHistoryToTheModelAndNotToADelegatedAgent(t *testing.T)
 		t.Errorf("the delegated agent was shown the parent's thread: %s", rendered)
 	}
 }
+
+// A request's ephemeral context is handed to the turn that answers it and to
+// no other: the thread records the request without it, so the next run in
+// the thread, whoever asks it, is shown the exchange and not what the first
+// person was sent for themselves.
+func TestEphemeralContextReachesItsTurnAndNeverTheThread(t *testing.T) {
+	t.Parallel()
+
+	store := newThreads(t)
+	exec := newExecutor("answered")
+	h := newHarness(t, exec, runtime.WithThreads(store))
+	h.specs.revise("host", "v1")
+	h.work(t)
+
+	first := tag("host", "Ev-ana", "start the review")
+	first.Actor = event.Actor{ID: "ana"}
+	first.Ephemeral = "How ana likes to be briefed: SECRET-BRIEF-123\n\nWhat ana chose to remember: SECRET-NOTE-456"
+	req := finish(t, h, first)
+	if req.Ephemeral != first.Ephemeral {
+		t.Fatalf("the turn was handed ephemeral context %q, want %q", req.Ephemeral, first.Ephemeral)
+	}
+	if strings.Contains(req.Text, "SECRET") {
+		t.Errorf("the request text carries the ephemeral context: %q", req.Text)
+	}
+
+	second := tag("host", "Ev-ben", "what next?")
+	second.Actor = event.Actor{ID: "ben"}
+	req = finish(t, h, second)
+	if req.Ephemeral != "" {
+		t.Errorf("ben's turn was handed ephemeral context %q", req.Ephemeral)
+	}
+	for _, m := range req.History {
+		if strings.Contains(m.Text, "SECRET") {
+			t.Fatalf("ben's turn was shown ana's ephemeral context in its history: %q", replayed(req.History))
+		}
+	}
+	if got, want := replayed(req.History), []string{"user: start the review", "assistant: answered"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("ben's turn was shown %q, want %q", got, want)
+	}
+	for _, e := range journal(t, store, first.key()) {
+		if strings.Contains(e.Text, "SECRET") {
+			t.Errorf("the thread journaled the ephemeral context: %+v", e)
+		}
+	}
+}
+
+// Through the real sandbox the ephemeral context reaches the model at the
+// head of the request and comes back in the prompt as sent, and an agent the
+// turn delegates to is not sent it.
+func TestTheSandboxSendsEphemeralContextToItsTurnAlone(t *testing.T) {
+	ws, err := workspace.NewLocal(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	tools := tool.NewRegistry()
+	plane := controlplane.NewMemory(inproc.NewFactory(tools, ws), metrics.Nop())
+	specs := newSpecs()
+	specs.revise("helper", "Help.")
+	specs.revise("lead", "Lead.")
+	lead := specs.edit("lead", func(s *native.Spec) { s.Access.Spawn = []string{"helper"} })
+
+	var mu sync.Mutex
+	models := map[string]*agenttest.ScriptedProvider{}
+	scripts := map[string][][]saigetypes.Delta{
+		"lead": {
+			agenttest.ToolCallResponse("call-1", runtime.DelegateToolName("helper"), map[string]any{"text": "Count the failing tests"}),
+			agenttest.TextResponse("The helper finished."),
+		},
+		"helper": {agenttest.TextResponse("Three tests fail.")},
+	}
+	s, err := runtime.NewSandbox(plane, tools, specs, runtime.WithReplicas(1),
+		runtime.WithAgentOptions(native.WithProvider(native.ProviderOffline, func(spec native.Spec) (saigetypes.Provider, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			p := &agenttest.ScriptedProvider{Responses: scripts[spec.Name]}
+			models[spec.Name] = p
+			return p, nil
+		})))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	out, err := s.Execute(context.Background(), withPin(runtime.Request{
+		RunID: "run-1", Tenant: "acme", Attempt: 1, Text: "How are the tests?", Ephemeral: "PERSONAL-BRIEF",
+	}, lead), func(context.Context, event.Body) error { return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Prompt != "PERSONAL-BRIEF\n\nHow are the tests?" {
+		t.Errorf("Outcome.Prompt = %q, want the ephemeral context ahead of the request", out.Prompt)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	leadCalls := models["lead"].Requests()
+	if len(leadCalls) == 0 {
+		t.Fatal("the lead's model was never called")
+	}
+	if rendered := fmt.Sprintf("%+v", leadCalls[0].Messages[len(leadCalls[0].Messages)-1]); !strings.Contains(rendered, "PERSONAL-BRIEF") {
+		t.Errorf("the lead's request was not sent the ephemeral context: %s", rendered)
+	}
+	for _, call := range models["helper"].Requests() {
+		if rendered := fmt.Sprintf("%+v", call.Messages); strings.Contains(rendered, "PERSONAL-BRIEF") {
+			t.Errorf("the delegated agent was sent the ephemeral context: %s", rendered)
+		}
+	}
+}

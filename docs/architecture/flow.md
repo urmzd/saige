@@ -1129,6 +1129,30 @@ so the next run's request starts with this one's and the prompt cache reads
 the whole conversation; after a turn that retrieved passages, the shared
 prefix ends before that turn's request.
 
+### Ephemeral context: sent for one turn, never journaled
+
+An ingress body's `Request.Ephemeral` is text the model is sent ahead of that
+request, for that turn only: what belongs to the person asking rather than to
+the conversation, such as how they like to be briefed or the notes they keep
+for themselves. A host puts it there instead of in `Request.Text` so that a
+shared conversation does not keep it:
+
+- The catalog does not render it and `event.Prompt` does not return it, so the
+  thread journal records the request without it, and a later turn on the same
+  key, whoever asks it, is not shown it.
+- It reaches the turn as `runtime.Request.Ephemeral` and `native.Turn.Ephemeral`,
+  and the model at the head of the request message, ahead of the trigger
+  context, the retrieved passages and the text. It is on the turn's own record
+  (`Outcome.Prompt`), which a continuation of a parked turn sends again.
+- Retrieval does not search it.
+- It travels in the run's input, so every attempt sends the same bytes.
+
+Its place keeps the cache sensible. It sits in the request message, the part
+of a request that is new on every turn, after the tools, the system prompt and
+the history. It never enters the history, so the history the next run replays
+is the same whoever asks it and whatever they were sent. As with retrieved
+passages, the next run's shared prefix ends before this turn's request.
+
 ### Trigger context and private host data
 
 An ingress body's `Request.Context` reaches the model as "Context from the

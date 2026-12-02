@@ -277,3 +277,80 @@ func TestAPrivateMetaKeyIsNeverSentToTheModel(t *testing.T) {
 		}
 	}
 }
+
+// asked is what a host that keeps history records of a turn: the request as
+// it was asked (RequestText), never Result.Prompt, which carries what was sent
+// for that turn only.
+func asked(history []native.Message, turn native.Turn, res native.Result) []native.Message {
+	return append(append([]native.Message{}, history...),
+		native.Message{Role: native.RoleUser, Text: native.RequestText(turn.Text, turn.Meta)},
+		native.Message{Role: native.RoleAssistant, Text: res.Text},
+	)
+}
+
+// A turn's ephemeral context reaches the model at the head of that turn's
+// request, and is in Result.Prompt, the request as sent. It is not in the
+// request as asked, which is what history records, and retrieval does not
+// search it.
+func TestEphemeralContextIsSentAtTheHeadOfTheRequestForThatTurnOnly(t *testing.T) {
+	t.Parallel()
+
+	var queries []string
+	search := native.WithRetriever(retrieverFunc(func(_ context.Context, q string) (*ragtypes.AssembledContext, error) {
+		queries = append(queries, q)
+		return &ragtypes.AssembledContext{Prompt: "PASSAGE for " + q}, nil
+	}))
+	turn := native.Turn{Text: "what next?", Meta: map[string]string{"issue": "42"}, Ephemeral: "How ana likes to be briefed: SECRET-BRIEF-123"}
+	model, res := threadRun(t, nil, turn, 1, search)
+
+	for i, req := range model {
+		sent := wireMessages(t, req.Messages[1:2])
+		if !bytes.Contains(sent, []byte("SECRET-BRIEF-123")) {
+			t.Fatalf("model call %d was not sent the ephemeral context: %s", i, sent)
+		}
+	}
+	if !strings.HasPrefix(res.Prompt, turn.Ephemeral+"\n\n") || !strings.HasSuffix(res.Prompt, "what next?") {
+		t.Errorf("Result.Prompt = %q, want the ephemeral context at its head and the request after it", res.Prompt)
+	}
+	if strings.Contains(native.RequestText(turn.Text, turn.Meta), "SECRET") {
+		t.Errorf("the request as asked carries the ephemeral context")
+	}
+	if len(queries) != 1 || strings.Contains(queries[0], "SECRET") {
+		t.Errorf("retrieval searched %q, want the request text alone", queries)
+	}
+}
+
+// What one person's turn was sent for itself never reaches a later turn: the
+// next run, whoever asks it, replays the request as it was asked. And the
+// cached prefix holds across turns: everything a run sends ahead of its
+// request is a byte prefix of what the next run sends, with the same
+// ephemeral context on every turn or a different one.
+func TestEphemeralContextNeverReachesALaterTurnAndKeepsThePrefixStable(t *testing.T) {
+	t.Parallel()
+
+	var (
+		history []native.Message
+		prev    []byte
+	)
+	briefings := []string{"ana: SECRET-BRIEF-123", "ana: SECRET-BRIEF-123", "ana: SECRET-BRIEF-123", "", "ben: OTHER-BRIEF"}
+	for k, briefing := range briefings {
+		turn := native.Turn{Text: fmt.Sprintf("question %d", k), Ephemeral: briefing}
+		model, res := threadRun(t, history, turn, k%2)
+		msgs := model[0].Messages
+		// The prefix a later run may share: tools, system and history, all
+		// but the request being answered.
+		head := wire(t, saigetypes.Request{Messages: msgs[:len(msgs)-1], Tools: model[0].Tools})
+		if prev != nil && !bytes.HasPrefix(head, prev) {
+			t.Fatalf("run %d's prefix is not an extension of run %d's:\n%s\n---\n%s", k, k-1, prev, head)
+		}
+		for i, m := range msgs[:len(msgs)-1] {
+			if b := wireMessages(t, []saigetypes.Message{m}); bytes.Contains(b, []byte("BRIEF")) {
+				t.Fatalf("run %d: message %d ahead of the request carries an earlier turn's ephemeral context: %s", k, i, b)
+			}
+		}
+		if last := wireMessages(t, msgs[len(msgs)-1:]); briefing != "" && !bytes.Contains(last, []byte(briefing)) {
+			t.Fatalf("run %d's request was not sent its own ephemeral context: %s", k, last)
+		}
+		prev, history = head, asked(history, turn, res)
+	}
+}

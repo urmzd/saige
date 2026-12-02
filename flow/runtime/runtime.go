@@ -314,6 +314,10 @@ type Request struct {
 	Text string `json:"text"`
 	// Meta is trigger context.
 	Meta map[string]string `json:"meta,omitempty"`
+	// Ephemeral is what the model is sent ahead of the request for this turn
+	// only (event.Request.Ephemeral). The thread records the request
+	// without it.
+	Ephemeral string `json:"ephemeral,omitempty"`
 	// History is the thread's conversation so far, oldest first, as pinned at
 	// accept time. Like Definition it is a resolved value: a turn replays
 	// it and must not go looking for a newer one.
@@ -1081,6 +1085,7 @@ func (r *Runtime) executeAgent(ctx context.Context, in Input, resume *native.Par
 		Source:     source,
 		Text:       text,
 		Meta:       meta,
+		Ephemeral:  in.request().Ephemeral,
 		History:    history,
 		Session:    in.Session,
 		Definition: rev,
