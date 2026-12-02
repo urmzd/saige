@@ -29,6 +29,10 @@ func repositoryGuidance(repo *turn.RepositoryContext, budget int) (string, event
 		Repository: repo.Repository, Ref: repo.Ref, Digest: repo.Digest,
 		Files: make([]event.ContextFile, len(repo.Instructions)),
 	}
+	if repo.Unavailable {
+		repoName, _ := stripInvisible(repo.Repository)
+		return fmt.Sprintf("Repository guidance was unavailable for %q.", repoName), record, 0
+	}
 	nonce := sha256.Sum256([]byte("repo-guidance:" + repo.Digest))
 	marker := fmt.Sprintf("repo-guidance id=%q", fmt.Sprintf("%x", nonce[:12]))
 	var blocks = make([]string, len(repo.Instructions))
@@ -50,13 +54,16 @@ func repositoryGuidance(repo *turn.RepositoryContext, budget int) (string, event
 			file.Status, file.Reason = repoFileCut, "prompt_limit"
 		}
 		left -= utf8.RuneCountInString(body)
-		body = strings.NewReplacer("<repo-guidance", "&lt;repo-guidance", "</repo-guidance", "&lt;/repo-guidance").Replace(body)
+		body = escapeGuidanceTags(body)
 		cleanPath, _ := stripInvisible(f.Path)
 		fence := textFence(body)
 		blocks[i] = fmt.Sprintf("\nFile %q (%q)\n%s\n%s\n%s\n", cleanPath, f.Hash, fence, body, fence)
 		record.Files[i] = file
 	}
-	if len(blocks) == 0 {
+	record.Files = append(record.Files, repo.Skipped...)
+	offers, used := repositoryOffers(repo.Skills, left)
+	left -= used
+	if len(blocks) == 0 && offers == "" {
 		return "", record, 0
 	}
 	var out strings.Builder
@@ -65,9 +72,37 @@ func repositoryGuidance(repo *turn.RepositoryContext, budget int) (string, event
 	for _, block := range blocks {
 		out.WriteString(block)
 	}
+	out.WriteString(offers)
 	fmt.Fprintf(&out, "</%s>", marker)
 	return out.String(), record, budget - left
 }
+
+func repositoryOffers(skills []turn.RepositorySkill, limit int) (string, int) {
+	var b strings.Builder
+	used := 0
+	for _, skill := range skills {
+		if skill.Invocation != "model" || skill.Name == "" {
+			continue
+		}
+		name, _ := stripInvisible(strings.TrimPrefix(skill.Name, "repo:"))
+		description, _ := stripInvisible(skill.Description)
+		line := fmt.Sprintf("- %q: %q\n", "repo:"+name, description)
+		size := utf8.RuneCountInString(line)
+		if size > limit-used {
+			break
+		}
+		used += size
+		b.WriteString(line)
+	}
+	if b.Len() == 0 {
+		return "", 0
+	}
+	return "\nRepository skills available via use_skill:\n" + escapeGuidanceTags(b.String()), used
+}
+
+var guidanceTags = strings.NewReplacer("<repo-guidance", "&lt;repo-guidance", "</repo-guidance", "&lt;/repo-guidance")
+
+func escapeGuidanceTags(text string) string { return guidanceTags.Replace(text) }
 
 func firstRunes(text string, size int) string {
 	for i := range text {

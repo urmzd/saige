@@ -127,3 +127,35 @@ func TestScopedGuidanceFollowsTheFirstMatchingFileRead(t *testing.T) {
 		t.Errorf("guidance was recorded %d times", published)
 	}
 }
+
+func TestRepositorySkillOffersRequireTheGrantedLoader(t *testing.T) {
+	t.Parallel()
+	repo := &turn.RepositoryContext{Repository: "github.com/acme/site", Ref: "ref", Digest: "digest",
+		Skills: []turn.RepositorySkill{
+			{Name: "sample", Description: "Review the example.", Invocation: "model"},
+			{Name: "person-only", Description: "Manual action.", Invocation: "person"},
+		},
+	}
+	for _, grant := range []bool{false, true} {
+		p := &loopProvider{}
+		rev := offlineRevision(1, "Review the file.")
+		if grant {
+			rev.Spec.Tools = []string{"use_skill"}
+		}
+		r, err := native.New(rev,
+			native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }),
+			native.WithTools(native.StaticTools(lookupTool("use_skill"))),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		collect(t, r, native.Turn{Text: "work on src", Repository: repo})
+		wire := wireMessages(t, p.calls()[0].Messages)
+		if bytes.Contains(wire, []byte("repo:sample")) != grant {
+			t.Errorf("offer with use_skill grant=%t: %s", grant, wire)
+		}
+		if bytes.Contains(wire, []byte("repo:person-only")) {
+			t.Errorf("person-only skill was offered to the model: %s", wire)
+		}
+	}
+}

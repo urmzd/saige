@@ -61,6 +61,8 @@ func (s *scopedGuidance) hooks() saige.Hooks {
 		}
 		scoped := *s.repo
 		scoped.Instructions = matches
+		scoped.Skills = nil
+		scoped.Skipped = nil
 		block, record, used := repositoryGuidance(&scoped, max(0, maxRepositoryRunes-s.used))
 		s.used += used
 		load := scopedLoad{record: record}

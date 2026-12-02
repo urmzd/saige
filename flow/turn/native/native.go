@@ -824,7 +824,15 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 	// its text, and the request's on the last message. They are the most
 	// volatile thing a turn sends, so they go after everything a later turn
 	// could share a cached prefix with.
-	repoText, repoRecord, repoRunes := repositoryGuidance(t.Repository, maxRepositoryRunes)
+	repo := t.Repository
+	if repo != nil {
+		if _, ok := r.tools.Get("use_skill"); !ok {
+			withoutSkills := *repo
+			withoutSkills.Skills = nil
+			repo = &withoutSkills
+		}
+	}
+	repoText, repoRecord, repoRunes := repositoryGuidance(repo, maxRepositoryRunes)
 	scoped := newScopedGuidance(t, repoRunes)
 	input, provider, pending, err := r.continuation(ctx, t, prompt, repoText)
 	if err != nil {
