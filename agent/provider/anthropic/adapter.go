@@ -13,6 +13,7 @@ import (
 	"github.com/urmzd/saige/agent/provider/internal/generate"
 	"github.com/urmzd/saige/agent/provider/internal/schemacheck"
 	"github.com/urmzd/saige/agent/provider/internal/streamcheck"
+	"github.com/urmzd/saige/agent/provider/workload"
 	"github.com/urmzd/saige/agent/types"
 )
 
@@ -167,6 +168,14 @@ func WithRequestOptions(opts ...option.RequestOption) Option {
 type Config struct {
 	// APIKey authenticates every request.
 	APIKey string
+	// Identity authenticates with workload identity federation in place of
+	// an API key: the SDK exchanges the identity token at the base URL's
+	// /v1/oauth/token for a short-lived bearer token and refreshes it. It
+	// uses FederationRule, Organization, and the optional ServiceAccount
+	// and Workspace. Setting both APIKey and Identity is an error. With
+	// Identity the SDK reads no credential or base URL from the
+	// environment, so the token goes only where WithBaseURL says.
+	Identity *workload.Identity
 	// Model is the model requests go to. Required.
 	Model types.ModelID
 }
@@ -189,10 +198,20 @@ func New(cfg Config, opts ...Option) (*Adapter, error) {
 	if a.maxTokens <= 0 {
 		return nil, fmt.Errorf("%w: anthropic: max tokens must be positive", types.ErrInvalidConfig)
 	}
-	// Without a key the SDK resolves the credential itself: an auth token,
-	// workload identity, or the profile `ant auth login` wrote.
+	// Without a key or an Identity the SDK resolves the credential itself:
+	// an auth token, workload identity from the environment, or the profile
+	// `ant auth login` wrote.
 	var clientOpts []option.RequestOption
-	if cfg.APIKey != "" {
+	switch {
+	case cfg.Identity != nil && cfg.APIKey != "":
+		return nil, fmt.Errorf("%w: anthropic: set APIKey or Identity, not both", types.ErrInvalidConfig)
+	case cfg.Identity != nil:
+		o, err := federation(cfg.Identity)
+		if err != nil {
+			return nil, err
+		}
+		clientOpts = append(clientOpts, o)
+	case cfg.APIKey != "":
 		clientOpts = append(clientOpts, option.WithAPIKey(cfg.APIKey))
 	}
 	if a.baseURL != "" {
