@@ -541,6 +541,11 @@ func classifyOpenAIError(model string, err error, beforeOutput bool) error {
 		}
 		return streamcheck.HTTPError(providerName, model, apiErr.StatusCode, header, msg, err)
 	}
+	if kind, status, ok := workload.Classify(err); ok {
+		// A refused or failed workload identity exchange: classified by what
+		// went wrong, so retry and fallback act on the cause.
+		return &types.ProviderError{Provider: providerName, Model: model, Kind: kind, Code: status, Err: err}
+	}
 	var streamErr *ssestream.StreamError
 	if errors.As(err, &streamErr) {
 		return streamcheck.EventError(providerName, model, string(streamErr.Event.Data), err)
