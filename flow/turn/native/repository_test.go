@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/urmzd/saige/agent/agenttest"
 	saigetypes "github.com/urmzd/saige/agent/types"
 	"github.com/urmzd/saige/flow/event"
 	"github.com/urmzd/saige/flow/turn"
@@ -69,5 +70,60 @@ func TestRepositoryGuidanceIsAnUntrustedUserMessage(t *testing.T) {
 	data, err := json.Marshal(records[0])
 	if err != nil || bytes.Contains(data, []byte("Use the repo's examples")) {
 		t.Fatalf("provenance leaked file contents: %s; %v", data, err)
+	}
+}
+
+func TestScopedGuidanceFollowsTheFirstMatchingFileRead(t *testing.T) {
+	t.Parallel()
+	p := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+		toolCalls(saigetypes.ToolCallPart{ID: "a", Name: "read", Arguments: map[string]any{"path": "src/a.go"}}),
+		toolCalls(saigetypes.ToolCallPart{ID: "b", Name: "read", Arguments: map[string]any{"path": "src/b.go"}}),
+		agenttest.TextResponse("done"),
+	}}
+	rev := offlineRevision(1, "Read the file.")
+	rev.Spec.Tools = []string{"read"}
+	r, err := native.New(rev,
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }),
+		native.WithTools(native.StaticTools(&agenttest.MockTool{Def: saigetypes.ToolDef{
+			Name: "read",
+			Parameters: saigetypes.ParameterSchema{Type: "object", Required: []string{"path"},
+				Properties: map[string]saigetypes.PropertyDef{"path": {Type: "string"}},
+			},
+		}, Result: "file contents"})),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const text = "Use a local convention."
+	bodies, _ := collect(t, r, native.Turn{
+		Text: "work on src",
+		Repository: &turn.RepositoryContext{Repository: "github.com/acme/site", Ref: "ref", Digest: "digest",
+			Scoped: []turn.RepositoryText{{Path: "src/AGENTS.md", Scope: []string{"src/**"}, Text: text}},
+		},
+	})
+	reqs := p.Requests()
+	if len(reqs) != 3 {
+		t.Fatalf("model requests = %d; want 3", len(reqs))
+	}
+	for i, req := range reqs {
+		wire := wireMessages(t, req.Messages)
+		want := min(i, 1)
+		if got := bytes.Count(wire, []byte(text)); got != want {
+			t.Errorf("request %d has %d copies of scoped guidance, want %d", i, got, want)
+		}
+	}
+	published := 0
+	for _, body := range bodies {
+		switch b := body.(type) {
+		case event.ContextLoaded:
+			published += len(b.Files)
+		case event.ToolDone:
+			if strings.Contains(b.Result, text) {
+				t.Errorf("tool event includes guidance: %q", b.Result)
+			}
+		}
+	}
+	if published != 1 {
+		t.Errorf("guidance was recorded %d times", published)
 	}
 }

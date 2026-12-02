@@ -21,9 +21,9 @@ const (
 // repositoryGuidance is kept in a user-role context message. Its marker
 // depends on the pinned content digest, so the unchanged prefix can be
 // reused across turns. Occurrences of tags in file text are escaped.
-func repositoryGuidance(repo *turn.RepositoryContext) (string, event.ContextLoaded) {
+func repositoryGuidance(repo *turn.RepositoryContext, budget int) (string, event.ContextLoaded, int) {
 	if repo == nil {
-		return "", event.ContextLoaded{}
+		return "", event.ContextLoaded{}, 0
 	}
 	record := event.ContextLoaded{
 		Repository: repo.Repository, Ref: repo.Ref, Digest: repo.Digest,
@@ -32,7 +32,7 @@ func repositoryGuidance(repo *turn.RepositoryContext) (string, event.ContextLoad
 	nonce := sha256.Sum256([]byte("repo-guidance:" + repo.Digest))
 	marker := fmt.Sprintf("repo-guidance id=%q", fmt.Sprintf("%x", nonce[:12]))
 	var blocks = make([]string, len(repo.Instructions))
-	left := maxRepositoryRunes
+	left := budget
 	for i := len(repo.Instructions) - 1; i >= 0; i-- {
 		f := repo.Instructions[i]
 		body, stripped := stripInvisible(f.Text)
@@ -57,7 +57,7 @@ func repositoryGuidance(repo *turn.RepositoryContext) (string, event.ContextLoad
 		record.Files[i] = file
 	}
 	if len(blocks) == 0 {
-		return "", record
+		return "", record, 0
 	}
 	var out strings.Builder
 	repoName, _ := stripInvisible(repo.Repository)
@@ -66,7 +66,7 @@ func repositoryGuidance(repo *turn.RepositoryContext) (string, event.ContextLoad
 		out.WriteString(block)
 	}
 	fmt.Fprintf(&out, "</%s>", marker)
-	return out.String(), record
+	return out.String(), record, budget - left
 }
 
 func firstRunes(text string, size int) string {

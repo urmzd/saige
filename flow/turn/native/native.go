@@ -824,7 +824,8 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 	// its text, and the request's on the last message. They are the most
 	// volatile thing a turn sends, so they go after everything a later turn
 	// could share a cached prefix with.
-	repoText, repoRecord := repositoryGuidance(t.Repository)
+	repoText, repoRecord, repoRunes := repositoryGuidance(t.Repository, maxRepositoryRunes)
+	scoped := newScopedGuidance(t, repoRunes)
 	input, provider, pending, err := r.continuation(ctx, t, prompt, repoText)
 	if err != nil {
 		return res, fmt.Errorf("native: agent %q version %s: %w", r.rev.Spec.Name, r.rev.Version, err)
@@ -869,6 +870,9 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 		// decorator around the model (retry, the fallback chain, a
 		// continuation's replay) forwards that it can.
 		ResponseSchema: r.schema,
+	}
+	if scoped != nil {
+		agentCfg.Hooks = append(agentCfg.Hooks, scoped.hooks())
 	}
 	if r.forceFinal && !r.rev.Spec.FailAtStepLimit {
 		// The iteration limit only. After the tool error limit or repeated
@@ -990,6 +994,16 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 			continue
 		}
 		switch v := d.(type) {
+		case saigetypes.ToolExecEndDelta:
+			if tool, record, ok := scoped.result(v); ok {
+				d = tool
+				if err := send(record); err != nil {
+					stream.Cancel()
+					drain(stream)
+					settle()
+					return res, err
+				}
+			}
 		case saigetypes.PartDelta:
 			answer.WriteString(v.Text)
 		case saigetypes.ErrorDelta:
@@ -1075,6 +1089,9 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 				return res, fmt.Errorf("native: agent %q version %s: park: %w", r.rev.Spec.Name, r.rev.Version, err)
 			}
 			parked.Prompt = res.Prompt
+			if scoped != nil {
+				parked.RepositoryFiles, parked.RepositoryRunes = scoped.delivered, scoped.used
+			}
 			res.Parked = parked
 			return res, nil
 		}
