@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.61.0 (2026-12-02)
+
+### Features
+
+- **cache**: mark stable tools and shared turn context (#209) ([cd9b5a5](https://github.com/urmzd/saige/commit/cd9b5a5448fd0f33a9a2ea728defebb2aadaacb3))
+
+### Bug Fixes
+
+- **agenthost**: clear busy state when the stream ends (#208) ([db7543c](https://github.com/urmzd/saige/commit/db7543c5792c5d280a2a367933ab849b7b194402))
+
+### Misc
+
+- **adrs**: propose reading a repository's agent files as untrusted, bounded context (#202) ([82b4cd4](https://github.com/urmzd/saige/commit/82b4cd4b966fcdceb4a4b32f938518bb79e592e1))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.60.0...v0.61.0)
+
+
 ## 0.59.0 (2026-12-02)
 
 ### Features
