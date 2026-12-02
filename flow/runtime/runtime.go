@@ -292,6 +292,8 @@ type Request struct {
 	Session *session.Record `json:"session,omitempty"`
 	// Instructions is a trusted host-generated return contract for this run.
 	Instructions string `json:"instructions,omitempty"`
+	// Repository carries host-verified guidance to the sandboxed native turn.
+	Repository *turnrt.RepositoryContext `json:"repository,omitempty"`
 
 	// RunID is the durable run. It is also the stream key: chunks a Sandbox
 	// tool produces find their way back to this run by it.

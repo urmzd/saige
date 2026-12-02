@@ -63,6 +63,7 @@ func (r *Runtime) runOne(ctx context.Context, in Input, req Request, emit func(c
 		Budget:       req.Budget,
 		History:      req.History,
 		Instructions: req.Instructions,
+		Repository:   req.Repository,
 		Tenant:       req.Tenant,
 		Accounting:   req.Accounting,
 		Park:         req.Park,
