@@ -6,10 +6,11 @@ const TypeContextLoaded = "run.context.loaded.v1"
 // ContextLoaded records repository guidance by provenance. It carries no
 // instruction or skill body.
 type ContextLoaded struct {
-	Repository string        `json:"repository"`
-	Ref        string        `json:"ref"`
-	Digest     string        `json:"digest"`
-	Files      []ContextFile `json:"files"`
+	Repository    string        `json:"repository"`
+	Ref           string        `json:"ref"`
+	Digest        string        `json:"digest"`
+	Files         []ContextFile `json:"files"`
+	OfferedSkills []string      `json:"offered_skills,omitempty"`
 }
 
 // ContextFile is the provenance and rendering status of a repository file.
