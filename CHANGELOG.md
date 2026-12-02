@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.64.0 (2026-12-02)
+
+### Features
+
+- **projectcontext**: project filtered native reader files (#211) ([a68d32d](https://github.com/urmzd/saige/commit/a68d32d4472095e0f7d47c8fd7a27b1296643be8))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.63.0...v0.64.0)
+
+
 ## 0.59.0 (2026-12-02)
 
 ### Features
