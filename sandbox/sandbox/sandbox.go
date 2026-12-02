@@ -158,6 +158,17 @@ func (s *scoped) Read(ctx context.Context, key string) (io.ReadCloser, error) {
 	return s.ws.Read(ctx, key)
 }
 
+func (s *scoped) Size(ctx context.Context, key string) (int64, error) {
+	if err := s.allow(OpRead, key); err != nil {
+		return 0, err
+	}
+	size, ok := s.ws.(workspace.Sizer)
+	if !ok {
+		return 0, workspace.ErrSizeUnavailable
+	}
+	return size.Size(ctx, key)
+}
+
 func (s *scoped) Write(ctx context.Context, key string, r io.Reader) error {
 	if err := s.allow(OpWrite, key); err != nil {
 		return err

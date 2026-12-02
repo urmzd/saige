@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -183,6 +184,27 @@ type tempFile struct{ *os.File }
 
 func (t tempFile) Close() error {
 	return errors.Join(t.File.Close(), os.Remove(t.Name()))
+}
+
+// Size implements workspace.Sizer without copying file contents to the host.
+func (f execFiles) Size(ctx context.Context, key string) (int64, error) {
+	if err := validKey(key); err != nil {
+		return 0, err
+	}
+	const statScript = `[ -f "$1" ] && [ ! -L "$1" ] || exit 3; exec stat -c %s -- "$1"`
+	out := &limitBuffer{max: 32}
+	code, err := f.run(ctx, nil, out, statScript, key)
+	if err != nil {
+		return 0, fmt.Errorf("workspace: size %q: %w", key, err)
+	}
+	if code == exitNotFound {
+		return 0, fmt.Errorf("%w: %q", workspace.ErrNotFound, key)
+	}
+	size, err := strconv.ParseInt(strings.TrimSpace(out.buf.String()), 10, 64)
+	if err != nil || out.over || size < 0 {
+		return 0, fmt.Errorf("workspace: invalid size for %q", key)
+	}
+	return size, nil
 }
 
 // Write implements workspace.Workspace. A link at key is replaced, not

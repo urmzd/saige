@@ -15,7 +15,7 @@ import (
 
 // countingWS counts the blobs read through it.
 type countingWS struct {
-	workspace.Workspace
+	*workspace.Local
 	mu    sync.Mutex
 	reads []string
 }
@@ -24,7 +24,7 @@ func (c *countingWS) Read(ctx context.Context, key string) (io.ReadCloser, error
 	c.mu.Lock()
 	c.reads = append(c.reads, key)
 	c.mu.Unlock()
-	return c.Workspace.Read(ctx, key)
+	return c.Local.Read(ctx, key)
 }
 
 func snapshot(t *testing.T, files map[string]string) *countingWS {
@@ -40,7 +40,7 @@ func snapshot(t *testing.T, files map[string]string) *countingWS {
 			t.Fatal(err)
 		}
 	}
-	return &countingWS{Workspace: ws}
+	return &countingWS{Local: ws}
 }
 
 func TestFSIsAnFS(t *testing.T) {
@@ -97,11 +97,14 @@ func TestFSBoundsABlob(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Size() != workspace.MaxFSFileBytes+1 {
-		t.Fatalf("size = %d, want %d", info.Size(), workspace.MaxFSFileBytes+1)
+	if info.Size() != workspace.MaxFSFileBytes+10 {
+		t.Fatalf("size = %d, want %d", info.Size(), workspace.MaxFSFileBytes+10)
 	}
 	if _, err := fs.ReadFile(fsys, "AGENTS.md"); err == nil {
 		t.Fatal("a blob over the bound was read")
+	}
+	if len(ws.reads) != 0 {
+		t.Fatalf("an oversized blob was opened: %v", ws.reads)
 	}
 }
 

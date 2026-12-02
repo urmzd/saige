@@ -14,16 +14,15 @@ import (
 	"time"
 )
 
-// MaxFSFileBytes is the most of one blob FS reads. A larger blob stats as
-// one byte more, so a reader that bounds what it reads by a file's size
-// skips it without reading the rest.
+// MaxFSFileBytes is the largest blob FS reads. Stat reports the real size
+// without opening the blob, so a reader can apply its own lower limits.
 const MaxFSFileBytes = 1 << 20
 
 // FS returns the blobs under prefix as a read-only fs.FS whose root is the
 // prefix: a snapshot a host placed, read through ws and whatever enforcement
 // point ws is wrapped in. Keys are listed once, here, so a key written later
-// is not in it. A blob is read on its first Stat or Open, at most
-// MaxFSFileBytes, and kept, so every later read of it sees the same bytes.
+// is not in it. Stat uses the workspace's Sizer. Each opened blob's contents
+// are kept, so every later read of it sees the same bytes.
 //
 // A workspace holds regular files only, so the tree has no links. The run's
 // own working directory, which its agent can change, is not a snapshot: a
@@ -32,11 +31,15 @@ func FS(ctx context.Context, ws Workspace, prefix string) (fs.FS, error) {
 	if prefix != "" && !ValidKey(prefix) {
 		return nil, fmt.Errorf("%w: %q", ErrInvalidKey, prefix)
 	}
+	sizer, ok := ws.(Sizer)
+	if !ok {
+		return nil, ErrSizeUnavailable
+	}
 	keys, err := ws.List(ctx, prefix)
 	if err != nil {
 		return nil, err
 	}
-	w := &wsFS{ctx: ctx, ws: ws, prefix: prefix, nodes: map[string]*wsNode{".": {name: ".", dir: true}}}
+	w := &wsFS{ctx: ctx, ws: ws, sizer: sizer, nodes: map[string]*wsNode{".": {name: ".", dir: true}}}
 	for _, k := range keys {
 		rel := k
 		if prefix != "" {
@@ -66,11 +69,11 @@ func FS(ctx context.Context, ws Workspace, prefix string) (fs.FS, error) {
 }
 
 type wsFS struct {
-	ctx    context.Context
-	ws     Workspace
-	prefix string
-	nodes  map[string]*wsNode
-	mu     sync.Mutex
+	ctx   context.Context
+	ws    Workspace
+	sizer Sizer
+	nodes map[string]*wsNode
+	mu    sync.Mutex
 }
 
 type wsNode struct {
@@ -79,10 +82,12 @@ type wsNode struct {
 	dir      bool
 	children []*wsNode
 
-	read bool
-	data []byte
-	size int64
-	err  error
+	read     bool
+	data     []byte
+	size     int64
+	sizeOnce sync.Once
+	sizeErr  error
+	err      error
 }
 
 func (w *wsFS) dir(p string) *wsNode {
@@ -113,8 +118,27 @@ func (w *wsFS) lookup(op, name string) (*wsNode, error) {
 	return n, nil
 }
 
-// load reads a blob once, bounded.
+func (w *wsFS) stat(n *wsNode) error {
+	if n.dir {
+		return nil
+	}
+	n.sizeOnce.Do(func() {
+		n.size, n.sizeErr = w.sizer.Size(w.ctx, n.key)
+		if n.sizeErr == nil && n.size < 0 {
+			n.sizeErr = fmt.Errorf("workspace: invalid size for %q", n.key)
+		}
+	})
+	return n.sizeErr
+}
+
+// load reads a blob once, bounded by the size checked before it opened.
 func (w *wsFS) load(n *wsNode) error {
+	if err := w.stat(n); err != nil {
+		return err
+	}
+	if n.size > MaxFSFileBytes {
+		return fmt.Errorf("larger than %d bytes", MaxFSFileBytes)
+	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if n.read {
@@ -127,15 +151,16 @@ func (w *wsFS) load(n *wsNode) error {
 		return err
 	}
 	defer func() { _ = r.Close() }()
-	data, err := io.ReadAll(io.LimitReader(r, MaxFSFileBytes+1))
+	data, err := io.ReadAll(io.LimitReader(r, n.size+1))
 	if err != nil {
 		n.err = err
 		return err
 	}
-	n.size = int64(len(data))
-	if n.size <= MaxFSFileBytes {
-		n.data = data
+	if int64(len(data)) != n.size {
+		n.err = fmt.Errorf("workspace: %q changed size after it was listed", n.key)
+		return n.err
 	}
+	n.data = data
 	return nil
 }
 
@@ -153,17 +178,14 @@ func (w *wsFS) Open(name string) (fs.File, error) {
 	return &wsFile{w: w, path: name, node: n, r: bytes.NewReader(n.data)}, nil
 }
 
-// Stat implements fs.StatFS. A file's size is learned by reading it, at
-// most MaxFSFileBytes.
+// Stat implements fs.StatFS without reading file contents.
 func (w *wsFS) Stat(name string) (fs.FileInfo, error) {
 	n, err := w.lookup("stat", name)
 	if err != nil {
 		return nil, err
 	}
-	if !n.dir {
-		if err := w.load(n); err != nil {
-			return nil, &fs.PathError{Op: "stat", Path: name, Err: err}
-		}
+	if err := w.stat(n); err != nil {
+		return nil, &fs.PathError{Op: "stat", Path: name, Err: err}
 	}
 	return wsInfo{n}, nil
 }
@@ -199,12 +221,10 @@ func (e wsEntry) Type() fs.FileMode {
 	return 0
 }
 
-// Info is the entry's mode and, for a file, its size, which needs a read.
+// Info returns entry metadata without reading file contents.
 func (e wsEntry) Info() (fs.FileInfo, error) {
-	if !e.n.dir {
-		if err := e.w.load(e.n); err != nil {
-			return nil, err
-		}
+	if err := e.w.stat(e.n); err != nil {
+		return nil, err
 	}
 	return wsInfo{e.n}, nil
 }
@@ -236,9 +256,6 @@ func (f *wsFile) Stat() (fs.FileInfo, error) { return wsInfo{f.node}, nil }
 func (f *wsFile) Read(p []byte) (int, error) {
 	if f.node.dir {
 		return 0, &fs.PathError{Op: "read", Path: f.path, Err: errors.New("is a directory")}
-	}
-	if f.node.size > MaxFSFileBytes {
-		return 0, &fs.PathError{Op: "read", Path: f.path, Err: fmt.Errorf("larger than %d bytes", MaxFSFileBytes)}
 	}
 	return f.r.Read(p)
 }
