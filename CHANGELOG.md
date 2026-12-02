@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.59.0 (2026-12-02)
+
+### Features
+
+- **flow**: a request's ephemeral context reaches its turn and never the thread (#206) ([39ee843](https://github.com/urmzd/saige/commit/39ee843f329af05383e048026e3d6adeffbb83da))
+
+### Bug Fixes
+
+- **github**: refuse a hex ref shorter than 7, count the directories a path makes (#205) ([3002205](https://github.com/urmzd/saige/commit/3002205afe59e4c2c10f31202d8b05f82e1e741d))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.58.0...v0.59.0)
+
+
 ## 0.58.0 (2026-12-02)
 
 ### Features
