@@ -557,14 +557,15 @@
       "limits": {
         "context_window": 1048576,
         "max_output_tokens": 32768
-      }
+      },
+      "superseded_by": "gemini-4-carbon"
     },
     "google/gemini-4-argon-cyber-permissive": {
       "extends": "google.gemini3",
       "tier": "frontier",
       "limits": {
         "context_window": 1048576,
-        "max_output_tokens": 65536
+        "max_output_tokens": 32768
       }
     },
     "google/gemini-4-carbon": {
@@ -580,7 +581,7 @@
       "tier": "frontier",
       "limits": {
         "context_window": 1048576,
-        "max_output_tokens": 65536
+        "max_output_tokens": 32768
       }
     },
     "google/gemini-4-hydrogen": {
@@ -811,7 +812,7 @@
     "openai/gpt-5-mini": {
       "extends": "openai.reasoning",
       "tier": "economy",
-      "superseded_by": "gpt-6-luna",
+      "superseded_by": "gpt-6.1-terra",
       "limits": {
         "context_window": 400000,
         "max_output_tokens": 128000
@@ -3596,18 +3597,12 @@
           "input_per_mtok": 1.5
         }
       },
-      "tiers": {
-        "batch": {
-          "transport": "batch",
-          "discount": 0.5,
-          "cached_input_per_mtok": 0.075
-        }
-      },
       "notes": [
         "Vertex AI only, behind an allowlist (Fairwind Program); global rates are declared, non-global regions list 10% more",
         "reasoning depth is set with ThinkingConfig.ThinkingLevel; minimal is rejected",
         "thought signatures must round-trip or multi-turn function calling degrades",
-        "served in the global and us locations only; the vendor lists no introductory rate for this model"
+        "served in the global and us locations only; the vendor lists no introductory rate for this model",
+        "the Vertex model page lists batch inference as not supported"
       ]
     },
     {
@@ -3673,7 +3668,8 @@
         "a synchronous response stops at 65,536 output tokens; long decode through background interactions reaches 1,048,576 and is not modelled here",
         "Vertex AI global rates match; non-global regions list 10% more",
         "the introductory $2 / $10 rate ended on 2026-11-30",
-        "the model page states a 65,536 token synchronous output cap; the Models API reports 32,768, which is declared here"
+        "the model page states a 65,536 token synchronous output cap; the Models API reports 32,768, which is declared here",
+        "deprecated by the vendor: shuts down no earlier than 2026-12-15, then routes to gemini-4-carbon"
       ]
     },
     {
@@ -3737,7 +3733,8 @@
         "thought signatures must round-trip or multi-turn function calling degrades",
         "caching is implicit only: explicit context caches are not supported",
         "temperature, top_p and top_k are ignored by the API, so the catalog rejects them",
-        "a synchronous response stops at 65,536 output tokens; long decode reaches 1,048,576 and is not modelled here"
+        "a synchronous response stops at 65,536 output tokens; long decode reaches 1,048,576 and is not modelled here",
+        "the Vertex model-versions page lists no retirement date for this model; the Models API cap of its base model, 32,768, is declared"
       ]
     },
     {
@@ -3868,7 +3865,8 @@
         "caching is implicit only: explicit context caches are not supported",
         "temperature, top_p and top_k are ignored by the API, so the catalog rejects them",
         "a synchronous response stops at 65,536 output tokens; long decode reaches 1,048,576 and is not modelled here",
-        "served in the global and us locations only"
+        "served in the global and us locations only",
+        "the Vertex model-versions page lists no retirement date for this model; the Models API cap of its base model, 32,768, is declared"
       ]
     },
     {
@@ -4547,9 +4545,22 @@
         }
       },
       "notes": [
-        "temperature and top_p require reasoning effort none",
-        "unpriced: supply a verified rate card"
-      ]
+        "temperature and top_p require reasoning effort none"
+      ],
+      "pricing": {
+        "currency": "USD",
+        "input_per_mtok": 1.25,
+        "output_per_mtok": 10,
+        "cached_input_per_mtok": 0.125,
+        "as_of": "2026-12-02",
+        "source": "https://developers.openai.com/api/docs/pricing"
+      },
+      "tiers": {
+        "batch": {
+          "transport": "batch",
+          "discount": 0.5
+        }
+      }
     },
     {
       "model": "openai/gpt-5.2",
@@ -4756,8 +4767,14 @@
         "input is text and images; PDF input is not listed",
         "the model page does not list reasoning effort values; the template's are declared",
         "no cached-input discount",
-        "the Batch API is not supported"
-      ]
+        "batch is listed at $10.5 input / $84 output per 1M tokens"
+      ],
+      "tiers": {
+        "batch": {
+          "transport": "batch",
+          "discount": 0.5
+        }
+      }
     },
     {
       "model": "openai/gpt-5.4",
@@ -4987,8 +5004,15 @@
         "the model page does not list reasoning effort values; the template's are declared",
         "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and 1.5x output; the shorter tier is declared here",
         "no cached-input discount",
-        "the Batch API is not supported"
-      ]
+        "batch is listed at $15 input / $90 output per 1M tokens",
+        "batch for prompts above 272K tokens is $30 input / $135 output; the shorter tier is declared"
+      ],
+      "tiers": {
+        "batch": {
+          "transport": "batch",
+          "discount": 0.5
+        }
+      }
     },
     {
       "model": "openai/gpt-5.5",

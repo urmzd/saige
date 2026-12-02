@@ -78,7 +78,7 @@ func TestDescribeTierAndSuccessor(t *testing.T) {
 		{"openai", "gpt-6-sol", TierStandard, "gpt-6.2-sol"},
 		{"openai", "gpt-4o-mini", TierEconomy, "gpt-6-luna"},
 		{"openai", "gpt-4.1-nano", TierEconomy, "gpt-6-luna"},
-		{"openai", "gpt-5-mini", TierEconomy, "gpt-6-luna"},
+		{"openai", "gpt-5-mini", TierEconomy, "gpt-6.1-terra"},
 		{"openai", "o1-preview", TierFrontier, "gpt-6.2-sol"},
 		{"google", "gemini-2.0-flash", TierEconomy, "gemini-3.1-flash-lite"},
 		{"google", "gemini-3-flash-preview", TierStandard, "gemini-3.8-flash"},
