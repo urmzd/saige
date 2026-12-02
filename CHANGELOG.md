@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.60.0 (2026-12-02)
+
+### Features
+
+- **projectcontext**: read a repository's agent files into a bounded, untrusted manifest (#203) ([1638e46](https://github.com/urmzd/saige/commit/1638e463fa3ca4047653b014645f034c20670357))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.59.0...v0.60.0)
+
+
 ## 0.59.0 (2026-12-02)
 
 ### Features
