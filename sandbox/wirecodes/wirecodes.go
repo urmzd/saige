@@ -56,8 +56,9 @@ func init() {
 
 		"sandbox.denied": sandbox.ErrDenied,
 
-		"sandbox.workspace.invalid_key": workspace.ErrInvalidKey,
-		"sandbox.workspace.not_found":   workspace.ErrNotFound,
+		"sandbox.workspace.invalid_key":      workspace.ErrInvalidKey,
+		"sandbox.workspace.not_found":        workspace.ErrNotFound,
+		"sandbox.workspace.size_unavailable": workspace.ErrSizeUnavailable,
 	} {
 		agenttypes.RegisterWireSentinel(code, err)
 	}

@@ -85,6 +85,22 @@ func (l *Local) Read(_ context.Context, key string) (io.ReadCloser, error) {
 	return f, nil
 }
 
+// Size implements Sizer.
+func (l *Local) Size(_ context.Context, key string) (int64, error) {
+	n, err := name(key)
+	if err != nil {
+		return 0, err
+	}
+	info, err := l.root.Lstat(n)
+	if errors.Is(err, fs.ErrNotExist) || (err == nil && !info.Mode().IsRegular()) {
+		return 0, fmt.Errorf("%w: %q", ErrNotFound, key)
+	}
+	if err != nil {
+		return 0, fmt.Errorf("workspace: size %q: %w", key, err)
+	}
+	return info.Size(), nil
+}
+
 // Write implements Workspace. The blob lands atomically: it is written to a
 // temporary file beside the key and renamed into place.
 func (l *Local) Write(_ context.Context, key string, r io.Reader) error {

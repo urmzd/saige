@@ -190,3 +190,23 @@ func TestFixPullHTTPRecoversLostCommitResponseWithoutMainWrite(t *testing.T) {
 		t.Fatal("duplicate mutation", commitCalls, refCalls)
 	}
 }
+
+func TestReadDefaultBranchDoesNotRequireAnIssueOrPullRequest(t *testing.T) {
+	want := fixFixture().Base
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		switch req.URL.Path {
+		case "/repos/acme/repo":
+			fmt.Fprintf(w, "{\"default_branch\":%q}", want.Name)
+		case "/repos/acme/repo/git/ref/heads/" + want.Name:
+			fmt.Fprintf(w, "{\"object\":{\"sha\":%q}}", want.SHA)
+		default:
+			http.NotFound(w, req)
+		}
+	}))
+	defer server.Close()
+	api := NewHTTPAPIAt(server.URL, "token", server.Client())
+	got, err := api.ReadDefaultBranch(t.Context(), Ref{Owner: "acme", Repo: "repo"})
+	if err != nil || got != want {
+		t.Fatalf("default branch = %+v, %v; want %+v", got, err, want)
+	}
+}

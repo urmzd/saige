@@ -42,6 +42,14 @@ type Workspace interface {
 	Delete(ctx context.Context, key string) error
 }
 
+// Sizer reports a blob's size without reading its contents.
+type Sizer interface {
+	Size(ctx context.Context, key string) (int64, error)
+}
+
+// ErrSizeUnavailable reports a workspace without blob metadata.
+var ErrSizeUnavailable = errors.New("workspace: blob size unavailable")
+
 // ValidKey reports whether key is a well-formed workspace key: non-empty,
 // relative, slash-separated, with no empty or "."/".." segments. Backends
 // and decorators share this check so traversal is rejected uniformly.
