@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"cloud.google.com/go/auth"
+	"google.golang.org/genai"
 
 	"github.com/urmzd/saige/agent/types"
 )
@@ -195,5 +196,32 @@ func TestSDKDoesNotRetry(t *testing.T) {
 		if n := rt.n.Load(); n != 1 {
 			t.Fatalf("vertex=%v: %d requests, want 1", vertex, n)
 		}
+	}
+}
+
+// TestGeminiAPIVersionPinned checks that the Gemini Developer API client
+// calls v1beta, where context caching lives, and that Vertex AI keeps its
+// own default version.
+func TestGeminiAPIVersionPinned(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		b    backend
+		want string
+	}{
+		{"gemini", backend{kind: genai.BackendGeminiAPI}, "/v1beta/cachedContents"},
+		{"vertex", backend{kind: genai.BackendVertexAI, project: "p", location: "us-central1", credentials: testCredentials("t")}, "/v1beta1/projects/p/locations/us-central1/cachedContents"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rt := &vertexTransport{}
+			tc.b.httpClient = &http.Client{Transport: rt}
+			c, err := tc.b.newClient(context.Background(), "key")
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, _ = c.Caches.List(context.Background(), nil)
+			if got := rt.first(t).URL.Path; !strings.Contains(got, tc.want) {
+				t.Fatalf("path = %s, want it to contain %s", got, tc.want)
+			}
+		})
 	}
 }

@@ -27,6 +27,10 @@ type backend struct {
 // rate limited against.
 const quotaProjectHeader = "X-Goog-User-Project"
 
+// geminiAPIVersion is the Gemini Developer API version saige uses. Context
+// caching and the Live API exist only on v1beta.
+const geminiAPIVersion = "v1beta"
+
 // errVertexTarget reports a Vertex backend without a project or location.
 var errVertexTarget = fmt.Errorf("%w: google: vertex backend requires both project and location", types.ErrInvalidConfig)
 
@@ -48,6 +52,12 @@ func (b backend) newClient(ctx context.Context, apiKey string) (*genai.Client, e
 	// saige's retry layer owns retries; one attempt keeps the SDK's own
 	// retry loop off even if its default changes.
 	cc.HTTPOptions.RetryOptions = &genai.HTTPRetryOptions{Attempts: genai.Ptr[int32](1)}
+	if b.kind != genai.BackendVertexAI {
+		// genai 1.78 moved the Gemini Developer API default to v1, which
+		// serves neither context caching nor the Live API. Pin v1beta;
+		// Vertex AI keeps its own default (v1beta1).
+		cc.HTTPOptions.APIVersion = geminiAPIVersion
+	}
 	if b.kind == genai.BackendVertexAI {
 		if b.project == "" || b.location == "" {
 			return nil, errVertexTarget
