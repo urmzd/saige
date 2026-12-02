@@ -802,7 +802,7 @@ func (s *Sandbox) runTask(ctx context.Context, rt tool.Runtime, input []byte) ([
 	}
 
 	res, err := runner.Run(tctx, native.Turn{
-		Text: req.Text, Meta: req.Meta, Ephemeral: req.Ephemeral, History: req.History, Instructions: req.Instructions,
+		Text: req.Text, Meta: req.Meta, Ephemeral: req.Ephemeral, Shared: req.Shared, History: req.History, Instructions: req.Instructions,
 		Attachments: req.Attachments, Tenant: req.Tenant,
 		Stop: stop, Compact: compact, Holds: holds, Accounting: req.Accounting,
 		Park: req.Park, QuestionTTL: req.QuestionTTL, Resume: req.Resume, Budget: req.Budget,

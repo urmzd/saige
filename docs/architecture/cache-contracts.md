@@ -129,7 +129,10 @@ See [OpenAI prompt caching](https://developers.openai.com/api/docs/guides/prompt
 
 Anthropic uses cache boundaries on an ordered prompt prefix.
 `WithSystemPromptCache("5m")` or `WithSystemPromptCache("1h")` marks the final system block.
-The current helper does not place message-level or tool-level markers.
+`DefaultPromptCachePolicy` also marks the last stable tool, the newest user
+text part with `CacheBoundary`, and the last cacheable part of the final user
+message. Tool definitions with `Volatile` go after the stable tools. A change
+to a volatile tool can still invalidate the system and message breakpoints.
 See [Anthropic prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching).
 
 Google explicit caching creates a resource before use. The resource has retention and storage costs.
