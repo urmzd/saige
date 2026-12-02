@@ -492,3 +492,32 @@ func TestCheckoutOfARepositoryOrCommitGitHubDoesNotFindIsNotFound(t *testing.T) 
 		t.Fatalf("err = %v, want not found", err)
 	}
 }
+
+// Directories a file's path makes count against Entries, as directories
+// in the archive do, so deep paths cannot make many directories for one
+// entry.
+func TestCheckoutCountsTheDirectoriesAPathMakes(t *testing.T) {
+	tarball := archive(t, checkoutSHA, entry{name: "top/a/b/c/d/e/f.txt", body: "x"})
+	if _, err := checkoutErr(t, tarball, github.CheckoutLimits{Entries: 3}); !errors.Is(err, github.ErrCheckoutTooLarge) {
+		t.Fatalf("err = %v, want too large", err)
+	}
+	if c, err := checkoutErr(t, tarball, github.CheckoutLimits{Entries: 6}); err != nil || c.Files != 1 {
+		t.Fatalf("within the bound = %+v, %v", c, err)
+	}
+}
+
+// A ref of fewer than 7 hex characters is refused: GitHub resolves it as
+// an abbreviated commit, too short to check against the default branch.
+func TestResolveCommitRefusesAShortHexRef(t *testing.T) {
+	s := newGitHubServer(t, nil)
+	s.commits["abc12"] = checkoutSHA
+	api := github.NewHTTPAPIAt(s.URL, checkoutToken, s.Client())
+	for _, ref := range []string{"abc12", "0123", "deadbe"} {
+		if _, err := api.ResolveCommit(context.Background(), "acme", "web", ref); !errors.Is(err, github.ErrCheckoutRef) {
+			t.Errorf("%s: err = %v, want refused", ref, err)
+		}
+	}
+	if _, err := api.ResolveCommit(context.Background(), "acme", "web", "main"); err != nil {
+		t.Fatalf("main: %v", err)
+	}
+}

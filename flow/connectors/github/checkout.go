@@ -189,6 +189,11 @@ func (a *HTTPAPI) ResolveCommit(ctx context.Context, owner, repo, ref string) (s
 	if !ValidCheckoutRef(ref) {
 		return "", fmt.Errorf("%w: %q", ErrCheckoutRef, ref)
 	}
+	if len(ref) < 7 && isHex(ref) {
+		// GitHub would resolve it as an abbreviated commit, too short to
+		// check against the default branch's history.
+		return "", fmt.Errorf("%w: %q is too short to name a commit; give 7 characters or more, or a branch or tag", ErrCheckoutRef, ref)
+	}
 	sha, err := a.commitOf(ctx, owner, repo, ref)
 	if err != nil {
 		return "", err
@@ -458,6 +463,9 @@ func extract(r io.Reader, dst *os.Root, sha string, lim CheckoutLimits, out *Che
 		out.Skipped = append(out.Skipped, CheckoutSkip{Path: p, Reason: reason})
 	}
 	top, entries, named := "", 0, false
+	// made is every directory written so far, so the ones a path makes
+	// count against Entries once, as the archive's own directories do.
+	made := map[string]bool{}
 	for {
 		h, err := tr.Next()
 		if errors.Is(err, io.EOF) {
@@ -512,6 +520,9 @@ func extract(r io.Reader, dst *os.Root, sha string, lim CheckoutLimits, out *Che
 			skip(display, fmt.Sprintf("deeper than %d directories", lim.Depth))
 			continue
 		}
+		if err := countDirs(made, rest, h, lim, &entries); err != nil {
+			return err
+		}
 		if err := place(dst, rest, h, tr, lim, out, func(reason string) { skip(display, reason) }); err != nil {
 			return err
 		}
@@ -523,6 +534,25 @@ func extract(r io.Reader, dst *os.Root, sha string, lim CheckoutLimits, out *Che
 }
 
 func isHex(s string) bool { return strings.Trim(s, "0123456789abcdefABCDEF") == "" }
+
+// countDirs counts against Entries the directories writing h at rest will
+// make that no earlier entry made. A directory entry is itself counted as
+// its entry; a file or directory that will be skipped makes none.
+func countDirs(made map[string]bool, rest string, h *tar.Header, lim CheckoutLimits, entries *int) error {
+	if h.Typeflag != tar.TypeDir && (h.Typeflag != tar.TypeReg || h.Size > lim.FileBytes) {
+		return nil
+	}
+	if h.Typeflag == tar.TypeDir {
+		made[rest] = true
+	}
+	for d := path.Dir(rest); d != "." && !made[d]; d = path.Dir(d) {
+		made[d] = true
+		if *entries++; *entries > lim.Entries {
+			return fmt.Errorf("%w: more than %d entries, the directories its paths make included", ErrCheckoutTooLarge, lim.Entries)
+		}
+	}
+	return nil
+}
 
 // place writes one entry at rest, or skips it with why. It fails only past
 // a bound or on an archive that ends early.

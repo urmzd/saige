@@ -347,7 +347,8 @@ that places a repository in a run's sandbox. `HTTPAPI` implements it:
   default branch's head or behind it (the compare API's `behind` or
   `identical`), else `ErrCheckoutRef`: GitHub serves a commit pushed only to
   a fork through its parent repository too. Pin a branch or tag for
-  anything else.
+  anything else. A ref of fewer than 7 hex characters is refused: GitHub
+  would read it as an abbreviated commit.
 - `Checkout(ctx, owner, repo, sha, dst, limits)` reads the archive at a full
   SHA (`/repos/{owner}/{repo}/tarball/{sha}`) and writes it into `dst`, an
   `*os.Root`. The token goes only to the API host. The archive's signed link
@@ -378,7 +379,7 @@ the token is `ErrCheckoutNotFound`.
 | Compressed archive | 256 MiB | the checkout fails |
 | All files | 512 MiB | the checkout fails |
 | Files | 50,000 | the checkout fails |
-| Entries: files, directories and skipped ones | twice the files | the checkout fails |
+| Entries: files, directories, skipped ones and the directories a path makes | twice the files | the checkout fails |
 | Inflated archive, skipped files and headers included | twice all files | the checkout fails |
 | One file | 16 MiB | that file is skipped |
 | Path depth | 64 directories | that path is skipped |
