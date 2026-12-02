@@ -309,7 +309,7 @@ func TestProviderDecorator(t *testing.T) {
 	v := NewVault(nil)
 	p := must.Get(New(inner, Config{Vault: v}))
 	msgs := []types.Message{
-		types.UserMsg(types.Text("email ada@example.com please")),
+		types.UserMsg(types.TextPart{Text: "email ada@example.com please", CacheBoundary: true}),
 		types.AssistantMessage{Parts: []types.AssistantPart{
 			types.ToolCallPart{ID: "c0", Name: "lookup", Arguments: map[string]any{"q": "ada@example.com"}},
 			types.ThinkingPart{Text: "ada@example.com", Signature: "sig"},
@@ -323,8 +323,8 @@ func TestProviderDecorator(t *testing.T) {
 	out := collect(ch)
 
 	sent := inner.got
-	if txt := sent[0].(types.UserMessage).Parts[0].(types.TextPart).Text; txt != "email <<EMAIL_1>> please" {
-		t.Fatalf("user text sent = %q", txt)
+	if part := sent[0].(types.UserMessage).Parts[0].(types.TextPart); part.Text != "email <<EMAIL_1>> please" || !part.CacheBoundary {
+		t.Fatalf("user text sent = %+v, want tokenized text with its cache boundary", part)
 	}
 	am := sent[1].(types.AssistantMessage)
 	if am.Parts[0].(types.ToolCallPart).Arguments["q"] != "<<EMAIL_1>>" {

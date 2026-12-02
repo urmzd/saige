@@ -354,3 +354,34 @@ func TestEphemeralContextNeverReachesALaterTurnAndKeepsThePrefixStable(t *testin
 		prev, history = head, asked(history, turn, res)
 	}
 }
+
+// One place can send the same marked block to different askers, even when
+// each asker receives different ephemeral text and retrieved passages.
+func TestSharedContextIsAStableBlockBeforeAnAskersContext(t *testing.T) {
+	t.Parallel()
+
+	const shared = "Notes for this project"
+	var prefix []byte
+	for _, name := range []string{"Ana", "Ben"} {
+		turn := native.Turn{Shared: shared, Ephemeral: "Brief for " + name, Text: "Question from " + name}
+		model, res := threadRun(t, nil, turn, 1)
+		for _, call := range model {
+			parts := call.Messages[1].(saigetypes.UserMessage).Parts
+			want := saigetypes.TextPart{Text: shared, CacheBoundary: true}
+			if len(parts) != 2 || parts[0] != want {
+				t.Fatalf("request parts = %+v, want the shared block first", parts)
+			}
+			if text := parts[1].(saigetypes.TextPart).Text; !strings.HasPrefix(text, turn.Ephemeral+"\n\n") || !strings.HasSuffix(text, turn.Text) {
+				t.Fatalf("request suffix = %q, want the asker's context and question", text)
+			}
+			b := wireMessages(t, []saigetypes.Message{call.Messages[0], saigetypes.UserMsg(parts[0])})
+			if prefix != nil && !bytes.Equal(prefix, b) {
+				t.Fatalf("request prefix changed: %s, want %s", b, prefix)
+			}
+			prefix = b
+		}
+		if !strings.HasPrefix(res.Prompt, shared+"\n\n"+turn.Ephemeral) || strings.Contains(res.Prompt, "PASSAGE for "+shared) {
+			t.Fatalf("resolved prompt = %q, want shared then ephemeral and retrieval from the question", res.Prompt)
+		}
+	}
+}

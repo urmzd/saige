@@ -133,6 +133,12 @@ func SourceOf(p Part) (Source, bool) {
 // TextPart holds plain text. It is valid in every role and in tool output.
 type TextPart struct {
 	Text string `json:"text"`
+	// CacheBoundary asks a provider that places prompt cache breakpoints to
+	// end one after this part: the end of a user turn's shared context,
+	// which every asker in the same place is sent alike, ahead of what is
+	// theirs alone. Only the newest marked part counts. A provider that
+	// caches by prefix on its own ignores it, and it is never sent.
+	CacheBoundary bool `json:"cache_boundary,omitempty"`
 }
 
 // Kind implements Part.
