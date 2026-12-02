@@ -205,20 +205,20 @@ func (d *discovery) parseInstruction(c candidate, text string) (parsed, bool, er
 		in.Scope = Scope{Kind: ScopeGlobs, Globs: g}
 		in.ExcludeAgents = h.list("excludeAgent")
 	case FormatCursorRule:
-		rule := skills.ParseCursorRule([]byte(text))
-		h, _ := splitHeader(text)
+		h, body := splitHeader(text)
 		in.Ignored = h.ignored("description", "globs", "alwaysApply")
+		globs := h.list("globs")
 		switch {
-		case rule.AlwaysApply:
-			in.Text = rule.Body
-		case len(rule.Globs) > 0:
-			g, err := globsUnder(c.owner, rule.Globs)
+		case h.truthy("alwaysApply"):
+			in.Text = body
+		case len(globs) > 0:
+			g, err := globsUnder(c.owner, globs)
 			if err != nil {
 				return parsed{}, false, err
 			}
-			in.Text, in.Scope = rule.Body, Scope{Kind: ScopeGlobs, Globs: g}
+			in.Text, in.Scope = body, Scope{Kind: ScopeGlobs, Globs: g}
 		default:
-			return parsed{}, false, d.cursorSkill(c, text, rule, in.Ignored)
+			return parsed{}, false, d.cursorSkill(c, text, h.first("description"), body, in.Ignored)
 		}
 	default:
 		return parsed{}, false, fmt.Errorf("unknown format %s", c.format)
@@ -294,16 +294,16 @@ func (d *discovery) resolveImports(from, text string, strip bool) (string, []Imp
 }
 
 // cursorSkill keeps a Cursor rule that applies on request as a skill.
-func (d *discovery) cursorSkill(c candidate, text string, rule skills.CursorRuleHeader, ignored []string) error {
+func (d *discovery) cursorSkill(c candidate, text, description, body string, ignored []string) error {
 	stem := strings.TrimSuffix(path.Base(c.path), ".mdc")
 	if rest := strings.SplitN(c.path, ".cursor/rules/", 2); len(rest) == 2 {
 		stem = strings.TrimSuffix(rest[1], ".mdc")
 	}
-	inv, desc := InvocationModel, rule.Description
+	inv, desc := InvocationModel, description
 	if desc == "" {
 		inv, desc = InvocationPerson, "Cursor rule "+c.path
 	}
-	pkg, err := d.fileSkill(c.path, stem, desc, nil, rule.Body, text)
+	pkg, err := d.fileSkill(c.path, stem, desc, nil, body, text)
 	if err != nil {
 		return err
 	}

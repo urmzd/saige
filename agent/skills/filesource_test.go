@@ -41,9 +41,13 @@ func TestFileSkill(t *testing.T) {
 	}
 }
 
-func TestParseCursorRuleExported(t *testing.T) {
-	h := ParseCursorRule([]byte("---\ndescription: \"DB\"\nglobs: *.sql, migrations/**\nalwaysApply: false\n---\nUse migrations.\n"))
-	if h.Description != "DB" || len(h.Globs) != 2 || h.AlwaysApply || h.Body != "Use migrations.\n" {
-		t.Fatalf("%+v", h)
+func TestSnapshotFiles(t *testing.T) {
+	files := map[string][]byte{SkillFile: []byte("---\ndescription: d\n---\nb\n"), "ref.md": []byte("r")}
+	s, err := SnapshotFiles("x", files, SnapshotOptions{NameFromDir: true, Source: "repo:x"})
+	if err != nil || s.Name != "x" || len(s.Resources) != 1 || s.Resources[0].Path != "ref.md" {
+		t.Fatalf("%+v %v", s, err)
+	}
+	if _, err := SnapshotFiles("x", map[string][]byte{"ref.md": nil}, SnapshotOptions{}); !errors.Is(err, ErrInvalidSkill) {
+		t.Fatalf("no SKILL.md: %v", err)
 	}
 }

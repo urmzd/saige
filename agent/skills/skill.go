@@ -242,6 +242,15 @@ func Snapshot(fsys fs.FS, dir string, opts SnapshotOptions) (Skill, error) {
 	if err != nil {
 		return Skill{}, err
 	}
+	return SnapshotFiles(path.Base(dir), files, opts)
+}
+
+// SnapshotFiles seals a package whose files the caller already read, for a
+// reader that must decide itself which files a package may hold. files maps
+// slash-separated paths relative to the package to their bytes and must hold
+// SKILL.md; name is the package directory's name, which the skill's name must
+// equal. The map is taken over: the caller must not change it afterwards.
+func SnapshotFiles(name string, files map[string][]byte, opts SnapshotOptions) (Skill, error) {
 	raw, ok := files[SkillFile]
 	if !ok {
 		return Skill{}, fmt.Errorf("%w: no %s", ErrInvalidSkill, SkillFile)
@@ -249,19 +258,19 @@ func Snapshot(fsys fs.FS, dir string, opts SnapshotOptions) (Skill, error) {
 	var (
 		meta SkillMeta
 		body string
+		err  error
 	)
 	if opts.NameFromDir {
-		meta, body, err = parseSkillNamed(raw, path.Base(dir))
+		meta, body, err = parseSkillNamed(raw, name)
 	} else {
 		meta, body, err = ParseSkill(raw)
 	}
 	if err != nil {
 		return Skill{}, err
 	}
-	if base := path.Base(dir); meta.Name != base {
-		return Skill{}, fmt.Errorf("%w: name %q does not match directory %q", ErrInvalidSkill, meta.Name, base)
+	if meta.Name != name {
+		return Skill{}, fmt.Errorf("%w: name %q does not match directory %q", ErrInvalidSkill, meta.Name, name)
 	}
-
 	return sealSkill(meta, body, files, opts), nil
 }
 

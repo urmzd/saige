@@ -191,6 +191,7 @@ const (
 	ReasonImportOutside Reason = "import-outside-root"
 	ReasonImportDepth   Reason = "import-depth-limit"
 	ReasonImportCycle   Reason = "import-cycle"
+	ReasonImportCount   Reason = "import-count-limit" // over Limits.Imports for one file
 )
 
 // Skip is one file found and not used.
@@ -209,10 +210,12 @@ type Limits struct {
 	TotalBytes       int64 // all instruction text together, imports included
 	Instructions     int   // instruction files
 	ImportDepth      int   // @ import hops
+	Imports          int   // @ imports read for one instruction file
 	Skills           int   // skills of every kind
 	SkillFiles       int   // files in one skill package
 	SkillFileBytes   int64 // one file in a skill package
 	SkillBytes       int64 // one skill package
+	ManifestBytes    int64 // every byte Discover reads, together
 }
 
 // DefaultLimits returns the bounds in ADR 0049.
@@ -224,10 +227,12 @@ func DefaultLimits() Limits {
 		TotalBytes:       128 << 10,
 		Instructions:     64,
 		ImportDepth:      4,
+		Imports:          32,
 		Skills:           64,
 		SkillFiles:       50,
 		SkillFileBytes:   1 << 20,
 		SkillBytes:       4 << 20,
+		ManifestBytes:    16 << 20,
 	}
 }
 
@@ -253,10 +258,12 @@ func (l Limits) lower() Limits {
 		TotalBytes:       pick64(l.TotalBytes, d.TotalBytes),
 		Instructions:     pickInt(l.Instructions, d.Instructions),
 		ImportDepth:      pickInt(l.ImportDepth, d.ImportDepth),
+		Imports:          pickInt(l.Imports, d.Imports),
 		Skills:           pickInt(l.Skills, d.Skills),
 		SkillFiles:       pickInt(l.SkillFiles, d.SkillFiles),
 		SkillFileBytes:   pick64(l.SkillFileBytes, d.SkillFileBytes),
 		SkillBytes:       pick64(l.SkillBytes, d.SkillBytes),
+		ManifestBytes:    pick64(l.ManifestBytes, d.ManifestBytes),
 	}
 }
 
