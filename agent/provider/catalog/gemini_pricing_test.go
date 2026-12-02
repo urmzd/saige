@@ -90,3 +90,52 @@ func TestGeminiUnlistedStaysUnpriced(t *testing.T) {
 		}
 	}
 }
+
+// TestDefaultCatalogGemini4Costs checks the Gemini 4 and Gemini Cyber rate
+// cards read from the vendor price lists on 2026-12-02, after the
+// introductory Argon and Carbon rates ended. The cyber variants are served by
+// Vertex AI only.
+func TestDefaultCatalogGemini4Costs(t *testing.T) {
+	chat := types.TokenUsage{InputTokens: 100_000, CachedInputTokens: 20_000, OutputTokens: 10_000}
+	for _, tc := range []struct {
+		name     string
+		endpoint string
+		model    string
+		tier     types.ServiceTier
+		want     types.Cost
+	}{
+		// 0.1M x $4 + 0.02M x $0.20 + 0.01M x $20 = $0.604
+		{"4 carbon, Gemini API", "google-gemini", "gemini-4-carbon", "", 604_000},
+		{"4 carbon, Vertex AI", "google-vertex", "gemini-4-carbon", "", 604_000},
+		{"4 argon, Gemini API", "google-gemini", "gemini-4-argon", "", 604_000},
+		// 0.1M x $2 + 0.02M x $0.10 + 0.01M x $10 = $0.302
+		{"4 carbon, batch", "google-gemini", "gemini-4-carbon", types.ServiceBatch, 302_000},
+		// 0.1M x $1.50 + 0.02M x $0.075 + 0.01M x $7.50 = $0.2265
+		{"4 hydrogen, Gemini API", "google-gemini", "gemini-4-hydrogen", "", 226_500},
+		// 0.1M x $3 + 0.02M x $0.15 + 0.01M x $15 = $0.453
+		{"4 neon, Gemini API", "google-gemini", "gemini-4-neon", "", 453_000},
+		{"4 neon cyber, Vertex AI", "google-vertex", "gemini-4-neon-cyber-permissive", "", 453_000},
+		{"4 carbon cyber, Vertex AI", "google-vertex", "gemini-4-carbon-cyber-permissive", "", 604_000},
+		// 0.1M x $1.50 + 0.02M x $0.15 + 0.01M x $7.50 = $0.228
+		{"3.8 flash cyber, Vertex AI", "google-vertex", "gemini-3.8-flash-cyber", "", 228_000},
+		// 0.1M x $0.125 + 0.02M x $0.0125 + 0.01M x $0.75 = $0.02025
+		{"3.1 flash lite, batch", "google-gemini", "gemini-3.1-flash-lite", types.ServiceBatch, 20_250},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			o, ok := LookupOffering(tc.endpoint, "google", tc.model)
+			if !ok {
+				t.Fatalf("no offering for %s on %s", tc.model, tc.endpoint)
+			}
+			p, ok := o.TierPricing(tc.tier)
+			if !ok {
+				t.Fatalf("tier %q not declared", tc.tier)
+			}
+			if p.AsOf != "2026-12-02" || p.Source == "" {
+				t.Fatalf("rate card provenance = %q from %q", p.AsOf, p.Source)
+			}
+			if got := p.Cost(chat); got != tc.want {
+				t.Fatalf("cost = %d micro-USD, want %d", got, tc.want)
+			}
+		})
+	}
+}

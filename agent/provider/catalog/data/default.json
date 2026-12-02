@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/urmzd/saige/main/agent/provider/catalog/catalog.schema.json",
   "version": 2,
-  "revision": "2026-11-28.2",
+  "revision": "2026-12-02.1",
   "model_templates": {
     "anthropic.base": {
       "limits": {
@@ -116,39 +116,54 @@
     "anthropic/claude-3-5-haiku": {
       "extends": "anthropic.base",
       "tier": "economy",
-      "superseded_by": "claude-haiku-5-5",
+      "superseded_by": "claude-haiku-4-5",
       "limits": {
         "max_output_tokens": 8192
-      }
+      },
+      "notes": [
+        "retired by the vendor on 2026-02-19; the vendor names claude-haiku-4-5 as the replacement"
+      ]
     },
     "anthropic/claude-3-5-sonnet": {
       "extends": "anthropic.base",
       "tier": "standard",
-      "superseded_by": "claude-haiku-5-5",
+      "superseded_by": "claude-sonnet-5-5",
       "limits": {
         "max_output_tokens": 8192
-      }
+      },
+      "notes": [
+        "retired by the vendor on 2025-10-28; the vendor names claude-sonnet-5-5 as the replacement"
+      ]
     },
     "anthropic/claude-3-7-sonnet": {
       "extends": "anthropic.base",
       "tier": "standard",
-      "superseded_by": "claude-haiku-5-5"
+      "superseded_by": "claude-sonnet-5-5",
+      "notes": [
+        "retired by the vendor on 2026-02-19; the vendor names claude-sonnet-5-5 as the replacement"
+      ]
     },
     "anthropic/claude-3-haiku": {
       "extends": "anthropic.base",
       "tier": "economy",
-      "superseded_by": "claude-haiku-5-5",
+      "superseded_by": "claude-haiku-4-5",
       "limits": {
         "max_output_tokens": 4096
-      }
+      },
+      "notes": [
+        "retired by the vendor on 2026-04-20; the vendor names claude-haiku-4-5 as the replacement"
+      ]
     },
     "anthropic/claude-3-opus": {
       "extends": "anthropic.base",
       "tier": "frontier",
-      "superseded_by": "claude-haiku-5-5",
+      "superseded_by": "claude-opus-4-8",
       "limits": {
         "max_output_tokens": 4096
-      }
+      },
+      "notes": [
+        "retired by the vendor on 2026-01-05; the vendor names claude-opus-4-8 as the replacement"
+      ]
     },
     "anthropic/claude-fable-5": {
       "extends": "anthropic.base",
@@ -228,10 +243,13 @@
     "anthropic/claude-opus-4": {
       "extends": "anthropic.base",
       "tier": "frontier",
-      "superseded_by": "claude-opus-5-5",
+      "superseded_by": "claude-opus-4-8",
       "limits": {
         "max_output_tokens": 32000
-      }
+      },
+      "notes": [
+        "claude-opus-4-20250514 retired on 2026-06-15 and claude-opus-4-1 on 2026-08-05; the vendor names claude-opus-4-8 as the replacement"
+      ]
     },
     "anthropic/claude-opus-4-5": {
       "extends": "anthropic.base",
@@ -291,7 +309,10 @@
       "superseded_by": "claude-sonnet-5-5",
       "limits": {
         "max_output_tokens": 64000
-      }
+      },
+      "notes": [
+        "claude-sonnet-4-20250514 retired on 2026-06-15 and claude-sonnet-4-5 on 2026-11-30; the vendor names claude-sonnet-5-5 as the replacement"
+      ]
     },
     "anthropic/claude-sonnet-4-6": {
       "extends": "anthropic.base",
@@ -432,7 +453,10 @@
     "google/gemini-2.5-flash": {
       "extends": "google.gemini25",
       "tier": "standard",
-      "superseded_by": "gemini-3.1-flash-lite"
+      "superseded_by": "gemini-3.5-flash-lite",
+      "notes": [
+        "shut down by the vendor on 2026-12-01: requests to gemini-2.5-flash are routed to gemini-3.5-flash-lite at its rates"
+      ]
     },
     "google/gemini-2.5-flash-lite": {
       "extends": "google.gemini25",
@@ -442,16 +466,23 @@
     "google/gemini-2.5-pro": {
       "extends": "google.gemini25",
       "tier": "frontier",
-      "superseded_by": "gemini-3.8-flash"
+      "superseded_by": "gemini-3.8-flash",
+      "notes": [
+        "shut down by the vendor on 2026-12-01: requests to gemini-2.5-pro are routed to gemini-3.8-flash at its rates"
+      ]
     },
     "google/gemini-3-flash": {
       "extends": "google.gemini3",
       "tier": "standard",
-      "superseded_by": "gemini-3.1-flash-lite"
+      "superseded_by": "gemini-3.6-flash"
     },
     "google/gemini-3-pro": {
       "extends": "google.gemini3",
-      "tier": "frontier"
+      "tier": "frontier",
+      "superseded_by": "gemini-3.1-pro",
+      "notes": [
+        "gemini-3-pro-preview was shut down by the vendor on 2026-03-09"
+      ]
     },
     "google/gemini-3.1-flash": {
       "extends": "google.gemini3",
@@ -512,6 +543,14 @@
         "max_output_tokens": 65536
       }
     },
+    "google/gemini-3.8-flash-cyber": {
+      "extends": "google.gemini3",
+      "tier": "standard",
+      "limits": {
+        "context_window": 1048576,
+        "max_output_tokens": 65536
+      }
+    },
     "google/gemini-4-argon": {
       "extends": "google.gemini3",
       "tier": "frontier",
@@ -520,12 +559,28 @@
         "max_output_tokens": 32768
       }
     },
+    "google/gemini-4-argon-cyber-permissive": {
+      "extends": "google.gemini3",
+      "tier": "frontier",
+      "limits": {
+        "context_window": 1048576,
+        "max_output_tokens": 65536
+      }
+    },
     "google/gemini-4-carbon": {
       "extends": "google.gemini3",
       "tier": "frontier",
       "limits": {
         "context_window": 1048576,
         "max_output_tokens": 32768
+      }
+    },
+    "google/gemini-4-carbon-cyber-permissive": {
+      "extends": "google.gemini3",
+      "tier": "frontier",
+      "limits": {
+        "context_window": 1048576,
+        "max_output_tokens": 65536
       }
     },
     "google/gemini-4-hydrogen": {
@@ -544,13 +599,24 @@
         "max_output_tokens": 65536
       }
     },
+    "google/gemini-4-neon-cyber-permissive": {
+      "extends": "google.gemini3",
+      "tier": "frontier",
+      "limits": {
+        "context_window": 1048576,
+        "max_output_tokens": 65536
+      }
+    },
     "google/gemini-embedding": {
       "extends": "embedding",
       "superseded_by": "gemini-embedding-2"
     },
     "google/gemini-embedding-001": {
       "extends": "embedding",
-      "superseded_by": "gemini-embedding-2"
+      "superseded_by": "gemini-embedding-2",
+      "limits": {
+        "context_window": 2048
+      }
     },
     "google/gemini-embedding-2": {
       "extends": "embedding",
@@ -563,7 +629,16 @@
       "superseded_by": "gemini-embedding-2"
     },
     "google/text-embedding-005": {
-      "extends": "embedding"
+      "extends": "embedding",
+      "limits": {
+        "context_window": 2048
+      }
+    },
+    "google/text-multilingual-embedding-002": {
+      "extends": "embedding",
+      "limits": {
+        "context_window": 2048
+      }
     },
     "groq/openai/gpt-oss-120b": {
       "extends": "groq.text",
@@ -667,11 +742,14 @@
     "openai/gpt-4-turbo": {
       "extends": "openai.chat",
       "tier": "standard",
-      "superseded_by": "gpt-4o",
+      "superseded_by": "gpt-5.6-sol",
       "limits": {
         "context_window": 128000,
         "max_output_tokens": 4096
-      }
+      },
+      "notes": [
+        "shut down by the vendor on 2026-10-23; the vendor names gpt-5.6-sol as the replacement"
+      ]
     },
     "openai/gpt-4.1": {
       "extends": "openai.chat",
@@ -694,11 +772,14 @@
     "openai/gpt-4.1-nano": {
       "extends": "openai.chat",
       "tier": "economy",
-      "superseded_by": "gpt-6-luna",
+      "superseded_by": "gpt-5.6-luna",
       "limits": {
         "context_window": 1000000,
         "max_output_tokens": 32768
-      }
+      },
+      "notes": [
+        "shut down by the vendor on 2026-10-23; the vendor names gpt-5.6-luna as the replacement"
+      ]
     },
     "openai/gpt-4o": {
       "extends": "openai.chat",
@@ -745,6 +826,21 @@
         "max_output_tokens": 128000
       }
     },
+    "openai/gpt-5-pro": {
+      "extends": "openai.reasoning",
+      "tier": "frontier",
+      "limits": {
+        "context_window": 400000,
+        "max_output_tokens": 272000
+      },
+      "modalities": {
+        "in": [
+          "text",
+          "image"
+        ]
+      },
+      "superseded_by": "gpt-6.2-sol"
+    },
     "openai/gpt-5.1": {
       "extends": "openai.reasoning",
       "tier": "frontier",
@@ -761,6 +857,120 @@
       "limits": {
         "context_window": 400000,
         "max_output_tokens": 128000
+      }
+    },
+    "openai/gpt-5.2-pro": {
+      "extends": "openai.reasoning",
+      "tier": "frontier",
+      "limits": {
+        "context_window": 400000,
+        "max_output_tokens": 128000
+      },
+      "modalities": {
+        "in": [
+          "text",
+          "image"
+        ]
+      }
+    },
+    "openai/gpt-5.3-codex": {
+      "extends": "openai.reasoning",
+      "tier": "standard",
+      "limits": {
+        "context_window": 400000,
+        "max_output_tokens": 128000
+      },
+      "modalities": {
+        "in": [
+          "text",
+          "image"
+        ]
+      },
+      "superseded_by": "gpt-6.2-sol"
+    },
+    "openai/gpt-5.4": {
+      "extends": "openai.reasoning",
+      "tier": "frontier",
+      "limits": {
+        "context_window": 1050000,
+        "max_output_tokens": 128000
+      },
+      "modalities": {
+        "in": [
+          "text",
+          "image"
+        ]
+      }
+    },
+    "openai/gpt-5.4-mini": {
+      "extends": "openai.reasoning",
+      "tier": "economy",
+      "limits": {
+        "context_window": 400000,
+        "max_output_tokens": 128000
+      },
+      "modalities": {
+        "in": [
+          "text",
+          "image"
+        ]
+      }
+    },
+    "openai/gpt-5.4-nano": {
+      "extends": "openai.reasoning",
+      "tier": "economy",
+      "limits": {
+        "context_window": 400000,
+        "max_output_tokens": 128000
+      },
+      "modalities": {
+        "in": [
+          "text",
+          "image"
+        ]
+      },
+      "superseded_by": "gpt-6-luna"
+    },
+    "openai/gpt-5.4-pro": {
+      "extends": "openai.reasoning",
+      "tier": "frontier",
+      "limits": {
+        "context_window": 1050000,
+        "max_output_tokens": 128000
+      },
+      "modalities": {
+        "in": [
+          "text",
+          "image"
+        ]
+      }
+    },
+    "openai/gpt-5.5": {
+      "extends": "openai.reasoning",
+      "tier": "frontier",
+      "limits": {
+        "context_window": 1050000,
+        "max_output_tokens": 128000
+      },
+      "modalities": {
+        "in": [
+          "text",
+          "image"
+        ]
+      }
+    },
+    "openai/gpt-5.5-pro": {
+      "extends": "openai.reasoning",
+      "tier": "frontier",
+      "limits": {
+        "context_window": 1050000,
+        "max_output_tokens": 128000
+      },
+      "modalities": {
+        "in": [
+          "text",
+          "image"
+        ]
       }
     },
     "openai/gpt-5.6-luna": {
@@ -912,11 +1122,14 @@
     "openai/o1": {
       "extends": "openai.reasoning",
       "tier": "frontier",
-      "superseded_by": "o3",
+      "superseded_by": "gpt-5.6-sol",
       "limits": {
         "context_window": 200000,
         "max_output_tokens": 100000
-      }
+      },
+      "notes": [
+        "shut down by the vendor on 2026-10-23; the vendor names gpt-5.6-sol as the replacement"
+      ]
     },
     "openai/o3": {
       "extends": "openai.reasoning",
@@ -930,11 +1143,14 @@
     "openai/o4-mini": {
       "extends": "openai.reasoning",
       "tier": "economy",
-      "superseded_by": "gpt-6-luna",
+      "superseded_by": "gpt-5.6-terra",
       "limits": {
         "context_window": 200000,
         "max_output_tokens": 100000
-      }
+      },
+      "notes": [
+        "shut down by the vendor on 2026-10-23; the vendor names gpt-5.6-terra as the replacement"
+      ]
     },
     "openai/text-embedding-3": {
       "extends": "embedding"
@@ -1596,8 +1812,17 @@
       "notes": [
         "reasoning depth is set with ThinkingConfig.ThinkingLevel, not a token budget",
         "thought signatures must round-trip or multi-turn function calling degrades",
-        "unpriced in this table: set Pricing via Register before enforcing a budget"
-      ]
+        "unpriced in this table: set Pricing via Register before enforcing a budget",
+        "Google Search grounding bills $14 per 1,000 search queries after 5,000 free a month shared across Gemini 3 and newer; the fee declared here ignores the free allowance"
+      ],
+      "server_tool_fees": {
+        "web_search": {
+          "currency": "USD",
+          "per_use": 0.014,
+          "as_of": "2026-12-02",
+          "source": "https://aistudio.google.com/docs/pricing"
+        }
+      }
     },
     "groq.chat": {
       "extends": "tool_use",
@@ -2953,7 +3178,7 @@
         }
       },
       "notes": [
-        "legacy: gemini-3-flash-preview is superseded by gemini-3.1-flash-lite",
+        "preview: gemini-3-flash-preview has no shutdown date; the vendor recommends gemini-3.6-flash",
         "reasoning depth is set with ThinkingConfig.ThinkingLevel, not a token budget",
         "thought signatures must round-trip or multi-turn function calling degrades",
         "one rate at every prompt length; Vertex AI (global) lists the same input and cached-input rates",
@@ -2984,8 +3209,9 @@
         "currency": "USD",
         "input_per_mtok": 0.25,
         "output_per_mtok": 1.5,
-        "as_of": "2026-10-09",
-        "source": "vendor list price"
+        "cached_input_per_mtok": 0.025,
+        "as_of": "2026-12-02",
+        "source": "https://aistudio.google.com/docs/pricing"
       },
       "modality_pricing": {
         "audio": {
@@ -3004,13 +3230,16 @@
       "tiers": {
         "batch": {
           "transport": "batch",
-          "discount": 0.5
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.0125
         }
       },
       "notes": [
         "reasoning depth is set with ThinkingConfig.ThinkingLevel",
         "thought signatures must round-trip or multi-turn function calling degrades",
-        "the vendor thinking table does not list this model's levels; the flash-lite family's are declared"
+        "the vendor thinking table does not list this model's levels; the flash-lite family's are declared",
+        "deprecated by the vendor: shuts down on 2027-05-07, replaced by gemini-3.5-flash-lite",
+        "cached audio input is $0.05 per 1M tokens, which the rate card cannot express apart from text"
       ]
     },
     {
@@ -3045,8 +3274,9 @@
         "currency": "USD",
         "input_per_mtok": 2,
         "output_per_mtok": 12,
-        "as_of": "2026-10-09",
-        "source": "vendor list price"
+        "cached_input_per_mtok": 0.2,
+        "as_of": "2026-12-02",
+        "source": "https://aistudio.google.com/docs/pricing"
       },
       "modality_pricing": {
         "audio": {
@@ -3065,13 +3295,15 @@
       "tiers": {
         "batch": {
           "transport": "batch",
-          "discount": 0.5
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.2
         }
       },
       "notes": [
         "reasoning depth is set with ThinkingConfig.ThinkingLevel, not a token budget",
         "thought signatures must round-trip or multi-turn function calling degrades",
-        "list price is tiered by prompt length; the 200K-and-under tier is declared here"
+        "list price is tiered by prompt length; the 200K-and-under tier is declared here ($4 / $18, cached $0.40 above 200K)",
+        "gemini-3.1-pro-preview-customtools is billed at the same rates"
       ]
     },
     {
@@ -3093,8 +3325,9 @@
         "currency": "USD",
         "input_per_mtok": 0.3,
         "output_per_mtok": 2.5,
-        "as_of": "2026-10-09",
-        "source": "vendor list price"
+        "cached_input_per_mtok": 0.03,
+        "as_of": "2026-12-02",
+        "source": "https://aistudio.google.com/docs/pricing"
       },
       "modality_pricing": {
         "audio": {
@@ -3113,7 +3346,8 @@
       "tiers": {
         "batch": {
           "transport": "batch",
-          "discount": 0.5
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.015
         }
       },
       "notes": [
@@ -3214,8 +3448,8 @@
         "input_per_mtok": 0.75,
         "output_per_mtok": 3.75,
         "cached_input_per_mtok": 0.075,
-        "as_of": "2026-10-09",
-        "source": "vendor list price"
+        "as_of": "2026-12-02",
+        "source": "https://aistudio.google.com/docs/pricing"
       },
       "modality_pricing": {
         "audio": {
@@ -3234,7 +3468,8 @@
       "tiers": {
         "batch": {
           "transport": "batch",
-          "discount": 0.5
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.0375
         }
       },
       "notes": [
@@ -3294,8 +3529,9 @@
         "currency": "USD",
         "input_per_mtok": 0.75,
         "output_per_mtok": 3.75,
-        "as_of": "2026-10-09",
-        "source": "vendor list price"
+        "cached_input_per_mtok": 0.075,
+        "as_of": "2026-12-02",
+        "source": "https://aistudio.google.com/docs/pricing"
       },
       "modality_pricing": {
         "audio": {
@@ -3314,13 +3550,64 @@
       "tiers": {
         "batch": {
           "transport": "batch",
-          "discount": 0.5
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.0375
         }
       },
       "notes": [
         "reasoning depth is set with ThinkingConfig.ThinkingLevel; minimal is rejected",
         "thought signatures must round-trip or multi-turn function calling degrades",
-        "the list price rises to $1.50 / $7.50 on 2027-01-01"
+        "the list price rises to $1.50 / $7.50 (cached input $0.15) on 2027-01-01"
+      ]
+    },
+    {
+      "model": "google/gemini-3.8-flash-cyber",
+      "endpoint": "google-vertex",
+      "extends": "google.gemini3",
+      "params": {
+        "reasoning.effort": {
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "medium"
+        }
+      },
+      "pricing": {
+        "currency": "USD",
+        "input_per_mtok": 1.5,
+        "output_per_mtok": 7.5,
+        "cached_input_per_mtok": 0.15,
+        "as_of": "2026-12-02",
+        "source": "https://cloud.google.com/vertex-ai/generative-ai/pricing"
+      },
+      "modality_pricing": {
+        "audio": {
+          "input_per_mtok": 1.5
+        },
+        "document": {
+          "input_per_mtok": 1.5
+        },
+        "image": {
+          "input_per_mtok": 1.5
+        },
+        "video": {
+          "input_per_mtok": 1.5
+        }
+      },
+      "tiers": {
+        "batch": {
+          "transport": "batch",
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.075
+        }
+      },
+      "notes": [
+        "Vertex AI only, behind an allowlist (Fairwind Program); global rates are declared, non-global regions list 10% more",
+        "reasoning depth is set with ThinkingConfig.ThinkingLevel; minimal is rejected",
+        "thought signatures must round-trip or multi-turn function calling degrades",
+        "served in the global and us locations only; the vendor lists no introductory rate for this model"
       ]
     },
     {
@@ -3338,42 +3625,119 @@
             "high"
           ],
           "default": "medium"
+        },
+        "temperature": {
+          "allowed": false
+        },
+        "top_k": {
+          "allowed": false
+        },
+        "top_p": {
+          "allowed": false
         }
       },
       "pricing": {
         "currency": "USD",
-        "input_per_mtok": 2,
-        "output_per_mtok": 10,
-        "cached_input_per_mtok": 0.1,
-        "as_of": "2026-11-20",
-        "source": "vendor list price"
+        "input_per_mtok": 4,
+        "output_per_mtok": 20,
+        "cached_input_per_mtok": 0.2,
+        "as_of": "2026-12-02",
+        "source": "https://aistudio.google.com/docs/pricing"
       },
       "modality_pricing": {
         "audio": {
-          "input_per_mtok": 2
+          "input_per_mtok": 4
         },
         "document": {
-          "input_per_mtok": 2
+          "input_per_mtok": 4
         },
         "image": {
-          "input_per_mtok": 2
+          "input_per_mtok": 4
         },
         "video": {
-          "input_per_mtok": 2
+          "input_per_mtok": 4
         }
       },
       "tiers": {
         "batch": {
           "transport": "batch",
-          "discount": 0.5
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.1
         }
       },
       "notes": [
+        "reasoning depth is set with ThinkingConfig.ThinkingLevel; minimal and thinking_budget are rejected",
+        "thought signatures must round-trip or multi-turn function calling degrades",
+        "caching is implicit only: explicit context caches are not supported",
+        "temperature, top_p and top_k are ignored by the API, so the catalog rejects them",
+        "a synchronous response stops at 65,536 output tokens; long decode through background interactions reaches 1,048,576 and is not modelled here",
+        "Vertex AI global rates match; non-global regions list 10% more",
+        "the introductory $2 / $10 rate ended on 2026-11-30",
+        "the model page states a 65,536 token synchronous output cap; the Models API reports 32,768, which is declared here"
+      ]
+    },
+    {
+      "model": "google/gemini-4-argon-cyber-permissive",
+      "endpoint": "google-vertex",
+      "extends": "google.gemini3",
+      "remove_features": [
+        "explicit_context_cache"
+      ],
+      "params": {
+        "reasoning.effort": {
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "high"
+        },
+        "temperature": {
+          "allowed": false
+        },
+        "top_k": {
+          "allowed": false
+        },
+        "top_p": {
+          "allowed": false
+        }
+      },
+      "pricing": {
+        "currency": "USD",
+        "input_per_mtok": 4,
+        "output_per_mtok": 20,
+        "cached_input_per_mtok": 0.2,
+        "as_of": "2026-12-02",
+        "source": "https://cloud.google.com/vertex-ai/generative-ai/pricing"
+      },
+      "modality_pricing": {
+        "audio": {
+          "input_per_mtok": 4
+        },
+        "document": {
+          "input_per_mtok": 4
+        },
+        "image": {
+          "input_per_mtok": 4
+        },
+        "video": {
+          "input_per_mtok": 4
+        }
+      },
+      "tiers": {
+        "batch": {
+          "transport": "batch",
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.1
+        }
+      },
+      "notes": [
+        "Vertex AI only, behind an allowlist (Fairwind Program); global rates are declared, non-global regions list 10% more",
         "reasoning depth is set with ThinkingConfig.ThinkingLevel; minimal is rejected",
         "thought signatures must round-trip or multi-turn function calling degrades",
         "caching is implicit only: explicit context caches are not supported",
-        "the list price is introductory through 2026-11-30 and rises to $4 / $20 (cached $0.20) on 2026-12-01",
-        "the model page states a 65,536 token output cap; the Models API reports 32,768, which is declared here"
+        "temperature, top_p and top_k are ignored by the API, so the catalog rejects them",
+        "a synchronous response stops at 65,536 output tokens; long decode reaches 1,048,576 and is not modelled here"
       ]
     },
     {
@@ -3391,42 +3755,120 @@
             "high"
           ],
           "default": "medium"
+        },
+        "temperature": {
+          "allowed": false
+        },
+        "top_k": {
+          "allowed": false
+        },
+        "top_p": {
+          "allowed": false
         }
       },
       "pricing": {
         "currency": "USD",
-        "input_per_mtok": 2,
-        "output_per_mtok": 10,
-        "cached_input_per_mtok": 0.1,
-        "as_of": "2026-11-20",
-        "source": "vendor list price"
+        "input_per_mtok": 4,
+        "output_per_mtok": 20,
+        "cached_input_per_mtok": 0.2,
+        "as_of": "2026-12-02",
+        "source": "https://aistudio.google.com/docs/pricing"
       },
       "modality_pricing": {
         "audio": {
-          "input_per_mtok": 2
+          "input_per_mtok": 4
         },
         "document": {
-          "input_per_mtok": 2
+          "input_per_mtok": 4
         },
         "image": {
-          "input_per_mtok": 2
+          "input_per_mtok": 4
         },
         "video": {
-          "input_per_mtok": 2
+          "input_per_mtok": 4
         }
       },
       "tiers": {
         "batch": {
           "transport": "batch",
-          "discount": 0.5
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.1
         }
       },
       "notes": [
+        "reasoning depth is set with ThinkingConfig.ThinkingLevel; minimal and thinking_budget are rejected",
+        "thought signatures must round-trip or multi-turn function calling degrades",
+        "caching is implicit only: explicit context caches are not supported",
+        "temperature, top_p and top_k are ignored by the API, so the catalog rejects them",
+        "a synchronous response stops at 65,536 output tokens; long decode through background interactions reaches 1,048,576 and is not modelled here",
+        "Vertex AI global rates match; non-global regions list 10% more",
+        "the introductory $2 / $10 rate ended on 2026-11-30",
+        "the model page states a 65,536 token synchronous output cap; the Models API reports 32,768, which is declared here"
+      ]
+    },
+    {
+      "model": "google/gemini-4-carbon-cyber-permissive",
+      "endpoint": "google-vertex",
+      "extends": "google.gemini3",
+      "remove_features": [
+        "explicit_context_cache"
+      ],
+      "params": {
+        "reasoning.effort": {
+          "values": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "default": "high"
+        },
+        "temperature": {
+          "allowed": false
+        },
+        "top_k": {
+          "allowed": false
+        },
+        "top_p": {
+          "allowed": false
+        }
+      },
+      "pricing": {
+        "currency": "USD",
+        "input_per_mtok": 4,
+        "output_per_mtok": 20,
+        "cached_input_per_mtok": 0.2,
+        "as_of": "2026-12-02",
+        "source": "https://cloud.google.com/vertex-ai/generative-ai/pricing"
+      },
+      "modality_pricing": {
+        "audio": {
+          "input_per_mtok": 4
+        },
+        "document": {
+          "input_per_mtok": 4
+        },
+        "image": {
+          "input_per_mtok": 4
+        },
+        "video": {
+          "input_per_mtok": 4
+        }
+      },
+      "tiers": {
+        "batch": {
+          "transport": "batch",
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.1
+        }
+      },
+      "notes": [
+        "Vertex AI only, behind an allowlist (Fairwind Program); global rates are declared, non-global regions list 10% more",
         "reasoning depth is set with ThinkingConfig.ThinkingLevel; minimal is rejected",
         "thought signatures must round-trip or multi-turn function calling degrades",
         "caching is implicit only: explicit context caches are not supported",
-        "the list price is introductory through 2026-11-30 and rises to $4 / $20 (cached $0.20) on 2026-12-01",
-        "the model page states a 65,536 token output cap; the Models API reports 32,768, which is declared here"
+        "temperature, top_p and top_k are ignored by the API, so the catalog rejects them",
+        "a synchronous response stops at 65,536 output tokens; long decode reaches 1,048,576 and is not modelled here",
+        "served in the global and us locations only"
       ]
     },
     {
@@ -3445,6 +3887,15 @@
             "xhigh"
           ],
           "default": "high"
+        },
+        "temperature": {
+          "allowed": false
+        },
+        "top_k": {
+          "allowed": false
+        },
+        "top_p": {
+          "allowed": false
         }
       },
       "pricing": {
@@ -3452,8 +3903,8 @@
         "input_per_mtok": 1.5,
         "output_per_mtok": 7.5,
         "cached_input_per_mtok": 0.075,
-        "as_of": "2026-11-20",
-        "source": "vendor list price"
+        "as_of": "2026-12-02",
+        "source": "https://aistudio.google.com/docs/pricing"
       },
       "modality_pricing": {
         "audio": {
@@ -3472,13 +3923,17 @@
       "tiers": {
         "batch": {
           "transport": "batch",
-          "discount": 0.5
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.0375
         }
       },
       "notes": [
-        "reasoning depth is set with ThinkingConfig.ThinkingLevel; minimal is rejected",
+        "reasoning depth is set with ThinkingConfig.ThinkingLevel; minimal and thinking_budget are rejected",
         "thought signatures must round-trip or multi-turn function calling degrades",
-        "caching is implicit only: explicit context caches are not supported"
+        "caching is implicit only: explicit context caches are not supported",
+        "temperature, top_p and top_k are ignored by the API, so the catalog rejects them",
+        "a synchronous response stops at 65,536 output tokens; long decode through background interactions reaches 1,048,576 and is not modelled here",
+        "Vertex AI global rates match; non-global regions list 10% more"
       ]
     },
     {
@@ -3497,6 +3952,15 @@
             "xhigh"
           ],
           "default": "high"
+        },
+        "temperature": {
+          "allowed": false
+        },
+        "top_k": {
+          "allowed": false
+        },
+        "top_p": {
+          "allowed": false
         }
       },
       "pricing": {
@@ -3504,8 +3968,8 @@
         "input_per_mtok": 3,
         "output_per_mtok": 15,
         "cached_input_per_mtok": 0.15,
-        "as_of": "2026-11-20",
-        "source": "vendor list price"
+        "as_of": "2026-12-02",
+        "source": "https://aistudio.google.com/docs/pricing"
       },
       "modality_pricing": {
         "audio": {
@@ -3524,13 +3988,82 @@
       "tiers": {
         "batch": {
           "transport": "batch",
-          "discount": 0.5
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.075
         }
       },
       "notes": [
+        "reasoning depth is set with ThinkingConfig.ThinkingLevel; minimal and thinking_budget are rejected",
+        "thought signatures must round-trip or multi-turn function calling degrades",
+        "caching is implicit only: explicit context caches are not supported",
+        "temperature, top_p and top_k are ignored by the API, so the catalog rejects them",
+        "a synchronous response stops at 65,536 output tokens; long decode through background interactions reaches 1,048,576 and is not modelled here",
+        "Vertex AI global rates match; non-global regions list 10% more"
+      ]
+    },
+    {
+      "model": "google/gemini-4-neon-cyber-permissive",
+      "endpoint": "google-vertex",
+      "extends": "google.gemini3",
+      "remove_features": [
+        "explicit_context_cache"
+      ],
+      "params": {
+        "reasoning.effort": {
+          "values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "default": "high"
+        },
+        "temperature": {
+          "allowed": false
+        },
+        "top_k": {
+          "allowed": false
+        },
+        "top_p": {
+          "allowed": false
+        }
+      },
+      "pricing": {
+        "currency": "USD",
+        "input_per_mtok": 3,
+        "output_per_mtok": 15,
+        "cached_input_per_mtok": 0.15,
+        "as_of": "2026-12-02",
+        "source": "https://cloud.google.com/vertex-ai/generative-ai/pricing"
+      },
+      "modality_pricing": {
+        "audio": {
+          "input_per_mtok": 3
+        },
+        "document": {
+          "input_per_mtok": 3
+        },
+        "image": {
+          "input_per_mtok": 3
+        },
+        "video": {
+          "input_per_mtok": 3
+        }
+      },
+      "tiers": {
+        "batch": {
+          "transport": "batch",
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.075
+        }
+      },
+      "notes": [
+        "Vertex AI only, behind an allowlist (Fairwind Program); global rates are declared, non-global regions list 10% more",
         "reasoning depth is set with ThinkingConfig.ThinkingLevel; minimal is rejected",
         "thought signatures must round-trip or multi-turn function calling degrades",
-        "caching is implicit only: explicit context caches are not supported"
+        "caching is implicit only: explicit context caches are not supported",
+        "temperature, top_p and top_k are ignored by the API, so the catalog rejects them",
+        "a synchronous response stops at 65,536 output tokens; long decode reaches 1,048,576 and is not modelled here"
       ]
     },
     {
@@ -3606,8 +4139,19 @@
     },
     {
       "model": "google/text-embedding-005",
-      "endpoint": "google-gemini",
-      "extends": "embedding"
+      "endpoint": "google-vertex",
+      "extends": "embedding",
+      "notes": [
+        "Vertex AI only; billed per 1,000 input characters, which the rate card cannot express, so it is unpriced"
+      ]
+    },
+    {
+      "model": "google/text-multilingual-embedding-002",
+      "endpoint": "google-vertex",
+      "extends": "embedding",
+      "notes": [
+        "Vertex AI only; billed per 1,000 input characters, which the rate card cannot express, so it is unpriced"
+      ]
     },
     {
       "model": "ollama/all-minilm",
@@ -4089,8 +4633,488 @@
         }
       },
       "notes": [
-        "temperature and top_p require reasoning effort none",
-        "unpriced: supply a verified rate card"
+        "temperature and top_p require reasoning effort none"
+      ],
+      "pricing": {
+        "currency": "USD",
+        "input_per_mtok": 1.75,
+        "output_per_mtok": 14,
+        "cached_input_per_mtok": 0.175,
+        "as_of": "2026-12-02",
+        "source": "https://developers.openai.com/api/docs/pricing"
+      },
+      "tiers": {
+        "batch": {
+          "transport": "batch",
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.0875
+        }
+      }
+    },
+    {
+      "model": "openai/gpt-5.3-codex",
+      "endpoint": "openai-chat",
+      "extends": "openai.reasoning",
+      "constraints": {
+        "openai.chat.tools": {
+          "when": {
+            "request.surface": {
+              "in": [
+                "openai.chat"
+              ]
+            },
+            "request.tools": {
+              "bool": true
+            }
+          },
+          "forbid": [
+            "request.tools"
+          ],
+          "reason": "tools need the Responses API"
+        }
+      },
+      "modalities": {
+        "in": {
+          "audio": null,
+          "document": null,
+          "file": null,
+          "image": {
+            "media": [
+              "image/jpeg",
+              "image/png",
+              "image/gif",
+              "image/webp"
+            ]
+          },
+          "video": null
+        }
+      },
+      "pricing": {
+        "currency": "USD",
+        "input_per_mtok": 1.75,
+        "output_per_mtok": 14,
+        "cached_input_per_mtok": 0.175,
+        "as_of": "2026-12-02",
+        "source": "https://developers.openai.com/api/docs/pricing"
+      },
+      "notes": [
+        "Chat Completions is not supported: provider.Build serves this model through the Responses API",
+        "input is text and images; PDF input is not listed",
+        "the model page does not list reasoning effort values; the template's are declared",
+        "input is capped at 272,000 tokens",
+        "the Batch API is not supported",
+        "deprecated by the vendor: shuts down on 2027-04-01, replaced by gpt-6.2-sol"
+      ]
+    },
+    {
+      "model": "openai/gpt-5.2-pro",
+      "endpoint": "openai-chat",
+      "extends": "openai.reasoning",
+      "constraints": {
+        "openai.chat.tools": {
+          "when": {
+            "request.surface": {
+              "in": [
+                "openai.chat"
+              ]
+            },
+            "request.tools": {
+              "bool": true
+            }
+          },
+          "forbid": [
+            "request.tools"
+          ],
+          "reason": "tools need the Responses API"
+        }
+      },
+      "modalities": {
+        "in": {
+          "audio": null,
+          "document": null,
+          "file": null,
+          "image": {
+            "media": [
+              "image/jpeg",
+              "image/png",
+              "image/gif",
+              "image/webp"
+            ]
+          },
+          "video": null
+        }
+      },
+      "pricing": {
+        "currency": "USD",
+        "input_per_mtok": 21,
+        "output_per_mtok": 168,
+        "as_of": "2026-12-02",
+        "source": "https://developers.openai.com/api/docs/pricing"
+      },
+      "notes": [
+        "Chat Completions is not supported: provider.Build serves this model through the Responses API",
+        "input is text and images; PDF input is not listed",
+        "the model page does not list reasoning effort values; the template's are declared",
+        "no cached-input discount",
+        "the Batch API is not supported"
+      ]
+    },
+    {
+      "model": "openai/gpt-5.4",
+      "endpoint": "openai-chat",
+      "extends": "openai.reasoning",
+      "params": {
+        "reasoning.effort": {
+          "values": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "default": "none",
+          "required": false
+        },
+        "reasoning.budget": {
+          "required": false
+        },
+        "reasoning.enabled": {
+          "required": false
+        }
+      },
+      "modalities": {
+        "in": {
+          "audio": null,
+          "document": null,
+          "file": null,
+          "image": {
+            "media": [
+              "image/jpeg",
+              "image/png",
+              "image/gif",
+              "image/webp"
+            ]
+          },
+          "video": null
+        }
+      },
+      "pricing": {
+        "currency": "USD",
+        "input_per_mtok": 2.5,
+        "output_per_mtok": 15,
+        "cached_input_per_mtok": 0.25,
+        "as_of": "2026-12-02",
+        "source": "https://developers.openai.com/api/docs/pricing"
+      },
+      "tiers": {
+        "batch": {
+          "transport": "batch",
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.13
+        }
+      },
+      "notes": [
+        "input is text and images; PDF input is not listed",
+        "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and 1.5x output; the shorter tier is declared here"
+      ]
+    },
+    {
+      "model": "openai/gpt-5.4-mini",
+      "endpoint": "openai-chat",
+      "extends": "openai.reasoning",
+      "params": {
+        "reasoning.effort": {
+          "values": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "default": "none",
+          "required": false
+        },
+        "reasoning.budget": {
+          "required": false
+        },
+        "reasoning.enabled": {
+          "required": false
+        }
+      },
+      "modalities": {
+        "in": {
+          "audio": null,
+          "document": null,
+          "file": null,
+          "image": {
+            "media": [
+              "image/jpeg",
+              "image/png",
+              "image/gif",
+              "image/webp"
+            ]
+          },
+          "video": null
+        }
+      },
+      "pricing": {
+        "currency": "USD",
+        "input_per_mtok": 0.75,
+        "output_per_mtok": 4.5,
+        "cached_input_per_mtok": 0.075,
+        "as_of": "2026-12-02",
+        "source": "https://developers.openai.com/api/docs/pricing"
+      },
+      "tiers": {
+        "batch": {
+          "transport": "batch",
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.0375
+        }
+      },
+      "notes": [
+        "input is text and images; PDF input is not listed",
+        "input is capped at 272,000 tokens"
+      ]
+    },
+    {
+      "model": "openai/gpt-5.4-nano",
+      "endpoint": "openai-chat",
+      "extends": "openai.reasoning",
+      "params": {
+        "reasoning.effort": {
+          "values": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "default": "none",
+          "required": false
+        },
+        "reasoning.budget": {
+          "required": false
+        },
+        "reasoning.enabled": {
+          "required": false
+        }
+      },
+      "modalities": {
+        "in": {
+          "audio": null,
+          "document": null,
+          "file": null,
+          "image": {
+            "media": [
+              "image/jpeg",
+              "image/png",
+              "image/gif",
+              "image/webp"
+            ]
+          },
+          "video": null
+        }
+      },
+      "pricing": {
+        "currency": "USD",
+        "input_per_mtok": 0.2,
+        "output_per_mtok": 1.25,
+        "cached_input_per_mtok": 0.02,
+        "as_of": "2026-12-02",
+        "source": "https://developers.openai.com/api/docs/pricing"
+      },
+      "tiers": {
+        "batch": {
+          "transport": "batch",
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.01
+        }
+      },
+      "notes": [
+        "input is text and images; PDF input is not listed",
+        "deprecated by the vendor: shuts down on 2027-04-01, replaced by gpt-6-luna"
+      ]
+    },
+    {
+      "model": "openai/gpt-5.4-pro",
+      "endpoint": "openai-chat",
+      "extends": "openai.reasoning",
+      "constraints": {
+        "openai.chat.tools": {
+          "when": {
+            "request.surface": {
+              "in": [
+                "openai.chat"
+              ]
+            },
+            "request.tools": {
+              "bool": true
+            }
+          },
+          "forbid": [
+            "request.tools"
+          ],
+          "reason": "tools need the Responses API"
+        }
+      },
+      "modalities": {
+        "in": {
+          "audio": null,
+          "document": null,
+          "file": null,
+          "image": {
+            "media": [
+              "image/jpeg",
+              "image/png",
+              "image/gif",
+              "image/webp"
+            ]
+          },
+          "video": null
+        }
+      },
+      "pricing": {
+        "currency": "USD",
+        "input_per_mtok": 30,
+        "output_per_mtok": 180,
+        "as_of": "2026-12-02",
+        "source": "https://developers.openai.com/api/docs/pricing"
+      },
+      "notes": [
+        "Chat Completions is not supported: provider.Build serves this model through the Responses API",
+        "input is text and images; PDF input is not listed",
+        "the model page does not list reasoning effort values; the template's are declared",
+        "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and 1.5x output; the shorter tier is declared here",
+        "no cached-input discount",
+        "the Batch API is not supported"
+      ]
+    },
+    {
+      "model": "openai/gpt-5.5",
+      "endpoint": "openai-chat",
+      "extends": "openai.reasoning",
+      "params": {
+        "reasoning.effort": {
+          "values": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "default": "medium",
+          "required": false
+        },
+        "reasoning.budget": {
+          "required": false
+        },
+        "reasoning.enabled": {
+          "required": false
+        }
+      },
+      "modalities": {
+        "in": {
+          "audio": null,
+          "document": null,
+          "file": null,
+          "image": {
+            "media": [
+              "image/jpeg",
+              "image/png",
+              "image/gif",
+              "image/webp"
+            ]
+          },
+          "video": null
+        }
+      },
+      "pricing": {
+        "currency": "USD",
+        "input_per_mtok": 5,
+        "output_per_mtok": 30,
+        "cached_input_per_mtok": 0.5,
+        "as_of": "2026-12-02",
+        "source": "https://developers.openai.com/api/docs/pricing"
+      },
+      "tiers": {
+        "batch": {
+          "transport": "batch",
+          "discount": 0.5,
+          "cached_input_per_mtok": 0.25
+        }
+      },
+      "notes": [
+        "input is text and images; PDF input is not listed",
+        "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and 1.5x output; the shorter tier is declared here"
+      ]
+    },
+    {
+      "model": "openai/gpt-5.5-pro",
+      "endpoint": "openai-chat",
+      "extends": "openai.reasoning",
+      "params": {
+        "reasoning.effort": {
+          "values": [
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "default": "high"
+        }
+      },
+      "constraints": {
+        "openai.chat.tools": {
+          "when": {
+            "request.surface": {
+              "in": [
+                "openai.chat"
+              ]
+            },
+            "request.tools": {
+              "bool": true
+            }
+          },
+          "forbid": [
+            "request.tools"
+          ],
+          "reason": "tools need the Responses API"
+        }
+      },
+      "modalities": {
+        "in": {
+          "audio": null,
+          "document": null,
+          "file": null,
+          "image": {
+            "media": [
+              "image/jpeg",
+              "image/png",
+              "image/gif",
+              "image/webp"
+            ]
+          },
+          "video": null
+        }
+      },
+      "pricing": {
+        "currency": "USD",
+        "input_per_mtok": 30,
+        "output_per_mtok": 180,
+        "as_of": "2026-12-02",
+        "source": "https://developers.openai.com/api/docs/pricing"
+      },
+      "tiers": {
+        "batch": {
+          "transport": "batch",
+          "discount": 0.5
+        }
+      },
+      "notes": [
+        "Chat Completions is not supported: provider.Build serves this model through the Responses API",
+        "input is text and images; PDF input is not listed",
+        "list price is tiered by prompt length: prompts above 272K input tokens bill 2x input and 1.5x output; the shorter tier is declared here",
+        "no cached-input discount"
       ]
     },
     {
@@ -4329,17 +5353,18 @@
       },
       "pricing": {
         "currency": "USD",
-        "input_per_mtok": 4,
-        "output_per_mtok": 20,
-        "cached_input_per_mtok": 0.4,
-        "as_of": "2026-10-09",
-        "source": "vendor list price"
+        "input_per_mtok": 5,
+        "output_per_mtok": 30,
+        "cached_input_per_mtok": 0.5,
+        "cache_write_per_mtok": 6.25,
+        "as_of": "2026-12-02",
+        "source": "https://developers.openai.com/api/docs/pricing"
       },
       "tiers": {
         "batch": {
           "transport": "batch",
           "discount": 0.5,
-          "cached_input_per_mtok": 0.2
+          "cached_input_per_mtok": 0.25
         }
       },
       "notes": [
@@ -4507,6 +5532,65 @@
           "cached_input_per_mtok": 0.0625
         }
       }
+    },
+    {
+      "model": "openai/gpt-5-pro",
+      "endpoint": "openai-chat",
+      "extends": "openai.reasoning",
+      "constraints": {
+        "openai.chat.tools": {
+          "when": {
+            "request.surface": {
+              "in": [
+                "openai.chat"
+              ]
+            },
+            "request.tools": {
+              "bool": true
+            }
+          },
+          "forbid": [
+            "request.tools"
+          ],
+          "reason": "tools need the Responses API"
+        }
+      },
+      "modalities": {
+        "in": {
+          "audio": null,
+          "document": null,
+          "file": null,
+          "image": {
+            "media": [
+              "image/jpeg",
+              "image/png",
+              "image/gif",
+              "image/webp"
+            ]
+          },
+          "video": null
+        }
+      },
+      "pricing": {
+        "currency": "USD",
+        "input_per_mtok": 15,
+        "output_per_mtok": 120,
+        "as_of": "2026-12-02",
+        "source": "https://developers.openai.com/api/docs/pricing"
+      },
+      "tiers": {
+        "batch": {
+          "transport": "batch",
+          "discount": 0.5
+        }
+      },
+      "notes": [
+        "Chat Completions is not supported: provider.Build serves this model through the Responses API",
+        "input is text and images; PDF input is not listed",
+        "the model page does not list reasoning effort values; the template's are declared",
+        "no cached-input discount",
+        "deprecated by the vendor: shuts down on 2026-12-11, replaced by gpt-6.2-sol with reasoning.mode pro"
+      ]
     },
     {
       "model": "openai/gpt-6-astra",

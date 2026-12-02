@@ -47,3 +47,10 @@ anthropic/claude-mythos-5*
 # document gemini-omni-1.1-flash, not this preview ID, and not as a chat
 # model, so the catalog leaves it out.
 google/gemini-omni-*
+
+# Vertex AI only: the Gemini API listing the check reads never returns them.
+# The cyber variants are also behind an allowlist (Fairwind Program).
+google/*-cyber
+google/*-cyber-permissive
+google/text-embedding-005
+google/text-multilingual-embedding-*
