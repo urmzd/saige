@@ -14,6 +14,7 @@ import (
 	"github.com/urmzd/saige/agent/provider/catalog"
 	"github.com/urmzd/saige/agent/provider/internal/generate"
 	"github.com/urmzd/saige/agent/provider/internal/streamcheck"
+	"github.com/urmzd/saige/agent/provider/workload"
 	"github.com/urmzd/saige/agent/types"
 )
 
@@ -48,15 +49,31 @@ type config struct {
 // clientOptions builds the SDK options shared by the chat adapter and the
 // embedder. defaultRetries applies when WithMaxRetries was not given; a nil
 // default keeps the SDK's own retry count.
-func (c *config) clientOptions(apiKey string, defaultRetries *int) []option.RequestOption {
-	opts := []option.RequestOption{option.WithAPIKey(apiKey)}
-	if c.baseURL != "" {
-		opts = append(opts, option.WithBaseURL(c.baseURL))
+func (c *config) clientOptions(cfg Config, defaultRetries *int) ([]option.RequestOption, error) {
+	var opts []option.RequestOption
+	switch {
+	case cfg.Identity != nil && cfg.APIKey != "":
+		return nil, fmt.Errorf("%w: openai: set APIKey or Identity, not both", types.ErrInvalidConfig)
+	case cfg.Identity != nil:
+		wi, err := workloadIdentity(cfg.Identity)
+		if err != nil {
+			return nil, err
+		}
+		// The bearer token goes only where the adapter says: OpenAI's own
+		// address unless WithBaseURL names another, never OPENAI_BASE_URL.
+		// The headers the SDK adds from the environment go too.
+		opts = append(opts, option.WithBaseURL(cmp.Or(c.baseURL, DefaultBaseURL)), wi)
+		opts = append(opts, withoutEnvironmentHeaders()...)
+	default:
+		opts = append(opts, option.WithAPIKey(cfg.APIKey))
+		if c.baseURL != "" {
+			opts = append(opts, option.WithBaseURL(c.baseURL))
+		}
 	}
 	if n := cmp.Or(c.maxRetries, defaultRetries); n != nil {
 		opts = append(opts, option.WithMaxRetries(*n))
 	}
-	return append(opts, c.requestOpts...)
+	return append(opts, c.requestOpts...), nil
 }
 
 // genParams holds the generation knobs. Every field is a pointer or a slice so
@@ -187,6 +204,14 @@ type Adapter struct {
 type Config struct {
 	// APIKey authenticates every request.
 	APIKey string
+	// Identity authenticates with workload identity federation in place of
+	// an API key: the SDK (option.WithWorkloadIdentity) exchanges the
+	// identity token at OpenAI's token endpoint for a short-lived bearer
+	// token and refreshes it. It uses IdentityProvider and ServiceAccount.
+	// Setting both APIKey and Identity is an error. The bearer token is sent
+	// to the adapter's base URL, which is OpenAI's own unless WithBaseURL
+	// names another, so name only an address you trust with it.
+	Identity *workload.Identity
 	// Model is the model requests go to. Required.
 	Model types.ModelID
 }
@@ -203,8 +228,12 @@ func New(cfg Config, opts ...Option) (*Adapter, error) {
 	for _, o := range opts {
 		o(c)
 	}
+	clientOpts, err := c.clientOptions(cfg, new(int))
+	if err != nil {
+		return nil, err
+	}
 	return &Adapter{
-		client: openai.NewClient(c.clientOptions(cfg.APIKey, new(int))...),
+		client: openai.NewClient(clientOpts...),
 		model:  openai.ChatModel(cfg.Model),
 		params: c.params,
 		name:   c.name,

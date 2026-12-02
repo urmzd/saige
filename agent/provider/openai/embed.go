@@ -34,8 +34,12 @@ func NewEmbedder(cfg Config, opts ...Option) (*Embedder, error) {
 	for _, o := range opts {
 		o(c)
 	}
+	clientOpts, err := c.clientOptions(cfg, nil)
+	if err != nil {
+		return nil, err
+	}
 	return &Embedder{
-		client: openai.NewClient(c.clientOptions(cfg.APIKey, nil)...),
+		client: openai.NewClient(clientOpts...),
 		model:  openai.EmbeddingModel(cfg.Model),
 	}, nil
 }

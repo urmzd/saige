@@ -71,6 +71,36 @@ LIMIT 5;
 
 A managed service works when it offers PostgreSQL 18 and lets you install both `vector` and `pg_search`. Services that offer pgvector but not pg_search cannot run the migrations.
 
+## Workload identity
+
+On Google Cloud, a workload can call Anthropic and OpenAI with no stored API key. Give the adapter a `workload.Identity` in place of `APIKey`. The official SDK exchanges the identity token for a short-lived access token and refreshes it.
+
+```go
+src, err := workload.NewGCP(workload.GCPConfig{Audience: "https://api.anthropic.com"})
+if err != nil {
+	return err
+}
+id := &workload.Identity{
+	Source:         src,             // the metadata server's ID token, cached until 5 minutes before expiry
+	FederationRule: "fdrl_...",      // from the Claude Console
+	Organization:   "ORGANIZATION_UUID",
+	ServiceAccount: "svac_...",      // optional
+	Workspace:      "wrkspc_...",    // optional
+}
+claude, err := anthropic.New(anthropic.Config{Identity: id, Model: "claude-sonnet-4-5"})
+```
+
+| Provider | Identity fields | Token endpoint |
+|----------|-----------------|----------------|
+| `anthropic` | `FederationRule`, `Organization`, optional `ServiceAccount` and `Workspace` | the base URL's `/v1/oauth/token` |
+| `openai` | `IdentityProvider`, `ServiceAccount` | `https://auth.openai.com/oauth/token` |
+
+- `workload.NewGCP` reads a Google-signed ID token from the metadata server with `format=full`, so it carries the `email` claim. It works on GKE with Workload Identity.
+- `workload.File(path)` reads a JWT from a file on every exchange, such as a projected Kubernetes service account token.
+- Anthropic accepts a JWT that carries a `jti` claim only once. A second exchange with the same token fails with `jti_reused` in the Claude Console's authentication history. Kubernetes projected tokens carry a `jti`, so the file must hold a new token before each refresh. Rotate it well within the minted token's lifetime, or use `workload.NewGCP` instead.
+- Build one `Identity` and pass the same pointer to every adapter. Adapters built from it share one access token.
+- Setting both `APIKey` and `Identity` is an error. An adapter with an `Identity` reads no key or base URL from the environment.
+
 ## Licensing
 
 pg_search is licensed under AGPL-3.0, separately from saige. It runs inside the PostgreSQL server as an extension; saige talks to it over the ordinary Postgres protocol and does not link or redistribute it. Review the AGPL-3.0 terms for how you deploy and modify the database server, and see ParadeDB for commercial licensing.

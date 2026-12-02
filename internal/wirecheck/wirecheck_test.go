@@ -30,6 +30,7 @@ import (
 	p15 "github.com/urmzd/saige/agent/provider/preset"
 	p16 "github.com/urmzd/saige/agent/provider/router"
 	p17 "github.com/urmzd/saige/agent/provider/split"
+	p50 "github.com/urmzd/saige/agent/provider/workload"
 	p18 "github.com/urmzd/saige/agent/selector/rank"
 	p19 "github.com/urmzd/saige/agent/skills"
 	p20 "github.com/urmzd/saige/agent/toolcache"
@@ -160,6 +161,7 @@ func sentinels() []sentinel {
 		{"agent/provider/router", "ErrSessionBusy", p16.ErrSessionBusy},
 		{"agent/provider/router", "ErrUnknownProfile", p16.ErrUnknownProfile},
 		{"agent/provider/split", "ErrUnknownVariant", p17.ErrUnknownVariant},
+		{"agent/provider/workload", "ErrInvalid", p50.ErrInvalid},
 		{"agent/selector/rank", "ErrEmptyQuery", p18.ErrEmptyQuery},
 		{"agent/skills", "ErrBoundsExceeded", p19.ErrBoundsExceeded},
 		{"agent/skills", "ErrFrontmatter", p19.ErrFrontmatter},
