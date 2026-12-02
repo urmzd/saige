@@ -13,7 +13,7 @@ import (
 )
 
 func (a *HTTPAPI) ReadDefaultBranch(ctx context.Context, ref Ref) (RepositoryBase, error) {
-	if err := validReadRef(ref, 1); err != nil {
+	if err := validRepositoryName(ref.Owner, ref.Repo); err != nil {
 		return RepositoryBase{}, err
 	}
 	root := fmt.Sprintf("/repos/%s/%s", ref.Owner, ref.Repo)
