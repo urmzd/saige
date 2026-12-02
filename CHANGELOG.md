@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.65.1 (2026-12-02)
+
+### Bug Fixes
+
+- **catalog**: current Gemini 4 rates, Vertex cyber models, and missing OpenAI rows (#213) ([e1ec844](https://github.com/urmzd/saige/commit/e1ec844f70f75d7f0426f0e333a7140a6ee79d02))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.65.0...v0.65.1)
+
+
 ## 0.65.0 (2026-12-02)
 
 ### Features
