@@ -407,6 +407,7 @@ type fixture struct {
 	Actor       event.Actor
 	Meta        map[string]string
 	Attachments []attachment.Attachment
+	Ephemeral   string
 	At          time.Time
 }
 
@@ -420,7 +421,7 @@ func (f fixture) event() event.Envelope {
 		Tenant: f.Tenant,
 		Data: event.MessagePosted{Request: event.Request{
 			Text: f.Text, Actor: f.Actor, Mentions: []string{f.Agent},
-			Attachments: f.Attachments, Context: f.Meta,
+			Attachments: f.Attachments, Context: f.Meta, Ephemeral: f.Ephemeral,
 		}},
 	}
 	if f.Source.IsZero() {

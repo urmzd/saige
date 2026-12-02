@@ -1,6 +1,7 @@
 package event_test
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -233,5 +234,37 @@ func TestGitHubTypeCoversEveryGitHubBody(t *testing.T) {
 	}
 	if _, ok := event.GitHubType("push", ""); ok {
 		t.Error("GitHubType(push) is registered")
+	}
+}
+
+// A request's ephemeral context is for the turn that answers it: the catalog
+// does not render it and Prompt does not return it, so nothing that records
+// the request as it was asked can carry it, and it survives the wire so every
+// attempt is handed the same bytes.
+func TestEphemeralContextIsNeverPartOfTheRequestAsAsked(t *testing.T) {
+	e := event.Envelope{ID: "Ev1", Type: event.TypeMessagePosted, Tenant: "acme", Data: event.MessagePosted{Request: event.Request{
+		Text: "what next?", Context: map[string]string{"channel": "general"}, Ephemeral: "SECRET-BRIEF-123",
+	}}}
+	rendered, err := event.Render(e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(rendered, "SECRET") || !strings.Contains(rendered, "what next?") {
+		t.Errorf("Render = %q, want the request without its ephemeral context", rendered)
+	}
+	text, meta, _ := event.Prompt(e.Data)
+	if strings.Contains(event.RequestText(text, meta), "SECRET") {
+		t.Errorf("Prompt carries the ephemeral context: %q %v", text, meta)
+	}
+	raw, err := json.Marshal(e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var back event.Envelope
+	if err := json.Unmarshal(raw, &back); err != nil {
+		t.Fatal(err)
+	}
+	if r, _ := event.RequestOf(back.Data); r.Ephemeral != "SECRET-BRIEF-123" {
+		t.Errorf("after a round trip the request's ephemeral context is %q", r.Ephemeral)
 	}
 }

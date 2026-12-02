@@ -56,6 +56,15 @@ type Request struct {
 	// fields. It never overrides a typed field. A key starting with "_" is
 	// never rendered: private host data belongs in Envelope.Private.
 	Context map[string]string `json:"context,omitempty"`
+	// Ephemeral is text a model is sent ahead of this request, for this
+	// turn only: what belongs to the person asking rather than to the
+	// conversation, such as how they like to be briefed. It is never part of
+	// the request as asked. The catalog does not render it, Prompt does not
+	// return it, retrieval does not search it, and a conversation's history
+	// records the request without it, so a later turn, whoever asks it, is
+	// not sent it. It travels in the run's input, so every attempt of the
+	// turn sends the same bytes.
+	Ephemeral string `json:"ephemeral,omitempty"`
 }
 
 func (r Request) request() Request { return r }

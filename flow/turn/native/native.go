@@ -38,7 +38,8 @@
 //	system prompt, from the pinned spec   identical for every run of a revision
 //	the thread's history, oldest first    identical for every run of a thread,
 //	                                      and only ever appended to
-//	the request: trigger metadata,        fixed for the whole turn
+//	the request: this turn's ephemeral    fixed for the whole turn
+//	  context, trigger metadata,
 //	  retrieved passages, the text
 //	the tool loop's history               only ever appended to
 //
@@ -77,7 +78,10 @@
 // and a prefix cache reads the whole earlier conversation. A turn that
 // retrieved passages sent them ahead of its request (Result.Prompt); they are
 // retrieved for that turn and not recorded, so the next run's prefix ends
-// before that request, and the next run retrieves its own. The other
+// before that request, and the next run retrieves its own. A turn's
+// ephemeral context (Turn.Ephemeral) is the same: it is sent at the head of
+// its request and not recorded, so it never reaches a later turn's history,
+// and the history the next run replays is the same whoever asks it. The other
 // exception is the same one as inside a turn: a compaction rewrites the
 // middle of the history and keeps the tools, the system prompt, and the
 // oldest message.
@@ -232,6 +236,13 @@ type Turn struct {
 	// title). It is rendered into the prompt in sorted key order so the same
 	// tag produces the same prompt on every attempt.
 	Meta map[string]string
+	// Ephemeral is sent at the head of the request message, for this turn
+	// only: what belongs to the person asking rather than to the
+	// conversation (event.Request.Ephemeral). It is in Result.Prompt, the
+	// request as sent, and not in RequestText(Text, Meta), the request as
+	// asked, which is what a caller that keeps history records. Retrieval
+	// does not search it.
+	Ephemeral string
 	// Accounting is the prefix a model call's usage is keyed under:
 	// "<prefix>/<n>" for the turn's nth call. saige's own AccountingID, when
 	// it reports one, is carried beside it and not used as the key. The caller makes it unique to this execution (pkg/runtime
@@ -260,12 +271,13 @@ type Result struct {
 	// deltas.
 	Text string
 	// Prompt is the request message exactly as it was sent to the model:
-	// trigger metadata, retrieved passages, and the turn's text. It is the
-	// turn's own record, and what a continuation of a parked turn sends
-	// again. A caller that keeps history for later turns records the request
-	// as it was asked, RequestText(Turn.Text, Turn.Meta), which is Prompt
-	// without the passages retrieved for this turn: each later turn retrieves
-	// its own for its own request.
+	// the ephemeral context, trigger metadata, retrieved passages, and the
+	// turn's text. It is the turn's own record, and what a continuation of a
+	// parked turn sends again. A caller that keeps history for later turns
+	// records the request as it was asked, RequestText(Turn.Text, Turn.Meta),
+	// which is Prompt without the passages retrieved for this turn and
+	// without Turn.Ephemeral: each later turn retrieves its own for its own
+	// request, and is sent only its own ephemeral context.
 	Prompt string
 	// Chunks counts the event bodies the turn emitted, citations included.
 	Chunks int
@@ -800,6 +812,9 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 	}
 	if t.Resume == nil {
 		prompt = event.RequestText(prompt, t.Meta)
+		if strings.TrimSpace(t.Ephemeral) != "" {
+			prompt = t.Ephemeral + "\n\n" + prompt
+		}
 	}
 	res.Prompt = prompt
 
