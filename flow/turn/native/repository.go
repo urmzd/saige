@@ -27,12 +27,13 @@ func repositoryGuidance(repo *turn.RepositoryContext, budget int) (string, event
 	}
 	record := event.ContextLoaded{
 		Repository: repo.Repository, Ref: repo.Ref, Digest: repo.Digest,
-		Files: make([]event.ContextFile, len(repo.Instructions)),
 	}
 	if repo.Unavailable {
 		repoName, _ := stripInvisible(repo.Repository)
+		record.Files = append([]event.ContextFile{}, repo.Skipped...)
 		return fmt.Sprintf("Repository guidance was unavailable for %q.", repoName), record, 0
 	}
+	record.Files = make([]event.ContextFile, len(repo.Instructions))
 	nonce := sha256.Sum256([]byte("repo-guidance:" + repo.Digest))
 	marker := fmt.Sprintf("repo-guidance id=%q", fmt.Sprintf("%x", nonce[:12]))
 	var blocks = make([]string, len(repo.Instructions))
@@ -75,6 +76,13 @@ func repositoryGuidance(repo *turn.RepositoryContext, budget int) (string, event
 	out.WriteString(offers)
 	fmt.Fprintf(&out, "</%s>", marker)
 	return out.String(), record, budget - left
+}
+
+func repositoryDigest(repo *turn.RepositoryContext) string {
+	if repo == nil {
+		return ""
+	}
+	return repo.Digest
 }
 
 func repositoryOffers(skills []turn.RepositorySkill, limit int) (string, int) {

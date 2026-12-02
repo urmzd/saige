@@ -29,7 +29,7 @@ type scopedGuidance struct {
 }
 
 func newScopedGuidance(t Turn, given int) *scopedGuidance {
-	if t.Repository == nil || len(t.Repository.Scoped) == 0 {
+	if t.Repository == nil || t.Repository.Unavailable || len(t.Repository.Scoped) == 0 {
 		return nil
 	}
 	s := &scopedGuidance{repo: t.Repository, used: given, loads: make(map[string]scopedLoad)}

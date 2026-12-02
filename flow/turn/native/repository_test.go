@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -156,6 +157,44 @@ func TestRepositorySkillOffersRequireTheGrantedLoader(t *testing.T) {
 		}
 		if bytes.Contains(wire, []byte("repo:person-only")) {
 			t.Errorf("person-only skill was offered to the model: %s", wire)
+		}
+	}
+}
+
+func TestParkedRepositoryGuidanceRequiresTheSamePinAndIsNotDuplicated(t *testing.T) {
+	t.Parallel()
+	batch := toolCalls(saigetypes.ToolCallPart{ID: "c2", Name: "deploy", Arguments: map[string]any{"env": "prod"}})
+	f := newParkFixture(t, []string{"deploy"}, batch, agenttest.TextResponse("done"))
+	const text = "A convention kept across approval."
+	repo := &turn.RepositoryContext{Repository: "github.com/acme/site", Ref: "ref", Digest: "sha256:one",
+		Instructions: []turn.RepositoryText{{Path: "AGENTS.md", Text: text}},
+	}
+	in := native.Turn{Text: "ship it", Park: true, Repository: repo}
+	_, result := f.run(t, in)
+	if result.Parked == nil || result.Parked.RepositoryDigest != repo.Digest {
+		t.Fatalf("parked turn did not keep repository digest: %+v", result.Parked)
+	}
+	resume := *result.Parked
+	resume.Answers = map[string]event.Answer{"c2": {QuestionID: resume.Question.ID, Decision: event.DecisionApprove, By: "ana"}}
+	in.Resume = &resume
+	changed := *repo
+	changed.Digest = "sha256:two"
+	in.Repository = &changed
+	if _, err := f.runner.Run(t.Context(), in, nil); !errors.Is(err, native.ErrInvalid) {
+		t.Fatalf("resumed with a changed repository digest: %v", err)
+	}
+	in.Repository = repo
+	bodies, res := f.run(t, in)
+	if res.Text != "done" || hasKind(bodies, event.TypeContextLoaded) {
+		t.Fatalf("resumed text=%q, events=%v", res.Text, kinds(bodies))
+	}
+	reqs := f.model.Requests()
+	if len(reqs) != 2 {
+		t.Fatalf("requests = %d, want two", len(reqs))
+	}
+	for i, req := range reqs {
+		if c := bytes.Count(wireMessages(t, req.Messages), []byte(text)); c != 1 {
+			t.Errorf("request %d contains repository guidance %d times, want one", i, c)
 		}
 	}
 }
