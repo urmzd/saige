@@ -405,13 +405,28 @@ func (a *Adapter) buildParams(messages []types.Message, tools []types.ToolDef, s
 	if err != nil {
 		return nil, params, false, err
 	}
+	stable := len(tools)
+	if first := slices.IndexFunc(tools, func(t types.ToolDef) bool { return t.Volatile }); first >= 0 {
+		tools = slices.Clone(tools)
+		slices.SortStableFunc(tools[first:], func(a, b types.ToolDef) int {
+			switch {
+			case a.Volatile == b.Volatile:
+				return 0
+			case a.Volatile:
+				return 1
+			default:
+				return -1
+			}
+		})
+		stable = slices.IndexFunc(tools, func(t types.ToolDef) bool { return t.Volatile })
+	}
 	clientTools := toAnthropicTools(tools)
 	if c.eagerToolInput {
 		for i := range clientTools {
 			clientTools[i].OfTool.EagerInputStreaming = anthropic.Bool(true)
 		}
 	}
-	aTools := append(clientTools, c.serverToolParams()...)
+	aTools := append(clientTools[:stable:stable], c.serverToolParams()...)
 	params = anthropic.MessageNewParams{Model: c.model, MaxTokens: c.maxTokens, Messages: msgs, System: systemBlocks}
 	c.applyParams(&params)
 	switch {
@@ -430,11 +445,9 @@ func (a *Adapter) buildParams(messages []types.Message, tools []types.ToolDef, s
 		}})
 		params.ToolChoice = anthropic.ToolChoiceParamOfTool(structuredToolName)
 	}
-	if len(aTools) > 0 {
-		params.Tools = aTools
-	}
+	params.Tools = append(aTools, clientTools[stable:]...)
 	c.applyToolChoice(&params, len(params.Tools) > 0)
-	if err := c.applyPromptCache(&params); err != nil {
+	if err := c.applyPromptCache(&params, len(aTools)); err != nil {
 		return nil, params, false, err
 	}
 	return c, params, schema != nil && !native, nil

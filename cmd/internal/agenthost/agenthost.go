@@ -137,28 +137,48 @@ func (s *Session[H]) Start(ctx context.Context, msgs ...types.Message) (*agentsd
 	if s.closed {
 		return nil, ErrClosed
 	}
-	if s.running {
+	if s.busyLocked() {
 		return nil, ErrBusy
 	}
 	stream := s.agent.Agent.Invoke(ctx, msgs)
 	s.stream, s.running = stream, true
+	// The watcher records when an unobserved turn ended, for IdleFor. A
+	// caller that saw the turn end does not depend on it: busyLocked reads
+	// the stream itself.
 	go func() {
-		_ = stream.Wait()
+		<-stream.Done()
 		s.mu.Lock()
 		if s.stream == stream {
-			s.running = false
-			s.idleSince = time.Now()
+			s.busyLocked()
 		}
 		s.mu.Unlock()
 	}()
 	return stream, nil
 }
 
+// busyLocked reports whether a turn runs, and records the end of one that
+// has finished. It reads the stream rather than waiting for Start's watcher,
+// so a caller whose Wait has returned never finds the session busy. s.mu
+// must be held.
+func (s *Session[H]) busyLocked() bool {
+	if !s.running {
+		return false
+	}
+	select {
+	case <-s.stream.Done():
+		s.running = false
+		s.idleSince = time.Now()
+		return false
+	default:
+		return true
+	}
+}
+
 // Running reports whether a turn runs.
 func (s *Session[H]) Running() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.running
+	return s.busyLocked()
 }
 
 // Stream returns the running turn, or the last one, or nil.
@@ -171,7 +191,7 @@ func (s *Session[H]) Stream() *agentsdk.EventStream {
 // Cancel stops the running turn, if any.
 func (s *Session[H]) Cancel() {
 	s.mu.Lock()
-	stream, running := s.stream, s.running
+	stream, running := s.stream, s.busyLocked()
 	s.mu.Unlock()
 	if running {
 		stream.Cancel()
@@ -182,12 +202,13 @@ func (s *Session[H]) Cancel() {
 // one, for a host that rebinds a session to another model or definition.
 func (s *Session[H]) Replace(a Agent) error {
 	s.mu.Lock()
-	if s.closed || s.running {
+	closed := s.closed
+	if closed || s.busyLocked() {
 		s.mu.Unlock()
 		if a.Release != nil {
 			a.Release()
 		}
-		if s.closed {
+		if closed {
 			return ErrClosed
 		}
 		return ErrBusy
@@ -231,7 +252,7 @@ func (s *Session[H]) Decide(toolCallID string, r agentsdk.Resolution) error {
 func (s *Session[H]) IdleFor(now time.Time) time.Duration {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.running {
+	if s.busyLocked() {
 		return 0
 	}
 	return now.Sub(s.idleSince)
@@ -246,7 +267,7 @@ func (s *Session[H]) Close(context.Context) error {
 		return nil
 	}
 	s.closed = true
-	stream, running, release := s.stream, s.running, s.agent.Release
+	stream, running, release := s.stream, s.busyLocked(), s.agent.Release
 	s.mu.Unlock()
 	if running {
 		stream.Cancel()

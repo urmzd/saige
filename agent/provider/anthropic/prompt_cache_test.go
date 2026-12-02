@@ -1,6 +1,8 @@
 package anthropic
 
 import (
+	"bytes"
+	"encoding/json"
 	"testing"
 
 	"github.com/anthropics/anthropic-sdk-go"
@@ -71,7 +73,7 @@ func TestPromptCachePolicyBreakpoints(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			a := must.Get(New(Config{APIKey: "unused", Model: "claude-sonnet-4-5"}, WithPromptCachePolicy(tc.policy)))
 			params := cacheRequest(tc.last)
-			if err := a.applyPromptCache(&params); err != nil {
+			if err := a.applyPromptCache(&params, len(params.Tools)); err != nil {
 				t.Fatal(err)
 			}
 			tools, system, conversation := breakpoints(params)
@@ -94,7 +96,7 @@ func TestPromptCachePolicyValidation(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := must.Get(New(Config{APIKey: "unused", Model: types.ModelID(tc.model)}, WithPromptCachePolicy(tc.policy)))
-			if err := a.applyPromptCache(&tc.params); err == nil {
+			if err := a.applyPromptCache(&tc.params, len(tc.params.Tools)); err == nil {
 				t.Fatal("invalid cache policy accepted")
 			}
 		})
@@ -116,4 +118,61 @@ func equal(a, b []string) bool {
 		}
 	}
 	return true
+}
+
+func TestPromptCachePrefixIgnoresVolatileTools(t *testing.T) {
+	a := must.Get(New(Config{APIKey: "unused", Model: "claude-sonnet-4-5"}, WithPromptCachePolicy(DefaultPromptCachePolicy("5m"))))
+	messages := []types.Message{types.SystemMsg(types.Text("instructions")), types.UserMsg(types.Text("question"))}
+	stable := types.ToolDef{Name: "shared"}
+	var prefix []byte
+	for _, tools := range [][]types.ToolDef{
+		{stable},
+		{{Name: "a_plugin", Volatile: true}, stable},
+		{stable, {Name: "b_plugin", Volatile: true}},
+	} {
+		_, params, _, err := a.buildParams(messages, tools, nil, types.RequestOptions{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, _, _ := breakpoints(params)
+		if !equal(got, []string{"5m@0"}) || params.Tools[0].OfTool.Name != "shared" {
+			t.Fatalf("shared tool does not close the stable prefix: tools=%v markers=%v", params.Tools, got)
+		}
+		b := must.Get(json.Marshal(params.Tools[:1]))
+		if prefix != nil && !bytes.Equal(prefix, b) {
+			t.Fatalf("stable tool prefix changed: %s, want %s", b, prefix)
+		}
+		prefix = b
+	}
+}
+
+func TestPromptCacheMarksOnlyNewestSharedBlock(t *testing.T) {
+	shared := types.TextPart{Text: "project notes", CacheBoundary: true}
+	messages := []types.Message{
+		types.SystemMsg(types.Text("instructions")),
+		types.UserMsg(types.TextPart{Text: "earlier", CacheBoundary: true}, types.Text("old question")),
+		types.AssistantMsg(types.Text("old answer")),
+		types.UserMsg(shared, types.Text("private context and question")),
+	}
+	tools := []types.ToolDef{{Name: "shared"}, {Name: "plugin", Volatile: true}}
+	a := must.Get(New(Config{APIKey: "unused", Model: "claude-sonnet-4-5"}, WithPromptCachePolicy(DefaultPromptCachePolicy("5m"))))
+	_, params, _, err := a.buildParams(messages, tools, nil, types.RequestOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tool, system, conversation := breakpoints(params)
+	if !equal(tool, []string{"5m@0"}) || !equal(system, []string{"5m@0"}) || !equal(conversation, []string{"5m@2.0", "5m@2.1"}) {
+		t.Fatalf("tool %v system %v conversation %v", tool, system, conversation)
+	}
+	if params.Messages[0].Content[0].OfText.CacheControl.Type != "" {
+		t.Fatal("the earlier boundary was sent")
+	}
+	without := must.Get(New(Config{APIKey: "unused", Model: "claude-sonnet-4-5"}))
+	_, params, _, err = without.buildParams(messages, tools, nil, types.RequestOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if params.Messages[2].Content[0].OfText.CacheControl.Type != "" {
+		t.Fatal("the boundary was sent with caching disabled")
+	}
 }

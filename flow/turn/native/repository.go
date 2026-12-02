@@ -62,7 +62,8 @@ func repositoryGuidance(repo *turn.RepositoryContext, budget int) (string, event
 		record.Files[i] = file
 	}
 	record.Files = append(record.Files, repo.Skipped...)
-	offers, used := repositoryOffers(repo.Skills, left)
+	offers, names, used := repositoryOffers(repo.Skills, left)
+	record.OfferedSkills = names
 	left -= used
 	if len(blocks) == 0 && offers == "" {
 		return "", record, 0
@@ -85,8 +86,9 @@ func repositoryDigest(repo *turn.RepositoryContext) string {
 	return repo.Digest
 }
 
-func repositoryOffers(skills []turn.RepositorySkill, limit int) (string, int) {
+func repositoryOffers(skills []turn.RepositorySkill, limit int) (string, []string, int) {
 	var b strings.Builder
+	var names []string
 	used := 0
 	for _, skill := range skills {
 		if skill.Invocation != "model" || skill.Name == "" {
@@ -100,12 +102,13 @@ func repositoryOffers(skills []turn.RepositorySkill, limit int) (string, int) {
 			break
 		}
 		used += size
+		names = append(names, "repo:"+name)
 		b.WriteString(line)
 	}
 	if b.Len() == 0 {
-		return "", 0
+		return "", nil, 0
 	}
-	return "\nRepository skills available via use_skill:\n" + escapeGuidanceTags(b.String()), used
+	return "\nRepository skills available via use_skill:\n" + escapeGuidanceTags(b.String()), names, used
 }
 
 var guidanceTags = strings.NewReplacer("<repo-guidance", "&lt;repo-guidance", "</repo-guidance", "&lt;/repo-guidance")

@@ -809,7 +809,7 @@ func TestTheSandboxReplaysHistoryToTheModelAndNotToADelegatedAgent(t *testing.T)
 // no other: the thread records the request without it, so the next run in
 // the thread, whoever asks it, is shown the exchange and not what the first
 // person was sent for themselves.
-func TestEphemeralContextReachesItsTurnAndNeverTheThread(t *testing.T) {
+func TestTurnContextReachesItsTurnAndNeverTheThread(t *testing.T) {
 	t.Parallel()
 
 	store := newThreads(t)
@@ -821,7 +821,11 @@ func TestEphemeralContextReachesItsTurnAndNeverTheThread(t *testing.T) {
 	first := tag("host", "Ev-ana", "start the review")
 	first.Actor = event.Actor{ID: "ana"}
 	first.Ephemeral = "How ana likes to be briefed: SECRET-BRIEF-123\n\nWhat ana chose to remember: SECRET-NOTE-456"
+	first.Shared = "CURRENT-PROJECT-NOTES"
 	req := finish(t, h, first)
+	if req.Shared != first.Shared {
+		t.Fatalf("the turn was handed shared context %q, want %q", req.Shared, first.Shared)
+	}
 	if req.Ephemeral != first.Ephemeral {
 		t.Fatalf("the turn was handed ephemeral context %q, want %q", req.Ephemeral, first.Ephemeral)
 	}
@@ -832,11 +836,11 @@ func TestEphemeralContextReachesItsTurnAndNeverTheThread(t *testing.T) {
 	second := tag("host", "Ev-ben", "what next?")
 	second.Actor = event.Actor{ID: "ben"}
 	req = finish(t, h, second)
-	if req.Ephemeral != "" {
-		t.Errorf("ben's turn was handed ephemeral context %q", req.Ephemeral)
+	if req.Ephemeral != "" || req.Shared != "" {
+		t.Errorf("ben's turn was handed ephemeral context %q and shared context %q", req.Ephemeral, req.Shared)
 	}
 	for _, m := range req.History {
-		if strings.Contains(m.Text, "SECRET") {
+		if strings.Contains(m.Text, "SECRET") || strings.Contains(m.Text, first.Shared) {
 			t.Fatalf("ben's turn was shown ana's ephemeral context in its history: %q", replayed(req.History))
 		}
 	}
@@ -844,7 +848,7 @@ func TestEphemeralContextReachesItsTurnAndNeverTheThread(t *testing.T) {
 		t.Errorf("ben's turn was shown %q, want %q", got, want)
 	}
 	for _, e := range journal(t, store, first.key()) {
-		if strings.Contains(e.Text, "SECRET") {
+		if strings.Contains(e.Text, "SECRET") || strings.Contains(e.Text, first.Shared) {
 			t.Errorf("the thread journaled the ephemeral context: %+v", e)
 		}
 	}

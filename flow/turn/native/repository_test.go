@@ -150,7 +150,14 @@ func TestRepositorySkillOffersRequireTheGrantedLoader(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		collect(t, r, native.Turn{Text: "work on src", Repository: repo})
+		events, _ := collect(t, r, native.Turn{Text: "work on src", Repository: repo})
+		for _, item := range events {
+			if rec, ok := item.(event.ContextLoaded); ok {
+				if got := strings.Join(rec.OfferedSkills, ","); (got == "repo:sample") != grant {
+					t.Errorf("record offers %q with use_skill grant=%t", got, grant)
+				}
+			}
+		}
 		wire := wireMessages(t, p.calls()[0].Messages)
 		if bytes.Contains(wire, []byte("repo:sample")) != grant {
 			t.Errorf("offer with use_skill grant=%t: %s", grant, wire)

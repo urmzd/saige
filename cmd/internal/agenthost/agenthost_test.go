@@ -96,15 +96,33 @@ func TestSessionOneTurnAtATimeAndIdle(t *testing.T) {
 	if _, err := agentsdk.Collect(stream, nil); err != nil {
 		t.Fatal(err)
 	}
-	deadline := time.Now().Add(5 * time.Second)
-	for s.Running() {
-		if time.Now().After(deadline) {
-			t.Fatal("the turn never ended")
-		}
-		time.Sleep(time.Millisecond)
+	if s.Running() {
+		t.Fatal("the session still runs a turn that has ended")
 	}
 	if got := m.Evict(time.Now().Add(2 * time.Minute)); len(got) != 1 {
 		t.Fatalf("evicted %d sessions, want 1", len(got))
+	}
+}
+
+// A session is free the moment its turn's Wait returns: the next turn, or a
+// new agent, never finds it busy with the turn that ended.
+func TestSessionIsFreeOnceItsTurnHasEnded(t *testing.T) {
+	m := must.Get(New[struct{}](Config{}))
+	build := scripted(agenttest.TextResponse("ok"))
+	s := must.Get(m.Create("", struct{}{}, build))
+	for i := range 200 {
+		stream, err := s.Start(t.Context(), types.UserMsg(types.Text("go")))
+		if err != nil {
+			t.Fatalf("turn %d: %v", i, err)
+		}
+		for range stream.Deltas() {
+		}
+		if err := stream.Wait(); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Replace(must.Get(build())); err != nil {
+			t.Fatalf("turn %d: replace after the turn ended: %v", i, err)
+		}
 	}
 }
 

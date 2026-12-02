@@ -38,6 +38,8 @@
 //	system prompt, from the pinned spec   identical for every run of a revision
 //	the thread's history, oldest first    identical for every run of a thread,
 //	                                      and only ever appended to
+//	the request's shared context, its     identical for every asker in the
+//	  own block (Turn.Shared)             same place, fixed for the turn
 //	the request: this turn's ephemeral    fixed for the whole turn
 //	  context, trigger metadata,
 //	  retrieved passages, the text
@@ -81,7 +83,10 @@
 // before that request, and the next run retrieves its own. A turn's
 // ephemeral context (Turn.Ephemeral) is the same: it is sent at the head of
 // its request and not recorded, so it never reaches a later turn's history,
-// and the history the next run replays is the same whoever asks it. The other
+// and the history the next run replays is the same whoever asks it. A
+// turn's shared context (Turn.Shared) is sent ahead of both, as a block of
+// its own marked as a cache boundary, and is not recorded either: two
+// people's first turns in one place share every byte up to its end. The other
 // exception is the same one as inside a turn: a compaction rewrites the
 // middle of the history and keeps the tools, the system prompt, and the
 // oldest message.
@@ -243,6 +248,13 @@ type Turn struct {
 	// asked, which is what a caller that keeps history records. Retrieval
 	// does not search it.
 	Ephemeral string
+	// Shared is sent at the head of the request message, ahead of
+	// Ephemeral, as a text part of its own that asks a provider to end a
+	// cached prefix after it (saigetypes.TextPart.CacheBoundary): what
+	// everyone asking in the same place is sent alike
+	// (event.Request.Shared). Like Ephemeral it is in Result.Prompt and not
+	// in RequestText(Text, Meta), and retrieval does not search it.
+	Shared string
 	// Repository is the guidance pinned by the host for this turn.
 	Repository *turn.RepositoryContext
 	// Accounting is the prefix a model call's usage is keyed under:
@@ -273,13 +285,14 @@ type Result struct {
 	// deltas.
 	Text string
 	// Prompt is the request message exactly as it was sent to the model:
-	// the ephemeral context, trigger metadata, retrieved passages, and the
-	// turn's text. It is the turn's own record, and what a continuation of a
-	// parked turn sends again. A caller that keeps history for later turns
+	// the shared context, the ephemeral context, trigger metadata,
+	// retrieved passages, and the turn's text. It is the turn's own record,
+	// and what a continuation of a parked turn sends again. A caller that keeps history for later turns
 	// records the request as it was asked, RequestText(Turn.Text, Turn.Meta),
 	// which is Prompt without the passages retrieved for this turn and
-	// without Turn.Ephemeral: each later turn retrieves its own for its own
-	// request, and is sent only its own ephemeral context.
+	// without Turn.Shared or Turn.Ephemeral: each later turn retrieves its
+	// own for its own request, and is sent only its own shared and
+	// ephemeral context.
 	Prompt string
 	// Chunks counts the event bodies the turn emitted, citations included.
 	Chunks int
@@ -820,6 +833,9 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 		if strings.TrimSpace(t.Ephemeral) != "" {
 			prompt = t.Ephemeral + "\n\n" + prompt
 		}
+		if strings.TrimSpace(t.Shared) != "" {
+			prompt = t.Shared + sharedSeparator + prompt
+		}
 	}
 	res.Prompt = prompt
 
@@ -1147,6 +1163,7 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 // history first. That is what makes a message render the same bytes in
 // every run that replays it (see "History across runs").
 func (r *Runner) conversation(ctx context.Context, t Turn, prompt string) ([]saigetypes.Message, error) {
+	shared, prompt := splitShared(t.Shared, prompt)
 	input, err := conversation(t.History, prompt)
 	if err != nil {
 		return nil, err
@@ -1175,7 +1192,37 @@ func (r *Runner) conversation(ctx context.Context, t Turn, prompt string) ([]sai
 		}
 		input[len(input)-1] = msg
 	}
+	if shared != "" {
+		// The shared context leads the request as a part of its own, so a
+		// provider that places breakpoints can end a cached prefix there.
+		req, ok := input[len(input)-1].(saigetypes.UserMessage)
+		if !ok {
+			return nil, fmt.Errorf("%w: the request is a %s message, want user", ErrInvalid, input[len(input)-1].Role())
+		}
+		parts := make([]saigetypes.UserPart, 0, len(req.Parts)+1)
+		parts = append(parts, saigetypes.TextPart{Text: shared, CacheBoundary: true})
+		input[len(input)-1] = saigetypes.UserMessage{Parts: append(parts, req.Parts...)}
+	}
 	return input, nil
+}
+
+// sharedSeparator joins a request's shared context to the rest of it in
+// Result.Prompt, the request as one text.
+const sharedSeparator = "\n\n"
+
+// splitShared parts a request as sent (Result.Prompt) into its shared
+// context and the rest. A continuation of a parked turn sends its recorded
+// prompt again, and is split the same way, so it sends the same parts.
+// A prompt that does not start with the shared context is all rest.
+func splitShared(shared, prompt string) (string, string) {
+	if strings.TrimSpace(shared) == "" {
+		return "", prompt
+	}
+	rest, ok := strings.CutPrefix(prompt, shared+sharedSeparator)
+	if !ok {
+		return "", prompt
+	}
+	return shared, rest
 }
 
 // withFiles builds a user message of text followed by its attachments,

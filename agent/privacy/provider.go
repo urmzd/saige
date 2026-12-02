@@ -208,7 +208,8 @@ func tokenizeContent(ctx context.Context, v Vault, part types.Part) (types.Part,
 	switch c := part.(type) {
 	case types.TextPart:
 		text, err := v.Tokenize(ctx, c.Text)
-		return types.TextPart{Text: text}, err
+		c.Text = text
+		return c, err
 	case types.DocumentPart, types.FilePart:
 		return tokenizeMedia(ctx, v, c)
 	case types.RefusalPart:

@@ -65,6 +65,16 @@ type Request struct {
 	// not sent it. It travels in the run's input, so every attempt of the
 	// turn sends the same bytes.
 	Ephemeral string `json:"ephemeral,omitempty"`
+	// Shared is text a model is sent at the head of this request, ahead of
+	// Ephemeral: context that everyone who asks in the same place is sent
+	// alike, such as a project's notes. It is sent as a block of its own
+	// that a prompt cache may end a shared prefix after
+	// (types.TextPart.CacheBoundary), so a turn for another person reads it
+	// from the cache. Like Ephemeral it is not part of the request as asked:
+	// the catalog does not render it, retrieval does not search it, and a
+	// conversation's history records the request without it, so each turn
+	// is sent the current one and never an earlier turn's.
+	Shared string `json:"shared,omitempty"`
 }
 
 func (r Request) request() Request { return r }

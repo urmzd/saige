@@ -170,6 +170,13 @@ func (s *EventStream) Wait() error {
 	return s.err
 }
 
+// Done returns a channel that is closed when the stream is done, at the
+// moment Wait would return. It lets a caller ask whether a run has ended
+// without blocking.
+func (s *EventStream) Done() <-chan struct{} {
+	return s.done
+}
+
 // Cancel stops the stream.
 func (s *EventStream) Cancel() {
 	s.once.Do(func() {

@@ -271,7 +271,9 @@ type Result struct {
 	// records the request as it was asked (the trigger as the catalog renders
 	// it, which leaves event.Request.Ephemeral out), so each later turn
 	// retrieves its own passages for its own request and is sent only its own
-	// ephemeral context.
+	// ephemeral context. A request's shared context (event.Request.Shared)
+	// is at its head, ahead of the ephemeral context, and is left out of
+	// history the same way.
 	Prompt string `json:"prompt,omitempty"`
 	// Citations counts the retrieved passages the turn was grounded in.
 	Citations int `json:"citations,omitempty"`

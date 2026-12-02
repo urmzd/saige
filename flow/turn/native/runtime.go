@@ -72,6 +72,7 @@ func (rt *Runtime) Turn(ctx context.Context, def turn.Pinned, in turn.Input, emi
 	if req, ok := event.RequestOf(in.Trigger.Data); ok {
 		t.Attachments = req.Attachments
 		t.Ephemeral = req.Ephemeral
+		t.Shared = req.Shared
 	}
 	if in.Resume != nil {
 		p, err := ParkedOf(*in.Resume)
