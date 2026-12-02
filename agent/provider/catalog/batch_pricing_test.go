@@ -19,7 +19,8 @@ func TestBatchDiscountValidated(t *testing.T) {
 
 // TestDefaultCatalogBatchPricing checks the declared batch discounts: half
 // price on the Anthropic, OpenAI and Gemini batch APIs, with cache reads
-// discounted again only where the vendor stacks the discounts.
+// discounted again only where the vendor stacks the discounts. The Gemini API
+// price list halves Gemini 3.1 Flash-Lite's cache reads on batch too.
 func TestDefaultCatalogBatchPricing(t *testing.T) {
 	for _, tc := range []struct {
 		provider types.ProviderName
@@ -28,7 +29,8 @@ func TestDefaultCatalogBatchPricing(t *testing.T) {
 	}{
 		{"anthropic", "claude-haiku-5-5", true},
 		{"openai", "gpt-6-luna", true},
-		{"google", "gemini-3.1-flash-lite", false},
+		{"google", "gemini-3.1-flash-lite", true},
+		{"google", "gemini-2.0-flash", false},
 	} {
 		p := MustLookup(tc.provider, tc.model).Pricing
 		if p.BatchDiscount != 0.5 {

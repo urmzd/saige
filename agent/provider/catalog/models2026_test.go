@@ -34,8 +34,8 @@ func TestCurrentModelRows(t *testing.T) {
 		{"openai", "gpt-6.1-sol", false, types.ChatToolsResponsesOnly, "low medium high xhigh max", 2, 10, ""},
 		{"openai", "gpt-6-astra", false, types.ChatToolsResponsesOnly, "low medium high xhigh max", 10, 50, ""},
 		{"openai", "gpt-5.6-luna", false, "", "none low medium high xhigh max", 0.2, 1.2, ""},
-		{"google", "gemini-3.1-flash-lite", false, "", "minimal low medium high", 0.25, 1.5, ""},
-		{"google", "gemini-3.8-flash", false, "", "low medium high", 0.75, 3.75, ""},
+		{"google", "gemini-3.1-flash-lite", false, "", "minimal low medium high", 0.25, 1.5, "2026-12-02"},
+		{"google", "gemini-3.8-flash", false, "", "low medium high", 0.75, 3.75, "2026-12-02"},
 	} {
 		c, known := Lookup(tt.provider, tt.model)
 		if !known {
