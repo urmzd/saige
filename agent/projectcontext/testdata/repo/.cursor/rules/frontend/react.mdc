@@ -1,0 +1,4 @@
+---
+globs: *.tsx
+---
+Use hooks.

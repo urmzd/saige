@@ -1,0 +1,1 @@
+Components are function components.
