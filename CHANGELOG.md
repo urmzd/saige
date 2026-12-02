@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.65.0 (2026-12-02)
+
+### Features
+
+- **provider**: workload identity federation for the anthropic and openai adapters (#212) ([52f72e7](https://github.com/urmzd/saige/commit/52f72e755ac3bd5647a3946ce7f4e9a0de6ee498))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.64.0...v0.65.0)
+
+
 ## 0.64.0 (2026-12-02)
 
 ### Features
