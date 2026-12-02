@@ -112,6 +112,7 @@ func init() {
 		"flow.connectors.github.no_approval":        github.ErrNoApproval,
 		"flow.connectors.github.not_own_review":     github.ErrNotOwnReview,
 		"flow.connectors.github.read_redirected":    github.ErrReadRedirected,
+		"flow.connectors.github.tree_truncated":     github.ErrTreeTruncated,
 		"flow.credential.no_credential":             credential.ErrNoCredential,
 		"flow.egress.invalid":                       egress.ErrInvalid,
 		"flow.egress.panic":                         egress.ErrPanic,
