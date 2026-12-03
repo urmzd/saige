@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.66.0 (2026-12-03)
+
+### Features
+
+- **github**: SubmitReview posts a host tool's review once per run and head (#218) ([b9034d4](https://github.com/urmzd/saige/commit/b9034d435a906acbf43486dfe8d2037a8e67878f))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.65.3...v0.66.0)
+
+
 ## 0.65.3 (2026-12-03)
 
 ### Bug Fixes
