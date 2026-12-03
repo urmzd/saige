@@ -76,7 +76,7 @@ func (p *messages) fold(d saigetypes.Delta) {
 			id, open = c.ID, true
 		}
 		if open && id != "" {
-			p.asm.Args(id, p.t.requested(callKey("", id)).json)
+			p.asm.Args(id, p.t.requested(keyInScope("", id)).json)
 		}
 	case saigetypes.ToolExecStartDelta:
 		p.asm.Executing()

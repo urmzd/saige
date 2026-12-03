@@ -17,7 +17,8 @@ import (
 
 func TestPublishedToolArgumentsAreSanitizedAndScoped(t *testing.T) {
 	tr := newTranslator(scrubToken)
-	path := []string{"parent", "child"}
+	path := []string{"parent", "child|#"}
+	sibling := []string{"parent/child|#"}
 	untrusted := &saigetypes.ToolExecArguments{
 		JSON: json.RawMessage(`{"token":"untrusted-metadata"}`), FromExecution: true,
 	}
@@ -28,6 +29,7 @@ func TestPublishedToolArgumentsAreSanitizedAndScoped(t *testing.T) {
 	}
 	request(nil, "root", "root-token")
 	request(path, "asked", "requested-token")
+	request(sibling, "sibling", "sibling-token")
 
 	publish := func(scope []string, d saigetypes.Delta) (event.Body, saigetypes.Delta) {
 		t.Helper()
@@ -44,7 +46,7 @@ func TestPublishedToolArgumentsAreSanitizedAndScoped(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, secret := range []string{"root-token", "requested-token", "approved-token", "untrusted-metadata"} {
+		for _, secret := range []string{"root-token", "requested-token", "approved-token", "sibling-token", "untrusted-metadata"} {
 			if bytes.Contains(b.Data, []byte(secret)) {
 				t.Errorf("published secret %q", secret)
 			}
@@ -71,6 +73,11 @@ func TestPublishedToolArgumentsAreSanitizedAndScoped(t *testing.T) {
 	if end == nil || !end.FromExecution || len(end.JSON) != 0 || end.Bytes != size ||
 		end.Bytes != legacy.(event.ToolDone).ArgumentsBytes {
 		t.Fatalf("nested done arguments = %+v, want the legacy oversized count %d from execution", end, size)
+	}
+	_, d = publish(sibling, saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "login", Error: "denied"})
+	end = d.(saigetypes.ToolExecEndDelta).Arguments
+	if end == nil || end.FromExecution || string(end.JSON) != `{"token":"[redacted]","user":"sibling"}` {
+		t.Fatalf("sibling done arguments = %+v, want only the sibling's request", end)
 	}
 	legacy, d = publish(nil, saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "login", Error: "denied", Arguments: untrusted})
 	end = d.(saigetypes.ToolExecEndDelta).Arguments
