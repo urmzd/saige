@@ -125,9 +125,10 @@ func ForModel(msgs []Message) ModelMessages {
 	return ModelMessages{msgs: out}
 }
 
-// All returns the messages. The slice is the request's own: a caller that
-// changes the conversation builds a new one with ForModel.
-func (m ModelMessages) All() []Message { return slices.Clip(m.msgs) }
+// All returns a copy of the messages: changing it never changes what a
+// provider is sent. A caller that changes the conversation builds a new one
+// with ForModel.
+func (m ModelMessages) All() []Message { return slices.Clone(m.msgs) }
 
 // Len returns the number of messages.
 func (m ModelMessages) Len() int { return len(m.msgs) }

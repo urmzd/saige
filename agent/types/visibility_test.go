@@ -96,3 +96,21 @@ func TestWireMessageRoundTrip(t *testing.T) {
 		t.Fatal("a status part decoded in a user message")
 	}
 }
+
+// What All returns is a copy: writing an internal message into it does not
+// put one in the request a provider reads.
+func TestModelMessagesCannotBeChangedThroughAll(t *testing.T) {
+	m := ForModel([]Message{UserMsg(Text("hello"))})
+	got := m.All()
+	got[0] = InternalMsg(StatusPart{Phase: RunStarted, Reason: "SECRET"})
+	_ = append(got[:0], InternalMsg(StatusPart{Phase: RunFailed}))
+	req := Request{Messages: m}
+	for _, msg := range req.Messages.All() {
+		if IsInternal(msg) {
+			t.Fatalf("the request carries an internal message: %#v", msg)
+		}
+	}
+	if TextOf(req.Messages.All()[0]) != "hello" {
+		t.Fatalf("the request changed: %#v", req.Messages.All())
+	}
+}
