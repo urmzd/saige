@@ -25,15 +25,17 @@ import (
 // exchange issues a new access token that lives expiresIn seconds.
 type fakeOpenAI struct {
 	*httptest.Server
-	expiresIn  int
-	failStatus int
-	failBody   string
+	expiresIn         int
+	failStatus        int
+	failBody          string
+	embeddingFailures int
 
 	mu         sync.Mutex
 	exchanges  []map[string]any
 	issued     []string
 	authHeader []string
 	headers    []http.Header
+	embeddings int
 }
 
 func newFakeOpenAI(t *testing.T, expiresIn int) *fakeOpenAI {
@@ -71,6 +73,16 @@ func (f *fakeOpenAI) serve(w http.ResponseWriter, r *http.Request) {
 		f.headers = append(f.headers, r.Header.Clone())
 		w.Header().Set("Content-Type", "text/event-stream")
 		_, _ = io.WriteString(w, chunk(`"delta":{"content":"ok"}`)+finish("stop")+usageChunk+"data: [DONE]\n\n")
+	case "/embeddings":
+		f.embeddings++
+		w.Header().Set("Content-Type", "application/json")
+		if f.embeddings <= f.embeddingFailures {
+			w.Header().Set("Retry-After-Ms", "1")
+			w.WriteHeader(http.StatusTooManyRequests)
+			_, _ = io.WriteString(w, `{"error":{"message":"slow down","type":"rate_limit"}}`)
+			return
+		}
+		_, _ = io.WriteString(w, `{"object":"list","data":[{"object":"embedding","index":0,"embedding":[0.5,0.25]}],"model":"text-embedding-3-small"}`)
 	default:
 		http.NotFound(w, r)
 	}

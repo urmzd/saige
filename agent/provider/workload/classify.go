@@ -9,10 +9,10 @@ import (
 	"github.com/urmzd/saige/agent/types"
 )
 
-// Error is a failure to obtain an identity token from a Source. It carries
-// the kind that tells a caller what went wrong, so retry and fallback act on
-// the cause. It implements types.KindReporter. Its message never holds a
-// token.
+// Error is a failure to obtain or exchange a workload identity token. It
+// carries the kind that tells a caller what went wrong, so retry and fallback
+// act on the cause. It implements types.KindReporter. Its message never holds
+// a token.
 type Error struct {
 	// Kind is the cause: auth for a refused identity, unavailable for a
 	// server that is down or unreachable, rate_limit for a throttled one.
@@ -29,6 +29,15 @@ func (e *Error) Unwrap() error { return e.Err }
 
 // ErrorKind implements types.KindReporter.
 func (e *Error) ErrorKind() types.ErrorKind { return e.Kind }
+
+// RetriedExchangeError reports an identity failure whose retry policy the
+// provider SDK already applied. It keeps the original cause available for
+// classification and lets the embedding retry decorator return it directly.
+type RetriedExchangeError struct{ Err error }
+
+func (e *RetriedExchangeError) Error() string { return e.Err.Error() }
+
+func (e *RetriedExchangeError) Unwrap() error { return e.Err }
 
 // StatusKind maps the status of a token server's refusal to a kind. A 400
 // is auth only when badRequestIsAuth: the OAuth exchange answers 400 for an

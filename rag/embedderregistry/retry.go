@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/urmzd/saige/agent/provider/retry"
+	"github.com/urmzd/saige/agent/provider/workload"
 	agenttypes "github.com/urmzd/saige/agent/types"
 	"github.com/urmzd/saige/rag/types"
 )
@@ -19,10 +20,10 @@ import (
 //
 // An error is retried when retry.Config.ShouldRetry says so or, by default,
 // when IsRetryableEmbedError reports it transient. Shape errors
-// (types.ErrEmbeddingShape) and caller cancellation are never retried. When
-// every attempt fails, the error is an *agent/types.RetryError wrapping the
-// last failure, so errors.Is and the agent/types classification helpers
-// still see the cause.
+// (types.ErrEmbeddingShape), caller cancellation and workload identity
+// failures already handled by the SDK end the retry loop. When every
+// decorator attempt fails, the error is an *agent/types.RetryError wrapping
+// the last failure, so classification helpers still see the cause.
 type Retrying struct {
 	inner types.VariantEmbedder
 	cfg   retry.Config
@@ -91,7 +92,8 @@ func (r *Retrying) shouldRetry(err error) bool {
 		return false
 	}
 	if r.cfg.ShouldRetry != nil {
-		return r.cfg.ShouldRetry(err)
+		var exchange *workload.RetriedExchangeError
+		return !errors.As(err, &exchange) && r.cfg.ShouldRetry(err)
 	}
 	return IsRetryableEmbedError(err)
 }
@@ -105,9 +107,11 @@ func (r *Retrying) delay(attempt int, err error) time.Duration {
 // IsRetryableEmbedError reports whether an embedding error is worth
 // retrying: a classified transient provider error (rate limit, overload,
 // unavailable) or an unclassified network failure such as a reset
-// connection or a timeout. Caller cancellation never is.
+// connection or a timeout. Caller cancellation and exchange failures already
+// handled by the provider SDK end the retry loop.
 func IsRetryableEmbedError(err error) bool {
-	if err == nil || errors.Is(err, context.Canceled) {
+	var exchange *workload.RetriedExchangeError
+	if err == nil || errors.Is(err, context.Canceled) || errors.As(err, &exchange) {
 		return false
 	}
 	if agenttypes.IsTransient(err) {
