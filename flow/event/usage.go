@@ -5,7 +5,6 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/urmzd/saige/agent/types"
 	"github.com/urmzd/saige/flow/address"
 )
 
@@ -67,13 +66,13 @@ func (u Usage) AddCall(c UsageCall) Usage {
 	return u
 }
 
-func (u *Usage) addServerToolUses(uses map[types.ServerToolKind]int) {
+func (u *Usage) addServerToolUses(uses map[string]int) {
 	if len(uses) == 0 {
 		return
 	}
 	tally := maps.Clone(u.ServerToolUses)
 	if tally == nil {
-		tally = make(map[types.ServerToolKind]int, len(uses))
+		tally = make(map[string]int, len(uses))
 	}
 	for kind, count := range uses {
 		tally[kind] += count

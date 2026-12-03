@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"strings"
 	"time"
-
-	"github.com/urmzd/saige/agent/types"
 )
 
 // Run and control types. Each was an envelope.Kind before the union; the old
@@ -369,16 +367,16 @@ type Cost struct {
 
 // Usage is what some model calls cost, summed.
 type Usage struct {
-	ModelCalls         int                          `json:"model_calls,omitempty"`
-	Requests           int                          `json:"requests,omitempty"`
-	PromptTokens       int                          `json:"prompt_tokens,omitempty"`
-	CachedPromptTokens int                          `json:"cached_prompt_tokens,omitempty"`
-	CacheWriteTokens   int                          `json:"cache_write_tokens,omitempty"`
-	CompletionTokens   int                          `json:"completion_tokens,omitempty"`
-	ServerToolUses     map[types.ServerToolKind]int `json:"server_tool_uses,omitempty"`
-	Cost               *Cost                        `json:"cost,omitempty"`
-	OtherCosts         []Cost                       `json:"other_costs,omitempty"`
-	UnpricedCalls      int                          `json:"unpriced_calls,omitempty"`
+	ModelCalls         int            `json:"model_calls,omitempty"`
+	Requests           int            `json:"requests,omitempty"`
+	PromptTokens       int            `json:"prompt_tokens,omitempty"`
+	CachedPromptTokens int            `json:"cached_prompt_tokens,omitempty"`
+	CacheWriteTokens   int            `json:"cache_write_tokens,omitempty"`
+	CompletionTokens   int            `json:"completion_tokens,omitempty"`
+	ServerToolUses     map[string]int `json:"server_tool_uses,omitempty"`
+	Cost               *Cost          `json:"cost,omitempty"`
+	OtherCosts         []Cost         `json:"other_costs,omitempty"`
+	UnpricedCalls      int            `json:"unpriced_calls,omitempty"`
 }
 
 // IsZero reports whether nothing was counted.
@@ -406,20 +404,20 @@ type RunUsage struct {
 // UsageCall is the body of run.usage.v1 (was usage.call): one model call.
 // Readers that sum them key them by AccountingID.
 type UsageCall struct {
-	AccountingID       string                       `json:"accounting_id"`
-	SaigeAccountingID  string                       `json:"saige_accounting_id,omitempty"`
-	Agent              string                       `json:"agent,omitempty"`
-	Depth              int                          `json:"depth,omitempty"`
-	Model              string                       `json:"model,omitempty"`
-	Requests           int                          `json:"requests,omitempty"`
-	PromptTokens       int                          `json:"prompt_tokens,omitempty"`
-	CachedPromptTokens int                          `json:"cached_prompt_tokens,omitempty"`
-	CacheWriteTokens   int                          `json:"cache_write_tokens,omitempty"`
-	CompletionTokens   int                          `json:"completion_tokens,omitempty"`
-	ServerToolUses     map[types.ServerToolKind]int `json:"server_tool_uses,omitempty"`
-	ResponseCacheHit   bool                         `json:"response_cache_hit,omitempty"`
-	Cost               *Cost                        `json:"cost,omitempty"`
-	ContextWindow      int                          `json:"context_window,omitempty"`
+	AccountingID       string         `json:"accounting_id"`
+	SaigeAccountingID  string         `json:"saige_accounting_id,omitempty"`
+	Agent              string         `json:"agent,omitempty"`
+	Depth              int            `json:"depth,omitempty"`
+	Model              string         `json:"model,omitempty"`
+	Requests           int            `json:"requests,omitempty"`
+	PromptTokens       int            `json:"prompt_tokens,omitempty"`
+	CachedPromptTokens int            `json:"cached_prompt_tokens,omitempty"`
+	CacheWriteTokens   int            `json:"cache_write_tokens,omitempty"`
+	CompletionTokens   int            `json:"completion_tokens,omitempty"`
+	ServerToolUses     map[string]int `json:"server_tool_uses,omitempty"`
+	ResponseCacheHit   bool           `json:"response_cache_hit,omitempty"`
+	Cost               *Cost          `json:"cost,omitempty"`
+	ContextWindow      int            `json:"context_window,omitempty"`
 	// FirstTokenMS is how long the call took to produce its first output,
 	// and DurationMS how long it took in all, in milliseconds. They travel
 	// with the body inside the process and are never serialized, so

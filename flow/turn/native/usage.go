@@ -138,7 +138,12 @@ func (a *accountant) call(d saigetypes.UsageDelta) event.UsageCall {
 	c.CachedPromptTokens = d.CachedPromptTokens
 	c.CacheWriteTokens = d.CacheWriteTokens
 	c.CompletionTokens = d.CompletionTokens
-	c.ServerToolUses = billed.ServerToolUses
+	if len(billed.ServerToolUses) > 0 {
+		c.ServerToolUses = make(map[string]int, len(billed.ServerToolUses))
+		for kind, uses := range billed.ServerToolUses {
+			c.ServerToolUses[string(kind)] = uses
+		}
+	}
 	if billed.Total() == 0 && len(billed.ServerToolUses) == 0 {
 		// The provider reported no usage for a call it served: saige
 		// still reports the call, and pricing it would claim it cost

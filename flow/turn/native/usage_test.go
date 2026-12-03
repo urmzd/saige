@@ -35,10 +35,10 @@ func TestServerToolChargesAppearInFlowUsage(t *testing.T) {
 	chunks, res := collect(t, r, native.Turn{Text: "hi"})
 	calls := usageCalls(t, chunks)
 	if len(calls) != 1 || calls[0].Cost == nil || calls[0].Cost.Micros != 30_000 ||
-		calls[0].ServerToolUses[saigetypes.ServerToolWebSearch] != 3 {
+		calls[0].ServerToolUses[string(saigetypes.ServerToolWebSearch)] != 3 {
 		t.Fatalf("calls = %+v, want 3 searches priced at $0.03", calls)
 	}
-	if got := res.Usage; got.Cost == nil || got.Cost.Micros != 30_000 || got.ServerToolUses[saigetypes.ServerToolWebSearch] != 3 {
+	if got := res.Usage; got.Cost == nil || got.Cost.Micros != 30_000 || got.ServerToolUses[string(saigetypes.ServerToolWebSearch)] != 3 {
 		t.Errorf("total = %+v, want the same fee and count", got)
 	}
 }

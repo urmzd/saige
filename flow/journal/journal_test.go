@@ -89,7 +89,7 @@ func TestALegacyJournalReadsIntoMessages(t *testing.T) {
 		event.ToolCall{ID: "c1", Name: "search", Phase: event.PhaseRequested, ArgumentsBytes: 1100},
 		event.UsageCall{AccountingID: "r1/a1/1", Agent: "ops", Model: "m", Requests: 1, PromptTokens: 900,
 			CompletionTokens: 40, Cost: cost, ContextWindow: 200000,
-			ServerToolUses: map[saigetypes.ServerToolKind]int{saigetypes.ServerToolWebSearch: 1}},
+			ServerToolUses: map[string]int{"web_search": 1}},
 		event.ToolCall{ID: "c1", Name: "search", Phase: event.PhaseExecuting, Arguments: json.RawMessage(`{"q":"fiber","n":3}`)},
 		// A nested agent's output is not one of the run's messages.
 		event.Text{Text: "nested", Parent: []string{"c1"}},
