@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.73.0 (2026-12-03)
+
+### Features
+
+- **flow**: preserve retrieved source identity in typed citations (#228) ([f8da247](https://github.com/urmzd/saige/commit/f8da2479a64bb22f55c8a6a49cabbed4dd7fe83f))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.72.0...v0.73.0)
+
+
 ## 0.68.0 (2026-12-03)
 
 ### Features
