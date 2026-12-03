@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.65.3 (2026-12-03)
+
+### Bug Fixes
+
+- **catalog**: OpenAI image models take PDF input (#216) ([f2c399a](https://github.com/urmzd/saige/commit/f2c399a8a335cdb6edf79dfafd3139c1edf826a9))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.65.2...v0.65.3)
+
+
 ## 0.65.1 (2026-12-02)
 
 ### Bug Fixes
