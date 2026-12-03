@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.70.0 (2026-12-03)
+
+### Features
+
+- **flow**: project ingress as typed run messages (#224) ([7ccfc4f](https://github.com/urmzd/saige/commit/7ccfc4f42e79cf62f858c4637d60cda75018591a))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.69.0...v0.70.0)
+
+
 ## 0.68.0 (2026-12-03)
 
 ### Features
