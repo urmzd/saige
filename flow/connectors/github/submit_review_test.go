@@ -115,44 +115,44 @@ func TestSubmitReviewRefusesWhatItCannotPin(t *testing.T) {
 	}
 }
 
-// Two calls for one run and head at once each return the earliest review:
-// a call that posts and then finds an earlier one returns that one.
-func TestSubmitReviewCalledTwiceAtOnceReturnsOneReview(t *testing.T) {
-	a := newApprovalCase(t)
-	a.cfg.MayApprove = a.hook(true)
-	c, err := New(a.cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
-	view := View{Tenant: "tenant", RunID: "r1", Channel: a.target.String()}
-	plan := func([]ContextFile) (Review, error) {
-		return Review{CommitID: a.sha, Event: "REQUEST_CHANGES", Body: "Fix it"}, nil
-	}
-	var wg sync.WaitGroup
-	results := make([]ReviewResult, 2)
-	for i := range results {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			r, err := c.SubmitReview(t.Context(), a.target, view, plan)
+// Within one process, 64 calls for one run and head at once post one
+// review, whatever its event, and every call returns it.
+func TestSubmitReviewCalledAtOnceInOneProcessPostsOnce(t *testing.T) {
+	for _, event := range []string{"COMMENT", "REQUEST_CHANGES", "APPROVE"} {
+		t.Run(event, func(t *testing.T) {
+			a := newApprovalCase(t)
+			a.cfg.MayApprove = a.hook(true)
+			c, err := New(a.cfg)
 			if err != nil {
-				t.Error(err)
+				t.Fatal(err)
 			}
-			results[i] = r
-		}()
-	}
-	wg.Wait()
-	if results[0].ID == 0 || results[0].ID != results[1].ID {
-		t.Fatalf("results %+v, want both the same review", results)
-	}
-	standing := 0
-	for _, r := range a.api.SubmittedReviews() {
-		if r.Dismissal == "" {
-			standing++
-		}
-	}
-	if standing != 1 {
-		t.Fatalf("%d reviews stand, want 1", standing)
+			view := View{Tenant: "tenant", RunID: "r1", Channel: a.target.String()}
+			plan := func([]ContextFile) (Review, error) {
+				return Review{CommitID: a.sha, Event: event, Body: "Reviewed", Comments: []ReviewComment{{FindingID: "f1", Path: "a.go", Line: 1, Body: "Note"}}}, nil
+			}
+			var wg sync.WaitGroup
+			results := make([]ReviewResult, 64)
+			for i := range results {
+				wg.Add(1)
+				go func() {
+					defer wg.Done()
+					r, err := c.SubmitReview(t.Context(), a.target, view, plan)
+					if err != nil {
+						t.Error(err)
+					}
+					results[i] = r
+				}()
+			}
+			wg.Wait()
+			if posted := a.api.SubmittedReviews(); len(posted) != 1 || posted[0].Review.Event != event {
+				t.Fatalf("posted %d reviews, want one %s", len(posted), event)
+			}
+			for i, r := range results {
+				if r.ID == 0 || r.ID != results[0].ID || r.Event != event {
+					t.Fatalf("call %d returned %+v, want review %d as %s", i, r, results[0].ID, event)
+				}
+			}
+		})
 	}
 }
 

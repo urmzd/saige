@@ -306,6 +306,8 @@ type Connector struct {
 	engine      *sink.Engine
 	checks      *sink.Engine
 	reviewsSink *sink.Engine
+	// submits serializes SubmitReview calls for one tenant, run and head.
+	submits keyedLocks
 	// reviews is the review sink's surface, for SubmitReview.
 	reviews       reviewSurface
 	reactionsSink *sink.Engine

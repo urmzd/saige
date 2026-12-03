@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/urmzd/saige/flow/address"
 	"github.com/urmzd/saige/flow/connector"
@@ -61,14 +62,16 @@ func submittedMarker(view View, review Review) string {
 // review is posted once more without them: each is listed in the body and
 // returned in DroppedComments.
 //
-// Callers claim the run's one review before calling: the claim, which must
-// be atomic across processes, is the host's. SubmitReview is still safe to
-// call twice for one run and head. Each review carries the delivery marker
-// of the tenant, the run and the head; a call that finds one posted returns
-// it and posts nothing; and a call that posts and then finds an earlier one,
-// posted while it worked, returns the earlier one and dismisses its own
-// where GitHub allows. The run's delivery finds a submitted review and posts
-// no other.
+// Callers must claim the run's one review before calling: across processes
+// the caller's claim, atomic in a store they share, is the only guard
+// against two posts. Within one process SubmitReview is safe to call twice
+// for one run and head: calls for the same tenant, run and head take turns,
+// and a call that finds the review posted returns it and posts nothing.
+// Each review carries the delivery marker of the tenant, the run and the
+// head. A call that posts and then finds an earlier one, which another
+// process posted while it worked, returns the earlier one and dismisses its
+// own where GitHub allows; GitHub cannot dismiss a comment. The run's
+// delivery finds a submitted review and posts no other.
 func (c *Connector) SubmitReview(ctx context.Context, target address.Address, view View, plan func(files []ContextFile) (Review, error)) (ReviewResult, error) {
 	s, ok := c.reviewSurface()
 	if !ok {
@@ -92,6 +95,8 @@ func (c *Connector) SubmitReview(ctx context.Context, target address.Address, vi
 		return ReviewResult{}, fmt.Errorf("%w: review tenant does not match connector", connector.ErrUndeliverable)
 	}
 	marker := reviewMarker(view, pinned)
+	unlock := c.submits.lock(view.Tenant + "\x00" + view.RunID + "\x00" + strings.ToLower(pinned))
+	defer unlock()
 	if row, found, err := s.postedReview(ctx, ref, pinned, marker); err != nil {
 		return ReviewResult{}, err
 	} else if found {
@@ -219,4 +224,41 @@ func (c *Connector) reviewSurface() (reviewSurface, bool) {
 		return reviewSurface{}, false
 	}
 	return c.reviews, true
+}
+
+// keyedLocks are mutexes by key, held while in use and dropped after, so
+// calls for one key take turns and the set stays as small as the calls in
+// flight.
+type keyedLocks struct {
+	mu    sync.Mutex
+	locks map[string]*keyedLock
+}
+
+type keyedLock struct {
+	sync.Mutex
+	users int
+}
+
+// lock takes key's mutex and returns its release.
+func (k *keyedLocks) lock(key string) func() {
+	k.mu.Lock()
+	if k.locks == nil {
+		k.locks = map[string]*keyedLock{}
+	}
+	l := k.locks[key]
+	if l == nil {
+		l = &keyedLock{}
+		k.locks[key] = l
+	}
+	l.users++
+	k.mu.Unlock()
+	l.Lock()
+	return func() {
+		l.Unlock()
+		k.mu.Lock()
+		if l.users--; l.users == 0 {
+			delete(k.locks, key)
+		}
+		k.mu.Unlock()
+	}
 }
