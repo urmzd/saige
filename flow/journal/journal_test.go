@@ -225,3 +225,28 @@ func TestOnlyExternalMessagesRenderForAModel(t *testing.T) {
 		}
 	}
 }
+
+// A journal delivered at least once and out of order reads as the run
+// published it: each event once, in sequence.
+func TestRedeliveredAndReorderedEventsReadOnce(t *testing.T) {
+	j := storedJournal(t,
+		event.Started{Attempt: 1},
+		event.Text{Text: "Hel"},
+		event.Text{Text: "lo"},
+		event.Completed{Attempt: 1},
+	)
+	messy := []event.Envelope{j[0], j[2], j[1], j[2], j[3], j[1], j[3]}
+	want := messages(t, j)
+	if got := messages(t, messy); !reflect.DeepEqual(got, want) {
+		t.Fatalf("read %v, want %v", encoded(t, got), encoded(t, want))
+	}
+	if text := saigetypes.TextOf(want[1]); text != "Hello" {
+		t.Fatalf("answer = %q", text)
+	}
+	// The message model too.
+	m, _ := journal.EncodeMessage(saigetypes.AssistantMsg(saigetypes.Text("Hello")), nil)
+	mj := storedJournal(t, m)
+	if got := messages(t, []event.Envelope{mj[0], mj[0]}); len(got) != 1 {
+		t.Fatalf("a redelivered message read %d times", len(got))
+	}
+}

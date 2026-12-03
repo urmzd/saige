@@ -21,8 +21,10 @@
 package journal
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
+	"strconv"
 
 	saigetypes "github.com/urmzd/saige/agent/types"
 	"github.com/urmzd/saige/flow/event"
@@ -100,8 +102,9 @@ func Legacy(t string) bool {
 	return false
 }
 
-// Messages replays a run's journal, its events in the order the run published
-// them, into the messages it holds: the run's own agent's messages and the
+// Messages replays a run's journal into the messages it holds. The events
+// are read in the order of their sequence, whatever order they were given in,
+// and an event delivered more than once is read once: the run's own agent's messages and the
 // run's internal records, in order. A nested agent's messages are left out.
 //
 // A journal that holds any run.message.v1 is read from those alone: a
@@ -110,6 +113,7 @@ func Legacy(t string) bool {
 // message is returned as the codec reads it back, so the two readings compare
 // equal.
 func Messages(journal []event.Envelope) ([]saigetypes.Message, error) {
+	journal = ordered(journal)
 	modern := slices.ContainsFunc(journal, func(e event.Envelope) bool { return e.Type == event.TypeMessage })
 	if !modern {
 		return legacyMessages(journal)
@@ -138,4 +142,25 @@ func normalize(m saigetypes.Message) (saigetypes.Message, error) {
 		return nil, err
 	}
 	return DecodeMessage(b)
+}
+
+// ordered returns the journal sorted by sequence, each event once. Delivery is
+// at least once, so the same event (the same run and sequence, or for an
+// event outside a run the same id) can appear twice; the first is kept.
+func ordered(journal []event.Envelope) []event.Envelope {
+	out := make([]event.Envelope, 0, len(journal))
+	seen := make(map[string]bool, len(journal))
+	for _, e := range journal {
+		key := "id\x00" + e.Tenant + "\x00" + e.ID
+		if e.Seq > 0 {
+			key = "seq\x00" + e.Run + "\x00" + strconv.FormatUint(e.Seq, 10)
+		}
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, e)
+	}
+	slices.SortStableFunc(out, func(a, b event.Envelope) int { return cmp.Compare(a.Seq, b.Seq) })
+	return out
 }
