@@ -100,6 +100,46 @@ func scrubToken(_ string, args json.RawMessage) json.RawMessage {
 	return out
 }
 
+func TestTypedRetrievalCitationCarriesTheHostsSourceCoordinates(t *testing.T) {
+	var records []event.Body
+	m := newMessages(newTranslator(nil), func(b event.Body) error {
+		records = append(records, b)
+		return nil
+	}, nil)
+	citation := event.Citation{
+		Label: "[policy]", Text: "A specific passage", Index: 3,
+		Source: event.Provenance{
+			DocumentUUID: "doc", DocumentTitle: "Policy", SourceURI: "https://example.test/policy",
+			SectionUUID: "section", SectionHeading: "Release", SectionIndex: 12,
+		},
+	}
+	if err := m.citations([]event.Body{citation}); err != nil {
+		t.Fatal(err)
+	}
+	if len(records) != 1 {
+		t.Fatalf("record count = %d", len(records))
+	}
+	record, ok := records[0].(event.MessageDelta)
+	if !ok {
+		t.Fatalf("citation published as %T", records[0])
+	}
+	delta, path, err := journal.DecodeDelta(record)
+	if err != nil || len(path) != 0 {
+		t.Fatalf("decode = %#v, %v, %v", delta, path, err)
+	}
+	got, ok := delta.(saigetypes.CitationDelta)
+	want := saigetypes.RetrievalSource{Label: "[policy]", DocumentID: "doc", SectionID: "section", SectionHeading: "Release", SectionIndex: 12}
+	if !ok || got.Retrieval == nil || *got.Retrieval != want || got.Citation.Ordinal != 4 ||
+		got.Citation.Kind != saigetypes.CitationRetrieval || got.Citation.Quote != citation.Text ||
+		got.Citation.Title != citation.Source.DocumentTitle || got.Citation.URI != citation.Source.SourceURI {
+		t.Fatalf("typed citation = %#v, source = %#v", got, got.Retrieval)
+	}
+	filtered, allowed := m.t.sanitize(got, nil)
+	if normal, ok := filtered.(saigetypes.CitationDelta); !allowed || !ok || normal.Retrieval != nil {
+		t.Fatalf("ordinary tool citation could supply host coordinates: %#v", filtered)
+	}
+}
+
 // A delta is published as people may see it: arguments redacted as the
 // legacy events redact them, never in fragments, no signature, no media
 // bytes, and nothing of the run's lifecycle or accounting, which the host

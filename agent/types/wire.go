@@ -719,8 +719,9 @@ type wireHandoff struct {
 }
 
 type wireCitation struct {
-	Citation   Citation `json:"citation"`
-	ToolCallID string   `json:"tool_call_id,omitempty"`
+	Citation   Citation         `json:"citation"`
+	ToolCallID string           `json:"tool_call_id,omitempty"`
+	Retrieval  *RetrievalSource `json:"retrieval,omitempty"`
 }
 
 type wireFeedback struct {

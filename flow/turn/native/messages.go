@@ -101,10 +101,16 @@ func (p *messages) citations(bodies []event.Body) error {
 		if !ok {
 			continue
 		}
-		d := saigetypes.CitationDelta{Citation: saigetypes.Citation{
-			Ordinal: c.Index + 1, Kind: saigetypes.CitationRetrieval,
-			URI: c.Source.SourceURI, Title: c.Source.DocumentTitle, Quote: c.Text, Start: -1, End: -1,
-		}}
+		d := saigetypes.CitationDelta{
+			Citation: saigetypes.Citation{
+				Ordinal: c.Index + 1, Kind: saigetypes.CitationRetrieval,
+				URI: c.Source.SourceURI, Title: c.Source.DocumentTitle, Quote: c.Text, Start: -1, End: -1,
+			},
+			Retrieval: &saigetypes.RetrievalSource{
+				Label: c.Label, DocumentID: c.Source.DocumentUUID, SectionID: c.Source.SectionUUID,
+				SectionHeading: c.Source.SectionHeading, SectionIndex: c.Source.SectionIndex,
+			},
+		}
 		out, err := journal.EncodeDelta(d)
 		if err != nil {
 			return err
@@ -169,6 +175,8 @@ func (t *Translator) sanitize(d saigetypes.Delta, translated event.Body) (saiget
 	case saigetypes.HandoffDelta, saigetypes.TruncatedDelta:
 		return v, true
 	case saigetypes.CitationDelta:
+		// Only the turn's retrieval publisher can set host coordinates.
+		v.Retrieval = nil
 		v.Citation.Quote = journal.Clip(v.Citation.Quote)
 		return v, true
 	case saigetypes.ToolExecEndDelta:
