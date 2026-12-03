@@ -25,8 +25,8 @@ import (
 type messages struct {
 	t      *Translator
 	logger *slog.Logger
-	send func(event.Body) error
-	asm  journal.Assembler
+	send   func(event.Body) error
+	asm    journal.Assembler
 	// calls maps an open tool call part of the turn's own agent to its id,
 	// by part index, for a part that ends without one.
 	calls map[int]string
