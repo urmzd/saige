@@ -2,7 +2,6 @@ package openai
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/openai/openai-go/v3"
@@ -25,7 +24,8 @@ type Embedder struct {
 // WithMaxRetries(0) when a retry decorator (embedderregistry.NewRetrying)
 // wraps it, so attempts are not multiplied. When the SDK owns retries, the
 // decorator returns a workload identity exchange failure after the SDK's
-// attempts.
+// attempts. Use this package's WithMaxRetries to select the retry owner for
+// federated embeds.
 //
 // Embed sends all texts in one request, and the API limits how many inputs
 // and tokens one request may carry. Wrap the embedder with
@@ -64,9 +64,10 @@ func (e *Embedder) Embed(ctx context.Context, texts []string) ([][]float32, erro
 	})
 	if err != nil {
 		err = classifyOpenAIError(string(e.model), err, true, e.federated)
-		var exchange *workload.Error
-		if e.sdkOwnsExchangeRetries && errors.As(err, &exchange) {
-			err = &workload.RetriedExchangeError{Err: err}
+		if failure, ok := err.(*types.ProviderError); ok && e.sdkOwnsExchangeRetries {
+			if exchange, ok := failure.Err.(*workload.Error); ok {
+				failure.Err = &workload.RetriedExchangeError{Err: exchange}
+			}
 		}
 		return nil, err
 	}
