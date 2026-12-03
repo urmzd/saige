@@ -441,9 +441,9 @@ func (a *Adapter) chatStream(ctx context.Context, contents []*genai.Content, con
 				}
 			}
 
-			if resp.UsageMetadata != nil {
-				outputTokens = int(resp.UsageMetadata.CandidatesTokenCount + resp.UsageMetadata.ThoughtsTokenCount)
-				ud := usageOf(resp)
+			ud := usageOf(resp)
+			if resp.UsageMetadata != nil || len(ud.ServerToolUses) > 0 {
+				outputTokens = max(outputTokens, ud.CompletionTokens)
 				if len(resp.Candidates) > 0 && string(resp.Candidates[0].FinishReason) != "" {
 					ud.FinishReasons = []string{string(resp.Candidates[0].FinishReason)}
 				}
@@ -480,22 +480,29 @@ func (a *Adapter) chatStream(ctx context.Context, contents []*genai.Content, con
 	return out, nil
 }
 
-// usageOf reads a response's cumulative token usage.
+// usageOf reads a response's cumulative token usage and grounding queries.
+// Gemini can send grounding metadata and token usage in different chunks.
 func usageOf(resp *genai.GenerateContentResponse) types.UsageDelta {
-	u := resp.UsageMetadata
-	if u == nil {
-		return types.UsageDelta{}
+	var ud types.UsageDelta
+	if len(resp.Candidates) > 0 && resp.Candidates[0] != nil {
+		if md := resp.Candidates[0].GroundingMetadata; md != nil && len(md.WebSearchQueries) > 0 {
+			ud.ServerToolUses = map[types.ServerToolKind]int{types.ServerToolWebSearch: len(md.WebSearchQueries)}
+		}
 	}
-	return types.UsageDelta{Cumulative: true,
-		PromptTokens:         int(u.PromptTokenCount),
-		CachedPromptTokens:   int(u.CachedContentTokenCount),
-		CompletionTokens:     int(u.CandidatesTokenCount + u.ThoughtsTokenCount),
-		TotalTokens:          int(u.TotalTokenCount),
-		ResponseModel:        resp.ModelVersion,
-		ResponseID:           resp.ResponseID,
-		PromptByModality:     modalityCounts(u.PromptTokensDetails),
-		CompletionByModality: modalityCounts(u.CandidatesTokensDetails),
+	if u := resp.UsageMetadata; u != nil {
+		ud.PromptTokens = int(u.PromptTokenCount)
+		ud.CachedPromptTokens = int(u.CachedContentTokenCount)
+		ud.CompletionTokens = int(u.CandidatesTokenCount + u.ThoughtsTokenCount)
+		ud.TotalTokens = int(u.TotalTokenCount)
+		ud.PromptByModality = modalityCounts(u.PromptTokensDetails)
+		ud.CompletionByModality = modalityCounts(u.CandidatesTokensDetails)
+	} else if len(ud.ServerToolUses) == 0 {
+		return ud
 	}
+	ud.Cumulative = true
+	ud.ResponseModel = resp.ModelVersion
+	ud.ResponseID = resp.ResponseID
+	return ud
 }
 
 // modalityCounts maps Gemini's per-modality token details. Unspecified

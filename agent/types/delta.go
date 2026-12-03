@@ -198,7 +198,7 @@ func (FeedbackDelta) isDelta() {}
 
 // ── Metadata deltas ──────────────────────────────────────────────────
 
-// UsageDelta carries token usage and latency from an LLM call.
+// UsageDelta carries usage and latency from an LLM call.
 type UsageDelta struct {
 	// AccountingID deduplicates budget settlement during durable replay.
 	AccountingID string
@@ -229,6 +229,8 @@ type UsageDelta struct {
 	// more than one, as for a server tool turn the vendor paused and the
 	// adapter continued. Zero means one.
 	Requests int
+	// ServerToolUses counts billable units of provider-executed tools.
+	ServerToolUses map[ServerToolKind]int `json:",omitempty"`
 
 	// Response metadata for OpenTelemetry GenAI semantic conventions.
 	ResponseModel string   // gen_ai.response.model
@@ -263,8 +265,9 @@ func (u UsageDelta) Merge(o UsageDelta) UsageDelta {
 	// Increments of one request do not add requests; the producer reports
 	// the count it served.
 	u.Requests = max(u.Requests, o.Requests)
-	u.PromptByModality = mergeModalities(u.PromptByModality, o.PromptByModality, o.Cumulative)
-	u.CompletionByModality = mergeModalities(u.CompletionByModality, o.CompletionByModality, o.Cumulative)
+	u.PromptByModality = mergeUsageCounts(u.PromptByModality, o.PromptByModality, o.Cumulative)
+	u.CompletionByModality = mergeUsageCounts(u.CompletionByModality, o.CompletionByModality, o.Cumulative)
+	u.ServerToolUses = mergeUsageCounts(u.ServerToolUses, o.ServerToolUses, o.Cumulative)
 	if o.AccountingID != "" {
 		u.AccountingID = o.AccountingID
 	}
@@ -290,14 +293,14 @@ func (u UsageDelta) Merge(o UsageDelta) UsageDelta {
 	return u
 }
 
-// mergeModalities combines per-modality counts as Merge combines the
+// mergeUsageCounts combines itemized counts as Merge combines the
 // totals: the larger of each for a cumulative snapshot, the sum otherwise.
 // The result is a new map, so merging never writes through a delta's map.
-func mergeModalities(a, b map[Modality]int, cumulative bool) map[Modality]int {
+func mergeUsageCounts[K comparable](a, b map[K]int, cumulative bool) map[K]int {
 	if len(b) == 0 {
 		return a
 	}
-	out := make(map[Modality]int, len(a)+len(b))
+	out := make(map[K]int, len(a)+len(b))
 	for m, n := range a {
 		out[m] = n
 	}

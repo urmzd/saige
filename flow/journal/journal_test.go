@@ -88,7 +88,8 @@ func TestALegacyJournalReadsIntoMessages(t *testing.T) {
 		event.ToolCall{ID: "c1", Name: "search", Phase: event.PhaseRequested},
 		event.ToolCall{ID: "c1", Name: "search", Phase: event.PhaseRequested, ArgumentsBytes: 1100},
 		event.UsageCall{AccountingID: "r1/a1/1", Agent: "ops", Model: "m", Requests: 1, PromptTokens: 900,
-			CompletionTokens: 40, Cost: cost, ContextWindow: 200000},
+			CompletionTokens: 40, Cost: cost, ContextWindow: 200000,
+			ServerToolUses: map[saigetypes.ServerToolKind]int{saigetypes.ServerToolWebSearch: 1}},
 		event.ToolCall{ID: "c1", Name: "search", Phase: event.PhaseExecuting, Arguments: json.RawMessage(`{"q":"fiber","n":3}`)},
 		// A nested agent's output is not one of the run's messages.
 		event.Text{Text: "nested", Parent: []string{"c1"}},
@@ -121,7 +122,7 @@ func TestALegacyJournalReadsIntoMessages(t *testing.T) {
 			saigetypes.ToolCallPart{ID: "c1", Name: "search", Arguments: map[string]any{"q": "fiber", "n": 3}}),
 		saigetypes.InternalMsg(saigetypes.UsagePart{AccountingID: "r1/a1/1", Agent: "ops", Model: "m", Requests: 1,
 			PromptTokens: 900, CompletionTokens: 40, Cost: &saigetypes.Money{Micros: 1250, Currency: "USD", AsOf: "2026-07-24"},
-			ContextWindow: 200000}),
+			ContextWindow: 200000, ServerToolUses: map[saigetypes.ServerToolKind]int{saigetypes.ServerToolWebSearch: 1}}),
 		saigetypes.InternalMsg(saigetypes.ActionPart{Name: "post", Target: "slack://T1/C1", Summary: "posted",
 			Detail: json.RawMessage(`{"ts":"1"}`)}),
 		saigetypes.ToolResults(saigetypes.ToolOK("c1", saigetypes.Text("3 hits"))),

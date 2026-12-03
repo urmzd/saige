@@ -234,25 +234,32 @@ func (b *Budget) unpricedLocked(pricing Pricing, usage TokenUsage) bool {
 	return b.policy.Limit > 0 && !b.policy.AllowUnpriced && pricing.Unpriced(usage)
 }
 
-// unpricedWhat names what could not be costed: the model, and the
-// modalities its card has no rate for.
+// unpricedWhat names what could not be costed on the model's rate card.
 func unpricedWhat(model string, pricing Pricing, usage TokenUsage) string {
 	if pricing.IsZero() {
 		return model
 	}
-	var ms []string
+	var missing []string
+	if pricing.baseRatesUnset() && usage.Total() > 0 {
+		missing = append(missing, "tokens")
+	}
 	for m, n := range usage.InputByModality {
 		if n > 0 && m != ModalityText && pricing.Modal[m].InputPerMTok <= 0 {
-			ms = append(ms, string(m)+" input")
+			missing = append(missing, string(m)+" input")
 		}
 	}
 	for m, n := range usage.OutputByModality {
 		if n > 0 && m != ModalityText && pricing.Modal[m].OutputPerMTok <= 0 {
-			ms = append(ms, string(m)+" output")
+			missing = append(missing, string(m)+" output")
 		}
 	}
-	sort.Strings(ms)
-	return model + " has no rate for " + strings.Join(ms, ", ")
+	for kind, uses := range usage.ServerToolUses {
+		if _, priced := pricing.serverToolFee(kind); uses > 0 && !priced {
+			missing = append(missing, string(kind))
+		}
+	}
+	sort.Strings(missing)
+	return model + " has no rate for " + strings.Join(missing, ", ")
 }
 
 // Uncertain returns the count of attempts settled without authoritative usage.

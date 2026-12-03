@@ -178,6 +178,49 @@ func TestAFallbackCallIsPricedOnItsOwnModel(t *testing.T) {
 	}
 }
 
+func TestFallbackMembersWithTheSameModelMustAgreeOnItsRateCard(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		backupFee float64
+		wantCost  bool
+	}{
+		{"same price", 0.01, true},
+		{"different price", 0.014, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			caps := func(fee float64) saigetypes.ModelCapabilities {
+				c := sonnetLike
+				c.Model = "big-model"
+				c.Pricing.ServerToolFees = map[saigetypes.ServerToolKind]saigetypes.Fee{saigetypes.ServerToolWebSearch: {PerUse: fee}}
+				return c
+			}
+			usage := saigetypes.UsageDelta{ResponseModel: "big-model-20260101",
+				ServerToolUses: map[saigetypes.ServerToolKind]int{saigetypes.ServerToolWebSearch: 2}}
+			primary := &priced{caps: caps(0.01), ScriptedProvider: &agenttest.ScriptedProvider{
+				Errors: []error{providerError(saigetypes.ErrorKindUnavailable)},
+			}}
+			backup := &priced{caps: caps(tc.backupFee), ScriptedProvider: &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+				withUsage(agenttest.TextResponse("from the backup"), usage),
+			}}}
+			m := newModels(map[string]saigetypes.Provider{"primary": primary, "backup": backup})
+			rev := fallbackRevision()
+			rev.Spec.Fallbacks[0].Model = rev.Spec.Model
+			r, err := native.New(rev, m.opts...)
+			if err != nil {
+				t.Fatal(err)
+			}
+			chunks, _ := collect(t, r, native.Turn{Text: "hi"})
+			calls := usageCalls(t, chunks)
+			if len(calls) != 1 {
+				t.Fatalf("got %d usage calls, want 1", len(calls))
+			}
+			if cost := calls[0].Cost; (cost != nil) != tc.wantCost || (cost != nil && cost.Micros != 20_000) {
+				t.Errorf("cost = %+v, priced = %v, want priced = %v at $0.02", cost, cost != nil, tc.wantCost)
+			}
+		})
+	}
+}
+
 // FallbackOn narrows when a call falls through, never widens it, and an
 // empty one is the default. Each case fails the primary once with one error
 // class and reports whether the backup answered.

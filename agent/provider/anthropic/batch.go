@@ -168,7 +168,8 @@ func (a *Adapter) batchResult(r anthropic.MessageBatchIndividualResponse) types.
 		out.Usage = types.UsageDelta{Cumulative: true, PromptTokens: prompt,
 			CachedPromptTokens: int(u.CacheReadInputTokens), CacheWriteTokens: int(u.CacheCreationInputTokens),
 			CompletionTokens: int(u.OutputTokens), TotalTokens: prompt + int(u.OutputTokens),
-			ResponseID: m.ID, ResponseModel: string(m.Model), FinishReasons: []string{out.FinishReason}}
+			ServerToolUses: webSearchUses(int(u.ServerToolUse.WebSearchRequests)),
+			ResponseID:     m.ID, ResponseModel: string(m.Model), FinishReasons: []string{out.FinishReason}}
 		switch {
 		case out.Err != nil:
 		case types.IsContentFilterFinishReason(out.FinishReason):

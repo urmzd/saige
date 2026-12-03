@@ -744,9 +744,10 @@ type wireUsage struct {
 	CacheHit           bool     `json:"cache_hit,omitempty"`
 	// PromptByModality and CompletionByModality are absent from streams
 	// written before they existed, which decode with nil maps.
-	PromptByModality     map[Modality]int `json:"prompt_by_modality,omitempty"`
-	CompletionByModality map[Modality]int `json:"completion_by_modality,omitempty"`
-	Requests             int              `json:"requests,omitempty"`
+	PromptByModality     map[Modality]int       `json:"prompt_by_modality,omitempty"`
+	CompletionByModality map[Modality]int       `json:"completion_by_modality,omitempty"`
+	Requests             int                    `json:"requests,omitempty"`
+	ServerToolUses       map[ServerToolKind]int `json:"server_tool_uses,omitempty"`
 }
 
 type wireRoute struct {
@@ -990,6 +991,7 @@ func encodeDelta(d Delta, o encodeOpts) (string, int, any, error) {
 			CacheWriteTokens: x.CacheWriteTokens, CompletionTokens: x.CompletionTokens, TotalTokens: x.TotalTokens,
 			ResponseModel: x.ResponseModel, ResponseID: x.ResponseID, FinishReasons: x.FinishReasons, CacheHit: x.CacheHit,
 			PromptByModality: x.PromptByModality, CompletionByModality: x.CompletionByModality, Requests: x.Requests,
+			ServerToolUses: x.ServerToolUses,
 		}
 		if x.Latency != 0 {
 			w.LatencyMS = durationMS(x.Latency)
@@ -1145,6 +1147,7 @@ func decodeDelta(kind string, data json.RawMessage) (Delta, error) {
 			CacheWriteTokens: w.CacheWriteTokens, CompletionTokens: w.CompletionTokens, TotalTokens: w.TotalTokens,
 			ResponseModel: w.ResponseModel, ResponseID: w.ResponseID, FinishReasons: w.FinishReasons, CacheHit: w.CacheHit,
 			PromptByModality: w.PromptByModality, CompletionByModality: w.CompletionByModality, Requests: w.Requests,
+			ServerToolUses: w.ServerToolUses,
 		}
 		if w.LatencyMS != nil {
 			u.Latency = msDuration(*w.LatencyMS)

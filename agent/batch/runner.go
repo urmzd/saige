@@ -713,7 +713,7 @@ func (r *Runner) settle(job Job, i int, pricing types.Pricing, res types.BatchRe
 	err := r.budget.Settle(id, job.Model, pricing, usage, unknown)
 	if errors.Is(err, types.ErrUnknownReservation) {
 		// Reserved by an earlier process; record the charge once here.
-		if usage.Total() > 0 {
+		if usage.Total() > 0 || len(usage.ServerToolUses) > 0 {
 			_, err = r.budget.RecordOnce(id, job.Model, pricing, usage)
 		} else {
 			err = nil

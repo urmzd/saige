@@ -39,6 +39,7 @@
 package catalog
 
 import (
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -231,6 +232,9 @@ func globalView() view {
 func (v view) lookup(provider types.ProviderName, model string) (types.ModelCapabilities, bool) {
 	if best, ok := v.match(provider, model); ok {
 		out := best.Caps.ForModel(model)
+		if best.ServerToolFees != nil {
+			out.Pricing.ServerToolFees = maps.Clone(best.ServerToolFees)
+		}
 		out.Provider = string(provider)
 		out.Family = string(best.Prefix)
 		if out.Offering == nil {
@@ -307,7 +311,7 @@ func match(provider types.ProviderName, model string) (Entry, bool) {
 }
 
 // Describe returns the row that serves a model, including the row-level
-// metadata Lookup does not carry (Tier, SupersededBy, ServerToolFees). The
+// metadata Lookup does not carry (Tier, SupersededBy). The
 // bool is false when only the provider baseline applies.
 func Describe[M ~string](provider types.ProviderName, model M) (Entry, bool) {
 	mu.RLock()

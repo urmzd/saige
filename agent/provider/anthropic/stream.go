@@ -27,14 +27,18 @@ type streamBlock struct {
 // the API paused it, so a server tool loop that never finishes still ends.
 const maxPauseContinuations = 8
 
-// turnUsage is the token usage of one response, or of the responses of a
+// turnUsage is the usage of one response, or of the responses of a
 // continued turn added up.
 type turnUsage struct {
-	prompt, cached, written, output int
+	prompt, cached, written, output, webSearches int
 }
 
 func (u turnUsage) plus(o turnUsage) turnUsage {
-	return turnUsage{u.prompt + o.prompt, u.cached + o.cached, u.written + o.written, u.output + o.output}
+	return turnUsage{
+		prompt: u.prompt + o.prompt, cached: u.cached + o.cached,
+		written: u.written + o.written, output: u.output + o.output,
+		webSearches: u.webSearches + o.webSearches,
+	}
 }
 
 // consumeStream sends params and emits the response as part deltas. Parts
@@ -137,7 +141,8 @@ func (a *Adapter) consumeStream(ctx context.Context, params anthropic.MessageNew
 				u := types.UsageDelta{Cumulative: true,
 					PromptTokens: t.prompt, CachedPromptTokens: t.cached, CacheWriteTokens: t.written,
 					CompletionTokens: t.output, TotalTokens: t.prompt + t.output,
-					ResponseID: responseID, ResponseModel: responseModel,
+					ServerToolUses: webSearchUses(t.webSearches),
+					ResponseID:     responseID, ResponseModel: responseModel,
 				}
 				if requests > 1 {
 					u.Requests = requests
@@ -168,8 +173,9 @@ func (a *Adapter) consumeStream(ctx context.Context, params anthropic.MessageNew
 					responseModel = string(evt.Message.Model)
 					u := evt.Message.Usage
 					cur = turnUsage{prompt: int(u.InputTokens + u.CacheReadInputTokens + u.CacheCreationInputTokens),
-						cached: int(u.CacheReadInputTokens), written: int(u.CacheCreationInputTokens), output: int(u.OutputTokens)}
-					if cur.prompt > 0 {
+						cached: int(u.CacheReadInputTokens), written: int(u.CacheCreationInputTokens), output: int(u.OutputTokens),
+						webSearches: int(u.ServerToolUse.WebSearchRequests)}
+					if cur.prompt > 0 || cur.webSearches > 0 {
 						emit(usage())
 					}
 
@@ -294,8 +300,9 @@ func (a *Adapter) consumeStream(ctx context.Context, params anthropic.MessageNew
 						}
 						closeTurn(refusal)
 					}
-					if evt.Usage.OutputTokens > 0 {
-						cur.output = int(evt.Usage.OutputTokens)
+					if searches := int(evt.Usage.ServerToolUse.WebSearchRequests); evt.Usage.OutputTokens > 0 || searches > 0 {
+						cur.output = max(cur.output, int(evt.Usage.OutputTokens))
+						cur.webSearches = max(cur.webSearches, searches)
 						ud := usage()
 						if finishReason != "" {
 							ud.FinishReasons = []string{finishReason}

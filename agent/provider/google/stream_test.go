@@ -102,3 +102,33 @@ func TestStreamEndStates(t *testing.T) {
 		})
 	}
 }
+
+func TestStreamGroundingQueriesAreBilledOnce(t *testing.T) {
+	const grounded = `{"candidates":[{"groundingMetadata":{"webSearchQueries":["alpha","beta"]}}]}`
+	events := []string{
+		grounded,
+		grounded,
+		`{"candidates":[{"content":{"role":"model","parts":[{"text":"hi"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":3,"candidatesTokenCount":1,"totalTokenCount":4}}`,
+	}
+	a, err := New(t.Context(), Config{APIKey: "test-key", Model: "gemini-3-flash-preview"},
+		WithHTTPClient(&http.Client{Transport: sseTransport{events: events}}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ch, err := a.Stream(t.Context(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hello"))})})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var usage types.UsageDelta
+	for d := range ch {
+		switch v := d.(type) {
+		case types.UsageDelta:
+			usage = usage.Merge(v)
+		case types.ErrorDelta:
+			t.Error(v.Error)
+		}
+	}
+	if usage.PromptTokens != 3 || usage.CompletionTokens != 1 || usage.ServerToolUses[types.ServerToolWebSearch] != 2 {
+		t.Errorf("usage = %+v, want 3 prompt tokens, 1 completion token, and 2 queries", usage)
+	}
+}

@@ -57,7 +57,7 @@ func (s *batchServer) handler(t *testing.T) http.HandlerFunc {
 				`{"custom_id":"` + s.ids[3] + `","result":{"type":"expired"}}`,
 				`{"custom_id":"` + s.ids[2] + `","result":{"type":"errored","error":{"type":"error","error":{"type":"invalid_request_error","message":"max_tokens too large"}}}}`,
 				`{"custom_id":"` + s.ids[1] + `","result":{"type":"succeeded","message":{"id":"msg_2","type":"message","role":"assistant","model":"claude-haiku-5-5","content":[{"type":"tool_use","id":"tu_1","name":"structured_output","input":{"label":"spam"}}],"stop_reason":"tool_use","usage":{"input_tokens":20,"output_tokens":8}}}}`,
-				`{"custom_id":"` + s.ids[0] + `","result":{"type":"succeeded","message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-haiku-5-5","content":[{"type":"text","text":"Paris"}],"stop_reason":"end_turn","usage":{"input_tokens":11,"output_tokens":3,"cache_read_input_tokens":5}}}}`,
+				`{"custom_id":"` + s.ids[0] + `","result":{"type":"succeeded","message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-haiku-5-5","content":[{"type":"text","text":"Paris"}],"stop_reason":"end_turn","usage":{"input_tokens":11,"output_tokens":3,"cache_read_input_tokens":5,"server_tool_use":{"web_search_requests":1}}}}}`,
 			}
 			_, _ = io.WriteString(w, strings.Join(lines, "\n")+"\n")
 		case r.Method == http.MethodPost && r.URL.Path == "/v1/messages/batches/msgbatch_1/cancel":
@@ -130,7 +130,8 @@ func TestBatchSubmitPollResults(t *testing.T) {
 	if got[0].CustomID != "capital/fr" || got[0].Text() != "Paris" || got[0].Outcome != types.BatchSucceeded {
 		t.Fatalf("result 0 = %+v", got[0])
 	}
-	if u := got[0].Usage; u.PromptTokens != 16 || u.CachedPromptTokens != 5 || u.CompletionTokens != 3 {
+	if u := got[0].Usage; u.PromptTokens != 16 || u.CachedPromptTokens != 5 || u.CompletionTokens != 3 ||
+		u.ServerToolUses[types.ServerToolWebSearch] != 1 {
 		t.Fatalf("usage = %+v", u)
 	}
 	if got[1].Text() != `{"label":"spam"}` {

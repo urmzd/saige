@@ -110,6 +110,27 @@ func TestCollectText(t *testing.T) {
 	}
 }
 
+func TestCollectSumsBillableServerToolUses(t *testing.T) {
+	turn := func(deltas []types.Delta, count int, cached bool) []types.Delta {
+		return append(deltas, types.UsageDelta{Cumulative: true, CacheHit: cached,
+			ServerToolUses: map[types.ServerToolKind]int{types.ServerToolWebSearch: count}})
+	}
+	lookup := &agenttest.MockTool{Def: types.ToolDef{Name: "lookup"}}
+	p := &agenttest.ScriptedProvider{Responses: [][]types.Delta{
+		turn(agenttest.ToolCallResponse("c1", "lookup", nil), 2, false),
+		turn(agenttest.ToolCallResponse("c2", "lookup", nil), 3, false),
+		turn(agenttest.TextResponse("done"), 7, true),
+	}}
+	a := must.Get(New(Config{Provider: p, Tools: types.NewToolRegistry(lookup)}))
+	tr, err := Collect(a.Invoke(t.Context(), []types.Message{types.UserMsg(types.Text("go"))}), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := tr.Usage.ServerToolUses[types.ServerToolWebSearch]; got != 5 {
+		t.Errorf("transcript searches = %d, want 5 across the two uncached turns", got)
+	}
+}
+
 func TestCollectIgnoresSubAgentText(t *testing.T) {
 	child := SubAgentDef{Name: "child", Description: "helps"}
 	p := &agenttest.ScriptedProvider{Responses: [][]types.Delta{

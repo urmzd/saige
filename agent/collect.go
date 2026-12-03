@@ -30,7 +30,7 @@ type Transcript struct {
 	TTFT time.Duration
 	// Total is the time from the start of collection to the end of the run.
 	Total time.Duration
-	// Usage sums the token counts and latency of every turn. Response
+	// Usage sums the usage counts and latency of every turn. Response
 	// metadata is taken from the last turn that reported it.
 	Usage types.UsageDelta
 	// Stopped is set when the run was stopped through EventStream.Stop. Text
@@ -150,6 +150,14 @@ func addUsage(total *types.UsageDelta, u types.UsageDelta) {
 	total.CompletionTokens += u.CompletionTokens
 	total.TotalTokens += u.TotalTokens
 	total.Latency += u.Latency
+	if !u.CacheHit && len(u.ServerToolUses) > 0 {
+		if total.ServerToolUses == nil {
+			total.ServerToolUses = make(map[types.ServerToolKind]int, len(u.ServerToolUses))
+		}
+		for kind, count := range u.ServerToolUses {
+			total.ServerToolUses[kind] += count
+		}
+	}
 	if u.ResponseModel != "" {
 		total.ResponseModel = u.ResponseModel
 	}

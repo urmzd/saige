@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/saige/agent/agenttest"
+	"github.com/urmzd/saige/agent/provider/catalog"
 	saigetypes "github.com/urmzd/saige/agent/types"
 
 	"github.com/urmzd/saige/flow/event"
@@ -17,6 +18,29 @@ import (
 type priced struct {
 	*agenttest.ScriptedProvider
 	caps saigetypes.ModelCapabilities
+}
+
+func TestServerToolChargesAppearInFlowUsage(t *testing.T) {
+	t.Parallel()
+
+	caps := catalog.MustLookup("anthropic", "claude-sonnet-4-5")
+	uses := map[saigetypes.ServerToolKind]int{saigetypes.ServerToolWebSearch: 3}
+	script := withUsage(agenttest.TextResponse("found it"), saigetypes.UsageDelta{ServerToolUses: uses})
+	model := &priced{caps: caps, ScriptedProvider: &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{script}}}
+	r, err := native.New(offlineRevision(1, ""), native.WithProvider(native.ProviderOffline,
+		func(native.Spec) (saigetypes.Provider, error) { return model, nil }))
+	if err != nil {
+		t.Fatal(err)
+	}
+	chunks, res := collect(t, r, native.Turn{Text: "hi"})
+	calls := usageCalls(t, chunks)
+	if len(calls) != 1 || calls[0].Cost == nil || calls[0].Cost.Micros != 30_000 ||
+		calls[0].ServerToolUses[saigetypes.ServerToolWebSearch] != 3 {
+		t.Fatalf("calls = %+v, want 3 searches priced at $0.03", calls)
+	}
+	if got := res.Usage; got.Cost == nil || got.Cost.Micros != 30_000 || got.ServerToolUses[saigetypes.ServerToolWebSearch] != 3 {
+		t.Errorf("total = %+v, want the same fee and count", got)
+	}
 }
 
 func (p *priced) Capabilities() saigetypes.ModelCapabilities { return p.caps }

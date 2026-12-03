@@ -94,7 +94,8 @@ func usageCall(c event.UsageCall) saigetypes.UsagePart {
 		AccountingID: c.AccountingID, CallID: c.SaigeAccountingID, Agent: c.Agent, Depth: c.Depth, Model: c.Model,
 		Requests: c.Requests, PromptTokens: c.PromptTokens, CachedPromptTokens: c.CachedPromptTokens,
 		CacheWriteTokens: c.CacheWriteTokens, CompletionTokens: c.CompletionTokens, CacheHit: c.ResponseCacheHit,
-		ContextWindow: c.ContextWindow, FirstTokenMS: c.FirstTokenMS, DurationMS: c.DurationMS,
+		ServerToolUses: c.ServerToolUses,
+		ContextWindow:  c.ContextWindow, FirstTokenMS: c.FirstTokenMS, DurationMS: c.DurationMS,
 	}
 	if c.Cost != nil {
 		m := money(*c.Cost)
@@ -109,7 +110,7 @@ func usageChild(c event.UsageChild) saigetypes.UsagePart {
 		AccountingID: c.AccountingID, Child: c.RunID, Agent: c.Agent, Depth: c.Depth,
 		Calls: u.ModelCalls, Requests: u.Requests, PromptTokens: u.PromptTokens,
 		CachedPromptTokens: u.CachedPromptTokens, CacheWriteTokens: u.CacheWriteTokens,
-		CompletionTokens: u.CompletionTokens, Unpriced: u.UnpricedCalls,
+		CompletionTokens: u.CompletionTokens, ServerToolUses: u.ServerToolUses, Unpriced: u.UnpricedCalls,
 	}
 	if u.Cost != nil {
 		m := money(*u.Cost)
