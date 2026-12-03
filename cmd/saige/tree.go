@@ -47,7 +47,7 @@ func newTreeMigrateCmd(ctx context.Context) *cobra.Command {
 			if write {
 				verb = "rewrote"
 			}
-			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s: %s %d node messages (format version %d)\n", kind, verb, n, tree.MessageFormatVersion)
+			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s: %s %d node messages (format version %d)\n", kind, verb, n, tree.ExternalMessageFormatVersion)
 			return err
 		},
 	}
