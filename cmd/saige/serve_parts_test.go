@@ -72,6 +72,9 @@ func (f *serveFixture) stream(sid, tid, query string, header map[string]string) 
 var (
 	runIDPattern   = regexp.MustCompile(`t_[0-9a-f]{24}`)
 	latencyPattern = regexp.MustCompile(`"latency_ms":[0-9.e-]+`)
+	// firstTokenPattern drops the measured time to first output, which a
+	// scripted provider reports only when the clock ticks between deltas.
+	firstTokenPattern = regexp.MustCompile(`,"first_token_ms":[0-9.e-]+`)
 )
 
 // envelopeLines returns the data lines of an SSE stream, one envelope per
@@ -81,6 +84,7 @@ func envelopeLines(stream string) string {
 	for _, line := range strings.Split(stream, "\n") {
 		if data, ok := strings.CutPrefix(line, "data: "); ok {
 			data = runIDPattern.ReplaceAllString(data, "t_RUN")
+			data = firstTokenPattern.ReplaceAllString(data, "")
 			out = append(out, latencyPattern.ReplaceAllString(data, `"latency_ms":0`))
 		}
 	}

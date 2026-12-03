@@ -114,6 +114,43 @@ published before the call is complete. Then one event has phase `executing`
 and the arguments. A reader keeps one call per `id` and reads each event as
 that call's latest state.
 
+### Message model types
+
+A run can also publish itself in saige's own message model. The runtime's
+one switch, `runtime.WithEvents`, picks what a deployment publishes:
+
+| Mode | Publishes |
+|------|-----------|
+| `turn.EventsLegacy` (default) | The run types above, as always |
+| `turn.EventsDual` | The run types above and the two types below, side by side |
+| `turn.EventsMessages` | The two types below, plus `run.accepted.v1` and the control types |
+
+| Type | Body | Notes |
+|------|------|-------|
+| `run.message.v1` | `Message` | One saige message: `role`, `visibility`, `parts` in saige's part codec, `parent`. Opt-in, sensitive |
+| `run.message.delta.v1` | `MessageDelta` | One saige delta in saige's wire codec (`v`, `kind`, `data`), unwrapped from `ToolExecDelta` into `parent`. Opt-in, sensitive |
+
+A message is `external` (part of the conversation, sent to the model) or
+`internal` (the run's own record, shown to people, never sent to a model).
+Lifecycle events become internal status messages, and usage, compaction,
+repository guidance and actions become internal record messages.
+`flow/journal` reads a journal of either model into the same messages: the
+mapping is in `journal.Record` and `journal.Assembler`.
+
+| Legacy type | Message model |
+|-------------|---------------|
+| `run.started`, `run.resumed`, `run.parked`, `run.completed`, `run.failed`, `run.stopped` | Internal system message, `status` part |
+| `run.child.parked` | Internal system message, `status` part naming the child run |
+| `run.usage`, `run.usage.child` | Internal system message, `usage` part |
+| `run.context.compacted` | Internal system message, `compaction` part |
+| `run.context.loaded` | Internal system message, `repository_context` part |
+| `run.action.taken` | Internal system message, `action` part |
+| `run.delta.text`, `run.delta.thinking` | Text and thinking parts of an assistant message; the fragments are `part.delta` deltas |
+| `run.delta.tool.call` | A `tool_call` part; the call streams as `part.start` and `part.end` deltas |
+| `run.delta.tool.done` | A `tool_result` part of a system message; the call's run streams as `tool.exec.start`, `tool.exec.delta` and `tool.exec.end` deltas |
+| `run.delta.citation`, `run.delta.tool.marker` | `citation` and `marker` deltas only |
+| `run.accepted` | Unchanged: the run's announcement |
+
 ### Ingress types
 
 | Type | Raised by |

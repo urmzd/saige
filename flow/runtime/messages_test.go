@@ -252,7 +252,7 @@ func TestToolExecutionDeltasReachASubscriber(t *testing.T) {
 	p.result(t, rt, runID)
 
 	var start, end bool
-	for !(start && end) {
+	for !start || !end {
 		e, err := messages.Recv(ctx)
 		if err != nil {
 			t.Fatalf("the subscriber stopped before the tool's end: %v (start %v, end %v)", err, start, end)

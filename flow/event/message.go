@@ -62,6 +62,26 @@ type MessageDelta struct {
 // Internal reports whether the message is the run's own record.
 func (m Message) Internal() bool { return m.Visibility == VisibilityInternal }
 
+// Status returns the lifecycle phase an internal status message reports, such
+// as "completed", and false for any other message. It reads the phase alone:
+// flow/journal reads the whole status.
+func (m Message) Status() (string, bool) {
+	if !m.Internal() {
+		return "", false
+	}
+	for _, raw := range m.Parts {
+		var p struct {
+			Type  string `json:"type"`
+			Phase string `json:"phase"`
+			Run   string `json:"run"`
+		}
+		if json.Unmarshal(raw, &p) == nil && p.Type == "status" && p.Run == "" {
+			return p.Phase, true
+		}
+	}
+	return "", false
+}
+
 // Type implements Body.
 func (Message) Type() string { return TypeMessage }
 

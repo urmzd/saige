@@ -60,7 +60,7 @@ func (l *lane) serve(ctx context.Context) {
 				continue
 			}
 			l.acks.finish(it.pos)
-			if terminal(it.ev.Type) && l.leave() {
+			if terminal(it.ev) && l.leave() {
 				return
 			}
 			idle.Reset(l.e.idle)
