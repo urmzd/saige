@@ -417,6 +417,9 @@ type Outcome struct {
 	// then what it had said so far. A turn sets it from
 	// native.Result.Parked.
 	Parked *native.Parked `json:"parked,omitempty"`
+	// RecordedActivity is set by the runtime when the host publishes staged
+	// effects after recording this outcome.
+	RecordedActivity *TurnActivity `json:"recorded_activity,omitempty"`
 	// Forced is set when the turn reached a step limit and Text is the
 	// answer it was asked for with tools withheld (native.WithForceFinal).
 	// ForcedReason names the limit. run.completed.v1 carries both.
@@ -503,10 +506,12 @@ type Runtime struct {
 	// publishes the event, then registers the run.
 	outbox Outbox
 
-	registry *run.Registry
-	turn     *durable.ActivityFn[Input, Output]
-	agent    *durable.ActivityFn[Input, Outcome]
-	resume   *durable.ActivityFn[Continue, Outcome]
+	registry       *run.Registry
+	turn           *durable.ActivityFn[Input, Output]
+	agent          *durable.ActivityFn[Input, Outcome]
+	resume         *durable.ActivityFn[Continue, Outcome]
+	commit         *durable.ActivityFn[TurnActivity, struct{}]
+	activityCommit CommitActivity
 }
 
 // Option configures a Runtime.
@@ -639,6 +644,7 @@ func New(client *durable.Client, defs Definitions, b Bus, opts ...Option) (*Runt
 	r.turn = durable.ActivityIn(r.registry, ActivityTurn, r.runTurn)
 	r.agent = durable.ActivityIn(r.registry, ActivityAgent, r.runAgent)
 	r.resume = durable.ActivityIn(r.registry, ActivityResume, r.runResume)
+	r.commit = durable.ActivityIn(r.registry, ActivityCommit, r.publishActivity)
 	// A run accepted before the event union, or before the rename, is ended
 	// with a reason (legacy.go).
 	for _, name := range []string{ActivityTurnV1, oldnames.FiberTurnBeforeRename} {
@@ -845,6 +851,7 @@ func (r *Runtime) runTurn(ctx context.Context, in Input) (Output, error) {
 		}
 		err = usageErr
 	}
+	err = r.commitOutcome(ctx, out, err)
 	claimed := map[int]bool{}
 	var said strings.Builder
 	parks := 0
@@ -894,6 +901,7 @@ func (r *Runtime) runTurn(ctx context.Context, in Input) (Output, error) {
 			}
 			err = usageErr
 		}
+		err = r.commitOutcome(ctx, out, err)
 	}
 	switch {
 	case errors.Is(err, run.ErrParked):
@@ -1150,6 +1158,7 @@ func (r *Runtime) executeAgent(ctx context.Context, in Input, resume *native.Par
 	// person's own credential) reads event.ActorFrom, and the Request,
 	// which a sandbox serializes into its task, never carries it.
 	execCtx = event.WithActor(execCtx, in.Actor())
+	execCtx, activity := r.activityContext(execCtx, req)
 	out, err := r.execute(execCtx, in, req, func(ctx context.Context, body event.Body) error {
 		// A call is counted when it is reported, before it is published:
 		// the tokens were spent whether or not the bus takes the event.
@@ -1196,6 +1205,10 @@ func (r *Runtime) executeAgent(ctx context.Context, in Input, resume *native.Par
 	}
 	if err != nil {
 		return out, fmt.Errorf("runtime: run %s: agent %q version %s: %w", req.RunID, rev.Spec.Name, rev.Version, err)
+	}
+	out.RecordedActivity = nil
+	if out.Stopped == nil {
+		out.RecordedActivity = activity
 	}
 	var tally event.Tally
 	for i := range prior {

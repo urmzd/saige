@@ -239,6 +239,21 @@ The event id is the run's idempotency key. Every surface redelivers on
 timeout, so a Slack retry or a GitHub redelivery keeps its id and joins the run
 that already exists rather than starting a second one and answering twice.
 
+### Publishing staged effects
+
+A host can pass `runtime.WithActivityCommit` to publish staged changes from
+an agent activity. Inside a turn, `runtime.ActivityFrom` gives the host the
+tenant, run, activity key and attempt to stage under. The runtime records
+the outcome with its activity reference and then calls the host before
+announcing completion or parking on a question. A later attempt can publish
+the recorded outcome without running the model again.
+
+The callback may run again after worker loss. The host must record the
+publication and deduplicate it by tenant and activity key; the attempt says
+which staged data won. A continuation after parking has its own key.
+Failed and stopped activities leave staged data for the host to clean up.
+Deploy handling for the callback on all workers before enabling staging.
+
 ## Stopping a run
 
 A person who presses stop wants two things: the agent to stop working, and to
