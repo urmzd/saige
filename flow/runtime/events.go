@@ -82,7 +82,7 @@ func (r *Runtime) textProvenance(d event.MessageDelta, previous publishedText, s
 	}
 	delta, parent, err := journal.DecodeDelta(d)
 	part, text := delta.(saigetypes.PartDelta)
-	if err != nil || !text || part.Text == "" {
+	if err != nil || !text || part.Text == "" || part.Validate() != nil {
 		return d
 	}
 	if !r.events.Legacy() {

@@ -33,3 +33,18 @@ func TestAnUnverifiedTwinHasUnknownProvenance(t *testing.T) {
 		})
 	}
 }
+
+func TestAMixedPayloadHasUnknownTextProvenance(t *testing.T) {
+	d, err := journal.EncodeDelta(saigetypes.PartDelta{Text: "same", Thinking: "different payload"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.TextProvenance = event.TextTwin
+	for _, events := range []turnrt.Events{turnrt.EventsDual, turnrt.EventsMessages} {
+		r := &Runtime{events: events}
+		got := r.textProvenance(d, publishedText{seq: 4, body: event.Text{Text: "same"}}, 5)
+		if got.TextProvenance != "" || got.LegacyTextSeq != 0 {
+			t.Errorf("%s mixed payload provenance = %q at %d, want unknown", events, got.TextProvenance, got.LegacyTextSeq)
+		}
+	}
+}
