@@ -75,7 +75,7 @@ func (a *Adapter) Submit(ctx context.Context, reqs []types.BatchRequest, _ types
 	}
 	var mb anthropic.MessageBatch
 	if err := a.client.Post(ctx, "v1/messages/batches", body, &mb); err != nil {
-		return types.BatchHandle{}, classifyAnthropicError(string(a.model), err, true)
+		return types.BatchHandle{}, classifyAnthropicError(string(a.model), err, true, a.federated)
 	}
 	return types.BatchHandle{Provider: a.Name(), Model: a.Model(), ID: mb.ID}, nil
 }
@@ -312,5 +312,5 @@ func (a *Adapter) batchError(err error) error {
 	if errors.As(err, &apiErr) && apiErr.StatusCode == 404 {
 		return fmt.Errorf("%w: %w", types.ErrBatchNotFound, err)
 	}
-	return classifyAnthropicError(string(a.model), err, true)
+	return classifyAnthropicError(string(a.model), err, true, a.federated)
 }

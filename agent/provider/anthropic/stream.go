@@ -319,7 +319,7 @@ func (a *Adapter) consumeStream(ctx context.Context, params anthropic.MessageNew
 		releaseHeld(false)
 		switch err := stream.Err(); {
 		case err != nil:
-			out <- types.ErrorDelta{Error: classifyAnthropicError(model, err, !emitted)}
+			out <- types.ErrorDelta{Error: classifyAnthropicError(model, err, !emitted, a.federated)}
 		case !stopped && finishReason == "":
 			// A clean close without message_stop or stop_reason means the
 			// connection ended early; reporting success would hand the loop a

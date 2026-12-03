@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/urmzd/saige/agent/types"
 )
 
 // DefaultMetadataURL is the Google metadata server every Google Cloud
@@ -169,15 +171,19 @@ func (g *GCP) fetch(ctx context.Context) (string, error) {
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	res, err := client.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("workload identity: gcp metadata server unreachable: %w", err)
+		return "", &Error{Kind: types.ErrorKindUnavailable, Err: fmt.Errorf("workload identity: gcp metadata server unreachable: %w", err)}
 	}
 	defer func() { _ = res.Body.Close() }()
 	body, err := io.ReadAll(io.LimitReader(res.Body, maxTokenBytes+1))
 	if err != nil {
-		return "", fmt.Errorf("workload identity: gcp metadata read: %w", err)
+		return "", &Error{Kind: types.ErrorKindUnavailable, Err: fmt.Errorf("workload identity: gcp metadata read: %w", err)}
 	}
 	if res.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("workload identity: gcp metadata server answered %d: %s", res.StatusCode, snippet(body))
+		return "", &Error{
+			Kind:   StatusKind(res.StatusCode, false),
+			Status: res.StatusCode,
+			Err:    fmt.Errorf("workload identity: gcp metadata server answered %d: %s", res.StatusCode, snippet(body)),
+		}
 	}
 	if res.Header.Get("Metadata-Flavor") != "Google" {
 		return "", fmt.Errorf("workload identity: gcp metadata answer lacks Metadata-Flavor: Google")

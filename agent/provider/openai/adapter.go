@@ -193,9 +193,12 @@ func WithReasoningEffort(effort string) Option {
 // Adapter wraps the official OpenAI SDK client and implements types.Provider,
 // types.NamedProvider and types.StructuredOutputProvider.
 type Adapter struct {
-	client openai.Client
-	model  openai.ChatModel
-	params genParams
+	// federated is set when Identity authenticates the adapter, so a failed
+	// token exchange is classified by its cause.
+	federated bool
+	client    openai.Client
+	model     openai.ChatModel
+	params    genParams
 	// name is the vendor set with WithProviderName, empty for OpenAI.
 	name string
 }
@@ -233,10 +236,11 @@ func New(cfg Config, opts ...Option) (*Adapter, error) {
 		return nil, err
 	}
 	return &Adapter{
-		client: openai.NewClient(clientOpts...),
-		model:  openai.ChatModel(cfg.Model),
-		params: c.params,
-		name:   c.name,
+		client:    openai.NewClient(clientOpts...),
+		model:     openai.ChatModel(cfg.Model),
+		params:    c.params,
+		name:      c.name,
+		federated: cfg.Identity != nil,
 	}, nil
 }
 
@@ -503,7 +507,7 @@ func propertyToSchema(p types.PropertyDef) map[string]any {
 // classify is classifyOpenAIError under the adapter's own name, so an error
 // from a compatible server names the vendor that returned it.
 func (a *Adapter) classify(err error, beforeOutput bool) error {
-	out := classifyOpenAIError(string(a.model), err, beforeOutput)
+	out := classifyOpenAIError(string(a.model), err, beforeOutput, a.federated)
 	var pe *types.ProviderError
 	if a.name != "" && errors.As(out, &pe) {
 		pe.Provider = a.name
@@ -515,7 +519,7 @@ func (a *Adapter) classify(err error, beforeOutput bool) error {
 // classified by status, message, and Retry-After. An error event inside the
 // stream is classified by its error type or code. Anything else is a transport
 // failure, transient only while no output has reached the consumer.
-func classifyOpenAIError(model string, err error, beforeOutput bool) error {
+func classifyOpenAIError(model string, err error, beforeOutput, federated bool) error {
 	var apiErr *openai.Error
 	if errors.As(err, &apiErr) {
 		var header http.Header
@@ -544,6 +548,12 @@ func classifyOpenAIError(model string, err error, beforeOutput bool) error {
 	var streamErr *ssestream.StreamError
 	if errors.As(err, &streamErr) {
 		return streamcheck.EventError(providerName, model, string(streamErr.Event.Data), err)
+	}
+	if kind, status, ok := classifyExchange(err); ok && federated {
+		// Stream events are classified above, so only an error that came before
+		// any response was streamed reaches here. A refused or failed workload identity exchange: classified by what
+		// went wrong, so retry and fallback act on the cause.
+		return &types.ProviderError{Provider: providerName, Model: model, Kind: kind, Code: status, Err: err}
 	}
 	return streamcheck.StreamError(providerName, model, err, beforeOutput)
 }
