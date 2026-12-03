@@ -9,7 +9,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
+	"github.com/urmzd/saige/agent"
 	"github.com/urmzd/saige/agent/agenttest"
 	saigetypes "github.com/urmzd/saige/agent/types"
 	dqueue "github.com/urmzd/saige/durable/queue"
@@ -515,5 +517,130 @@ func TestTheDefaultPublishesOnlyTheLegacyTypes(t *testing.T) {
 		if e.Type == event.TypeMessage || e.Type == event.TypeMessageDelta {
 			t.Fatalf("published %s by default", e.Type)
 		}
+	}
+}
+
+type textDelegate struct{ child *agent.Agent }
+
+func (textDelegate) Definition() saigetypes.ToolDef {
+	return saigetypes.ToolDef{Name: "deploy", Parameters: saigetypes.ParameterSchema{
+		Type: "object", Properties: map[string]saigetypes.PropertyDef{"task": {Type: "string"}},
+	}}
+}
+
+func (textDelegate) Execute(context.Context, map[string]any) (string, error) {
+	return "", fmt.Errorf("delegate must stream its child's text")
+}
+
+func (d textDelegate) InvokeAgent(ctx context.Context, task string) *agent.EventStream {
+	return d.child.Invoke(ctx, []saigetypes.Message{saigetypes.UserMsg(saigetypes.Text(task))})
+}
+
+func TestLiveTextProvenanceSurvivesTheJournal(t *testing.T) {
+	longText := strings.Repeat("界", event.MaxToolOutput/2) + "private tail"
+	wantLegacy := []event.Text{
+		{Text: longText, Parent: []string{"outer", "inner"}},
+		{Text: "child", Parent: []string{"outer"}},
+		{Text: "root"},
+	}
+	for _, tc := range []struct {
+		mode turn.Events
+		want event.TextProvenance
+	}{
+		{turn.EventsLegacy, ""},
+		{turn.EventsDual, event.TextTwin},
+		{turn.EventsMessages, event.TextSole},
+	} {
+		t.Run(tc.mode.String(), func(t *testing.T) {
+			w := newWorld(t)
+			task := map[string]any{"task": "send text"}
+			grandchild, err := agent.New(agent.Config{
+				Name: "grandchild", Provider: &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{agenttest.TextResponse(longText)}},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			child, err := agent.New(agent.Config{
+				Name: "child", Tools: saigetypes.NewToolRegistry(textDelegate{grandchild}),
+				Provider: &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+					agenttest.ToolCallResponse("inner", "deploy", task), agenttest.TextResponse("child"),
+				}},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			p := deployer(t, w, agenttest.ToolCallResponse("outer", "deploy", task), agenttest.TextResponse("root"))
+			p.exec = sandboxOf(t, w.specs, map[string]saigetypes.Provider{"ops": p.model},
+				runtime.WithCatalog(func(runtime.Request, func(event.Action) error) (native.Tools, error) {
+					return native.StaticTools(textDelegate{child}), nil
+				}))
+			rt := p.rt(t, runtime.WithEvents(tc.mode))
+			p.workers(t, rt, 1, 0)
+			runID := p.accept(t, rt, tag("ops", "evt-1", "ship"))
+			p.result(t, rt, runID)
+
+			var legacy, typed []event.Text
+			var previous event.Envelope
+			for _, e := range stored(t, w, runID) {
+				switch b := e.Data.(type) {
+				case event.Text:
+					legacy = append(legacy, b)
+				case event.MessageDelta:
+					d, path, err := runjournal.DecodeDelta(b)
+					if err != nil {
+						t.Fatal(err)
+					}
+					part, ok := d.(saigetypes.PartDelta)
+					if !ok || part.Text == "" {
+						if b.TextProvenance != "" {
+							t.Errorf("%s claims text provenance %q", b.Kind, b.TextProvenance)
+						}
+						break
+					}
+					if b.TextProvenance != tc.want {
+						t.Errorf("path %q provenance = %q, want %q", path, b.TextProvenance, tc.want)
+					}
+					if b.TextProvenance == event.TextTwin {
+						if twin, ok := previous.Data.(event.Text); !ok || !slices.Equal(twin.Parent, path) || runjournal.Clip(twin.Text) != part.Text {
+							t.Errorf("path %q typed text has no corresponding legacy fragment before it", path)
+						}
+					}
+					typed = append(typed, event.Text{Text: part.Text, Parent: path})
+				}
+				previous = e
+			}
+			wantLegacy, wantTyped := wantLegacy, slices.Clone(wantLegacy)
+			if !tc.mode.Legacy() {
+				wantLegacy = nil
+			}
+			if !reflect.DeepEqual(legacy, wantLegacy) {
+				t.Errorf("legacy text fragments = %d, want %d with matching paths and text", len(legacy), len(wantLegacy))
+			}
+			wantTyped[0].Text = runjournal.Clip(longText)
+			if !tc.mode.Messages() {
+				wantTyped = nil
+			}
+			if !reflect.DeepEqual(typed, wantTyped) {
+				t.Fatalf("typed text fragments = %d, want %d with matching paths and clipped text", len(typed), len(wantTyped))
+			}
+			if tc.mode.Messages() && (!utf8.ValidString(typed[0].Text) || len(typed[0].Text) > event.MaxToolOutput || strings.Contains(typed[0].Text, "private tail")) {
+				t.Error("nested typed fragment must be bounded at a character boundary")
+			}
+		})
+	}
+}
+
+func TestOlderLiveTextHasUnknownProvenance(t *testing.T) {
+	const raw = `{"v":2,"kind":"part.delta","data":{"index":0,"text":"hello"}}`
+	b, err := event.Decode(event.TypeMessageDelta, json.RawMessage(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := b.(event.MessageDelta).TextProvenance; got != "" {
+		t.Fatalf("old text provenance = %q, want unknown", got)
+	}
+	encoded, err := json.Marshal(b)
+	if err != nil || string(encoded) != raw {
+		t.Fatalf("old text round trip = %s, %v, want %s", encoded, err, raw)
 	}
 }

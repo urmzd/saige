@@ -24,32 +24,44 @@ import (
 // people and never sent to a model, including nested agents' and streaming
 // tools' output.
 type messages struct {
-	t      *Translator
-	logger *slog.Logger
-	send   func(event.Body) error
-	asm    journal.Assembler
+	t              *Translator
+	logger         *slog.Logger
+	send           func(event.Body) error
+	asm            journal.Assembler
+	textProvenance event.TextProvenance
 	// calls maps an open tool call part of the turn's own agent to its id,
 	// by part index, for a part that ends without one.
 	calls map[int]string
 }
 
-func newMessages(t *Translator, send func(event.Body) error, logger *slog.Logger) *messages {
+func newMessages(t *Translator, send func(event.Body) error, logger *slog.Logger, legacy bool) *messages {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &messages{t: t, send: send, logger: logger, calls: map[int]string{}}
+	textProvenance := event.TextSole
+	if legacy {
+		textProvenance = event.TextTwin
+	}
+	return &messages{t: t, send: send, logger: logger, textProvenance: textProvenance, calls: map[int]string{}}
 }
 
 // delta publishes d and folds it into the turn's messages. Its translated
-// legacy body carries the sanitized arguments for tool execution deltas.
+// legacy body supplies sanitized tool arguments and identifies text that has
+// a legacy representation.
 func (p *messages) delta(d saigetypes.Delta, translated event.Body) error {
 	if out, ok := p.t.sanitize(d, translated); ok {
 		// A delta the wire codec cannot write is left out, not the turn:
 		// the stream is for people, and the messages still carry the turn.
-		if b, err := journal.EncodeDelta(out); err != nil {
+		b, err := journal.EncodeDelta(out)
+		if err != nil {
 			p.logger.Warn("flow/turn/native: a delta was not published", "error", err)
-		} else if err := p.send(b); err != nil {
-			return err
+		} else {
+			if _, text := translated.(event.Text); text {
+				b.TextProvenance = p.textProvenance
+			}
+			if err := p.send(b); err != nil {
+				return err
+			}
 		}
 	}
 	p.fold(d)
