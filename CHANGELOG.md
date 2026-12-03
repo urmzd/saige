@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.67.0 (2026-12-03)
+
+### Features
+
+- one message model for run events (stage 1) (#219) ([a468cb0](https://github.com/urmzd/saige/commit/a468cb0f465100b77a401fcf35d220f72294cb6a))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.66.0...v0.67.0)
+
+
 ## 0.65.3 (2026-12-03)
 
 ### Bug Fixes
