@@ -120,6 +120,7 @@ var entryPoints = map[string]struct {
 	"method Deliver":               {writes, ""},
 	"method Flush":                 {writes, ""},
 	"method DismissReview":         {writes, ""},
+	"method SubmitReview":          {writes, ""},
 
 	"method Messages":     {bound, ""},
 	"method PollFeedback": {bound, ""},
@@ -168,6 +169,11 @@ func enter(t *testing.T, c *github.Connector, name string, source address.Addres
 		return c.DismissReview(ctx, "acme", "docs", 7, 1, "superseded")
 	case "OwnReviews":
 		_, err := c.OwnReviews(ctx, "acme", "docs", 7)
+		return err
+	case "SubmitReview":
+		_, err := c.SubmitReview(ctx, docs.WithParam("head_sha", hookSHA), github.View{Tenant: "t", RunID: "r"}, func([]github.ContextFile) (github.Review, error) {
+			return github.Review{CommitID: hookSHA, Event: "COMMENT", Body: "note"}, nil
+		})
 		return err
 	case "ServeHTTP":
 		c.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/", strings.NewReader("{}")))

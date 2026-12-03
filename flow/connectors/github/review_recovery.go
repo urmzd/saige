@@ -27,8 +27,9 @@ func ReviewMarker(tenant, run, commit string) string {
 }
 
 // reviewMarkerPattern matches the two markers the review sink ends a body
-// with: the delivery marker, then the payload marker.
-var reviewMarkerPattern = regexp.MustCompile(`(<!-- humagen-review:[0-9a-f]{64} -->)\n\n<!-- humagen-review-payload:[0-9a-f]{64} -->$`)
+// with: the delivery marker, then the payload marker, the sink's own or
+// one SubmitReview wrote.
+var reviewMarkerPattern = regexp.MustCompile(`(<!-- humagen-review:[0-9a-f]{64} -->)\n\n<!-- humagen-review-(?:payload|submitted):[0-9a-f]{64} -->$`)
 
 // bodyReviewMarker returns the delivery marker a review body ends with, as
 // the review sink writes it, or "".
