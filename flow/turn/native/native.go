@@ -951,7 +951,7 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 	// (turn.EventsFrom): every delta, and the messages they make.
 	var pub *messages
 	if turn.EventsFrom(ctx).Messages() {
-		pub = newMessages(translator, send)
+		pub = newMessages(translator, send, r.logger)
 		if err := pub.citations(retrieved); err != nil {
 			return res, err
 		}
@@ -1071,6 +1071,9 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 			if !ok {
 				continue
 			}
+			// The timing is not serialized (event.UsageCall): it rides
+			// on the value, for the message model's usage record.
+			c.FirstTokenMS, c.DurationMS = call.FirstTokenMS, call.DurationMS
 			if err := errors.Join(flush(), send(c)); err != nil {
 				stream.Cancel()
 				drain(stream)

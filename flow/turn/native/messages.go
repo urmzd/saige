@@ -2,6 +2,7 @@ package native
 
 import (
 	"encoding/json"
+	"log/slog"
 
 	saigetypes "github.com/urmzd/saige/agent/types"
 	"github.com/urmzd/saige/flow/event"
@@ -22,7 +23,8 @@ import (
 // published, nested agents' and streaming tools' output included: they are
 // shown to people and never sent to a model.
 type messages struct {
-	t    *Translator
+	t      *Translator
+	logger *slog.Logger
 	send func(event.Body) error
 	asm  journal.Assembler
 	// calls maps an open tool call part of the turn's own agent to its id,
@@ -30,19 +32,22 @@ type messages struct {
 	calls map[int]string
 }
 
-func newMessages(t *Translator, send func(event.Body) error) *messages {
-	return &messages{t: t, send: send, calls: map[int]string{}}
+func newMessages(t *Translator, send func(event.Body) error, logger *slog.Logger) *messages {
+	if logger == nil {
+		logger = slog.Default()
+	}
+	return &messages{t: t, send: send, logger: logger, calls: map[int]string{}}
 }
 
 // delta publishes d and folds it into the turn's messages. It is called after
 // the translator has seen d, whose record of a call's arguments it reads.
 func (p *messages) delta(d saigetypes.Delta) error {
 	if out, ok := p.t.sanitize(d); ok {
-		b, err := journal.EncodeDelta(out)
-		if err != nil {
-			return err
-		}
-		if err := p.send(b); err != nil {
+		// A delta the wire codec cannot write is left out, not the turn:
+		// the stream is for people, and the messages still carry the turn.
+		if b, err := journal.EncodeDelta(out); err != nil {
+			p.logger.Warn("flow/turn/native: a delta was not published", "error", err)
+		} else if err := p.send(b); err != nil {
 			return err
 		}
 	}
@@ -138,16 +143,24 @@ func (t *Translator) sanitize(d saigetypes.Delta) (saigetypes.Delta, bool) {
 		if v.Text == "" && v.Thinking == "" && v.Refusal == "" && v.Transcript == "" {
 			return nil, false
 		}
+		// A streaming tool or nested agent can stream any amount at once.
+		v.Text, v.Thinking = journal.Clip(v.Text), journal.Clip(v.Thinking)
+		v.Refusal, v.Transcript = journal.Clip(v.Refusal), journal.Clip(v.Transcript)
 		return v, true
 	case saigetypes.PartEnd:
 		v.Part = t.publishedPart(v.Part)
 		return v, true
-	case saigetypes.ToolExecStartDelta, saigetypes.CitationDelta, saigetypes.HandoffDelta, saigetypes.TruncatedDelta:
+	case saigetypes.ToolExecStartDelta, saigetypes.HandoffDelta, saigetypes.TruncatedDelta:
+		return v, true
+	case saigetypes.CitationDelta:
+		v.Citation.Quote = journal.Clip(v.Citation.Quote)
 		return v, true
 	case saigetypes.ToolExecEndDelta:
-		// The result's text is published, as the legacy tool.done body
-		// publishes it; its media parts are not.
+		// The result's text is published, bounded; its parts are not, and
+		// neither are the quotes of its citations past the bound.
 		v.Parts = nil
+		v.Result, v.Error = journal.Clip(v.Result), journal.Clip(v.Error)
+		v.Citations = clippedCitations(v.Citations)
 		return v, true
 	case saigetypes.ToolExecDelta:
 		inner, ok := t.sanitize(v.Inner)
@@ -186,12 +199,81 @@ func (t *Translator) publishedPart(p saigetypes.AssistantPart) saigetypes.Assist
 		return v
 	case saigetypes.ThinkingPart:
 		v.Signature = ""
+		v.Text = journal.Clip(v.Text)
+		return v
+	case saigetypes.TextPart:
+		v.Text = journal.Clip(v.Text)
+		return v
+	case saigetypes.RefusalPart:
+		v.Text = journal.Clip(v.Text)
+		return v
+	case saigetypes.ServerToolResultPart:
+		// The provider's own payload is kept only while it is small, and
+		// the media the tool produced is published as metadata: its type,
+		// size, digest and locators, never its bytes.
+		v.Text = journal.Clip(v.Text)
+		if len(v.Result) > event.MaxToolOutput {
+			v.Result = nil
+		}
+		outputs := make([]saigetypes.Part, 0, len(v.Outputs))
+		for _, o := range v.Outputs {
+			outputs = append(outputs, withoutBytes(o))
+		}
+		v.Outputs = outputs
 		return v
 	case saigetypes.AudioOutPart, saigetypes.ImageOutPart, saigetypes.VideoOutPart:
 		return nil
 	default:
 		return p
 	}
+}
+
+// withoutBytes returns a media part with its source's bytes dropped and its
+// metadata kept, and any other part bounded or as it is.
+func withoutBytes(p saigetypes.Part) saigetypes.Part {
+	p = saigetypes.ClonePart(p)
+	switch v := p.(type) {
+	case saigetypes.ImagePart:
+		v.Source.Inline = nil
+		return v
+	case saigetypes.AudioPart:
+		v.Source.Inline = nil
+		return v
+	case saigetypes.VideoPart:
+		v.Source.Inline = nil
+		return v
+	case saigetypes.DocumentPart:
+		v.Source.Inline = nil
+		return v
+	case saigetypes.FilePart:
+		v.Source.Inline = nil
+		return v
+	case saigetypes.AudioOutPart:
+		v.Source.Inline = nil
+		return v
+	case saigetypes.ImageOutPart:
+		v.Source.Inline = nil
+		return v
+	case saigetypes.VideoOutPart:
+		v.Source.Inline = nil
+		return v
+	case saigetypes.TextPart:
+		v.Text = journal.Clip(v.Text)
+		return v
+	}
+	return p
+}
+
+func clippedCitations(cs []saigetypes.Citation) []saigetypes.Citation {
+	if len(cs) == 0 {
+		return cs
+	}
+	out := make([]saigetypes.Citation, len(cs))
+	for i, c := range cs {
+		c.Quote = journal.Clip(c.Quote)
+		out[i] = c
+	}
+	return out
 }
 
 // decodeArgs reads arguments the translator rendered back into a map: nil

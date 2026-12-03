@@ -20,6 +20,11 @@ const (
 	TypeMessageDelta = "run.message.delta.v1"
 )
 
+// MaxToolOutput bounds the text a run publishes in the message model for one
+// piece of tool output: one delta's text, or one tool result. Longer text is
+// cut at a character boundary and marked (journal.Clip), never sent whole.
+const MaxToolOutput = 8 << 10
+
 // Message visibilities, as saige names them.
 const (
 	VisibilityExternal = "external"

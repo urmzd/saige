@@ -2,6 +2,7 @@ package runtime_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"reflect"
 	"slices"
@@ -162,6 +163,49 @@ func deployer(t *testing.T, w *world, script ...[]saigetypes.Delta) *parking {
 	return newParkingWith(t, w, func(s *native.Spec) { s.Approvals = nil }, script...)
 }
 
+// slowDeployer is deployer over a model that takes a few milliseconds to
+// answer, so each call's timing is measurable in whole milliseconds.
+func slowDeployer(t *testing.T, w *world, script ...[]saigetypes.Delta) *parking {
+	t.Helper()
+	p := deployer(t, w, script...)
+	p.exec = sandboxOf(t, w.specs, map[string]saigetypes.Provider{"ops": slow{p.model}},
+		runtime.WithCatalog(func(runtime.Request, func(event.Action) error) (native.Tools, error) {
+			return native.StaticTools(p.deploy), nil
+		}))
+	return p
+}
+
+// slow is a provider that waits before it answers.
+type slow struct{ *agenttest.ScriptedProvider }
+
+func (s slow) Stream(ctx context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
+	time.Sleep(5 * time.Millisecond)
+	return s.ScriptedProvider.Stream(ctx, req)
+}
+
+// untimed returns msgs with the timing of each usage part cleared: the legacy
+// run.usage.v1 never carried it.
+func untimed(msgs []saigetypes.Message) []saigetypes.Message {
+	out := make([]saigetypes.Message, len(msgs))
+	for i, m := range msgs {
+		out[i] = m
+		sm, ok := m.(saigetypes.SystemMessage)
+		if !ok {
+			continue
+		}
+		parts := slices.Clone(sm.Parts)
+		for j, p := range parts {
+			if u, ok := p.(saigetypes.UsagePart); ok {
+				u.FirstTokenMS, u.DurationMS = 0, 0
+				parts[j] = u
+			}
+		}
+		sm.Parts = parts
+		out[i] = sm
+	}
+	return out
+}
+
 // ── tests ───────────────────────────────────────────────────────────
 
 // A run that publishes both models stores one journal that reads into the
@@ -171,7 +215,7 @@ func deployer(t *testing.T, w *world, script ...[]saigetypes.Delta) *parking {
 // record around it.
 func TestARunJournalReadsIntoTheSameMessagesFromEitherModel(t *testing.T) {
 	w := newWorld(t)
-	p := deployer(t, w,
+	p := slowDeployer(t, w,
 		sayThenCall("Deploying.", "c1", "deploy", map[string]any{"env": "prod"}),
 		agenttest.TextResponse("Deployed to prod."))
 	rt := p.rt(t, runtime.WithEvents(turn.EventsDual))
@@ -184,7 +228,9 @@ func TestARunJournalReadsIntoTheSameMessagesFromEitherModel(t *testing.T) {
 	journaled := stored(t, w, runID)
 	modern := readJournal(t, journaled)
 	legacy := readJournal(t, legacyOnly(journaled))
-	if !reflect.DeepEqual(modern, legacy) {
+	// The legacy types never carried a call's timing; everything else
+	// reads back the same.
+	if !reflect.DeepEqual(untimed(modern), legacy) {
 		t.Fatalf("the journal reads differently from the two models\nmessage model:\n%s\nlegacy types:\n%s",
 			describe(modern), describe(legacy))
 	}
@@ -214,6 +260,19 @@ func TestARunJournalReadsIntoTheSameMessagesFromEitherModel(t *testing.T) {
 	}
 	if len(usage) != 2 {
 		t.Fatalf("usage records = %+v, want one per model call", usage)
+	}
+	for _, u := range usage {
+		if u.DurationMS < 5 || u.FirstTokenMS < 5 || u.FirstTokenMS > u.DurationMS {
+			t.Errorf("usage timing first token %dms, duration %dms: want both measured", u.FirstTokenMS, u.DurationMS)
+		}
+	}
+	for _, e := range journaled {
+		if e.Type == event.TypeUsageCall {
+			raw, _ := json.Marshal(e)
+			if strings.Contains(string(raw), "first_token_ms") || strings.Contains(string(raw), "duration_ms") {
+				t.Errorf("run.usage.v1 carries timing: %s", raw)
+			}
+		}
 	}
 	for _, m := range modern {
 		for _, p := range saigetypes.PartsOf(m) {
@@ -354,7 +413,7 @@ func TestStatusMessagesFollowTheLedger(t *testing.T) {
 			// A legacy journal carries a call's arguments only once the
 			// call executes: the one thing it cannot give back is the
 			// arguments of a call a stop ended before it ran.
-			if legacy := readJournal(t, legacyOnly(stored(t, w, runID))); !reflect.DeepEqual(unexecutedArgsCleared(legacy), unexecutedArgsCleared(msgs)) {
+			if legacy := readJournal(t, legacyOnly(stored(t, w, runID))); !reflect.DeepEqual(unexecutedArgsCleared(legacy), unexecutedArgsCleared(untimed(msgs))) {
 				t.Fatalf("the legacy reading differs\nmessage model:\n%s\nlegacy types:\n%s", describe(msgs), describe(legacy))
 			}
 		})

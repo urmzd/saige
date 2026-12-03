@@ -4,7 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"strings"
 	"testing"
+	"unicode/utf8"
+
+	"github.com/urmzd/saige/flow/event"
+	"github.com/urmzd/saige/flow/journal"
 
 	saigetypes "github.com/urmzd/saige/agent/types"
 )
@@ -73,5 +78,49 @@ func TestPublishedDeltasAreScrubbed(t *testing.T) {
 	}
 	if login.Arguments["token"] != "s3cret" {
 		t.Fatal("sanitizing changed the call the tool runs with")
+	}
+}
+
+// Tool output is published bounded: a 4 MiB result or streamed fragment is
+// cut at a character boundary with a marker, and media a server tool
+// produced is published as metadata, never as bytes. Each still encodes.
+func TestPublishedToolOutputIsBounded(t *testing.T) {
+	tr := newTranslator(nil)
+	huge := strings.Repeat("é", 2<<20) // 4 MiB of two-byte characters
+	png := saigetypes.Image(saigetypes.Bytes(saigetypes.MediaPNG, []byte(strings.Repeat("x", 1<<20))))
+	for name, d := range map[string]saigetypes.Delta{
+		"tool end":       saigetypes.ToolExecEndDelta{ToolCallID: "c1", Result: huge, Error: huge},
+		"streamed":       saigetypes.ToolExecDelta{ToolCallID: "c1", Inner: saigetypes.PartDelta{Text: huge}},
+		"nested answer":  saigetypes.ToolExecDelta{ToolCallID: "c1", Inner: saigetypes.PartEnd{Part: saigetypes.Text(huge)}},
+		"citation quote": saigetypes.CitationDelta{Citation: saigetypes.Citation{Quote: huge}},
+		"server tool media": saigetypes.PartEnd{Index: 0, Part: saigetypes.ServerToolResultPart{CallID: "s1",
+			ToolKind: saigetypes.ServerToolCodeExecution, Text: huge, Result: json.RawMessage(`"` + strings.Repeat("y", 1<<20) + `"`),
+			Outputs: []saigetypes.Part{png}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			out, ok := tr.sanitize(d)
+			if !ok {
+				t.Fatal("not published")
+			}
+			b, err := journal.EncodeDelta(out)
+			if err != nil {
+				t.Fatalf("EncodeDelta: %v", err)
+			}
+			raw, _ := json.Marshal(b)
+			// Two clipped fields at most, each with its JSON escaping.
+			if len(raw) > 3*event.MaxToolOutput {
+				t.Fatalf("published %d bytes", len(raw))
+			}
+			if strings.Contains(string(raw), "eHh4eHh4") { // base64 of the image's bytes
+				t.Fatalf("published media bytes: %.200s", raw)
+			}
+		})
+	}
+	clipped := journal.Clip(huge)
+	if len(clipped) > event.MaxToolOutput || !utf8.ValidString(clipped) || !strings.Contains(clipped, "more bytes left out") {
+		t.Fatalf("Clip gave %d bytes, valid %v", len(clipped), utf8.ValidString(clipped))
+	}
+	if journal.Clip("short") != "short" {
+		t.Fatal("Clip changed short text")
 	}
 }

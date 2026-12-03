@@ -136,12 +136,12 @@ func (a *Assembler) Args(id string, args json.RawMessage) {
 func (a *Assembler) Executing() { a.closeAssistant() }
 
 // Result adds the result of a tool the SDK ran: its text projection, or its
-// error.
+// error, bounded by Clip.
 func (a *Assembler) Result(callID, result, errText string) {
 	a.closeAssistant()
-	p := saigetypes.ToolResultPart{CallID: callID, Parts: []saigetypes.ToolOutputPart{saigetypes.TextPart{Text: result}}}
+	p := saigetypes.ToolResultPart{CallID: callID, Parts: []saigetypes.ToolOutputPart{saigetypes.TextPart{Text: Clip(result)}}}
 	if errText != "" {
-		p.Parts = []saigetypes.ToolOutputPart{saigetypes.TextPart{Text: errText}}
+		p.Parts = []saigetypes.ToolOutputPart{saigetypes.TextPart{Text: Clip(errText)}}
 		p.IsError = true
 	}
 	a.results = append(a.results, p)
