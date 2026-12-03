@@ -189,6 +189,11 @@ func TestDeltasRoundTripNested(t *testing.T) {
 		saigetypes.ToolExecDelta{ToolCallID: "c1", Inner: saigetypes.ToolExecDelta{ToolCallID: "c2",
 			Inner: saigetypes.PartDelta{Index: 0, Text: "compiling"}}},
 		saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "build", Result: "ok"},
+		saigetypes.ToolExecDelta{ToolCallID: "parent", Inner: saigetypes.ToolExecEndDelta{
+			ToolCallID: "c1", Name: "build", Result: "ok", Arguments: &saigetypes.ToolExecArguments{
+				JSON: json.RawMessage(`{"env":"staging"}`), FromExecution: true,
+			},
+		}},
 	} {
 		b, err := journal.EncodeDelta(d)
 		if err != nil {

@@ -197,22 +197,23 @@ func (t *Translator) delta(path []string, d saigetypes.Delta) (event.Body, bool)
 		return nil, false
 
 	case saigetypes.ToolExecStartDelta:
-		args := t.requested(callKey(scope, v.ToolCallID))
+		args := t.requested(keyInScope(scope, v.ToolCallID))
 		return event.ToolCall{
 			ID: v.ToolCallID, Name: v.Name, Phase: event.PhaseExecuting,
 			Arguments: args.json, ArgumentsBytes: args.bytes, Parent: path,
 		}, true
 
 	case saigetypes.ToolExecEndDelta:
-		args := t.executed(callKey(scope, v.ToolCallID))
+		args, recorded := t.executed(keyInScope(scope, v.ToolCallID))
 		return event.ToolDone{
-			ID:             v.ToolCallID,
-			Name:           v.Name,
-			Result:         v.Result,
-			Error:          v.Error,
-			Arguments:      args.json,
-			ArgumentsBytes: args.bytes,
-			Parent:         path,
+			ID:                     v.ToolCallID,
+			Name:                   v.Name,
+			Result:                 v.Result,
+			Error:                  v.Error,
+			Arguments:              args.json,
+			ArgumentsBytes:         args.bytes,
+			Parent:                 path,
+			ArgumentsFromExecution: recorded,
 		}, true
 
 	case saigetypes.CitationDelta:
@@ -330,24 +331,25 @@ func (t *Translator) Ran(callID, tool string, args map[string]any, path ...strin
 	r := t.render(tool, args)
 	t.mu.Lock()
 	t.maps()
-	t.ran[callKey(scopeOf(path), callID)] = r
+	t.ran[keyInScope(scopeOf(path), callID)] = r
 	t.mu.Unlock()
 }
 
-// scopeOf is the scope delta gives the agent at path: one "/<call id>" per
-// ToolExecDelta its deltas arrive wrapped in.
+// scopeOf encodes the agent's path without conflating one call ID containing a
+// separator with several nested calls.
 func scopeOf(path []string) string {
 	var b strings.Builder
 	for _, id := range path {
-		b.WriteString("/")
+		b.WriteString(strconv.Itoa(len(id)))
+		b.WriteByte(':')
 		b.WriteString(id)
 	}
 	return b.String()
 }
 
-// callKey keys a call's arguments by the agent that made it, since call ids
-// are only unique within one agent's stream.
-func callKey(scope, callID string) string { return scope + "|" + callID }
+// keyInScope keeps the scope and local identifier distinct even when an ID
+// contains punctuation.
+func keyInScope(scope, id string) string { return strconv.Itoa(len(scope)) + ":" + scope + id }
 
 // hooks feeds the translator the arguments each tool runs with.
 func (t *Translator) hooks() saige.Hooks {
@@ -360,7 +362,7 @@ func (t *Translator) hooks() saige.Hooks {
 	}
 }
 
-func partKey(scope string, index int) string { return scope + "#" + strconv.Itoa(index) }
+func partKey(scope string, index int) string { return keyInScope(scope, strconv.Itoa(index)) }
 
 func (t *Translator) open(scope string, index int, id, name string) {
 	t.mu.Lock()
@@ -440,7 +442,7 @@ func (t *Translator) close(scope string, end saigetypes.PartEnd) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.maps()
-	t.asked[callKey(scope, id)] = r
+	t.asked[keyInScope(scope, id)] = r
 }
 
 // seed records the arguments of the root agent's tool calls in msg, a model
@@ -454,7 +456,7 @@ func (t *Translator) seed(msg saigetypes.AssistantMessage) {
 		r := t.render(p.Name, p.Arguments)
 		t.mu.Lock()
 		t.maps()
-		t.asked[callKey("", p.ID)] = r
+		t.asked[keyInScope("", p.ID)] = r
 		t.mu.Unlock()
 	}
 }
@@ -466,10 +468,10 @@ func (t *Translator) requested(key string) rendered {
 	return t.asked[key]
 }
 
-// executed returns the arguments a call ran with, or the model's when it
-// never ran, and forgets the call: nothing is published about it after its
-// ToolDone.
-func (t *Translator) executed(key string) rendered {
+// executed returns the arguments and whether the pre-dispatch hook captured
+// them. If the hook was never reached, the arguments come from the model.
+// It forgets the call after taking its arguments for ToolDone.
+func (t *Translator) executed(key string) (rendered, bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	r, ok := t.ran[key]
@@ -478,7 +480,7 @@ func (t *Translator) executed(key string) rendered {
 	}
 	delete(t.ran, key)
 	delete(t.asked, key)
-	return r
+	return r, ok
 }
 
 // render turns arguments into what an event carries: compact JSON with keys

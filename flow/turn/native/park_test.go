@@ -13,6 +13,8 @@ import (
 	saigetypes "github.com/urmzd/saige/agent/types"
 
 	"github.com/urmzd/saige/flow/event"
+	"github.com/urmzd/saige/flow/journal"
+	"github.com/urmzd/saige/flow/turn"
 	"github.com/urmzd/saige/flow/turn/native"
 )
 
@@ -564,9 +566,19 @@ func TestAContinuationsToolEventsCarryTheParkedCallsArguments(t *testing.T) {
 	_, parked := f.run(t, native.Turn{Text: "ship it", Park: true, Accounting: "r/a1"})
 	resume := *parked.Parked
 	resume.Answers = map[string]event.Answer{"c1": {Decision: event.DecisionApprove, Arguments: json.RawMessage(`{"env":"staging"}`)}}
-	got, _ := f.run(t, native.Turn{Text: "ship it", Park: true, Accounting: "r/a2", Resume: &resume})
+	var got []event.Body
+	_, err := f.runner.Run(turn.WithEvents(t.Context(), turn.EventsDual),
+		native.Turn{Text: "ship it", Park: true, Accounting: "r/a2", Resume: &resume},
+		func(_ context.Context, b event.Body) error {
+			got = append(got, b)
+			return nil
+		})
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	var executing, done string
+	var typedStart, typedEnd *saigetypes.ToolExecArguments
 	for _, c := range got {
 		switch c.Type() {
 		case event.TypeToolCall:
@@ -583,6 +595,28 @@ func TestAContinuationsToolEventsCarryTheParkedCallsArguments(t *testing.T) {
 				t.Fatal(err)
 			}
 			done = string(body.Arguments)
+			if body.ArgumentsFromExecution {
+				t.Error("legacy ToolDone serialized execution provenance")
+			}
+		case event.TypeMessageDelta:
+			d, _, err := journal.DecodeDelta(c.(event.MessageDelta))
+			if err != nil {
+				t.Fatal(err)
+			}
+			switch d := d.(type) {
+			case saigetypes.PartEnd:
+				if call, ok := d.Part.(saigetypes.ToolCallPart); ok && call.ID == "c1" {
+					t.Error("the model's parked call was streamed again")
+				}
+			case saigetypes.ToolExecStartDelta:
+				if d.ToolCallID == "c1" {
+					typedStart = d.Arguments
+				}
+			case saigetypes.ToolExecEndDelta:
+				if d.ToolCallID == "c1" {
+					typedEnd = d.Arguments
+				}
+			}
 		}
 	}
 	if executing != `{"env":"prod"}` {
@@ -590,6 +624,12 @@ func TestAContinuationsToolEventsCarryTheParkedCallsArguments(t *testing.T) {
 	}
 	if done != `{"env":"staging"}` {
 		t.Errorf("the continuation's done event carries %q, want the edited arguments", done)
+	}
+	if typedStart == nil || string(typedStart.JSON) != executing || typedStart.FromExecution {
+		t.Errorf("typed start = %+v, want the same requested arguments as the executing event", typedStart)
+	}
+	if typedEnd == nil || string(typedEnd.JSON) != done || !typedEnd.FromExecution {
+		t.Errorf("typed end = %+v, want the same edited arguments as the done event with execution provenance", typedEnd)
 	}
 }
 

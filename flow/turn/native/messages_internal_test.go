@@ -1,6 +1,7 @@
 package native
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"reflect"
@@ -13,6 +14,78 @@ import (
 
 	saigetypes "github.com/urmzd/saige/agent/types"
 )
+
+func TestPublishedToolArgumentsAreSanitizedAndScoped(t *testing.T) {
+	tr := newTranslator(scrubToken)
+	path := []string{"parent", "child|#"}
+	sibling := []string{"parent/child|#"}
+	untrusted := &saigetypes.ToolExecArguments{
+		JSON: json.RawMessage(`{"token":"untrusted-metadata"}`), FromExecution: true,
+	}
+	request := func(scope []string, user, token string) {
+		tr.Delta(journal.Nest(scope, saigetypes.PartEnd{Part: saigetypes.ToolCallPart{
+			ID: "c1", Name: "login", Arguments: map[string]any{"user": user, "token": token},
+		}}))
+	}
+	request(nil, "root", "root-token")
+	request(path, "asked", "requested-token")
+	request(sibling, "sibling", "sibling-token")
+
+	publish := func(scope []string, d saigetypes.Delta) (event.Body, saigetypes.Delta) {
+		t.Helper()
+		nested := journal.Nest(scope, d)
+		legacy, ok := tr.Delta(nested)
+		if !ok {
+			t.Fatal("missing legacy body")
+		}
+		out, ok := tr.sanitize(nested, legacy)
+		if !ok {
+			t.Fatal("missing typed delta")
+		}
+		b, err := journal.EncodeDelta(out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, secret := range []string{"root-token", "requested-token", "approved-token", "sibling-token", "untrusted-metadata"} {
+			if bytes.Contains(b.Data, []byte(secret)) {
+				t.Errorf("published secret %q", secret)
+			}
+		}
+		decoded, parent, err := journal.DecodeDelta(b)
+		if err != nil || !reflect.DeepEqual(parent, scope) {
+			t.Fatalf("scope = %v, error = %v, want %v", parent, err, scope)
+		}
+		return legacy, decoded
+	}
+
+	legacy, d := publish(path, saigetypes.ToolExecStartDelta{ToolCallID: "c1", Name: "login", Arguments: untrusted})
+	start := d.(saigetypes.ToolExecStartDelta).Arguments
+	if start == nil || start.FromExecution || !bytes.Equal(start.JSON, legacy.(event.ToolCall).Arguments) ||
+		string(start.JSON) != `{"token":"[redacted]","user":"asked"}` {
+		t.Fatalf("nested requested arguments = %+v, want the sanitized legacy arguments", start)
+	}
+
+	oversized := strings.Repeat("x", event.MaxToolArguments)
+	tr.Ran("c1", "login", map[string]any{"user": oversized, "token": "approved-token"}, path...)
+	legacy, d = publish(path, saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "login", Arguments: untrusted})
+	end := d.(saigetypes.ToolExecEndDelta).Arguments
+	size := len(`{"token":"[redacted]","user":""}`) + len(oversized)
+	if end == nil || !end.FromExecution || len(end.JSON) != 0 || end.Bytes != size ||
+		end.Bytes != legacy.(event.ToolDone).ArgumentsBytes {
+		t.Fatalf("nested done arguments = %+v, want the legacy oversized count %d from execution", end, size)
+	}
+	_, d = publish(sibling, saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "login", Error: "denied"})
+	end = d.(saigetypes.ToolExecEndDelta).Arguments
+	if end == nil || end.FromExecution || string(end.JSON) != `{"token":"[redacted]","user":"sibling"}` {
+		t.Fatalf("sibling done arguments = %+v, want only the sibling's request", end)
+	}
+	legacy, d = publish(nil, saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "login", Error: "denied", Arguments: untrusted})
+	end = d.(saigetypes.ToolExecEndDelta).Arguments
+	if end == nil || end.FromExecution || !bytes.Equal(end.JSON, legacy.(event.ToolDone).Arguments) ||
+		string(end.JSON) != `{"token":"[redacted]","user":"root"}` {
+		t.Fatalf("denied root arguments = %+v, want sanitized requested arguments without execution provenance", end)
+	}
+}
 
 // scrubToken is a deployment's ToolArguments: it hides a token argument.
 func scrubToken(_ string, args json.RawMessage) json.RawMessage {
@@ -32,7 +105,6 @@ func scrubToken(_ string, args json.RawMessage) json.RawMessage {
 // bytes, and nothing of the run's lifecycle or accounting, which the host
 // publishes as records. Nested deltas are scrubbed the same way.
 func TestPublishedDeltasAreScrubbed(t *testing.T) {
-	tr := newTranslator(scrubToken)
 	login := saigetypes.ToolCallPart{ID: "c1", Name: "login", Arguments: map[string]any{"token": "s3cret", "user": "ana"}}
 	scrubbed := saigetypes.ToolCallPart{ID: "c1", Name: "login", Arguments: map[string]any{"token": "[redacted]", "user": "ana"}}
 	for _, tc := range []struct {
@@ -64,7 +136,9 @@ func TestPublishedDeltasAreScrubbed(t *testing.T) {
 		{"stopped", saigetypes.StoppedDelta{Reason: "r"}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, ok := tr.sanitize(tc.in)
+			tr := newTranslator(scrubToken)
+			b, _ := tr.Delta(tc.in)
+			got, ok := tr.sanitize(tc.in, b)
 			if tc.want == nil {
 				if ok {
 					t.Fatalf("published %#v", got)
@@ -98,15 +172,16 @@ func TestPublishedToolOutputIsBounded(t *testing.T) {
 			Outputs: []saigetypes.Part{png}}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			out, ok := tr.sanitize(d)
+			b, _ := tr.Delta(d)
+			out, ok := tr.sanitize(d, b)
 			if !ok {
 				t.Fatal("not published")
 			}
-			b, err := journal.EncodeDelta(out)
+			encoded, err := journal.EncodeDelta(out)
 			if err != nil {
 				t.Fatalf("EncodeDelta: %v", err)
 			}
-			raw, _ := json.Marshal(b)
+			raw, _ := json.Marshal(encoded)
 			// Two clipped fields at most, each with its JSON escaping.
 			if len(raw) > 3*event.MaxToolOutput {
 				t.Fatalf("published %d bytes", len(raw))
