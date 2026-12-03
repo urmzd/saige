@@ -190,6 +190,33 @@ func TestRetiringADeadInstanceLoadsANewCopyAndDoesNotSaveItsFiles(t *testing.T) 
 	}
 }
 
+type sameInstanceID struct{ isolation.Instance }
+
+func (sameInstanceID) ID() string { return "fixed" }
+
+func TestReplacementCannotReuseARetiredInstanceID(t *testing.T) {
+	ctx := t.Context()
+	leaser := &isolationtest.Leaser{Dir: t.TempDir()}
+	run := isolation.NewRun(isolation.LeaserFunc(func(ctx context.Context, req isolation.Request) (isolation.Instance, error) {
+		inst, err := leaser.Lease(ctx, req)
+		return sameInstanceID{inst}, err
+	}), isolation.Request{Run: "run"}, nil)
+	defer func() { _ = run.Release(context.Background()) }()
+	first, err := run.Instance(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := run.RetireDeadInstance(ctx, first.ID()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run.Instance(ctx); err == nil || !strings.Contains(err.Error(), "reused retired instance ID") {
+		t.Fatalf("a replacement reused its predecessor's ID: %v", err)
+	}
+	if len(leaser.Open()) != 0 {
+		t.Fatal("a refused replacement was left open")
+	}
+}
+
 func TestAFailedLeaseFailsTheRunAndAnUnisolatedRunNeverLeases(t *testing.T) {
 	boom := errors.New("no docker")
 	run := isolation.NewRun(&isolationtest.Leaser{Fail: boom}, isolation.Request{Run: "r"}, nil)

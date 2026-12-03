@@ -77,7 +77,8 @@ var (
 // Instance is one started sandbox. It belongs to one run. It mirrors
 // sandbox's isolate.Instance.
 type Instance interface {
-	// ID names the instance.
+	// ID names the instance. Replacement leases must have distinct IDs within
+	// a run so a stale death report cannot name its replacement.
 	ID() string
 	// Exec runs cmd to completion inside the instance. A non-zero exit is
 	// an ExitStatus, not an error.
@@ -248,6 +249,7 @@ type Run struct {
 	err      error         // a failed lease, returned again
 	released bool
 	hooks    []func(context.Context) error
+	retired  map[string]struct{}
 }
 
 // NewRun returns a run's claim. leaser nil makes it unisolated. files nil
@@ -344,6 +346,10 @@ func (r *Run) RetireDeadInstance(ctx context.Context, instanceID string) error {
 	}
 	inst := r.inst
 	r.inst = nil
+	if r.retired == nil {
+		r.retired = make(map[string]struct{})
+	}
+	r.retired[instanceID] = struct{}{}
 	done := make(chan struct{})
 	r.leasing = done
 	r.mu.Unlock()
@@ -363,6 +369,13 @@ func (r *Run) lease(ctx context.Context) (Instance, error) {
 	inst, err := r.leaser.Lease(ctx, r.req)
 	if err != nil {
 		return nil, fmt.Errorf("isolation: run %s: lease: %w", r.req.Run, err)
+	}
+	r.mu.Lock()
+	_, retired := r.retired[inst.ID()]
+	r.mu.Unlock()
+	if retired {
+		_ = inst.Close(context.WithoutCancel(ctx))
+		return nil, fmt.Errorf("isolation: run %s: replacement reused retired instance ID %s", r.req.Run, inst.ID())
 	}
 	if r.files != nil {
 		if err := r.files.Load(ctx, inst); err != nil {
