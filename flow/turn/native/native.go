@@ -358,7 +358,8 @@ type Runner struct {
 	unavailable []UnavailableTool
 	// schema is what the final answer is constrained to (Spec.Output);
 	// nil is free text.
-	schema *saigetypes.ParameterSchema
+	schema       *saigetypes.ParameterSchema
+	agentOptions []saige.Option
 }
 
 // UnavailableTool is a tool the revision grants that this process could not
@@ -412,11 +413,18 @@ type config struct {
 	forcePrompt string
 	logger      *slog.Logger
 	// compaction and promptCache are the context policy; see context.go.
-	compaction  Compaction
-	promptCache string
-	files       *resolve.Resolver
-	toolArgs    ToolArguments
-	strictTools bool
+	compaction   Compaction
+	promptCache  string
+	files        *resolve.Resolver
+	toolArgs     ToolArguments
+	strictTools  bool
+	agentOptions []saige.Option
+}
+
+// WithAgentOptions configures the agent created for each turn after its
+// provider, tools and runtime hooks have been assembled.
+func WithAgentOptions(opts ...saige.Option) Option {
+	return func(c *config) { c.agentOptions = append(c.agentOptions, opts...) }
 }
 
 // WithStrictTools makes a granted tool that cannot be resolved fail New with
@@ -564,20 +572,21 @@ func New(rev Revision, opts ...Option) (*Runner, error) {
 	}
 
 	return &Runner{
-		rev:         rev,
-		provider:    provider,
-		models:      models,
-		tools:       tools,
-		unavailable: unavailable,
-		retriever:   cfg.retriever,
-		files:       cfg.files,
-		maxIter:     stepLimit(rev, cfg.maxIter),
-		forceFinal:  cfg.forceFinal,
-		forcePrompt: cfg.forcePrompt,
-		logger:      cfg.logger,
-		compaction:  cfg.compaction,
-		toolArgs:    cfg.toolArgs,
-		schema:      schema,
+		rev:          rev,
+		provider:     provider,
+		models:       models,
+		tools:        tools,
+		unavailable:  unavailable,
+		retriever:    cfg.retriever,
+		files:        cfg.files,
+		maxIter:      stepLimit(rev, cfg.maxIter),
+		forceFinal:   cfg.forceFinal,
+		forcePrompt:  cfg.forcePrompt,
+		logger:       cfg.logger,
+		compaction:   cfg.compaction,
+		toolArgs:     cfg.toolArgs,
+		schema:       schema,
+		agentOptions: cfg.agentOptions,
 	}, nil
 }
 
@@ -964,7 +973,7 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 		}
 		return pub.flush()
 	}
-	agent, err := saige.New(agentCfg)
+	agent, err := saige.New(agentCfg, r.agentOptions...)
 	if err != nil {
 		return res, fmt.Errorf("native: agent %q version %s: %w", r.rev.Spec.Name, r.rev.Version, err)
 	}

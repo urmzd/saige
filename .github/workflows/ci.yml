@@ -142,6 +142,28 @@ jobs:
           SANDBOX_DOCKER_TEST_REQUIRED: "1"
         run: go test -race -count=1 -v ./sandbox/isolate/docker/
 
+  macos-docker:
+    name: Sandbox with Colima on macOS
+    # Colima exercises its Docker VM on this Intel runner. Hosted arm64
+    # runners do not support the virtualization needed by Colima.
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Start the Docker VM
+        run: |
+          brew install colima docker
+          colima start --runtime docker
+          docker info
+      - name: Conformance suite under runc
+        env:
+          SANDBOX_DOCKER_TEST_RUNTIME: runc
+          SANDBOX_DOCKER_TEST_REQUIRED: "1"
+        run: go test -race -count=1 -v -run '^(TestConformance|TestEgressThroughTheGate)$' ./sandbox/isolate/docker/
+
   # Benchmarks run on every pull request so a benchmark that no longer
   # compiles or panics fails the build. Timings on shared runners are noisy,
   # so the job reports them as an artifact and does not compare them.

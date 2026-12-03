@@ -56,6 +56,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -132,7 +133,8 @@ type Config struct {
 	// os.Stderr.
 	Log io.Writer
 	// WorkRoot is the host directory instance work directories are
-	// created in; empty means the system temporary directory. The Docker
+	// created in; empty means the system temporary directory on Linux and
+	// a directory in the user's cache on macOS. The Docker
 	// daemon must be able to bind-mount it: with Docker Desktop or Colima
 	// that means a directory shared with the VM. The driver does not
 	// limit how much a run writes there; give WorkRoot a filesystem of
@@ -171,10 +173,6 @@ type Driver struct {
 	idle     []string
 	env      []string // the CLI's own environment
 	egress   string
-
-	egressMu sync.Mutex
-	egressOK bool  // the network was found internal
-	egressNo error // the network is not internal: never usable
 }
 
 var _ isolate.Driver = (*Driver)(nil)
@@ -214,11 +212,18 @@ func New(cfg Config) (*Driver, error) {
 	var root string
 	if !remote {
 		if cfg.WorkRoot == "" {
-			cfg.WorkRoot = os.TempDir()
+			cfg.WorkRoot, err = defaultWorkRoot()
+			if err != nil {
+				return nil, fmt.Errorf("isolate: docker: work root: %w", err)
+			}
 		}
-		// Docker resolves bind sources on the daemon's side, which does
-		// not follow the host's links (/tmp and /var on macOS are links).
-		if root, err = filepath.EvalSymlinks(cfg.WorkRoot); err != nil {
+		// Docker resolves bind sources on the daemon's side, where the
+		// client's relative paths and symlinks may not exist.
+		absolute, err := filepath.Abs(cfg.WorkRoot)
+		if err != nil {
+			return nil, fmt.Errorf("isolate: docker: work root: %w", err)
+		}
+		if root, err = filepath.EvalSymlinks(absolute); err != nil {
 			return nil, fmt.Errorf("isolate: docker: work root: %w", err)
 		}
 	}
@@ -232,6 +237,20 @@ func New(cfg Config) (*Driver, error) {
 		bin: bin, global: global, remote: remote, runtime: cfg.Runtime, workRoot: root,
 		idle: cfg.IdleCommand, env: cliEnv(remote), egress: cfg.EgressNetwork,
 	}, nil
+}
+
+func defaultWorkRoot() (string, error) {
+	if runtime.GOOS != "darwin" {
+		return os.TempDir(), nil
+	}
+	// A macOS Docker VM generally shares the user's home, whereas the
+	// system's temporary directory can live on an unshared volume.
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		return "", err
+	}
+	root := filepath.Join(cache, "playscape", "sandbox")
+	return root, os.MkdirAll(root, 0o700)
 }
 
 // hostArgs checks a Config's Host and TLSDir and returns the CLI flags that
@@ -305,13 +324,19 @@ func (d *Driver) Start(ctx context.Context, spec isolate.Spec) (isolate.Instance
 	if err := spec.Validate(); err != nil {
 		return nil, err
 	}
+	var egressID string
 	if spec.Network.Proxy != "" || (spec.Connectors != nil && spec.Connectors.Network.Proxy != "") {
-		if err := d.egressReady(ctx); err != nil {
+		var err error
+		egressID, err = d.egressNetworkID(ctx)
+		if err != nil {
 			return nil, err
 		}
 	}
+	if err := d.checkDaemon(ctx, spec.Connectors != nil); err != nil {
+		return nil, err
+	}
 	if d.remote {
-		return d.startRemote(ctx, spec)
+		return d.startRemote(ctx, spec, egressID)
 	}
 	user := defaultUser(spec.User)
 	id := d.newID()
@@ -332,7 +357,7 @@ func (d *Driver) Start(ctx context.Context, spec isolate.Spec) (isolate.Instance
 		_ = os.RemoveAll(root)
 		return nil, fmt.Errorf("%w: docker: instance directory: %w", isolate.ErrStart, err)
 	}
-	if err := inst.start(ctx, spec, user); err != nil {
+	if err := inst.start(ctx, spec, user, egressID); err != nil {
 		cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
 		defer cancel()
 		_ = inst.destroy(cctx)
@@ -341,33 +366,31 @@ func (d *Driver) Start(ctx context.Context, spec isolate.Spec) (isolate.Instance
 	return inst, nil
 }
 
-// egressReady checks, once, that the egress network exists and is internal:
-// a network with a route out would let a compartment around the gate.
-func (d *Driver) egressReady(ctx context.Context) error {
+var networkID = regexp.MustCompile(`^[a-f0-9]{64}$`)
+
+// egressNetworkID pins the verified internal network for this start. A
+// daemon can remove and recreate a network under the same name.
+func (d *Driver) egressNetworkID(ctx context.Context) (string, error) {
 	if d.egress == "" {
-		return fmt.Errorf("%w: docker: egress through a proxy needs Config.EgressNetwork", isolate.ErrUnsupported)
+		return "", fmt.Errorf("%w: docker: egress through a proxy needs Config.EgressNetwork", isolate.ErrUnsupported)
 	}
-	d.egressMu.Lock()
-	defer d.egressMu.Unlock()
-	if d.egressOK || d.egressNo != nil {
-		return d.egressNo
-	}
-	out, err := d.cli(ctx, nil, "network", "inspect", "--format", "{{.Internal}}", d.egress)
+	ctx, cancel := context.WithTimeout(ctx, preflightTimeout)
+	defer cancel()
+	out, err := d.cli(ctx, nil, "network", "inspect", "--format", "{{if .Internal}}{{.Id}}{{end}}", d.egress)
 	if err != nil {
-		return fmt.Errorf("%w: docker: egress network: %w", isolate.ErrStart, err) // may pass; checked again
+		return "", fmt.Errorf("%w: docker: egress network: %w", isolate.ErrStart, err)
 	}
-	if strings.TrimSpace(string(out)) != "true" {
-		d.egressNo = fmt.Errorf("%w: docker: egress network %q is not --internal, so it has a route around the gate", isolate.ErrUnsupported, d.egress)
-		return d.egressNo
+	id := strings.TrimSpace(string(out))
+	if !networkID.MatchString(id) {
+		return "", fmt.Errorf("%w: docker: egress network %q must be an --internal network", isolate.ErrUnsupported, d.egress)
 	}
-	d.egressOK = true
-	return nil
+	return id, nil
 }
 
 // network is the --network value for a compartment with n.
-func (d *Driver) network(n isolate.Network) string {
+func network(n isolate.Network, egressID string) string {
 	if n.Proxy != "" {
-		return d.egress
+		return egressID
 	}
 	return "none"
 }
@@ -480,8 +503,8 @@ func sortedKeys(m map[string]string) []string {
 // bind returns a --mount value for a bind mount. Docker's --mount syntax
 // is CSV, so a source with a comma or quote is refused rather than escaped.
 func bind(src, dst string, readOnly bool) (string, error) {
-	if strings.ContainsAny(src, ",\"\n") {
-		return "", fmt.Errorf("%w: docker: mount source %q has a comma or quote", isolate.ErrUnsupported, src)
+	if strings.ContainsAny(src, ",\"\r\n") {
+		return "", fmt.Errorf("%w: docker: mount source %q contains a comma, quote or line break", isolate.ErrUnsupported, src)
 	}
 	m := "type=bind,source=" + src + ",target=" + dst
 	if readOnly {
@@ -546,7 +569,7 @@ func (i *instance) layout(user string) error {
 	return nil
 }
 
-func (i *instance) start(ctx context.Context, spec isolate.Spec, user string) error {
+func (i *instance) start(ctx context.Context, spec isolate.Spec, user, egressID string) error {
 	mounts := make([]string, 0, 4)
 	if i.remote {
 		m, err := i.createVolumes(ctx)
@@ -585,13 +608,13 @@ func (i *instance) start(ctx context.Context, spec isolate.Spec, user string) er
 		i.connectors = namePrefix + i.id + "-connectors"
 		connector = container{
 			name: i.connectors, compartment: isolate.Connectors, image: image,
-			user: i.d.userOr(c.User), resources: c.Resources, network: i.d.network(c.Network), workDir: "/tmp",
+			user: i.d.userOr(c.User), resources: c.Resources, network: network(c.Network, egressID), workDir: "/tmp",
 			mounts: []string{sock},
 		}
 	}
 	workload := container{
 		name: i.workload, compartment: isolate.Workload, image: spec.Image,
-		user: user, resources: spec.Resources, network: i.d.network(spec.Network), workDir: isolate.WorkDir, mounts: mounts,
+		user: user, resources: spec.Resources, network: network(spec.Network, egressID), workDir: isolate.WorkDir, mounts: mounts,
 	}
 	i.pids = map[string]int64{workload.name: workload.resources.WithDefaults().PIDs}
 	if _, err := i.d.run(ctx, i.d.runArgs(i.id, workload, spec.Labels)); err != nil {
@@ -599,6 +622,11 @@ func (i *instance) start(ctx context.Context, spec isolate.Spec, user string) er
 	}
 	if err := i.d.guestPIDs(ctx, workload.name, i.pids[workload.name]); err != nil {
 		return fmt.Errorf("%w: docker: %w", isolate.ErrStart, err)
+	}
+	if !i.remote {
+		if err := i.checkWorkMounts(ctx); err != nil {
+			return fmt.Errorf("%w: docker: work root %q must be shared and writable in the Docker host: %w", isolate.ErrStart, i.d.workRoot, err)
+		}
 	}
 	if i.remote {
 		// New volumes are owned by root. Root in the container has no
