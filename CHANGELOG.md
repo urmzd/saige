@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.74.0 (2026-12-03)
+
+### Features
+
+- **sandbox**: verify Docker isolation before leasing (#229) ([f8f1fa1](https://github.com/urmzd/saige/commit/f8f1fa18298ea00aec9f9a1ab4b3721724a22a9a))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.73.0...v0.74.0)
+
+
 ## 0.73.0 (2026-12-03)
 
 ### Features
