@@ -123,7 +123,7 @@ one switch, `runtime.WithEvents`, picks what a deployment publishes:
 |------|-----------|
 | `turn.EventsLegacy` (default) | The run types above, as always |
 | `turn.EventsDual` | The run types above and the two types below, side by side |
-| `turn.EventsMessages` | The two types below, plus `run.accepted.v1` and the control types |
+| `turn.EventsMessages` | The two types below and the control types |
 
 | Type | Body | Notes |
 |------|------|-------|
@@ -132,14 +132,19 @@ one switch, `runtime.WithEvents`, picks what a deployment publishes:
 
 A message is `external` (part of the conversation, sent to the model) or
 `internal` (the run's own record, shown to people, never sent to a model).
-Lifecycle events become internal status messages, and usage, compaction,
+Lifecycle events, the run's acceptance included, become internal status
+messages, and usage, compaction,
 repository guidance and actions become internal record messages.
 `flow/journal` reads a journal of either model into the same messages: the
-mapping is in `journal.Record` and `journal.Assembler`.
+mapping is in `journal.Record` and `journal.Assembler`. Tool output in the
+message model is clipped at `event.MaxToolOutput` (8 KiB) on a character
+boundary, and media is published as metadata, never bytes. Under
+`turn.EventsLegacy` every byte on the bus and in the journal is what it was
+before the message model.
 
 | Legacy type | Message model |
 |-------------|---------------|
-| `run.started`, `run.resumed`, `run.parked`, `run.completed`, `run.failed`, `run.stopped` | Internal system message, `status` part |
+| `run.accepted`, `run.started`, `run.resumed`, `run.parked`, `run.completed`, `run.failed`, `run.stopped` | Internal system message, `status` part |
 | `run.child.parked` | Internal system message, `status` part naming the child run |
 | `run.usage`, `run.usage.child` | Internal system message, `usage` part |
 | `run.context.compacted` | Internal system message, `compaction` part |
@@ -149,7 +154,6 @@ mapping is in `journal.Record` and `journal.Assembler`.
 | `run.delta.tool.call` | A `tool_call` part; the call streams as `part.start` and `part.end` deltas |
 | `run.delta.tool.done` | A `tool_result` part of a system message; the call's run streams as `tool.exec.start`, `tool.exec.delta` and `tool.exec.end` deltas |
 | `run.delta.citation`, `run.delta.tool.marker` | `citation` and `marker` deltas only |
-| `run.accepted` | Unchanged: the run's announcement |
 
 ### Ingress types
 

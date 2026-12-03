@@ -17,10 +17,10 @@ const (
 	// model's messages and deltas beside them. A consumer moves to the
 	// message model while the legacy types keep the old one working.
 	EventsDual
-	// EventsMessages publishes the message model alone. The run's
-	// announcement, run.accepted.v1, is still published, and so are the
-	// control types. A turn runtime that emits only legacy bodies publishes
-	// no conversation under it.
+	// EventsMessages publishes the message model alone: the run's
+	// announcement is its accepted status message, in run.accepted.v1's
+	// place. The control types are still published. A turn runtime that
+	// emits only legacy bodies publishes no conversation under it.
 	EventsMessages
 )
 
