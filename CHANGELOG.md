@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.71.0 (2026-12-03)
+
+### Features
+
+- **isolation**: replace an instance after confirmed death (#226) ([51d6393](https://github.com/urmzd/saige/commit/51d6393d630c2a9755484e28c2e320bcebeb2e4b))
+- **flow**: publish sanitized tool execution arguments (#225) ([45a4982](https://github.com/urmzd/saige/commit/45a4982034bbf33d8f3ce92f914ee6dd34778331))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.70.0...v0.71.0)
+
+
 ## 0.68.0 (2026-12-03)
 
 ### Features
