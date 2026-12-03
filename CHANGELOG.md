@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.69.0 (2026-12-03)
+
+### Features
+
+- **flow**: publish staged effects after recording a turn (#223) ([f650c8d](https://github.com/urmzd/saige/commit/f650c8d3505ac08473e7ab07032fae1ce8dd55b1))
+
+### Bug Fixes
+
+- cap repeated OpenAI embedding identity exchanges (#222) ([a7430f8](https://github.com/urmzd/saige/commit/a7430f8b02d9006a2df19155a14ef84eb87e8cd9))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.68.1...v0.69.0)
+
+
 ## 0.68.0 (2026-12-03)
 
 ### Features
