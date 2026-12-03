@@ -24,8 +24,8 @@ func TestServerToolUsageSettlesBudgetAndSkipsCacheReplay(t *testing.T) {
 	if _, err := budget.Reserve("search", pricing); err != nil {
 		t.Fatal(err)
 	}
-	if err := budget.Settle("search", "search-model", pricing, UsageFromDelta(usage), false); err != nil {
-		t.Fatal(err)
+	if err := budget.Settle("search", "search-model", pricing, UsageFromDelta(usage), false); !errors.Is(err, ErrBudgetExceeded) {
+		t.Fatalf("settlement error = %v, want ErrBudgetExceeded", err)
 	}
 	if status := budget.Status(); status != BudgetStatusExceeded {
 		t.Fatalf("status = %v, want budget exceeded status", status)
