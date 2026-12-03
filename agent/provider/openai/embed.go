@@ -2,9 +2,11 @@ package openai
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/openai/openai-go/v3"
+	"github.com/urmzd/saige/agent/provider/workload"
 	"github.com/urmzd/saige/agent/types"
 )
 
@@ -14,12 +16,16 @@ type Embedder struct {
 	model  openai.EmbeddingModel
 	// federated is set when Identity authenticates the embedder.
 	federated bool
+	// The SDK owns exchange retries unless the caller disabled its retries.
+	sdkOwnsExchangeRetries bool
 }
 
 // NewEmbedder creates a new OpenAI embedder. Unlike the chat adapter it keeps
 // the SDK's built-in retries unless WithMaxRetries says otherwise; pass
 // WithMaxRetries(0) when a retry decorator (embedderregistry.NewRetrying)
-// wraps it, so attempts are not multiplied.
+// wraps it, so attempts are not multiplied. When the SDK owns retries, the
+// decorator returns a workload identity exchange failure after the SDK's
+// attempts.
 //
 // Embed sends all texts in one request, and the API limits how many inputs
 // and tokens one request may carry. Wrap the embedder with
@@ -41,9 +47,10 @@ func NewEmbedder(cfg Config, opts ...Option) (*Embedder, error) {
 		return nil, err
 	}
 	return &Embedder{
-		client:    openai.NewClient(clientOpts...),
-		model:     openai.EmbeddingModel(cfg.Model),
-		federated: cfg.Identity != nil,
+		client:                 openai.NewClient(clientOpts...),
+		model:                  openai.EmbeddingModel(cfg.Model),
+		federated:              cfg.Identity != nil,
+		sdkOwnsExchangeRetries: cfg.Identity != nil && (c.maxRetries == nil || *c.maxRetries > 0),
 	}, nil
 }
 
@@ -56,7 +63,12 @@ func (e *Embedder) Embed(ctx context.Context, texts []string) ([][]float32, erro
 		Model: e.model,
 	})
 	if err != nil {
-		return nil, classifyOpenAIError(string(e.model), err, true, e.federated)
+		err = classifyOpenAIError(string(e.model), err, true, e.federated)
+		var exchange *workload.Error
+		if e.sdkOwnsExchangeRetries && errors.As(err, &exchange) {
+			err = &workload.RetriedExchangeError{Err: err}
+		}
+		return nil, err
 	}
 
 	embeddings := make([][]float32, len(texts))

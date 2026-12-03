@@ -16,6 +16,8 @@ import (
 	"github.com/urmzd/saige/agent/provider/workload/workloadtest"
 	"github.com/urmzd/saige/agent/types"
 	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/saige/rag/embedderregistry"
+	ragtypes "github.com/urmzd/saige/rag/types"
 )
 
 // stream sends one request through p and returns the error that ended it.
@@ -93,6 +95,61 @@ func exchangeCount(api *fakeOpenAI) int {
 	api.mu.Lock()
 	defer api.mu.Unlock()
 	return len(api.exchanges)
+}
+
+func TestWorkloadIdentityEmbedderDoesNotStackExchangeRetries(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		opts []Option
+	}{
+		{name: "SDK retries"},
+		{name: "decorator retries", opts: []Option{WithMaxRetries(0)}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			api := newFakeOpenAI(t, 3600)
+			api.failStatus = http.StatusServiceUnavailable
+			id := gcpIdentity(t, workloadtest.NewMetadata(t))
+			emb := must.Get(NewEmbedder(Config{Identity: id, Model: "text-embedding-3-small"}, append(api.options(), tc.opts...)...))
+			retrying := embedderregistry.NewRetrying(embedderregistry.Text(emb), retry.Config{
+				MaxAttempts: 3, BaseDelay: time.Millisecond, DisableJitter: true, ShouldRetry: types.IsTransient,
+			})
+			_, err := retrying.Embed(t.Context(), []ragtypes.ContentVariant{{Text: "hi"}})
+			var pe *types.ProviderError
+			if !types.IsUnavailable(err) || !errors.As(err, &pe) || pe.Code != http.StatusServiceUnavailable {
+				t.Fatalf("err = %v, want unavailable exchange with HTTP 503", err)
+			}
+			if got := exchangeCount(api); got != 3 {
+				t.Fatalf("exchange requests = %d, want 3", got)
+			}
+		})
+	}
+}
+
+func TestWorkloadIdentityEmbedderRetriesAuthenticatedAPIRequests(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		opts []Option
+	}{
+		{name: "SDK retries"},
+		{name: "decorator retries", opts: []Option{WithMaxRetries(0)}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			api := newFakeOpenAI(t, 3600)
+			api.embeddingFailures = 1
+			id := gcpIdentity(t, workloadtest.NewMetadata(t))
+			emb := must.Get(NewEmbedder(Config{Identity: id, Model: "text-embedding-3-small"}, append(api.options(), tc.opts...)...))
+			retrying := embedderregistry.NewRetrying(embedderregistry.Text(emb), retry.Config{BaseDelay: time.Millisecond})
+			vectors, err := retrying.Embed(t.Context(), []ragtypes.ContentVariant{{Text: "hi"}})
+			if err != nil || len(vectors) != 1 || len(vectors[0]) != 2 {
+				t.Fatalf("embeddings = %v, err = %v", vectors, err)
+			}
+			api.mu.Lock()
+			defer api.mu.Unlock()
+			if len(api.exchanges) != 1 || api.embeddings != 2 {
+				t.Fatalf("exchanges = %d, embedding requests = %d, want 1 and 2", len(api.exchanges), api.embeddings)
+			}
+		})
+	}
 }
 
 // A failed identity token exchange is classified by what went wrong, not
