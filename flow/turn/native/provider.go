@@ -349,9 +349,11 @@ func fallbackRule(spec Spec) (func(error) bool, error) {
 // With fallbacks the members are composed with saige's fallback provider
 // under the spec's FallbackOn (see fallbackRule). Its default, an empty
 // FallbackOn, moves a call on to the next model on an outage, a rate limit,
-// an auth or context-length failure, or a model configuration rejection. It
-// stops on a cancelled run, invalid request, unavailable media, or an
-// exhausted budget. Each built-in member already retries its own
+// an auth or context-length failure, or a model configuration rejection.
+// Cancellation, invalid requests, unavailable media, and budget errors stop
+// the default error rule. The fallback provider also skips members that
+// reject the request before they can send its schema, options, or modality.
+// Each built-in member already retries its own
 // transient failures, so a member is given up on only once its retries are
 // spent. A stream that fails after it has delivered output is not replayed
 // on another model, since that would duplicate what the run already

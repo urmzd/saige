@@ -156,7 +156,7 @@ Behavior changes are also listed in [upgrade notes](../guides/upgrading.md).
 | Change | Migration |
 | --- | --- |
 | Anthropic and OpenAI chat adapters set SDK retries to 0. | Wrap with `retry.New(adapter, retry.DefaultConfig())`, or pass `WithMaxRetries(n)` to a bare adapter. |
-| `fallback.New` falls back on a local model configuration rejection before output. Cancellation, unavailable media, invalid requests, and budget errors stop the chain. | Set `FallbackOn: types.IsTransient` for transient-only fallback. |
+| `fallback.New` falls back on a local model configuration rejection before output. Cancellation, unavailable media, invalid requests, and budget errors stop the default error rule. The schema, options, and modality gates still skip members that cannot serve the request. | Set `FallbackOn: types.IsTransient` for transient-only fallback beyond those gates. |
 | Decorators reject a response schema or request options the inner provider cannot enforce (`ErrSchemaUnsupported`, `ErrOptionsUnsupported`). | Use a provider that implements `StructuredOutputProvider` or `OptionsProvider`, or drop the schema or option. |
 | A second `Invoke` or `Continue` on a busy branch fails with `ErrRunActive`. | Use `Agent.Submit` or `EventStream.Submit` to queue or steer into the active run. |
 | Required and named tool choices apply to one turn, then revert to auto. | Set the choice again if a later turn must be forced. |

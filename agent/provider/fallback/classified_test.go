@@ -53,6 +53,7 @@ func TestDefaultPolicyStopsOnTerminalErrors(t *testing.T) {
 			return &scriptProvider{deltas: []types.Delta{types.ErrorDelta{Error: &types.ProviderError{Kind: types.ErrorKindInvalidRequest, Err: errors.New("bad field")}}}}
 		}, nil, false},
 		{"media unavailable", nil, fmt.Errorf("part at index 0: %w", types.ErrMediaUnavailable), false},
+		{"modality rejection with a media cause", nil, errors.Join(types.ErrModalityUnsupported, types.ErrMediaUnavailable), true},
 		{"context length reaches a larger model", func() *scriptProvider {
 			return &scriptProvider{deltas: []types.Delta{types.ErrorDelta{Error: &types.ProviderError{Kind: types.ErrorKindContextLength, Err: errors.New("too long")}}}}
 		}, nil, true},
