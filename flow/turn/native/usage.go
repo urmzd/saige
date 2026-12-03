@@ -1,6 +1,7 @@
 package native
 
 import (
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -23,8 +24,8 @@ const DefaultAccounting = "turn"
 //
 // An agent with fallback models has more than one rate card, and a call is
 // priced on the card of the model that answered it, found by the model name
-// the response reports. A call that cannot be attributed to exactly one model
-// is reported with its tokens and no cost, for the same reason.
+// the response reports. When more than one model matches, the call can still
+// be priced if every matching card agrees.
 type accountant struct {
 	prefix string
 	agent  string
@@ -69,9 +70,8 @@ func newAccountant(prefix, agent, model string, provider saigetypes.Provider, mo
 // capsFor returns what to price a call on, and whether it may be priced at
 // all. One model is its own answer. In a chain, the member whose model the
 // response names: exactly, or as the dated snapshot of an alias
-// ("claude-x-20260101" for "claude-x"), the longest such name winning. Two
-// members that match equally (one model behind two providers) cannot be told
-// apart from the response, so such a call is not priced.
+// ("claude-x-20260101" for "claude-x"), the longest such name winning.
+// Equally matching members must agree on the rate card to price the call.
 func (a *accountant) capsFor(responseModel string) (saigetypes.ModelCapabilities, bool) {
 	if len(a.members) == 0 {
 		return a.caps, true
@@ -90,10 +90,20 @@ func (a *accountant) capsFor(responseModel string) (saigetypes.ModelCapabilities
 			}
 		}
 	}
-	if len(found) != 1 {
+	if len(found) == 0 {
 		return saigetypes.ModelCapabilities{}, false
 	}
-	return a.members[found[0]].caps, true
+	caps := a.members[found[0]].caps
+	for _, i := range found[1:] {
+		other := a.members[i].caps
+		if !reflect.DeepEqual(caps.Pricing, other.Pricing) {
+			return saigetypes.ModelCapabilities{}, false
+		}
+		if caps.ContextWindow != other.ContextWindow {
+			caps.ContextWindow = 0
+		}
+	}
+	return caps, true
 }
 
 // call reports one model call. saige reports usage once per completed provider
@@ -128,8 +138,14 @@ func (a *accountant) call(d saigetypes.UsageDelta) event.UsageCall {
 	c.CachedPromptTokens = d.CachedPromptTokens
 	c.CacheWriteTokens = d.CacheWriteTokens
 	c.CompletionTokens = d.CompletionTokens
-	if billed.Total() == 0 {
-		// The provider reported no tokens for a call it served: saige
+	if len(billed.ServerToolUses) > 0 {
+		c.ServerToolUses = make(map[string]int, len(billed.ServerToolUses))
+		for kind, uses := range billed.ServerToolUses {
+			c.ServerToolUses[string(kind)] = uses
+		}
+	}
+	if billed.Total() == 0 && len(billed.ServerToolUses) == 0 {
+		// The provider reported no usage for a call it served: saige
 		// still reports the call, and pricing it would claim it cost
 		// nothing. It is counted, with no cost.
 		return c

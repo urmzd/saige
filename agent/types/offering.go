@@ -404,6 +404,7 @@ func (o Offering) TierPricing(t ServiceTier) (Pricing, bool) {
 	p := o.Pricing
 	p.BatchDiscount, p.BatchCachedInputPerMTok = 0, 0
 	p.Modal = o.modal()
+	p.ServerToolFees = maps.Clone(o.ServerToolFees)
 	if t == "" || t == ServiceStandard {
 		return p, true
 	}
@@ -412,7 +413,9 @@ func (o Offering) TierPricing(t ServiceTier) (Pricing, bool) {
 		return Pricing{}, false
 	}
 	if spec.Pricing != nil {
-		return *spec.Pricing, true
+		p = *spec.Pricing
+		p.ServerToolFees = maps.Clone(o.ServerToolFees)
+		return p, true
 	}
 	if p.IsZero() || p.Free {
 		return p, true
@@ -508,6 +511,7 @@ func (o Offering) Capabilities() ModelCapabilities {
 	mc.DialMap = o.DialMap.Clone()
 	mc.Pricing = o.Pricing
 	mc.Pricing.Modal = o.modal()
+	mc.Pricing.ServerToolFees = maps.Clone(o.ServerToolFees)
 	if b, ok := o.Tiers[ServiceBatch]; ok && !o.Pricing.IsZero() {
 		mc.Pricing.BatchDiscount, mc.Pricing.BatchCachedInputPerMTok = b.Discount, b.CachedInputPerMTok
 	}
@@ -644,6 +648,7 @@ func OfferingFromCapabilities(mc ModelCapabilities) Offering {
 	o.Pricing = mc.Pricing
 	o.Pricing.BatchDiscount, o.Pricing.BatchCachedInputPerMTok = 0, 0
 	o.Pricing.Modal, o.ModalityPricing = nil, maps.Clone(mc.Pricing.Modal)
+	o.Pricing.ServerToolFees, o.ServerToolFees = nil, maps.Clone(mc.Pricing.ServerToolFees)
 	if !mc.Pricing.IsZero() && (mc.Pricing.BatchDiscount != 0 || mc.Pricing.BatchCachedInputPerMTok != 0) {
 		o.Tiers = map[ServiceTier]TierSpec{ServiceBatch: {Transport: TransportBatch,
 			Discount: mc.Pricing.BatchDiscount, CachedInputPerMTok: mc.Pricing.BatchCachedInputPerMTok}}

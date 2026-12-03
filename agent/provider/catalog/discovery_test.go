@@ -139,6 +139,33 @@ func TestServerToolFee(t *testing.T) {
 	}
 }
 
+func TestCatalogPricingIncludesSearchFees(t *testing.T) {
+	for _, tc := range []struct {
+		provider types.ProviderName
+		model    string
+		fee      float64
+	}{
+		{"anthropic", "claude-sonnet-4-5", 0.01},
+		{"google", "gemini-3-flash-preview", 0.014},
+	} {
+		t.Run(tc.model, func(t *testing.T) {
+			price := MustLookup(tc.provider, tc.model).Pricing
+			tokens := types.TokenUsage{InputTokens: 10, OutputTokens: 3, Requests: 1}
+			search := tokens
+			search.ServerToolUses = map[types.ServerToolKind]int{types.ServerToolWebSearch: 2}
+			for _, p := range []types.Pricing{price, price.Batch()} {
+				if got := p.Cost(search) - p.Cost(tokens); p.Unpriced(search) || got != types.USD(2*tc.fee) {
+					t.Errorf("two searches cost %v above tokens, want %v", got, types.USD(2*tc.fee))
+				}
+			}
+			delete(price.ServerToolFees, types.ServerToolWebSearch)
+			if MustLookup(tc.provider, tc.model).Pricing.Unpriced(search) {
+				t.Error("mutating a pricing snapshot changed the catalog")
+			}
+		})
+	}
+}
+
 func TestReconcile(t *testing.T) {
 	Register(Entry{Provider: "reconcile-test", Prefix: "alpha", Tier: TierStandard,
 		Caps: types.ModelCapabilities{ContextWindow: 1000}})

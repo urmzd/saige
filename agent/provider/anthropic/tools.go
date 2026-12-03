@@ -12,6 +12,13 @@ import (
 
 var _ catalog.ModelLister = (*Adapter)(nil)
 
+func webSearchUses(searches int) map[types.ServerToolKind]int {
+	if searches <= 0 {
+		return nil
+	}
+	return map[types.ServerToolKind]int{types.ServerToolWebSearch: searches}
+}
+
 // WithToolChoice constrains whether and which tool the model calls: auto,
 // none, required (Anthropic "any") or a named tool. The model must declare
 // CapToolChoice. A manual thinking budget accepts only auto and none, and a

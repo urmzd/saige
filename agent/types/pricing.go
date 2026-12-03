@@ -2,6 +2,7 @@ package types
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 )
 
@@ -68,8 +69,7 @@ type Pricing struct {
 	// CacheWritePerMTok is the premium rate for populating a prompt cache. Zero
 	// means "same as input".
 	CacheWritePerMTok float64
-	// PerRequest is a flat charge per call, used by server-side tools such as
-	// web search that bill per invocation rather than per token.
+	// PerRequest is a flat charge per model request.
 	PerRequest float64
 	// BatchDiscount is the fraction taken off every token rate for a call
 	// made through the vendor's batch API, such as 0.5 for half price. Zero
@@ -98,17 +98,26 @@ type Pricing struct {
 	// set: billing it at text rates would under-count, as audio usually
 	// costs more.
 	Modal map[Modality]ModalityRate `json:",omitempty"`
+	// ServerToolFees are flat charges per reported use, on top of token
+	// and request charges. An absent fee leaves that tool unpriced.
+	ServerToolFees map[ServerToolKind]Fee `json:",omitempty"`
 }
 
 // Unpriced reports whether u cannot be costed at these rates: usage on an
 // all-zero card, or usage of a non-text modality the card has no rate for
-// in that direction. A Budget treats an unpriced call as it treats an
+// in that direction, or server tool use the card does not price in its
+// currency. A Budget treats an unpriced call as it treats an
 // unpriced model (ErrUnpriced unless the policy allows it).
 func (p Pricing) Unpriced(u TokenUsage) bool {
+	for kind, uses := range u.ServerToolUses {
+		if _, priced := p.serverToolFee(kind); uses > 0 && !priced {
+			return true
+		}
+	}
 	if p.Free {
 		return false
 	}
-	if p.IsZero() {
+	if p.baseRatesUnset() {
 		return u.Total() > 0
 	}
 	for m, n := range u.InputByModality {
@@ -124,13 +133,23 @@ func (p Pricing) Unpriced(u TokenUsage) bool {
 	return false
 }
 
+func (p Pricing) serverToolFee(kind ServerToolKind) (Fee, bool) {
+	fee, ok := p.ServerToolFees[kind]
+	currency := fee.Currency
+	if currency == "" {
+		currency = DefaultCurrency
+	}
+	return fee, ok && currency == p.currency()
+}
+
 // IsZero reports whether any rate is set. An all-zero Pricing means the model
 // is unpriced, which is different from being free.
 func (p Pricing) IsZero() bool {
-	if p.Free {
-		return false // priced, at zero
-	}
-	return p.InputPerMTok == 0 && p.OutputPerMTok == 0 &&
+	return p.baseRatesUnset() && len(p.ServerToolFees) == 0
+}
+
+func (p Pricing) baseRatesUnset() bool {
+	return !p.Free && p.InputPerMTok == 0 && p.OutputPerMTok == 0 &&
 		p.CachedInputPerMTok == 0 && p.CacheWritePerMTok == 0 && p.PerRequest == 0
 }
 
@@ -145,7 +164,7 @@ func (p Pricing) currency() string {
 	return p.Currency
 }
 
-// TokenUsage is the token breakdown a cost is computed from. It is separate
+// TokenUsage is the usage breakdown a cost is computed from. It is separate
 // from UsageDelta because a delta is a streaming increment while this is a
 // settled total, and to separate input cache tiers from generated tokens.
 type TokenUsage struct {
@@ -165,6 +184,9 @@ type TokenUsage struct {
 	// was reported.
 	InputByModality  map[Modality]int `json:",omitempty"`
 	OutputByModality map[Modality]int `json:",omitempty"`
+	// ServerToolUses counts provider-executed tool billing units, such as
+	// individual search queries.
+	ServerToolUses map[ServerToolKind]int `json:",omitempty"`
 }
 
 // Add accumulates another usage into this one.
@@ -174,22 +196,16 @@ func (u *TokenUsage) Add(other TokenUsage) {
 	u.CacheWriteTokens += other.CacheWriteTokens
 	u.OutputTokens += other.OutputTokens
 	u.Requests += other.Requests
-	u.InputByModality = addModalities(u.InputByModality, other.InputByModality)
-	u.OutputByModality = addModalities(u.OutputByModality, other.OutputByModality)
+	u.InputByModality = mergeUsageCounts(u.InputByModality, other.InputByModality, false)
+	u.OutputByModality = mergeUsageCounts(u.OutputByModality, other.OutputByModality, false)
+	u.ServerToolUses = mergeUsageCounts(u.ServerToolUses, other.ServerToolUses, false)
 }
 
-func addModalities(a, b map[Modality]int) map[Modality]int {
-	if len(b) == 0 {
-		return a
-	}
-	out := make(map[Modality]int, len(a)+len(b))
-	for m, n := range a {
-		out[m] = n
-	}
-	for m, n := range b {
-		out[m] += n
-	}
-	return out
+func (u TokenUsage) clone() TokenUsage {
+	u.InputByModality = maps.Clone(u.InputByModality)
+	u.OutputByModality = maps.Clone(u.OutputByModality)
+	u.ServerToolUses = maps.Clone(u.ServerToolUses)
+	return u
 }
 
 // Total returns every token counted, cached and uncached.
@@ -211,8 +227,9 @@ func UsageFromDelta(d UsageDelta) TokenUsage {
 		CacheWriteTokens:  written,
 		OutputTokens:      d.CompletionTokens,
 		Requests:          max(1, d.Requests),
-		InputByModality:   addModalities(nil, d.PromptByModality),
-		OutputByModality:  addModalities(nil, d.CompletionByModality),
+		InputByModality:   maps.Clone(d.PromptByModality),
+		OutputByModality:  maps.Clone(d.CompletionByModality),
+		ServerToolUses:    maps.Clone(d.ServerToolUses),
 	}
 }
 
@@ -224,8 +241,14 @@ func UsageFromDelta(d UsageDelta) TokenUsage {
 // a modality with no rate stay at the text rates, a lower bound, and make
 // the usage Unpriced.
 func (p Pricing) Cost(u TokenUsage) Cost {
+	var toolCost Cost
+	for kind, uses := range u.ServerToolUses {
+		if fee, priced := p.serverToolFee(kind); uses > 0 && priced {
+			toolCost += USD(float64(uses) * fee.PerUse)
+		}
+	}
 	if p.Free {
-		return 0
+		return toolCost
 	}
 	var modal float64
 	for m, n := range u.InputByModality {
@@ -255,7 +278,7 @@ func (p Pricing) Cost(u TokenUsage) Cost {
 		perMTok(u.CacheWriteTokens, writeRate) +
 		perMTok(u.OutputTokens, p.OutputPerMTok) +
 		float64(u.Requests)*p.PerRequest + modal
-	return USD(total)
+	return USD(total) + toolCost
 }
 
 func perMTok(tokens int, ratePerM float64) float64 {

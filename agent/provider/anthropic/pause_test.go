@@ -115,6 +115,9 @@ func TestPauseTurnContinues(t *testing.T) {
 	if usage.PromptTokens != 100+5 || usage.CompletionTokens != 35 || usage.CachedPromptTokens != 5 || usage.Requests != 2 {
 		t.Fatalf("usage = %+v, want both requests added up", usage)
 	}
+	if got := usage.ServerToolUses[types.ServerToolWebSearch]; got != 3 {
+		t.Errorf("web search uses = %d, want 3 across the two requests", got)
+	}
 
 	bodies := requests()
 	if len(bodies) != 2 {

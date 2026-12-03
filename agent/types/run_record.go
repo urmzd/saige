@@ -2,6 +2,7 @@ package types
 
 import (
 	"encoding/json"
+	"maps"
 	"slices"
 )
 
@@ -95,12 +96,13 @@ type UsagePart struct {
 	// Calls is the number of model calls the record covers. Zero means one.
 	Calls int `json:"calls,omitempty"`
 	// Requests is the number of vendor requests, when more than one.
-	Requests           int  `json:"requests,omitempty"`
-	PromptTokens       int  `json:"prompt_tokens,omitempty"`
-	CachedPromptTokens int  `json:"cached_prompt_tokens,omitempty"`
-	CacheWriteTokens   int  `json:"cache_write_tokens,omitempty"`
-	CompletionTokens   int  `json:"completion_tokens,omitempty"`
-	CacheHit           bool `json:"cache_hit,omitempty"`
+	Requests           int                    `json:"requests,omitempty"`
+	PromptTokens       int                    `json:"prompt_tokens,omitempty"`
+	CachedPromptTokens int                    `json:"cached_prompt_tokens,omitempty"`
+	CacheWriteTokens   int                    `json:"cache_write_tokens,omitempty"`
+	CompletionTokens   int                    `json:"completion_tokens,omitempty"`
+	ServerToolUses     map[ServerToolKind]int `json:"server_tool_uses,omitempty"`
+	CacheHit           bool                   `json:"cache_hit,omitempty"`
 	// Cost is what the record cost. OtherCosts holds amounts in other
 	// currencies, never converted. Unpriced counts calls with no price.
 	Cost       *Money  `json:"cost,omitempty"`
@@ -180,6 +182,7 @@ func (p UsagePart) clone() UsagePart {
 		p.Cost = &c
 	}
 	p.OtherCosts = slices.Clone(p.OtherCosts)
+	p.ServerToolUses = maps.Clone(p.ServerToolUses)
 	return p
 }
 

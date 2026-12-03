@@ -17,7 +17,10 @@ event: content_block_stop
 data: {"type":"content_block_stop","index":1}
 
 event: message_delta
-data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null},"usage":{"output_tokens":15}}
+data: {"type":"message_delta","delta":{"stop_reason":null,"stop_sequence":null,"stop_details":null},"usage":{"output_tokens":15}}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null,"stop_details":null},"usage":{"server_tool_use":{"web_search_requests":2}}}
 
 event: message_stop
 data: {"type":"message_stop"}

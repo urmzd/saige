@@ -109,6 +109,10 @@ func TestUpgradeV1Golden(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := jsonLines(t, lookupRecords(c))
+	if *update {
+		checkGolden(t, filepath.Join("v1", "lookup_golden.json"), got)
+		return
+	}
 	want, err := os.ReadFile(filepath.Join("testdata", "v1", "lookup_golden.json"))
 	if err != nil {
 		t.Fatal(err)

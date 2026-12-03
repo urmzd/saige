@@ -138,7 +138,7 @@ func (b *Budget) Policy() BudgetPolicy { return b.policy }
 
 // Record adds usage for a model and returns the status after adding it.
 //
-// An unpriced model, or usage of a modality its card has no rate for,
+// An unpriced model, or usage of a modality or server tool its card has no rate for,
 // returns ErrUnpriced unless the policy allows it. Usage is
 // still recorded in that case, so a report shows what was spent even where it
 // could not be costed.
@@ -227,11 +227,11 @@ func (b *Budget) Remaining() Cost {
 	return rem
 }
 
-// Usage returns the accumulated token totals.
+// Usage returns the accumulated usage totals.
 func (b *Budget) Usage() TokenUsage {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return b.usage
+	return b.usage.clone()
 }
 
 // Report is a per-model spend breakdown.
@@ -253,7 +253,7 @@ func (b *Budget) Breakdown() []Report {
 	defer b.mu.Unlock()
 	out := make([]Report, 0, len(b.byModel))
 	for model, u := range b.byModel {
-		out = append(out, Report{Model: model, Usage: u, Cost: b.costs[model], Currency: b.currency[model]})
+		out = append(out, Report{Model: model, Usage: u.clone(), Cost: b.costs[model], Currency: b.currency[model]})
 	}
 	return out
 }

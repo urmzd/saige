@@ -2,6 +2,7 @@ package event
 
 import (
 	"encoding/json"
+	"maps"
 	"slices"
 
 	"github.com/urmzd/saige/flow/address"
@@ -35,6 +36,7 @@ func (u Usage) Add(o Usage) Usage {
 	u.CachedPromptTokens += o.CachedPromptTokens
 	u.CacheWriteTokens += o.CacheWriteTokens
 	u.CompletionTokens += o.CompletionTokens
+	u.addServerToolUses(o.ServerToolUses)
 	u.UnpricedCalls += o.UnpricedCalls
 	if o.Cost != nil {
 		u = u.addCost(*o.Cost)
@@ -54,6 +56,7 @@ func (u Usage) AddCall(c UsageCall) Usage {
 	u.CachedPromptTokens += c.CachedPromptTokens
 	u.CacheWriteTokens += c.CacheWriteTokens
 	u.CompletionTokens += c.CompletionTokens
+	u.addServerToolUses(c.ServerToolUses)
 	switch {
 	case c.Cost != nil:
 		u = u.addCost(*c.Cost)
@@ -61,6 +64,20 @@ func (u Usage) AddCall(c UsageCall) Usage {
 		u.UnpricedCalls++
 	}
 	return u
+}
+
+func (u *Usage) addServerToolUses(uses map[string]int) {
+	if len(uses) == 0 {
+		return
+	}
+	tally := maps.Clone(u.ServerToolUses)
+	if tally == nil {
+		tally = make(map[string]int, len(uses))
+	}
+	for kind, count := range uses {
+		tally[kind] += count
+	}
+	u.ServerToolUses = tally
 }
 
 func (u Usage) addCost(c Cost) Usage {

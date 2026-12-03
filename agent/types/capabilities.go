@@ -1,6 +1,7 @@
 package types
 
 import (
+	"maps"
 	"reflect"
 	"sort"
 )
@@ -329,6 +330,7 @@ func (mc ModelCapabilities) clone() ModelCapabilities {
 	out.ServerTools = append([]ServerToolKind(nil), mc.ServerTools...)
 	out.Notes = append([]string(nil), mc.Notes...)
 	out.DialMap = mc.DialMap.Clone()
+	out.Pricing.ServerToolFees = maps.Clone(mc.Pricing.ServerToolFees)
 	out.Media = ContentSupport{NativeTypes: map[MediaType]bool{}}
 	for mt, ok := range mc.Media.NativeTypes {
 		if ok {
@@ -456,11 +458,10 @@ func worsePricing(a, b Pricing) Pricing {
 		return Pricing{}
 	}
 
-	// Two genuinely free members stay free. Falling through would drop the Free
-	// flag and produce all-zero rates, which reads back as unpriced and would
-	// refuse a run that costs nothing at all.
+	fees := worseServerToolFees(a, b)
+	// Free base calls stay free even if their cards carry separate tool fees.
 	if a.Free && b.Free {
-		return Pricing{Free: true, Currency: a.Currency, AsOf: worseAsOf(a, b), Source: joinSource(a, b)}
+		return Pricing{Free: true, Currency: a.Currency, AsOf: worseAsOf(a, b), Source: joinSource(a, b), ServerToolFees: fees}
 	}
 
 	// Rates in different currencies cannot be compared, let alone maxed, and
@@ -471,6 +472,9 @@ func worsePricing(a, b Pricing) Pricing {
 		return Pricing{}
 	}
 
+	if a.baseRatesUnset() || b.baseRatesUnset() {
+		return Pricing{Currency: a.Currency, AsOf: worseAsOf(a, b), Source: joinSource(a, b), ServerToolFees: fees}
+	}
 	return Pricing{
 		Currency:           a.Currency,
 		InputPerMTok:       maxFloat(a.InputPerMTok, b.InputPerMTok),
@@ -484,7 +488,31 @@ func worsePricing(a, b Pricing) Pricing {
 		AsOf:                    worseAsOf(a, b),
 		Source:                  joinSource(a, b),
 		Modal:                   worseModal(a.Modal, b.Modal),
+		ServerToolFees:          fees,
 	}
+}
+
+// worseServerToolFees keeps the costlier rate for tools that both cards price.
+func worseServerToolFees(a, b Pricing) map[ServerToolKind]Fee {
+	if a.currency() != b.currency() {
+		return nil
+	}
+	var out map[ServerToolKind]Fee
+	for kind := range a.ServerToolFees {
+		af, aOK := a.serverToolFee(kind)
+		bf, bOK := b.serverToolFee(kind)
+		if !aOK || !bOK {
+			continue
+		}
+		if out == nil {
+			out = make(map[ServerToolKind]Fee)
+		}
+		out[kind] = af
+		if bf.PerUse > af.PerUse {
+			out[kind] = bf
+		}
+	}
+	return out
 }
 
 // worseModal keeps the modalities both cards price, at the costlier rate
