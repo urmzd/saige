@@ -24,25 +24,20 @@ import (
 // people and never sent to a model, including nested agents' and streaming
 // tools' output.
 type messages struct {
-	t              *Translator
-	logger         *slog.Logger
-	send           func(event.Body) error
-	asm            journal.Assembler
-	textProvenance event.TextProvenance
+	t      *Translator
+	logger *slog.Logger
+	send   func(event.Body) error
+	asm    journal.Assembler
 	// calls maps an open tool call part of the turn's own agent to its id,
 	// by part index, for a part that ends without one.
 	calls map[int]string
 }
 
-func newMessages(t *Translator, send func(event.Body) error, logger *slog.Logger, legacy bool) *messages {
+func newMessages(t *Translator, send func(event.Body) error, logger *slog.Logger) *messages {
 	if logger == nil {
 		logger = slog.Default()
 	}
-	textProvenance := event.TextSole
-	if legacy {
-		textProvenance = event.TextTwin
-	}
-	return &messages{t: t, send: send, logger: logger, textProvenance: textProvenance, calls: map[int]string{}}
+	return &messages{t: t, send: send, logger: logger, calls: map[int]string{}}
 }
 
 // delta publishes d and folds it into the turn's messages. Its translated
@@ -57,7 +52,9 @@ func (p *messages) delta(d saigetypes.Delta, translated event.Body) error {
 			p.logger.Warn("flow/turn/native: a delta was not published", "error", err)
 		} else {
 			if _, text := translated.(event.Text); text {
-				b.TextProvenance = p.textProvenance
+				// The turn already emitted the translated frame. A host
+				// publishing only messages marks this as sole instead.
+				b.TextProvenance = event.TextTwin
 			}
 			if err := p.send(b); err != nil {
 				return err

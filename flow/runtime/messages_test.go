@@ -592,7 +592,7 @@ func TestLiveTextProvenanceSurvivesTheJournal(t *testing.T) {
 					}
 					part, ok := d.(saigetypes.PartDelta)
 					if !ok || part.Text == "" {
-						if b.TextProvenance != "" {
+						if b.TextProvenance != "" || b.LegacyTextSeq != 0 {
 							t.Errorf("%s claims text provenance %q", b.Kind, b.TextProvenance)
 						}
 						break
@@ -601,9 +601,11 @@ func TestLiveTextProvenanceSurvivesTheJournal(t *testing.T) {
 						t.Errorf("path %q provenance = %q, want %q", path, b.TextProvenance, tc.want)
 					}
 					if b.TextProvenance == event.TextTwin {
-						if twin, ok := previous.Data.(event.Text); !ok || !slices.Equal(twin.Parent, path) || runjournal.Clip(twin.Text) != part.Text {
+						if twin, ok := previous.Data.(event.Text); !ok || b.LegacyTextSeq != previous.Seq || !slices.Equal(twin.Parent, path) || runjournal.Clip(twin.Text) != part.Text {
 							t.Errorf("path %q typed text has no corresponding legacy fragment before it", path)
 						}
+					} else if b.LegacyTextSeq != 0 {
+						t.Errorf("path %q has a legacy sequence without a published twin", path)
 					}
 					typed = append(typed, event.Text{Text: part.Text, Parent: path})
 				}
@@ -636,8 +638,8 @@ func TestOlderLiveTextHasUnknownProvenance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := b.(event.MessageDelta).TextProvenance; got != "" {
-		t.Fatalf("old text provenance = %q, want unknown", got)
+	if got := b.(event.MessageDelta); got.TextProvenance != "" || got.LegacyTextSeq != 0 {
+		t.Fatalf("old text provenance = %q at %d, want unknown", got.TextProvenance, got.LegacyTextSeq)
 	}
 	encoded, err := json.Marshal(b)
 	if err != nil || string(encoded) != raw {

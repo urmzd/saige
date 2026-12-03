@@ -76,6 +76,9 @@ type MessageDelta struct {
 	// TextProvenance is set on live text when the publisher knows whether it
 	// also published a legacy event for the fragment.
 	TextProvenance TextProvenance `json:"text_provenance,omitempty"`
+	// LegacyTextSeq identifies the twin in the same run when the durable
+	// publisher assigned its sequence. It is zero when no sequence is known.
+	LegacyTextSeq uint64 `json:"legacy_text_seq,omitempty"`
 }
 
 // Internal reports whether the message is the run's own record.

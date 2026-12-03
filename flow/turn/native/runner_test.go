@@ -16,6 +16,8 @@ import (
 	"github.com/urmzd/saige/flow/address"
 	"github.com/urmzd/saige/flow/connector"
 	"github.com/urmzd/saige/flow/event"
+	"github.com/urmzd/saige/flow/journal"
+	"github.com/urmzd/saige/flow/turn"
 	"github.com/urmzd/saige/flow/turn/native"
 )
 
@@ -71,6 +73,35 @@ func TestOfflineProviderStreamsAScriptedTurn(t *testing.T) {
 	}
 	if res.Chunks != 2 {
 		t.Errorf("Result.Chunks is %d, want 2", res.Chunks)
+	}
+}
+
+func TestTheNativeCallbackReceivesBothTextFrames(t *testing.T) {
+	r, err := native.New(offlineRevision(1, "You document things."), native.WithScript(agenttest.TextResponse("updated")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var legacy string
+	var typed event.MessageDelta
+	ctx := turn.WithEvents(t.Context(), turn.EventsMessages)
+	_, err = r.Run(ctx, native.Turn{Text: "update the docs"}, func(_ context.Context, c event.Body) error {
+		switch b := c.(type) {
+		case event.Text:
+			legacy = b.Text
+		case event.MessageDelta:
+			if b.Kind == saigetypes.WirePartDelta {
+				typed = b
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, _, err := journal.DecodeDelta(typed)
+	part, ok := d.(saigetypes.PartDelta)
+	if err != nil || !ok || part.Text != "updated" || legacy != part.Text || typed.TextProvenance != event.TextTwin || typed.LegacyTextSeq != 0 {
+		t.Fatalf("native text was %q and %+v (%v), want both frames without a sequence", legacy, typed, err)
 	}
 }
 

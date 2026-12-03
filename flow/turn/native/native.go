@@ -950,8 +950,8 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 	// pub publishes the turn in saige's message model, when the run does
 	// (turn.EventsFrom): every delta, and the messages they make.
 	var pub *messages
-	if events := turn.EventsFrom(ctx); events.Messages() {
-		pub = newMessages(translator, send, r.logger, events.Legacy())
+	if turn.EventsFrom(ctx).Messages() {
+		pub = newMessages(translator, send, r.logger)
 		if err := pub.citations(retrieved); err != nil {
 			return res, err
 		}

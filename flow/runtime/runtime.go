@@ -1159,6 +1159,7 @@ func (r *Runtime) executeAgent(ctx context.Context, in Input, resume *native.Par
 	// which a sandbox serializes into its task, never carries it.
 	execCtx = event.WithActor(execCtx, in.Actor())
 	execCtx, activity := r.activityContext(execCtx, req)
+	var lastText publishedText
 	out, err := r.execute(execCtx, in, req, func(ctx context.Context, body event.Body) error {
 		// A call is counted when it is reported, before it is published:
 		// the tokens were spent whether or not the bus takes the event.
@@ -1172,7 +1173,7 @@ func (r *Runtime) executeAgent(ctx context.Context, in Input, resume *native.Par
 				}
 			}
 		}
-		err := r.publishBody(ctx, in, &b, body)
+		err := r.publishBody(ctx, in, &b, body, &lastText)
 		if errors.Is(err, ErrSeqExhausted) {
 			// The band is spent. Retrying would produce the same flood, so
 			// this is terminal rather than another paid attempt.
