@@ -84,3 +84,41 @@ func TestWorkMountProbeRejectsASeparateFilesystemAndCleansUp(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkMountProbeSupportsAnImageWithoutShell(t *testing.T) {
+	root := t.TempDir()
+	bin := filepath.Join(t.TempDir(), "docker")
+	const script = `#!/bin/sh
+set -eu
+case "$1" in
+    exec) exit 127 ;;
+    cp)
+        if [ "$2" = '-' ]; then
+            tar -xf - -C "$MOUNT_TEST_ROOT${3#*:}"
+        else
+            item=${2#*:}
+            tar -cf - -C "$MOUNT_TEST_ROOT${item%/*}" "${item##*/}"
+        fi ;;
+    *) exit 2 ;;
+esac
+`
+	if err := os.WriteFile(bin, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	d := &Driver{bin: bin, env: []string{"PATH=" + os.Getenv("PATH"), "MOUNT_TEST_ROOT=" + root}}
+	i := &instance{d: d, workload: "example", work: filepath.Join(root, "work"), project: filepath.Join(root, "project"), me: filepath.Join(root, "me")}
+	for _, dir := range []string{i.work, i.project, i.me} {
+		if err := os.Mkdir(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := i.checkWorkMounts(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{i.work, i.project, i.me} {
+		files, err := os.ReadDir(dir)
+		if err != nil || len(files) != 0 {
+			t.Fatalf("probe left files in %q: %v, %v", dir, files, err)
+		}
+	}
+}

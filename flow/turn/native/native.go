@@ -148,6 +148,7 @@ import (
 
 	saige "github.com/urmzd/saige/agent"
 	"github.com/urmzd/saige/agent/convert"
+	saigeotel "github.com/urmzd/saige/agent/otel"
 	saigetypes "github.com/urmzd/saige/agent/types"
 
 	"github.com/urmzd/saige/flow/event"
@@ -358,8 +359,8 @@ type Runner struct {
 	unavailable []UnavailableTool
 	// schema is what the final answer is constrained to (Spec.Output);
 	// nil is free text.
-	schema       *saigetypes.ParameterSchema
-	agentOptions []saige.Option
+	schema  *saigetypes.ParameterSchema
+	tracing *saigeotel.Config
 }
 
 // UnavailableTool is a tool the revision grants that this process could not
@@ -413,18 +414,18 @@ type config struct {
 	forcePrompt string
 	logger      *slog.Logger
 	// compaction and promptCache are the context policy; see context.go.
-	compaction   Compaction
-	promptCache  string
-	files        *resolve.Resolver
-	toolArgs     ToolArguments
-	strictTools  bool
-	agentOptions []saige.Option
+	compaction  Compaction
+	promptCache string
+	files       *resolve.Resolver
+	toolArgs    ToolArguments
+	strictTools bool
+	tracing     *saigeotel.Config
 }
 
-// WithAgentOptions configures the agent created for each turn after its
-// provider, tools and runtime hooks have been assembled.
-func WithAgentOptions(opts ...saige.Option) Option {
-	return func(c *config) { c.agentOptions = append(c.agentOptions, opts...) }
+// WithTracing instruments native turns, including their provider and tools,
+// with Saige's OpenTelemetry tracing and metrics.
+func WithTracing(cfg saigeotel.Config) Option {
+	return func(c *config) { c.tracing = &cfg }
 }
 
 // WithStrictTools makes a granted tool that cannot be resolved fail New with
@@ -572,21 +573,21 @@ func New(rev Revision, opts ...Option) (*Runner, error) {
 	}
 
 	return &Runner{
-		rev:          rev,
-		provider:     provider,
-		models:       models,
-		tools:        tools,
-		unavailable:  unavailable,
-		retriever:    cfg.retriever,
-		files:        cfg.files,
-		maxIter:      stepLimit(rev, cfg.maxIter),
-		forceFinal:   cfg.forceFinal,
-		forcePrompt:  cfg.forcePrompt,
-		logger:       cfg.logger,
-		compaction:   cfg.compaction,
-		toolArgs:     cfg.toolArgs,
-		schema:       schema,
-		agentOptions: cfg.agentOptions,
+		rev:         rev,
+		provider:    provider,
+		models:      models,
+		tools:       tools,
+		unavailable: unavailable,
+		retriever:   cfg.retriever,
+		files:       cfg.files,
+		maxIter:     stepLimit(rev, cfg.maxIter),
+		forceFinal:  cfg.forceFinal,
+		forcePrompt: cfg.forcePrompt,
+		logger:      cfg.logger,
+		compaction:  cfg.compaction,
+		toolArgs:    cfg.toolArgs,
+		schema:      schema,
+		tracing:     cfg.tracing,
 	}, nil
 }
 
@@ -973,7 +974,10 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 		}
 		return pub.flush()
 	}
-	agent, err := saige.New(agentCfg, r.agentOptions...)
+	if r.tracing != nil {
+		saigeotel.WithTracing(*r.tracing)(&agentCfg)
+	}
+	agent, err := saige.New(agentCfg)
 	if err != nil {
 		return res, fmt.Errorf("native: agent %q version %s: %w", r.rev.Spec.Name, r.rev.Version, err)
 	}

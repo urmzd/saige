@@ -1,12 +1,16 @@
 package docker
 
 import (
+	"archive/tar"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -87,6 +91,7 @@ func (i *instance) checkWorkMounts(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, preflightTimeout)
 	defer cancel()
 	probe := ".mount-" + isolate.NewID()
+	want := probe + "\n"
 	for _, dir := range []string{i.work, i.project, i.me} {
 		p := filepath.Join(dir, probe)
 		f, err := os.OpenFile(p, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644) //nolint:gosec // random, nonsensitive token read as the workload user
@@ -94,7 +99,7 @@ func (i *instance) checkWorkMounts(ctx context.Context) error {
 			return err
 		}
 		defer func() { _ = os.Remove(p) }()
-		_, err = io.WriteString(f, probe)
+		_, err = io.WriteString(f, want)
 		if err := errors.Join(err, f.Close()); err != nil {
 			return err
 		}
@@ -104,21 +109,70 @@ func (i *instance) checkWorkMounts(ctx context.Context) error {
 	}
 	const script = `
 for dir in /work /project /me; do
-    [ "$(cat "$dir/$1")" = "$1" ] || exit 1
+    IFS= read -r token < "$dir/$1" && [ "$token" = "$1" ] || exit 1
 done
-printf %s "$1" > "/work/$1.reply"
-printf %s "$1" > "/me/$1.reply"
+printf '%s\n' "$1" > "/work/$1.reply"
+printf '%s\n' "$1" > "/me/$1.reply"
 `
 	if _, err := i.d.cli(ctx, nil, "exec", i.workload, "/bin/sh", "-ec", script, "sh", probe); err != nil {
-		return err
+		var exit *exec.ExitError
+		if !errors.As(err, &exit) || exit.ExitCode() != 127 {
+			return err
+		}
+		// An image with an executable idle command need not contain a
+		// shell. Verify bind-mount visibility via Docker's copy API.
+		if err := i.copyMountProbe(ctx, probe, want); err != nil {
+			return err
+		}
 	}
 	for _, dir := range []string{i.work, i.me} {
 		reply, err := os.Lstat(filepath.Join(dir, probe+".reply"))
 		if err != nil {
 			return err
 		}
-		if !reply.Mode().IsRegular() || reply.Size() != int64(len(probe)) {
+		if !reply.Mode().IsRegular() || reply.Size() != int64(len(want)) {
 			return fmt.Errorf("mount %q did not return the host probe", filepath.Base(dir))
+		}
+	}
+	return nil
+}
+
+func (i *instance) copyMountProbe(ctx context.Context, probe, want string) error {
+	var reply bytes.Buffer
+	tw := tar.NewWriter(&reply)
+	if err := tw.WriteHeader(&tar.Header{Name: probe + ".reply", Mode: 0o644, Size: int64(len(want))}); err != nil {
+		return err
+	}
+	if _, err := io.WriteString(tw, want); err != nil {
+		return err
+	}
+	if err := tw.Close(); err != nil {
+		return err
+	}
+	for _, dir := range []string{isolate.WorkDir, isolate.ProjectDir, isolate.MeDir} {
+		from := i.workload + ":" + path.Join(dir, probe)
+		out := &limitBuffer{max: 16 << 10}
+		stderr := &tailBuffer{max: 4096}
+		cmd := i.d.command(ctx, "cp", from, "-")
+		cmd.Env, cmd.Stdout, cmd.Stderr = i.d.env, out, stderr
+		if err := cmd.Run(); err != nil {
+			return fmt.Errorf("read Docker mount %q: %w: %s", dir, err, stderr.String())
+		}
+		// Inspect one bounded archive entry, without extracting data from
+		// a container into the host filesystem.
+		tr := tar.NewReader(&out.buf)
+		header, err := tr.Next()
+		if err != nil || out.over || header.Typeflag != tar.TypeReg || header.Size != int64(len(want)) {
+			return fmt.Errorf("mount %q did not expose the host probe", dir)
+		}
+		data, err := io.ReadAll(io.LimitReader(tr, int64(len(want))+1))
+		if err != nil || string(data) != want {
+			return fmt.Errorf("mount %q did not expose the host probe's content", dir)
+		}
+		if dir != isolate.ProjectDir {
+			if _, err := i.d.cliIn(ctx, bytes.NewReader(reply.Bytes()), nil, "cp", "-", i.workload+":"+dir); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
