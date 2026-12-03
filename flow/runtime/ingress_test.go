@@ -115,6 +115,15 @@ func TestIngressMessagePinSurvivesRedeliveryAndModelRetry(t *testing.T) {
 		t.Fatalf("run did not retry: %+v", out)
 	}
 	for _, es := range [][]event.Envelope{w.bus.of(runID), stored(t, w, runID)} {
+		count := 0
+		for _, e := range es {
+			if m, ok := e.Data.(event.Message); ok && m.Role == string(types.RoleUser) {
+				count++
+			}
+		}
+		if count != 1 {
+			t.Fatalf("published %d user message bodies across a retry, want one", count)
+		}
 		if msgs := ingressUserMessages(t, es); len(msgs) != 1 || types.TextOf(msgs[0]) != asked.Text {
 			t.Fatalf("user messages after a retry = %+v, want the request once", msgs)
 		}
