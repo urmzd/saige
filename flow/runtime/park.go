@@ -320,6 +320,7 @@ func (r *Runtime) awaitAnswers(ctx context.Context, at *attemptLog, out Outcome)
 	// is woken while a question is still open; with every question resolved
 	// it does not come this far.
 	if _, err := durable.Step(ctx, parkedStepPrefix+qs[0].ID, func(ctx context.Context) (struct{}, error) {
+		fresh = true
 		body := event.Parked{Attempt: at.attempt, Reason: reason, Question: &qs[0]}
 		if len(qs) > 1 {
 			body.Questions = qs
@@ -350,6 +351,12 @@ func (r *Runtime) awaitAnswers(ctx context.Context, at *attemptLog, out Outcome)
 					return nil, err
 				}
 				res[i] = x
+			}
+			if fresh {
+				// The park already closed this attempt's sequence band.
+				// Publish the stop from the next attempt.
+				r.wake(ctx, runID)
+				return nil, run.ErrParked
 			}
 			return res, nil
 		}

@@ -148,6 +148,7 @@ import (
 
 	saige "github.com/urmzd/saige/agent"
 	"github.com/urmzd/saige/agent/convert"
+	saigeotel "github.com/urmzd/saige/agent/otel"
 	saigetypes "github.com/urmzd/saige/agent/types"
 
 	"github.com/urmzd/saige/flow/event"
@@ -358,7 +359,8 @@ type Runner struct {
 	unavailable []UnavailableTool
 	// schema is what the final answer is constrained to (Spec.Output);
 	// nil is free text.
-	schema *saigetypes.ParameterSchema
+	schema  *saigetypes.ParameterSchema
+	tracing *saigeotel.Config
 }
 
 // UnavailableTool is a tool the revision grants that this process could not
@@ -417,6 +419,13 @@ type config struct {
 	files       *resolve.Resolver
 	toolArgs    ToolArguments
 	strictTools bool
+	tracing     *saigeotel.Config
+}
+
+// WithTracing instruments native turns, including their provider and tools,
+// with Saige's OpenTelemetry tracing and metrics.
+func WithTracing(cfg saigeotel.Config) Option {
+	return func(c *config) { c.tracing = &cfg }
 }
 
 // WithStrictTools makes a granted tool that cannot be resolved fail New with
@@ -578,6 +587,7 @@ func New(rev Revision, opts ...Option) (*Runner, error) {
 		compaction:  cfg.compaction,
 		toolArgs:    cfg.toolArgs,
 		schema:      schema,
+		tracing:     cfg.tracing,
 	}, nil
 }
 
@@ -963,6 +973,9 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 			return nil
 		}
 		return pub.flush()
+	}
+	if r.tracing != nil {
+		saigeotel.WithTracing(*r.tracing)(&agentCfg)
 	}
 	agent, err := saige.New(agentCfg)
 	if err != nil {

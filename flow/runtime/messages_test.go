@@ -470,6 +470,37 @@ func TestStatusMessagesFollowTheLedger(t *testing.T) {
 	})
 }
 
+type stopOnParkBus struct {
+	bus.Bus
+	stop func(context.Context, string) error
+}
+
+func (b *stopOnParkBus) Publish(ctx context.Context, e event.Envelope) error {
+	if err := b.Bus.Publish(ctx, e); err != nil || e.Type != event.TypeParked {
+		return err
+	}
+	return b.stop(ctx, e.Run)
+}
+
+func TestStopDuringParkAnnouncementGetsItsOwnSequenceBand(t *testing.T) {
+	b := &stopOnParkBus{Bus: newBroker(t)}
+	w := newWorldOn(t, b)
+	p := newParking(t, w, sayThenCall("Deploying.", "c1", "deploy", map[string]any{"env": "prod"}))
+	rt := p.rt(t, runtime.WithEvents(turn.EventsDual))
+	b.stop = func(ctx context.Context, runID string) error {
+		return rt.Stop(ctx, runtime.StopRequest{Tenant: "acme", RunID: runID, Reason: "Not today", By: "U1"})
+	}
+	p.workers(t, rt, 2, 0)
+	runID := p.accept(t, rt, tag("ops", "evt-1", "ship"))
+	if out := p.result(t, rt, runID); out.Stopped == nil || out.Stopped.Reason != "Not today" {
+		t.Fatalf("result = %+v, want the recorded stop", out)
+	}
+	want := []saigetypes.RunPhase{saigetypes.RunStarted, saigetypes.RunParked, saigetypes.RunResumed, saigetypes.RunStopped}
+	if got := phases(statuses(readJournal(t, stored(t, w, runID)))); !slices.Equal(got, want) {
+		t.Fatalf("status phases = %v, want %v", got, want)
+	}
+}
+
 // Under the message model alone, a run publishes no legacy run type but its
 // announcement, and its journal still reads into the full run.
 func TestTheMessageModelAloneReplacesTheLegacyTypes(t *testing.T) {
