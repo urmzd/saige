@@ -15,23 +15,26 @@ type Fake struct {
 	reactions     map[string][]NativeReaction
 	reviewThreads map[string]ReviewThreadState
 	submitted     []FakeReview
-	workflows     map[string]map[int64]WorkflowRun
-	commitChecks  map[string][]CommitCheck
-	pullCommits   map[string][]PRCommit
-	writers       map[string]bool
-	files         map[string]map[string]string
-	treeData      fakeTrees
-	commits      []FakeCommit
-	mu            sync.Mutex
-	contexts      map[string]Context
-	repositories  map[string]RepositoryContext
-	checks        map[int64]FakeCheck
-	comments      []FakeComment
-	byID          map[int64]int
-	labels        map[string][]string
-	reviews       map[string][]string
-	nextID        int64
-	bodies        map[string]string
+	// reviewFailures and commentRefusals fail the next reviews posted
+	// (FailReviews, RefuseReviewComments).
+	reviewFailures, reviewFailStatus, commentRefusals int
+	workflows                                         map[string]map[int64]WorkflowRun
+	commitChecks                                      map[string][]CommitCheck
+	pullCommits                                       map[string][]PRCommit
+	writers                                           map[string]bool
+	files                                             map[string]map[string]string
+	treeData                                          fakeTrees
+	commits                                           []FakeCommit
+	mu                                                sync.Mutex
+	contexts                                          map[string]Context
+	repositories                                      map[string]RepositoryContext
+	checks                                            map[int64]FakeCheck
+	comments                                          []FakeComment
+	byID                                              map[int64]int
+	labels                                            map[string][]string
+	reviews                                           map[string][]string
+	nextID                                            int64
+	bodies                                            map[string]string
 	// Err, when set, fails every call, which is how a test drives the retry path.
 	Err error
 }

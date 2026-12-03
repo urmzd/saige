@@ -176,7 +176,7 @@ func (s reviewSurface) readPinned(ctx context.Context, ref Ref, pinned string) (
 			return nil, ContextSubject{}, err
 		}
 		if got.Subject.Head.SHA != pinned {
-			return nil, ContextSubject{}, fmt.Errorf("%w: github: reviewed head changed; refusing stale review", connector.ErrUndeliverable)
+			return nil, ContextSubject{}, fmt.Errorf("%w: %w: reviewed head changed; refusing stale review", connector.ErrUndeliverable, ErrHeadMoved)
 		}
 		if page == 1 {
 			subject = got.Subject

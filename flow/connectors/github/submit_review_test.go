@@ -1,7 +1,9 @@
 package github
 
 import (
+	"errors"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/urmzd/saige/flow/address"
@@ -33,7 +35,7 @@ func TestSubmitReviewPostsOnceAndDeliveryPostsNoOther(t *testing.T) {
 		t.Fatalf("result = %+v, want an id and an address", first)
 	}
 	again, err := c.SubmitReview(t.Context(), a.target, view, plan)
-	if err != nil || again != first || planned != 1 {
+	if err != nil || again.ID != first.ID || again.URL != first.URL || planned != 1 {
 		t.Fatalf("second submit = %+v, %v after %d plans, want the first review and no new plan", again, err, planned)
 	}
 	if err := c.Deliver(t.Context(), a.target, a.env); err != nil {
@@ -110,5 +112,87 @@ func TestSubmitReviewRefusesWhatItCannotPin(t *testing.T) {
 	}
 	if n := len(a.api.SubmittedReviews()); n != 0 {
 		t.Fatalf("posted %d reviews", n)
+	}
+}
+
+// Two calls for one run and head at once each return the earliest review:
+// a call that posts and then finds an earlier one returns that one.
+func TestSubmitReviewCalledTwiceAtOnceReturnsOneReview(t *testing.T) {
+	a := newApprovalCase(t)
+	a.cfg.MayApprove = a.hook(true)
+	c, err := New(a.cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	view := View{Tenant: "tenant", RunID: "r1", Channel: a.target.String()}
+	plan := func([]ContextFile) (Review, error) {
+		return Review{CommitID: a.sha, Event: "REQUEST_CHANGES", Body: "Fix it"}, nil
+	}
+	var wg sync.WaitGroup
+	results := make([]ReviewResult, 2)
+	for i := range results {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			r, err := c.SubmitReview(t.Context(), a.target, view, plan)
+			if err != nil {
+				t.Error(err)
+			}
+			results[i] = r
+		}()
+	}
+	wg.Wait()
+	if results[0].ID == 0 || results[0].ID != results[1].ID {
+		t.Fatalf("results %+v, want both the same review", results)
+	}
+	standing := 0
+	for _, r := range a.api.SubmittedReviews() {
+		if r.Dismissal == "" {
+			standing++
+		}
+	}
+	if standing != 1 {
+		t.Fatalf("%d reviews stand, want 1", standing)
+	}
+}
+
+// When GitHub refuses the inline comments, the review posts once more with
+// them in its body, and the result names them.
+func TestSubmitReviewMovesRefusedCommentsIntoTheBody(t *testing.T) {
+	a := newApprovalCase(t)
+	c, err := New(a.cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.api.RefuseReviewComments(1)
+	result, err := c.SubmitReview(t.Context(), a.target, View{Tenant: "tenant", RunID: "r1"}, func([]ContextFile) (Review, error) {
+		return Review{CommitID: a.sha, Event: "COMMENT", Body: "One note", Comments: []ReviewComment{{FindingID: "f1", Path: "a.go", Line: 1, Body: "Check input"}}}, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	posted := a.api.SubmittedReviews()
+	if len(posted) != 1 || len(posted[0].Review.Comments) != 0 || !strings.Contains(posted[0].Review.Body, "a.go:1") || !strings.Contains(posted[0].Review.Body, "Check input") {
+		t.Fatalf("posted %+v, want one review with the comment in its body", posted)
+	}
+	if len(result.DroppedComments) != 1 || result.DroppedComments[0].Path != "a.go" || result.Event != "COMMENT" {
+		t.Fatalf("result = %+v", result)
+	}
+}
+
+// A head that moved off the pinned commit posts nothing.
+func TestSubmitReviewRefusesAMovedHead(t *testing.T) {
+	a := newApprovalCase(t)
+	c, err := New(a.cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.seedHead(t, strings.Repeat("b", 40))
+	_, err = c.SubmitReview(t.Context(), a.target, View{Tenant: "tenant", RunID: "r1"}, func([]ContextFile) (Review, error) {
+		t.Fatal("planned a review of a moved head")
+		return Review{}, nil
+	})
+	if !errors.Is(err, ErrHeadMoved) || len(a.api.SubmittedReviews()) != 0 {
+		t.Fatalf("err = %v, posted %d", err, len(a.api.SubmittedReviews()))
 	}
 }

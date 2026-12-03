@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"slices"
+
+	"github.com/urmzd/saige/flow/connectors/internal/httpjson"
 )
 
 // FakeReview is a submitted native review in the in-memory API.
@@ -108,12 +110,38 @@ func (f *Fake) CreateReview(ctx context.Context, ref Ref, review Review) (Review
 	if err := reviewEventAllowed(ctx, ref, review); err != nil {
 		return ReviewResult{}, err
 	}
+	if f.reviewFailures > 0 {
+		f.reviewFailures--
+		return ReviewResult{}, &httpjson.Error{Status: f.reviewFailStatus, Method: "POST", URL: "/repos/" + ref.Owner + "/" + ref.Repo + "/pulls/reviews"}
+	}
+	if f.commentRefusals > 0 && len(review.Comments) > 0 {
+		f.commentRefusals--
+		return ReviewResult{}, &httpjson.Error{Status: 422, Method: "POST", URL: "/repos/" + ref.Owner + "/" + ref.Repo + "/pulls/reviews", Body: "pull_request_review_thread.line must be part of the diff"}
+	}
 	f.nextID++
 	result := ReviewResult{ID: f.nextID, URL: fmt.Sprintf("https://github.com/%s/%s/pull/%d#pullrequestreview-%d", ref.Owner, ref.Repo, ref.Number, f.nextID)}
 	review.Comments = slices.Clone(review.Comments)
 	f.submitted = append(f.submitted, FakeReview{Ref: ref, Review: review, Result: result, Files: slices.Clone(f.contexts[ref.String()].Files)})
 	return result, nil
 }
+
+// FailReviews makes the next times CreateReview calls fail with status, as
+// GitHub's 502 does, posting nothing.
+func (f *Fake) FailReviews(status, times int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.reviewFailStatus, f.reviewFailures = status, times
+}
+
+// RefuseReviewComments makes the next times CreateReview calls that carry
+// inline comments fail with 422, as GitHub does for a line it will not
+// anchor, posting nothing.
+func (f *Fake) RefuseReviewComments(times int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.commentRefusals = times
+}
+
 func (f *Fake) SubmittedReviews() []FakeReview {
 	f.mu.Lock()
 	defer f.mu.Unlock()
