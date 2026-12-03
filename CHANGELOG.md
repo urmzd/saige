@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.65.2 (2026-12-03)
+
+### Bug Fixes
+
+- **provider**: classify failed workload identity exchanges by cause (#214) ([dc29c7d](https://github.com/urmzd/saige/commit/dc29c7d0fbedec8cbd3008f2eb6ac97f16bf7e7f))
+
+### Misc
+
+- **deps**: openai-go 3.108, auth 0.24.5, doublestar 4.10.7, genai 1.79.1 (v1beta pinned) (#215) ([029bb25](https://github.com/urmzd/saige/commit/029bb257deee6f770f59093b6bbb5f756dcdb13b))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.65.1...v0.65.2)
+
+
 ## 0.65.1 (2026-12-02)
 
 ### Bug Fixes
