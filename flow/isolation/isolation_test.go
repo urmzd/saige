@@ -134,6 +134,62 @@ func TestARunThatNeverLeasedReleasesNothing(t *testing.T) {
 	}
 }
 
+func TestRetiringADeadInstanceLoadsANewCopyAndDoesNotSaveItsFiles(t *testing.T) {
+	ctx := t.Context()
+	leaser := &isolationtest.Leaser{Dir: t.TempDir()}
+	source := &files{data: map[string]string{"note.md": "original"}}
+	run := isolation.NewRun(leaser, isolation.Request{Tenant: "acme", Run: "run"}, source)
+	defer func() { _ = run.Release(context.Background()) }()
+	first, err := run.Instance(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := first.Files().Write(ctx, "note.md", strings.NewReader("lost instance")); err != nil {
+		t.Fatal(err)
+	}
+	if err := run.RetireDeadInstance(ctx, first.ID()); err != nil {
+		t.Fatal(err)
+	}
+	if !leaser.Instances()[0].Closed() || source.saved != 0 {
+		t.Fatalf("dead instance was retained or saved: %+v", source)
+	}
+	var wg sync.WaitGroup
+	next := make([]isolation.Instance, 8)
+	for i := range next {
+		wg.Go(func() {
+			var err error
+			next[i], err = run.Instance(ctx)
+			if err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	for _, inst := range next {
+		if inst == nil || inst == first || inst != next[0] {
+			t.Fatal("not all callers acquired the same replacement")
+		}
+	}
+	if err := run.RetireDeadInstance(ctx, first.ID()); err != nil {
+		t.Fatal(err)
+	}
+	if inst, err := run.Instance(ctx); err != nil || inst != next[0] {
+		t.Fatalf("a late death report retired the replacement: %v, %v", inst, err)
+	}
+	reader, err := next[0].Files().Read(ctx, "note.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := io.ReadAll(reader)
+	_ = reader.Close()
+	if err != nil || string(data) != "original" {
+		t.Fatalf("replacement file = %q, %v", data, err)
+	}
+	if err := run.Release(ctx); err != nil || source.saved != 1 || len(leaser.Open()) != 0 {
+		t.Fatalf("release = %v; saved %d; open %d", err, source.saved, len(leaser.Open()))
+	}
+}
+
 func TestAFailedLeaseFailsTheRunAndAnUnisolatedRunNeverLeases(t *testing.T) {
 	boom := errors.New("no docker")
 	run := isolation.NewRun(&isolationtest.Leaser{Fail: boom}, isolation.Request{Run: "r"}, nil)

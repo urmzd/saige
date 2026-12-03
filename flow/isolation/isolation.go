@@ -11,14 +11,15 @@
 // only converts values. This package names no technology: a Leaser decides
 // what an instance is.
 //
-// # One instance per run
+// # One live instance per run
 //
 // A Run is one run's claim on an instance. It leases lazily, on the first
 // tool that needs one, so a turn that calls no tool starts nothing. It is
 // never handed to another run: a run called by another (a durable child, or
 // a delegated sub-task) gets a Run of its own. Release destroys the instance
 // whatever ended the run, success, failure or cancellation, and a released
-// Run cannot lease again.
+// Run cannot lease again. A host that confirmed its instance died can retire
+// that specific lease. The next tool leases a replacement and loads its files.
 //
 // # Files
 //
@@ -325,6 +326,37 @@ func (r *Run) Instance(ctx context.Context) (Instance, error) {
 		r.mu.Unlock()
 		return inst, nil
 	}
+}
+
+// RetireDeadInstance drops the named instance after the host confirmed it
+// died. Close runs before another tool can lease a replacement. The dead
+// instance is not saved and the failed tool operation is not replayed. A
+// late report from an older instance cannot retire its replacement.
+func (r *Run) RetireDeadInstance(ctx context.Context, instanceID string) error {
+	r.mu.Lock()
+	if r.released {
+		r.mu.Unlock()
+		return ErrReleased
+	}
+	if r.inst == nil || r.inst.ID() != instanceID {
+		r.mu.Unlock()
+		return nil
+	}
+	inst := r.inst
+	r.inst = nil
+	done := make(chan struct{})
+	r.leasing = done
+	r.mu.Unlock()
+
+	err := inst.Close(context.WithoutCancel(ctx))
+	r.mu.Lock()
+	r.leasing = nil
+	close(done)
+	r.mu.Unlock()
+	if err != nil {
+		return fmt.Errorf("isolation: close dead instance %s: %w", instanceID, err)
+	}
+	return nil
 }
 
 func (r *Run) lease(ctx context.Context) (Instance, error) {
