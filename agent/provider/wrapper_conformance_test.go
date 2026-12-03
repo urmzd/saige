@@ -204,7 +204,7 @@ func TestWrappersDropOptionCapabilitiesTheInnerProviderCannotReceive(t *testing.
 			if opts != nil || sent != nil {
 				t.Fatalf("forbidding tools sent options %+v and tools %v", opts, sent)
 			}
-			ch, err := p.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("hi"))}, Tools: sent})
+			ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))}), Tools: sent})
 			if err != nil {
 				t.Fatal(err)
 			}

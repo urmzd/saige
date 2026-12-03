@@ -36,7 +36,7 @@ func TestForModelDropsInternalMessages(t *testing.T) {
 		AssistantMsg(Text("hi"), RoutePart{Model: "m"}),
 		SystemMsg(ConfigPart{MaxIter: 3}),
 	}
-	got := ForModel(msgs)
+	got := ForModel(msgs).All()
 	want := []Message{
 		SystemMsg(Text("You are helpful.")),
 		UserMsg(Text("hello")),

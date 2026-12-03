@@ -175,7 +175,7 @@ func (m *FunctionModel) EffectiveOptions() types.RequestOptions { return m.Optio
 
 // Stream implements types.Provider.
 func (m *FunctionModel) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
-	return m.stream(ctx, req.Messages, req.Tools, req.Options, req.Schema)
+	return m.stream(ctx, req.Messages.All(), req.Tools, req.Options, req.Schema)
 }
 
 // SupportsOptions implements types.OptionsProvider.

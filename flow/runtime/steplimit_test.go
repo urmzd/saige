@@ -30,7 +30,7 @@ type stopsWhenTold struct{ calls atomic.Int64 }
 func (m *stopsWhenTold) Stream(_ context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
 	n := m.calls.Add(1)
 	deltas := agenttest.ToolCallResponse(fmt.Sprintf("c%d", n), "lookup", map[string]any{"n": n})
-	if last := req.Messages[len(req.Messages)-1]; strings.Contains(saigetypes.TextOf(last), limitPrompt) {
+	if last := req.Messages.All()[len(req.Messages.All())-1]; strings.Contains(saigetypes.TextOf(last), limitPrompt) {
 		deltas = agenttest.TextResponse("I stopped at my step limit.")
 	}
 	ch := make(chan saigetypes.Delta, len(deltas))

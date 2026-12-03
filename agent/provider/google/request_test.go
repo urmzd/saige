@@ -104,44 +104,44 @@ func TestRequestGoldens(t *testing.T) {
 		req    types.Request
 		opts   []Option
 	}{
-		{name: "text_system", req: types.Request{Messages: []types.Message{
-			types.SystemMsg(types.Text("Be brief.")), types.UserMsg(types.Text("hi"))}}},
-		{name: "image_inline", req: types.Request{Messages: []types.Message{
-			types.UserMsg(types.Text("what is it"), types.Image(types.Bytes(types.MediaPNG, pngBytes)))}}},
-		{name: "image_https", req: types.Request{Messages: []types.Message{
-			types.UserMsg(types.Image(types.URL("https://example.com/a.png", types.MediaPNG).With(types.Bytes(types.MediaPNG, pngBytes))))}}},
-		{name: "image_files_api", req: types.Request{Messages: []types.Message{
+		{name: "text_system", req: types.Request{Messages: types.ForModel([]types.Message{
+			types.SystemMsg(types.Text("Be brief.")), types.UserMsg(types.Text("hi"))})}},
+		{name: "image_inline", req: types.Request{Messages: types.ForModel([]types.Message{
+			types.UserMsg(types.Text("what is it"), types.Image(types.Bytes(types.MediaPNG, pngBytes)))})}},
+		{name: "image_https", req: types.Request{Messages: types.ForModel([]types.Message{
+			types.UserMsg(types.Image(types.URL("https://example.com/a.png", types.MediaPNG).With(types.Bytes(types.MediaPNG, pngBytes))))})}},
+		{name: "image_files_api", req: types.Request{Messages: types.ForModel([]types.Message{
 			types.UserMsg(types.Image(types.VendorFileID("google", "", "files/abc123", types.MediaJPEG)),
-				types.Image(types.VendorFileID("google", "", "https://generativelanguage.googleapis.com/v1beta/files/def456", types.MediaWebP)))}}},
-		{name: "image_gs_vertex", vertex: true, req: types.Request{Messages: []types.Message{
+				types.Image(types.VendorFileID("google", "", "https://generativelanguage.googleapis.com/v1beta/files/def456", types.MediaWebP)))})}},
+		{name: "image_gs_vertex", vertex: true, req: types.Request{Messages: types.ForModel([]types.Message{
 			types.UserMsg(types.Image(types.URL("gs://bucket/a.png", types.MediaPNG)),
-				types.Image(types.VendorFileID("google", "", "gs://bucket/b.jpg", types.MediaJPEG)))}}},
-		{name: "document_pdf", req: types.Request{Messages: []types.Message{
+				types.Image(types.VendorFileID("google", "", "gs://bucket/b.jpg", types.MediaJPEG)))})}},
+		{name: "document_pdf", req: types.Request{Messages: types.ForModel([]types.Message{
 			types.UserMsg(types.Document(types.Bytes(types.MediaPDF, pdfBytes)),
-				types.Document(types.URL("https://example.com/notes.txt", types.MediaText)))}}},
-		{name: "audio", req: types.Request{Messages: []types.Message{
-			types.UserMsg(types.Audio(types.Bytes(types.MediaWAV, wavBytes)), types.Audio(types.URL("https://example.com/a.mp3", types.MediaMP3)))}}},
-		{name: "video_metadata_vertex", vertex: true, req: types.Request{Messages: []types.Message{types.UserMsg(videoClip)}}},
-		{name: "video_youtube", req: types.Request{Messages: []types.Message{
-			types.UserMsg(types.Video(types.URL("https://www.youtube.com/watch?v=abc"), types.VideoMeta{ClipEnd: 5 * time.Second}))}}},
-		{name: "tool_result_media", model: "gemini-3.1-flash-lite", req: types.Request{Messages: []types.Message{
+				types.Document(types.URL("https://example.com/notes.txt", types.MediaText)))})}},
+		{name: "audio", req: types.Request{Messages: types.ForModel([]types.Message{
+			types.UserMsg(types.Audio(types.Bytes(types.MediaWAV, wavBytes)), types.Audio(types.URL("https://example.com/a.mp3", types.MediaMP3)))})}},
+		{name: "video_metadata_vertex", vertex: true, req: types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(videoClip)})}},
+		{name: "video_youtube", req: types.Request{Messages: types.ForModel([]types.Message{
+			types.UserMsg(types.Video(types.URL("https://www.youtube.com/watch?v=abc"), types.VideoMeta{ClipEnd: 5 * time.Second}))})}},
+		{name: "tool_result_media", model: "gemini-3.1-flash-lite", req: types.Request{Messages: types.ForModel([]types.Message{
 			types.UserMsg(types.Text("take a photo")),
 			types.AssistantMsg(types.ThinkingPart{Signature: sig("call-sig")}, call),
 			types.ToolResults(types.ToolOK("c1", types.Text("done"), types.JSONPart{JSON: json.RawMessage(`{"n":1}`)},
 				types.Image(types.Bytes(types.MediaPNG, pngBytes)), types.Document(types.Bytes(types.MediaPDF, pdfBytes)))),
-		}, Tools: []types.ToolDef{{Name: "take_photo", Parameters: types.ParameterSchema{Type: "object"}}}}},
-		{name: "tool_result_uri_vertex", vertex: true, model: "gemini-3.1-flash-lite", req: types.Request{Messages: []types.Message{
+		}), Tools: []types.ToolDef{{Name: "take_photo", Parameters: types.ParameterSchema{Type: "object"}}}}},
+		{name: "tool_result_uri_vertex", vertex: true, model: "gemini-3.1-flash-lite", req: types.Request{Messages: types.ForModel([]types.Message{
 			types.UserMsg(types.Text("take a photo")),
 			types.AssistantMsg(call),
 			types.UserToolResults(types.ToolOK("c1", types.Image(types.URL("gs://bucket/photo.png", types.MediaPNG)))),
 			types.UserMsg(types.Text("and now?")),
-		}}},
-		{name: "tool_result_error", req: types.Request{Messages: []types.Message{
+		})}},
+		{name: "tool_result_error", req: types.Request{Messages: types.ForModel([]types.Message{
 			types.UserMsg(types.Text("go")),
 			types.AssistantMsg(call, types.ToolCallPart{ID: "c2", Name: "write", Arguments: map[string]any{}}),
 			types.ToolResults(types.ToolErr("c1", "camera offline"), types.ToolOK("c2", types.Text("ok"))),
-		}}},
-		{name: "assistant_replay", model: "gemini-3.1-flash-lite", req: types.Request{Messages: []types.Message{
+		})}},
+		{name: "assistant_replay", model: "gemini-3.1-flash-lite", req: types.Request{Messages: types.ForModel([]types.Message{
 			types.UserMsg(types.Text("q")),
 			types.AssistantMsg(
 				types.ThinkingPart{Text: "let me think", Signature: sig("thought-sig")},
@@ -163,11 +163,11 @@ func TestRequestGoldens(t *testing.T) {
 				types.ToolCallPart{ID: "c9", Name: "lookup", Arguments: map[string]any{"q": "x"}},
 			),
 			types.UserMsg(types.Text("next")),
-		}}},
-		{name: "schema_and_options", req: types.Request{Messages: []types.Message{types.UserMsg(types.Text("capital of France"))},
+		})}},
+		{name: "schema_and_options", req: types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("capital of France"))}),
 			Schema:  &types.ParameterSchema{Type: "object", Properties: map[string]types.PropertyDef{"capital": {Type: "string"}}},
 			Options: &types.RequestOptions{Temperature: &temp}}},
-		{name: "response_modalities", model: "gemini-2.5-flash", req: types.Request{Messages: []types.Message{types.UserMsg(types.Text("say hi"))}},
+		{name: "response_modalities", model: "gemini-2.5-flash", req: types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("say hi"))})},
 			opts: []Option{WithResponseModalities(genai.ModalityAudio), WithSpeechConfig(&genai.SpeechConfig{
 				VoiceConfig: &genai.VoiceConfig{PrebuiltVoiceConfig: &genai.PrebuiltVoiceConfig{VoiceName: "Kore"}}})}},
 	} {
@@ -254,7 +254,7 @@ func TestRequestRejections(t *testing.T) {
 			}
 			var bodies []map[string]any
 			a := testAdapter(t, tc.vertex, model, &bodies)
-			_, err := a.Stream(context.Background(), types.Request{Messages: tc.msgs})
+			_, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel(tc.msgs)})
 			if !errors.Is(err, tc.want) || !errors.Is(err, types.ErrInvalidModelConfig) {
 				t.Fatalf("err = %v, want %v", err, tc.want)
 			}
@@ -274,14 +274,14 @@ func TestBatchRequestRejectsParts(t *testing.T) {
 	var bodies []map[string]any
 	a := testAdapter(t, false, "gemini-3.1-flash-lite", &bodies)
 	_, err := a.Submit(context.Background(), []types.BatchRequest{{CustomID: "a",
-		Messages: []types.Message{types.UserMsg(types.File(types.Bytes("application/zip", []byte("PK"))))}}}, types.BatchSubmitOptions{})
+		Messages: types.ForModel([]types.Message{types.UserMsg(types.File(types.Bytes("application/zip", []byte("PK"))))})}}, types.BatchSubmitOptions{})
 	if !errors.Is(err, types.ErrModalityUnsupported) || !strings.Contains(err.Error(), "message 0 part 0 (file") || len(bodies) != 0 {
 		t.Fatalf("err = %v, requests = %d", err, len(bodies))
 	}
 
 	temp := 0.1
 	contents, config, err := a.batchRequest(types.BatchRequest{CustomID: "b",
-		Messages: []types.Message{types.UserMsg(types.Text("x"), types.Video(types.URL("https://www.youtube.com/watch?v=abc")))},
+		Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("x"), types.Video(types.URL("https://www.youtube.com/watch?v=abc")))}),
 		Schema:   &types.ParameterSchema{Type: "object"}, Options: types.RequestOptions{Temperature: &temp}})
 	if err != nil {
 		t.Fatal(err)

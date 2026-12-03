@@ -31,10 +31,10 @@ func TestImageModelsTakePDF(t *testing.T) {
 // with file_data as a base64 data URL and a filename.
 func TestPDFWireFormat(t *testing.T) {
 	const model = "gpt-6.2-sol"
-	req := types.Request{Messages: []types.Message{types.UserMsg(
+	req := types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(
 		types.Text("summarize"),
 		types.Document(types.Source{MediaType: types.MediaPDF, Filename: "paper.pdf"}.With(types.Bytes(types.MediaPDF, pdfData))),
-	)}}
+	)})}
 	const data = `"file_data":"data:application/pdf;base64,JVBERi0xLjQgZml4dHVyZQ=="`
 
 	_, chat, err := must.Get(New(Config{APIKey: "k", Model: types.ModelID(model)})).chatParams(req)

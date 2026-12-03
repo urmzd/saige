@@ -81,12 +81,12 @@ func TestValidationPreservesContextCacheBinding(t *testing.T) {
 	WithContextCache(ContextCache{Name: "cachedContents/test", Model: a.model, PrefixCount: 1, ExpiresAt: time.Now().Add(-time.Hour)})(a)
 	for _, schema := range []*types.ParameterSchema{nil, {Type: "object"}} {
 		// A nil client proves both entry points reject expiry before SDK use.
-		stream, err := a.Stream(context.Background(), types.Request{Messages: messages, Schema: schema})
+		stream, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel(messages), Schema: schema})
 		if stream != nil || err == nil || !strings.Contains(err.Error(), "expired") {
 			t.Fatalf("stream=%v err=%v", stream, err)
 		}
 	}
-	stream, err := a.Stream(context.Background(), types.Request{Messages: messages})
+	stream, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel(messages)})
 	if stream != nil || err == nil || !strings.Contains(err.Error(), "expired") {
 		t.Fatalf("plain stream=%v err=%v", stream, err)
 	}

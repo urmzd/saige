@@ -18,7 +18,7 @@ import (
 // request's error.
 func serve(t *testing.T, s types.Provider) (string, error) {
 	t.Helper()
-	ch, err := s.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("hi"))}})
+	ch, err := s.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))})})
 	if err != nil {
 		return "", err
 	}

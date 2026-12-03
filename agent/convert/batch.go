@@ -69,7 +69,7 @@ func (b *Batch) Submit(ctx context.Context, requests []types.BatchRequest, opts 
 	plans := make([]*Plan, len(requests))
 	for i, r := range requests {
 		o := r.Options
-		pl, _, ok, err := b.conv.plan(ctx, types.Request{Messages: types.ForModel(r.Messages), Tools: r.Tools, Schema: r.Schema, Options: &o})
+		pl, _, ok, err := b.conv.plan(ctx, types.Request{Messages: types.ForModel(r.Messages.All()), Tools: r.Tools, Schema: r.Schema, Options: &o})
 		if err != nil {
 			return types.BatchHandle{}, fmt.Errorf("batch request %q: %w", r.CustomID, err)
 		}
@@ -82,11 +82,11 @@ func (b *Batch) Submit(ctx context.Context, requests []types.BatchRequest, opts 
 		q := r
 		q.Options = r.Options.WithoutModality()
 		if pl := plans[i]; pl != nil {
-			msgs, _, err := pl.Apply(ctx, r.Messages, rt, b.conv.policyFor(rt).Cache)
+			msgs, _, err := pl.Apply(ctx, r.Messages.All(), rt, b.conv.policyFor(rt).Cache)
 			if err != nil {
 				return types.BatchHandle{}, fmt.Errorf("batch request %q: %w", r.CustomID, err)
 			}
-			q.Messages = msgs
+			q.Messages = types.ForModel(msgs)
 		}
 		out[i] = q
 	}

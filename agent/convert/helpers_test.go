@@ -164,7 +164,7 @@ func (s *stubProvider) Capabilities() types.ModelCapabilities {
 func (s *stubProvider) SupportsOptions() bool { return s.opts }
 func (s *stubProvider) Stream(_ context.Context, req types.Request) (<-chan types.Delta, error) {
 	s.mu.Lock()
-	s.got = append(s.got, req.Messages)
+	s.got = append(s.got, req.Messages.All())
 	s.reqs = append(s.reqs, req)
 	s.mu.Unlock()
 	ch := make(chan types.Delta, 6)

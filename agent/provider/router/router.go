@@ -513,7 +513,7 @@ func (s *Session) Capabilities() types.ModelCapabilities {
 // validate them, so a forced tool choice never reaches a profile that would
 // drop it; a request with a schema only on profiles that can enforce one.
 func (s *Session) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
-	return s.stream(ctx, request{messages: req.Messages, tools: req.Tools, schema: req.Schema, opts: req.Options})
+	return s.stream(ctx, request{messages: req.Messages.All(), tools: req.Tools, schema: req.Schema, opts: req.Options})
 }
 
 // SupportsSchema implements types.StructuredOutputProvider.

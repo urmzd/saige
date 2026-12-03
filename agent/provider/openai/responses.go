@@ -163,7 +163,7 @@ func (r *ResponsesAdapter) requestParams(req types.Request) (*ResponsesAdapter, 
 		return nil, responses.ResponseNewParams{}, err
 	}
 	c := &ResponsesAdapter{base: *base}
-	params, err := c.buildParams(req.Messages, req.Tools, req.Schema)
+	params, err := c.buildParams(req.Messages.All(), req.Tools, req.Schema)
 	if err != nil {
 		return nil, params, err
 	}

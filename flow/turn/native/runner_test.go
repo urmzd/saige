@@ -417,7 +417,7 @@ func TestAnEmitFailureAbortsTheTurn(t *testing.T) {
 type providerFunc func(context.Context, []saigetypes.Message, []saigetypes.ToolDef) (<-chan saigetypes.Delta, error)
 
 func (f providerFunc) Stream(ctx context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
-	return f(ctx, req.Messages, req.Tools)
+	return f(ctx, req.Messages.All(), req.Tools)
 }
 
 func scripted(deltas []saigetypes.Delta) <-chan saigetypes.Delta {

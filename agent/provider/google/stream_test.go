@@ -70,7 +70,7 @@ func TestStreamEndStates(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("hello"))}})
+			ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hello"))})})
 			if err != nil {
 				t.Fatal(err)
 			}

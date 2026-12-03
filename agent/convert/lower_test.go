@@ -79,12 +79,12 @@ func toolImageRequest() types.Request {
 	img := types.Image(types.Bytes(types.MediaPNG, []byte("\x89PNG\r\n\x1a\nfixture")))
 	return types.Request{
 		Tools: []types.ToolDef{{Name: "snapshot", Description: "Takes a snapshot", Parameters: types.ParameterSchema{Type: "object"}}},
-		Messages: []types.Message{
+		Messages: types.ForModel([]types.Message{
 			types.UserMsg(types.Text("what color is the snapshot?")),
 			types.AssistantMsg(types.ToolCallPart{ID: "call_1", Name: "snapshot", Arguments: map[string]any{}},
 				types.ToolCallPart{ID: "call_2", Name: "snapshot", Arguments: map[string]any{}}),
 			types.ToolResults(types.ToolOK("call_1", types.Text("snapshot taken"), img), types.ToolOK("call_2", types.Text("no change"))),
-		},
+		}),
 	}
 }
 
@@ -100,7 +100,7 @@ func TestChatRequestLowersToolResultImage(t *testing.T) {
 		return p.Stream(context.Background(), req)
 	})
 	golden(t, "requests/chat_tool_result_image.json", body)
-	if _, ok := req.Messages[2].(types.SystemMessage).Parts[0].(types.ToolResultPart).Parts[1].(types.ImagePart); !ok {
+	if _, ok := req.Messages.All()[2].(types.SystemMessage).Parts[0].(types.ToolResultPart).Parts[1].(types.ImagePart); !ok {
 		t.Fatal("the record lost its image")
 	}
 }

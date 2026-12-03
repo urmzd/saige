@@ -91,7 +91,7 @@ type recordingInput struct {
 
 func (p recordingInput) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
 	m, tools := req.Messages, req.Tools
-	for _, msg := range m {
+	for _, msg := range m.All() {
 		if um, ok := msg.(types.UserMessage); ok {
 			for _, c := range um.Parts {
 				if tc, ok := c.(types.TextPart); ok {

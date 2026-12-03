@@ -50,7 +50,7 @@ func pauseServer(t *testing.T, fixtures ...string) (*httptest.Server, func() [][
 
 func drainTurn(t *testing.T, a *Adapter) ([]types.AssistantPart, []types.Delta, types.UsageDelta, error) {
 	t.Helper()
-	ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("when is the next go release?"))}})
+	ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("when is the next go release?"))})})
 	if err != nil {
 		t.Fatal(err)
 	}

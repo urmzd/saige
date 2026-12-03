@@ -100,10 +100,10 @@ func TestBatchSubmitPollResults(t *testing.T) {
 	schema := &types.ParameterSchema{Type: "object", Required: []string{"label"},
 		Properties: map[string]types.PropertyDef{"label": {Type: "string"}}}
 	reqs := []types.BatchRequest{
-		{CustomID: "capital/fr", Messages: []types.Message{types.SystemMsg(types.Text("Be brief.")), types.UserMsg(types.Text("Capital of France?"))}},
-		{CustomID: "classify#1", Messages: []types.Message{types.UserMsg(types.Text("Win a prize now"))}, Schema: schema},
-		{CustomID: "too big", Messages: []types.Message{types.UserMsg(types.Text("x"))}},
-		{CustomID: "late", Messages: []types.Message{types.UserMsg(types.Text("y"))}},
+		{CustomID: "capital/fr", Messages: types.ForModel([]types.Message{types.SystemMsg(types.Text("Be brief.")), types.UserMsg(types.Text("Capital of France?"))})},
+		{CustomID: "classify#1", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("Win a prize now"))}), Schema: schema},
+		{CustomID: "too big", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("x"))})},
+		{CustomID: "late", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("y"))})},
 	}
 	r := must.Get(batch.NewRunner(batch.RunnerConfig{Provider: a, Store: batch.NewMemoryStore()}, batch.WithPollInterval(time.Millisecond, time.Millisecond)))
 	got, err := r.Run(context.Background(), "job-anthropic", reqs)
@@ -156,11 +156,11 @@ func TestBatchRejectsAtSubmit(t *testing.T) {
 	defer server.Close()
 	a := must.Get(New(Config{APIKey: "k", Model: "claude-haiku-5-5"}, WithBaseURL(server.URL)))
 	seed := int64(7)
-	bad := []types.BatchRequest{{CustomID: "a", Messages: []types.Message{types.UserMsg(types.Text("x"))}, Options: types.RequestOptions{Seed: &seed}}}
+	bad := []types.BatchRequest{{CustomID: "a", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("x"))}), Options: types.RequestOptions{Seed: &seed}}}
 	if _, err := a.Submit(context.Background(), bad, types.BatchSubmitOptions{}); !errors.Is(err, types.ErrInvalidModelConfig) {
 		t.Fatalf("seed err = %v, want ErrInvalidModelConfig", err)
 	}
-	badID := []types.BatchRequest{{CustomID: "has space", Messages: []types.Message{types.UserMsg(types.Text("x"))}}}
+	badID := []types.BatchRequest{{CustomID: "has space", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("x"))})}}
 	if _, err := a.Submit(context.Background(), badID, types.BatchSubmitOptions{}); !errors.Is(err, types.ErrInvalidModelConfig) {
 		t.Fatalf("custom id err = %v, want ErrInvalidModelConfig", err)
 	}
@@ -205,7 +205,7 @@ func TestBatchNativeSchema(t *testing.T) {
 	a := must.Get(New(Config{APIKey: "k", Model: "claude-sonnet-5-5"}, WithBaseURL(server.URL)))
 	schema := &types.ParameterSchema{Type: "object", Required: []string{"label"},
 		Properties: map[string]types.PropertyDef{"label": {Type: "string"}}}
-	reqs := []types.BatchRequest{{CustomID: "a", Messages: []types.Message{types.UserMsg(types.Text("x"))}, Schema: schema}}
+	reqs := []types.BatchRequest{{CustomID: "a", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("x"))}), Schema: schema}}
 	if _, err := a.Submit(context.Background(), reqs, types.BatchSubmitOptions{}); err != nil {
 		t.Fatal(err)
 	}

@@ -73,7 +73,7 @@ const parallelToolCalls = 8
 func (parallelToolProvider) Stream(_ context.Context, req types.Request) (<-chan types.Delta, error) {
 	messages := req.Messages
 	ch := make(chan types.Delta, 2*parallelToolCalls+3)
-	if hasToolResult(messages) {
+	if hasToolResult(messages.All()) {
 		ch <- types.PartStart{Index: 0, Kind: types.KindText}
 		ch <- types.PartDelta{Index: 0, Text: "done"}
 		ch <- types.PartEnd{Index: 0}

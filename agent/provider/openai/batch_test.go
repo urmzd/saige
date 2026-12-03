@@ -115,10 +115,10 @@ func batchRequests() []types.BatchRequest {
 	tool := types.ToolDef{Name: "lookup", Description: "look up", Parameters: types.ParameterSchema{Type: "object",
 		Properties: map[string]types.PropertyDef{"q": {Type: "string"}}, Required: []string{"q"}}}
 	return []types.BatchRequest{
-		{CustomID: "capital", Messages: []types.Message{types.UserMsg(types.Text("Capital of France?"))}},
-		{CustomID: "tool", Messages: []types.Message{types.UserMsg(types.Text("look up x"))}, Tools: []types.ToolDef{tool}},
-		{CustomID: "bad", Messages: []types.Message{types.UserMsg(types.Text("y"))}},
-		{CustomID: "late", Messages: []types.Message{types.UserMsg(types.Text("z"))}},
+		{CustomID: "capital", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("Capital of France?"))})},
+		{CustomID: "tool", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("look up x"))}), Tools: []types.ToolDef{tool}},
+		{CustomID: "bad", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("y"))})},
+		{CustomID: "late", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("z"))})},
 	}
 }
 
@@ -202,12 +202,12 @@ func TestBatchRejectsAtSubmit(t *testing.T) {
 	}))
 	defer server.Close()
 	topK := 5.0
-	reqs := []types.BatchRequest{{CustomID: "a", Messages: []types.Message{types.UserMsg(types.Text("x"))}, Options: types.RequestOptions{TopK: &topK}}}
+	reqs := []types.BatchRequest{{CustomID: "a", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("x"))}), Options: types.RequestOptions{TopK: &topK}}}
 	chat := must.Get(New(Config{APIKey: "k", Model: "gpt-6-luna"}, WithBaseURL(server.URL)))
 	if _, err := chat.Submit(context.Background(), reqs, types.BatchSubmitOptions{}); !errors.Is(err, types.ErrInvalidModelConfig) {
 		t.Fatalf("chat err = %v", err)
 	}
-	stop := []types.BatchRequest{{CustomID: "a", Messages: []types.Message{types.UserMsg(types.Text("x"))}, Options: types.RequestOptions{StopSequences: []string{"END"}}}}
+	stop := []types.BatchRequest{{CustomID: "a", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("x"))}), Options: types.RequestOptions{StopSequences: []string{"END"}}}}
 	resp := must.Get(NewResponses(Config{APIKey: "k", Model: "gpt-6-luna"}, WithBaseURL(server.URL)))
 	if _, err := resp.Submit(context.Background(), stop, types.BatchSubmitOptions{}); !errors.Is(err, types.ErrInvalidModelConfig) {
 		t.Fatalf("responses err = %v", err)

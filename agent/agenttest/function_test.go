@@ -26,7 +26,7 @@ func TestFunctionModelStreamsAResponse(t *testing.T) {
 			FinishReason: "tool_use",
 		}, nil
 	}}
-	ch, err := m.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("hi"))}})
+	ch, err := m.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))})})
 	if err != nil {
 		t.Fatal(err)
 	}

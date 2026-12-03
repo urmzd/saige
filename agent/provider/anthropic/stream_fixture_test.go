@@ -31,7 +31,7 @@ func replayFixture(t *testing.T, name string, schema *types.ParameterSchema) ([]
 	}))
 	t.Cleanup(server.Close)
 	a := must.Get(New(Config{APIKey: "k", Model: "claude-haiku-5-5"}, WithBaseURL(server.URL)))
-	ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("q"))}, Schema: schema})
+	ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("q"))}), Schema: schema})
 	if err != nil {
 		t.Fatal(err)
 	}

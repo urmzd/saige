@@ -69,7 +69,7 @@ func (a *Adapter) Submit(ctx context.Context, reqs []types.BatchRequest, opts ty
 // part mapping and validation of a streamed request.
 func (a *Adapter) batchParams(r types.BatchRequest) (openai.ChatCompletionNewParams, error) {
 	opts := r.Options
-	_, params, err := a.chatParams(types.Request{Messages: types.ForModel(r.Messages), Tools: r.Tools, Schema: r.Schema, Options: &opts})
+	_, params, err := a.chatParams(types.Request{Messages: types.ForModel(r.Messages.All()), Tools: r.Tools, Schema: r.Schema, Options: &opts})
 	return params, err
 }
 
@@ -80,7 +80,7 @@ func (r *ResponsesAdapter) Submit(ctx context.Context, reqs []types.BatchRequest
 	lines := make([]batchLine, len(reqs))
 	for i, q := range reqs {
 		opts := q.Options
-		_, params, err := r.requestParams(types.Request{Messages: types.ForModel(q.Messages), Tools: q.Tools, Schema: q.Schema, Options: &opts})
+		_, params, err := r.requestParams(types.Request{Messages: types.ForModel(q.Messages.All()), Tools: q.Tools, Schema: q.Schema, Options: &opts})
 		if err != nil {
 			return types.BatchHandle{}, fmt.Errorf("request %s: %w", q.CustomID, err)
 		}

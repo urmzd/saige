@@ -90,7 +90,7 @@ func (a *Adapter) Submit(ctx context.Context, reqs []types.BatchRequest, opts ty
 // batchRequest validates one request and builds its contents and config,
 // as Stream does.
 func (a *Adapter) batchRequest(r types.BatchRequest) ([]*genai.Content, *genai.GenerateContentConfig, error) {
-	return a.prepare(r.Messages, r.Tools, r.Schema, &r.Options)
+	return a.prepare(r.Messages.All(), r.Tools, r.Schema, &r.Options)
 }
 
 // Status implements types.BatchProvider.

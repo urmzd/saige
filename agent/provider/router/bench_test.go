@@ -35,7 +35,7 @@ func BenchmarkRouterOverhead(b *testing.B) {
 			b.ResetTimer()
 			b.RunParallel(func(pb *testing.PB) {
 				for pb.Next() {
-					ch, err := r.Session().Stream(context.Background(), types.Request{Messages: msgs})
+					ch, err := r.Session().Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 					if err != nil {
 						b.Fatal(err)
 					}

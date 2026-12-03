@@ -208,7 +208,7 @@ func TestSingleFlightCollapsesConcurrentMisses(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			ch, err := p.Stream(context.Background(), types.Request{Messages: msgs})
+			ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 			if err != nil {
 				t.Error(err)
 				return
@@ -246,7 +246,7 @@ func TestSingleFlightCancelledLeaderHandsOver(t *testing.T) {
 	msgs := []types.Message{types.UserMsg(types.Text("same"))}
 
 	leaderCtx, cancelLeader := context.WithCancel(context.Background())
-	leader, err := p.Stream(leaderCtx, types.Request{Messages: msgs})
+	leader, err := p.Stream(leaderCtx, types.Request{Messages: types.ForModel(msgs)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -254,7 +254,7 @@ func TestSingleFlightCancelledLeaderHandsOver(t *testing.T) {
 	texts := make(chan string, followers)
 	for range followers {
 		go func() {
-			ch, err := p.Stream(context.Background(), types.Request{Messages: msgs})
+			ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 			if err != nil {
 				texts <- "error: " + err.Error()
 				return

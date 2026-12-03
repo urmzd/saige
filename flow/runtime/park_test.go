@@ -938,7 +938,7 @@ type routed struct {
 func (m routed) Stream(_ context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
 	var deltas []saigetypes.Delta
 	result, answered := "", false
-	for _, msg := range req.Messages {
+	for _, msg := range req.Messages.All() {
 		for _, p := range saigetypes.PartsOf(msg) {
 			if tr, ok := p.(saigetypes.ToolResultPart); ok {
 				result, answered = tr.Text(), true

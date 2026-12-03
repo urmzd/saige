@@ -25,7 +25,7 @@ func TestRepeatedUsageSnapshotsAreNotDoubleCounted(t *testing.T) {
 	}))
 	defer server.Close()
 	adapter := must.Get(New(Config{APIKey: "test", Model: "claude-sonnet-4-5"}, WithBaseURL(server.URL)))
-	stream, err := adapter.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("go"))}})
+	stream, err := adapter.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("go"))})})
 	if err != nil {
 		t.Fatal(err)
 	}

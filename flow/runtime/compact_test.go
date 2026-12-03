@@ -125,7 +125,7 @@ type loopModel struct {
 
 func (m *loopModel) Stream(_ context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
 	var out []saigetypes.Delta
-	first, _ := json.Marshal(req.Messages[:1])
+	first, _ := json.Marshal(req.Messages.All()[:1])
 	m.mu.Lock()
 	switch {
 	case strings.Contains(string(first), saigetypes.SummaryInstruction[:30]):

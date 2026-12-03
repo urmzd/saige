@@ -33,7 +33,7 @@ func (g *gatedModel) Stream(ctx context.Context, req types.Request) (<-chan type
 			out <- types.ErrorDelta{Error: ctx.Err()}
 			return
 		}
-		u := msgs[len(msgs)-1].(types.UserMessage).Parts[0].(types.TextPart).Text
+		u := msgs.All()[len(msgs.All())-1].(types.UserMessage).Parts[0].(types.TextPart).Text
 		for _, d := range agenttest.TextResponse("done: " + u) {
 			out <- d
 		}
@@ -63,8 +63,8 @@ func TestAwaitBatchParksAndResumes(t *testing.T) {
 	jobs := must.Get(batch.NewRunner(batch.RunnerConfig{Provider: vendor, Store: batch.NewMemoryStore()},
 		batch.WithPollInterval(5*time.Millisecond, 5*time.Millisecond)))
 	reqs := []types.BatchRequest{
-		{CustomID: "a", Messages: []types.Message{types.UserMsg(types.Text("one"))}},
-		{CustomID: "b", Messages: []types.Message{types.UserMsg(types.Text("two"))}},
+		{CustomID: "a", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("one"))})},
+		{CustomID: "b", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("two"))})},
 	}
 	var bodies atomic.Int32
 	wf := dt.ActivityIn(e.registry, "batch.test", func(ctx context.Context, _ string) ([]string, error) {

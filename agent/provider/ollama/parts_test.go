@@ -82,55 +82,55 @@ func TestRequestMappingGolden(t *testing.T) {
 		req   types.Request
 		model string
 	}{
-		{name: "text", req: types.Request{Messages: []types.Message{
+		{name: "text", req: types.Request{Messages: types.ForModel([]types.Message{
 			types.SystemMsg(types.Text("Be brief.")),
 			types.UserMsg(types.Text("Hello "), types.Text("there")),
-		}}},
-		{name: "image", req: types.Request{Messages: []types.Message{
+		})}},
+		{name: "image", req: types.Request{Messages: types.ForModel([]types.Message{
 			types.UserMsg(types.Text("What color?"),
 				types.Image(types.Bytes(types.MediaPNG, pngBytes)),
 				types.Image(types.Bytes(types.MediaJPEG, jpegBytes))),
-		}}},
-		{name: "image_inline_and_uri", req: types.Request{Messages: []types.Message{
+		})}},
+		{name: "image_inline_and_uri", req: types.Request{Messages: types.ForModel([]types.Message{
 			// Inline bytes win; the URI is not fetched.
 			types.UserMsg(types.Image(types.Bytes(types.MediaPNG, pngBytes).With(types.URL("https://example.com/a.png", types.MediaPNG)))),
-		}}},
-		{name: "tool_call_and_result", req: types.Request{Tools: weather, Messages: []types.Message{
+		})}},
+		{name: "tool_call_and_result", req: types.Request{Tools: weather, Messages: types.ForModel([]types.Message{
 			types.UserMsg(types.Text("Weather in Paris?")),
 			types.AssistantMsg(call),
 			types.ToolResults(types.ToolOK("call_1", types.Text("sunny"), jsonOut)),
-		}}},
-		{name: "tool_error", req: types.Request{Tools: weather, Messages: []types.Message{
+		})}},
+		{name: "tool_error", req: types.Request{Tools: weather, Messages: types.ForModel([]types.Message{
 			types.UserMsg(types.Text("Weather in Paris?")),
 			types.AssistantMsg(call),
 			types.UserToolResults(types.ToolErr("call_1", "upstream down")),
-		}}},
-		{name: "tool_result_image", req: types.Request{Messages: []types.Message{
+		})}},
+		{name: "tool_result_image", req: types.Request{Messages: types.ForModel([]types.Message{
 			types.UserMsg(types.Text("Fetch the photo.")),
 			types.AssistantMsg(types.ToolCallPart{ID: "call_2", Name: "get_photo"}),
 			types.ToolResults(types.ToolOK("call_2", types.Text("photo attached"), types.Image(types.Bytes(types.MediaPNG, pngBytes)))),
-		}}},
-		{name: "thinking_replay", req: types.Request{Messages: []types.Message{
+		})}},
+		{name: "thinking_replay", req: types.Request{Messages: types.ForModel([]types.Message{
 			types.UserMsg(types.Text("2+2?")),
 			types.AssistantMsg(
 				types.ThinkingPart{Text: "Add the numbers.", Signature: "sig-from-elsewhere"},
 				types.ThinkingPart{Redacted: true, Signature: "opaque"},
 				types.Text("4")),
 			types.UserMsg(types.Text("And 3+3?")),
-		}}},
-		{name: "assistant_refusal_and_citation", req: types.Request{Messages: []types.Message{
+		})}},
+		{name: "assistant_refusal_and_citation", req: types.Request{Messages: types.ForModel([]types.Message{
 			types.UserMsg(types.Text("q")),
 			types.AssistantMsg(types.Text("Per the source, "), types.CitationPart{Citation: types.Citation{URI: "https://example.com"}},
 				types.RefusalPart{Text: "I cannot say more."}),
-		}}},
-		{name: "metadata_not_sent", req: types.Request{Messages: []types.Message{
+		})}},
+		{name: "metadata_not_sent", req: types.Request{Messages: types.ForModel([]types.Message{
 			types.SystemMsg(types.Text("sys"), types.ConfigPart{}),
 			types.UserMsg(types.Text("hi"), types.SteerPart{}),
 			types.AssistantMsg(types.Text("hello"), types.RoutePart{}),
-		}}},
+		})}},
 		{name: "schema_and_options", model: "qwen3.5:4b", req: types.Request{
 			Tools:    append(weather, types.ToolDef{Name: "other", Parameters: types.ParameterSchema{Type: "object"}}),
-			Messages: []types.Message{types.UserMsg(types.Text("Weather in Paris as JSON."))},
+			Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("Weather in Paris as JSON."))}),
 			Schema: &types.ParameterSchema{Type: "object", Required: []string{"temp_c"},
 				Properties: map[string]types.PropertyDef{"temp_c": {Type: "number"}}},
 			Options: &types.RequestOptions{ToolChoice: &types.ToolChoice{Mode: types.ToolChoiceNamed, Name: "get_weather"}},
@@ -213,7 +213,7 @@ func TestRequestRejections(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			server, _, hits := rawChat(t)
-			_, err := must.Get(New(Config{Client: must.Get(NewClient(Config{Host: server.URL, Model: "test-model"}))})).Stream(context.Background(), types.Request{Messages: tc.msgs})
+			_, err := must.Get(New(Config{Client: must.Get(NewClient(Config{Host: server.URL, Model: "test-model"}))})).Stream(context.Background(), types.Request{Messages: types.ForModel(tc.msgs)})
 			if !errors.Is(err, tc.sentinel) || !errors.Is(err, types.ErrInvalidModelConfig) {
 				t.Fatalf("err = %v, want %v", err, tc.sentinel)
 			}
@@ -288,7 +288,7 @@ func TestStreamFixtures(t *testing.T) {
 			}
 			server := lineServer(t, 0, false, strings.Split(strings.TrimSpace(string(raw)), "\n")...)
 			ch, err := must.Get(New(Config{Client: must.Get(NewClient(Config{Host: server.URL, Model: "qwen3.5:4b"}))})).Stream(context.Background(),
-				types.Request{Messages: []types.Message{types.UserMsg(types.Text("hi"))}})
+				types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))})})
 			if err != nil {
 				t.Fatal(err)
 			}

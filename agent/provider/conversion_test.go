@@ -15,7 +15,7 @@ import (
 // itself never sees the modality dial.
 func TestBuildPlansConversions(t *testing.T) {
 	audio := types.AudioPart{Source: types.Bytes(types.MediaWAV, []byte("wav"))}
-	req := types.Request{Messages: []types.Message{types.UserMsg(types.Text("hi"), audio)}}
+	req := types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"), audio)})}
 
 	p, err := Build(context.Background(), Config{Provider: Anthropic, Model: "claude-haiku-5-5", APIKey: "test"})
 	if err != nil {

@@ -355,7 +355,7 @@ func TestGuardrailModelCallsAreCharged(t *testing.T) {
 		append(agenttest.TextResponse("ALLOW"), types.UsageDelta{PromptTokens: 1000, CompletionTokens: 10}),
 	}}, model: "cheap"}
 	check := NewGuardrail("classify", func(ctx context.Context, in GuardrailInput) (GuardrailVerdict, error) {
-		rx, err := in.Metered(classifier).Stream(ctx, types.Request{Messages: []types.Message{types.UserMsg(types.Text(in.Text))}})
+		rx, err := in.Metered(classifier).Stream(ctx, types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text(in.Text))})})
 		if err != nil {
 			return GuardrailVerdict{}, err
 		}

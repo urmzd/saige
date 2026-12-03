@@ -39,7 +39,7 @@ func (p *gatedProvider) Stream(ctx context.Context, req types.Request) (<-chan t
 	msgs := req.Messages
 	p.mu.Lock()
 	n := len(p.calls)
-	p.calls = append(p.calls, msgs)
+	p.calls = append(p.calls, msgs.All())
 	p.mu.Unlock()
 	if p.called != nil {
 		p.called <- struct{}{}

@@ -36,7 +36,7 @@ func TestChatStreamWithOptions(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			server, bodies := captureServer(t)
 			a := must.Get(New(Config{APIKey: "k", Model: types.ModelID(testModel)}, append(tc.configured, WithBaseURL(server.URL))...))
-			ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("go"))}, Tools: testTools, Options: new(tc.opts)})
+			ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("go"))}), Tools: testTools, Options: new(tc.opts)})
 			if tc.wantErr {
 				if !errors.Is(err, types.ErrInvalidModelConfig) || len(*bodies) != 0 {
 					t.Fatalf("err = %v with %d requests, want a local rejection", err, len(*bodies))

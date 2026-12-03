@@ -22,7 +22,7 @@ type recording struct {
 
 func (p *recording) Stream(_ context.Context, req types.Request) (<-chan types.Delta, error) {
 	p.mu.Lock()
-	for _, m := range req.Messages {
+	for _, m := range req.Messages.All() {
 		if types.IsInternal(m) {
 			p.sent = append(p.sent, "INTERNAL "+string(m.Role()))
 		}

@@ -320,7 +320,7 @@ func MessagesToText(msgs []Message) string {
 		b.WriteByte('\n')
 	}
 	// Only what a model may see is rendered: the text is sent to a model.
-	for _, m := range ForModel(msgs) {
+	for _, m := range ForModel(msgs).All() {
 		label := "User: "
 		switch m.(type) {
 		case SystemMessage:

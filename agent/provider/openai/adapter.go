@@ -381,7 +381,7 @@ func (a *Adapter) chatParams(req types.Request) (*Adapter, openai.ChatCompletion
 	if err != nil {
 		return nil, params, err
 	}
-	msgs, err := toOpenAIMessages(req.Messages)
+	msgs, err := toOpenAIMessages(req.Messages.All())
 	if err != nil {
 		return nil, params, wrapPartError(caps, err)
 	}

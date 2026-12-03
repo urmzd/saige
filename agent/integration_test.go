@@ -166,8 +166,8 @@ type recordingProvider struct {
 func (p *recordingProvider) Stream(_ context.Context, req types.Request) (<-chan types.Delta, error) {
 	msgs := req.Messages
 	p.mu.Lock()
-	copied := make([]types.Message, len(msgs))
-	copy(copied, msgs)
+	copied := make([]types.Message, len(msgs.All()))
+	copy(copied, msgs.All())
 	p.calls = append(p.calls, copied)
 	p.mu.Unlock()
 

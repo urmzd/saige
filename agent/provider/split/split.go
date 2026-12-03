@@ -442,7 +442,7 @@ func (q request) call(ctx context.Context, p types.Provider) (<-chan types.Delta
 // Stream implements types.Provider. An arm that cannot enforce a schema or
 // receive request options rejects the request rather than drop them.
 func (s *Split) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
-	return s.stream(ctx, request{messages: req.Messages, tools: req.Tools, schema: req.Schema, opts: req.Options})
+	return s.stream(ctx, request{messages: req.Messages.All(), tools: req.Tools, schema: req.Schema, opts: req.Options})
 }
 
 // SupportsSchema implements types.StructuredOutputProvider.

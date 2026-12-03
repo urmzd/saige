@@ -44,15 +44,15 @@ func (f *fake) EffectiveOptions() types.RequestOptions {
 	return f.cfg.Options.Clone()
 }
 func (f *fake) chatStream(ctx context.Context, m []types.Message, t []types.ToolDef) (<-chan types.Delta, error) {
-	return f.Stream(ctx, types.Request{Messages: m, Tools: t, Options: &types.RequestOptions{}})
+	return f.Stream(ctx, types.Request{Messages: types.ForModel(m), Tools: t, Options: &types.RequestOptions{}})
 }
 
 // Stream implements types.Provider.
 func (f *fake) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
 	if req.Options != nil {
-		return f.chatStreamWithOptions(ctx, req.Messages, req.Tools, *req.Options)
+		return f.chatStreamWithOptions(ctx, req.Messages.All(), req.Tools, *req.Options)
 	}
-	return f.chatStream(ctx, req.Messages, req.Tools)
+	return f.chatStream(ctx, req.Messages.All(), req.Tools)
 }
 
 // SupportsOptions implements types.OptionsProvider.
@@ -333,7 +333,7 @@ func TestHardLockOutranksGroupPin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	routes, _ = drain(t)(pinned.Stream(context.Background(), types.Request{Messages: loop}))
+	routes, _ = drain(t)(pinned.Stream(context.Background(), types.Request{Messages: types.ForModel(loop)}))
 	if routes[0].Profile != first || routes[0].Reason != "locked" {
 		t.Fatalf("hard lock lost: %+v", routes)
 	}

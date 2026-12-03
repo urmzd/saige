@@ -39,14 +39,14 @@ func TestMissThenHitText(t *testing.T) {
 	p := newProvider(inner)
 	msgs := []types.Message{types.UserMsg(types.Text("hi"))}
 
-	ch1, _ := p.Stream(context.Background(), types.Request{Messages: msgs})
+	ch1, _ := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 	d1 := collect(ch1)
 	if text(d1) != "hello" {
 		t.Fatalf("miss text = %q, want hello", text(d1))
 	}
 
 	// Second identical call must be served from cache (inner has only 1 response).
-	ch2, _ := p.Stream(context.Background(), types.Request{Messages: msgs})
+	ch2, _ := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 	d2 := collect(ch2)
 	if text(d2) != "hello" {
 		t.Fatalf("hit text = %q, want hello", text(d2))
@@ -182,7 +182,7 @@ func TestNameDecorates(t *testing.T) {
 
 func mustStream(t *testing.T, p *Provider, msgs []types.Message) <-chan types.Delta {
 	t.Helper()
-	ch, err := p.Stream(context.Background(), types.Request{Messages: msgs})
+	ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 	if err != nil {
 		t.Fatalf("ChatStream: %v", err)
 	}

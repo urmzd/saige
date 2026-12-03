@@ -161,7 +161,7 @@ func (p *Provider) Stream(ctx context.Context, req types.Request) (<-chan types.
 		// and nothing is cached.
 		return call()
 	}
-	return p.stream(ctx, req.Messages, req.Tools, req.Schema, req.Options, view, call)
+	return p.stream(ctx, req.Messages.All(), req.Tools, req.Schema, req.Options, view, call)
 }
 
 // view is the conversion plan a key covers: the planned report's hash and

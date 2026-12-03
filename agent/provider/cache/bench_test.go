@@ -40,12 +40,12 @@ func BenchmarkCacheHit(b *testing.B) {
 	msgs := benchMessages()
 
 	// Prime the cache (miss) so every measured call is a hit.
-	drain(mustCh(p.Stream(context.Background(), types.Request{Messages: msgs})))
+	drain(mustCh(p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})))
 
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		ch, _ := p.Stream(context.Background(), types.Request{Messages: msgs})
+		ch, _ := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 		drain(ch)
 	}
 }
@@ -62,7 +62,7 @@ func BenchmarkCacheMiss(b *testing.B) {
 			agenttest.TextResponse("fresh"),
 		}}
 		p := must.Get(New(inner, Config{Cache: memcache.New[CachedResponse]()}))
-		ch, _ := p.Stream(context.Background(), types.Request{Messages: msgs})
+		ch, _ := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 		drain(ch)
 	}
 }

@@ -8,7 +8,8 @@ import (
 // Request is one model call: the conversation as typed parts, the tools on
 // offer, and the optional response schema and per-request controls.
 type Request struct {
-	Messages []Message
+	// Messages is the conversation, as ForModel filters it.
+	Messages ModelMessages
 	Tools    []ToolDef
 	// Schema constrains the answer to JSON matching it. Nil leaves the
 	// answer free text. A provider that cannot enforce a schema rejects a

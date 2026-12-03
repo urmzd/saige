@@ -83,7 +83,7 @@ func (a *Adapter) Submit(ctx context.Context, reqs []types.BatchRequest, _ types
 // batchParams validates one request and builds its Messages parameters
 // exactly as Stream does, parts included.
 func (a *Adapter) batchParams(r types.BatchRequest) (anthropic.MessageNewParams, error) {
-	c, params, _, err := a.buildParams(r.Messages, r.Tools, r.Schema, r.Options)
+	c, params, _, err := a.buildParams(r.Messages.All(), r.Tools, r.Schema, r.Options)
 	if err != nil {
 		return params, err
 	}

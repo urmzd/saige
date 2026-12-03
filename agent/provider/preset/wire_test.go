@@ -56,8 +56,8 @@ func TestWireConsistency(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		ch, err := pinned.Stream(context.Background(), types.Request{Messages: []types.Message{
-			types.SystemMsg(types.Text("sys")), types.UserMsg(types.Text("hi"))}})
+		ch, err := pinned.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{
+			types.SystemMsg(types.Text("sys")), types.UserMsg(types.Text("hi"))})})
 		if err == nil {
 			for range ch {
 			}

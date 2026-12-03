@@ -80,7 +80,8 @@ type BatchRequest struct {
 	// limit its alphabet and length (Anthropic: [A-Za-z0-9_-]{1,64}); the
 	// agent/batch runner maps arbitrary IDs onto safe ones.
 	CustomID string
-	Messages []Message
+	// Messages is the conversation, as ForModel filters it.
+	Messages ModelMessages
 	Tools    []ToolDef
 	// Schema constrains the answer to JSON matching it, as
 	// Stream with a schema does. Nil leaves the answer free text.

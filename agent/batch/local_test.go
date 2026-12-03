@@ -57,12 +57,12 @@ func (p *echoProvider) chatStream(ctx context.Context, msgs []types.Message, _ [
 // Stream implements types.Provider.
 func (p *echoProvider) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
 	if req.Options != nil {
-		return p.chatStreamWithOptions(ctx, req.Messages, req.Tools, *req.Options)
+		return p.chatStreamWithOptions(ctx, req.Messages.All(), req.Tools, *req.Options)
 	}
 	if req.Schema != nil {
-		return p.chatStreamWithSchema(ctx, req.Messages, req.Tools, req.Schema)
+		return p.chatStreamWithSchema(ctx, req.Messages.All(), req.Tools, req.Schema)
 	}
-	return p.chatStream(ctx, req.Messages, req.Tools)
+	return p.chatStream(ctx, req.Messages.All(), req.Tools)
 }
 
 // SupportsOptions implements types.OptionsProvider.

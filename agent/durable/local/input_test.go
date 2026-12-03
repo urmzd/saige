@@ -21,7 +21,7 @@ func (p echoProvider) Stream(_ context.Context, req types.Request) (<-chan types
 	m := req.Messages
 	p.calls.Add(1)
 	last := ""
-	for _, msg := range m {
+	for _, msg := range m.All() {
 		if u, ok := msg.(types.UserMessage); ok {
 			for _, c := range u.Parts {
 				if tc, ok := c.(types.TextPart); ok {

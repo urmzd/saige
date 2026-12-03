@@ -18,7 +18,7 @@ func TestProviderConvertsBeforeDispatch(t *testing.T) {
 	}))
 	msgs := []types.Message{types.UserMsg(types.Text("q"), wav("clip"))}
 	temp := 0.5
-	ch, err := p.Stream(context.Background(), types.Request{Messages: msgs, Options: &types.RequestOptions{Temperature: &temp}})
+	ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs), Options: &types.RequestOptions{Temperature: &temp}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ func TestProviderSpendsTheModalityDial(t *testing.T) {
 	inner := &stubProvider{name: "chat", offering: visionChat()} // takes no options
 	p := must.Get(New(inner, Config{Policy: types.ConversionPolicy{}}))
 	d := per(types.ModalityAudio, types.ActOmit)
-	ch, err := p.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(wav("a"))},
+	ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(wav("a"))}),
 		Options: &types.RequestOptions{Dials: types.Dials{Modality: &d}}})
 	if err != nil {
 		t.Fatalf("a request whose only option was the modality dial was refused: %v", err)
@@ -65,14 +65,14 @@ func TestProviderSpendsTheModalityDial(t *testing.T) {
 func TestProviderRejectsBeforeDispatch(t *testing.T) {
 	inner := &stubProvider{name: "chat", offering: textOnly()}
 	p := must.Get(New(inner, Config{Policy: types.ConversionPolicy{}}))
-	_, err := p.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(pngPart("x"))}})
+	_, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(pngPart("x"))})})
 	if !errors.Is(err, types.ErrModalityUnsupported) {
 		t.Fatalf("err = %v, want ErrModalityUnsupported", err)
 	}
 	if inner.calls() != 0 {
 		t.Error("a rejected request reached the provider")
 	}
-	if _, _, err := p.PlanConversions(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(pngPart("x"))}}); !errors.Is(err, types.ErrModalityUnsupported) {
+	if _, _, err := p.PlanConversions(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(pngPart("x"))})}); !errors.Is(err, types.ErrModalityUnsupported) {
 		t.Errorf("PlanConversions err = %v", err)
 	}
 }
@@ -81,7 +81,7 @@ func TestProviderNativeRequestPassesThrough(t *testing.T) {
 	inner := &stubProvider{name: "chat", offering: visionChat()}
 	p := must.Get(New(inner, Config{Policy: types.ConversionPolicy{}}))
 	msgs := []types.Message{types.UserMsg(pngPart("x"))}
-	ch, err := p.Stream(context.Background(), types.Request{Messages: msgs})
+	ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +104,7 @@ func TestProviderRuntimePolicy(t *testing.T) {
 	p := must.Get(New(inner, Config{Policy: types.ConversionPolicy{Dial: per(types.ModalityAudio, types.ActReject)}}))
 	ctx := WithRuntime(context.Background(), Runtime{Policy: types.ConversionPolicy{
 		Dial: per(types.ModalityAudio, types.ActTranscribe), Converters: []types.Converter{c}}})
-	ch, err := p.Stream(ctx, types.Request{Messages: []types.Message{types.UserMsg(wav("a"))}})
+	ch, err := p.Stream(ctx, types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(wav("a"))})})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ func TestProviderRuntimePolicy(t *testing.T) {
 func TestProviderWithoutCapabilitiesPassesThrough(t *testing.T) {
 	inner := bareProvider{}
 	p := must.Get(New(inner, Config{Policy: types.ConversionPolicy{}}))
-	ch, err := p.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(wav("a"))}})
+	ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(wav("a"))})})
 	if err != nil {
 		t.Fatal(err)
 	}

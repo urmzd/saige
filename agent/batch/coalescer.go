@@ -156,7 +156,7 @@ func (c *Coalescer) Model() string { _, m := c.runner.identity(); return m }
 
 // Stream implements types.Provider.
 func (c *Coalescer) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
-	br := types.BatchRequest{Messages: types.ForModel(req.Messages), Tools: req.Tools, Schema: req.Schema}
+	br := types.BatchRequest{Messages: types.ForModel(req.Messages.All()), Tools: req.Tools, Schema: req.Schema}
 	if req.Options != nil {
 		br.Options = *req.Options
 	}

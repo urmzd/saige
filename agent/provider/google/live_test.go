@@ -159,7 +159,7 @@ func TestLiveMediaInput(t *testing.T) {
 		{"gs uri", types.Image(types.URL("gs://cloud-samples-data/generative-ai/image/scones.jpg", types.MediaJPEG)), "What baked food is shown? One word.", "scone"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			wantText(t, liveStream(t, a, types.Request{Messages: []types.Message{types.UserMsg(types.Text(tc.ask), tc.part)}}), tc.want)
+			wantText(t, liveStream(t, a, types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text(tc.ask), tc.part)})}), tc.want)
 		})
 	}
 }
@@ -170,7 +170,7 @@ func TestLiveToolResultMedia(t *testing.T) {
 	a := liveAdapter(t, "")
 	tools := []types.ToolDef{{Name: "take_photo", Description: "takes a photo", Parameters: types.ParameterSchema{Type: "object"}}}
 	msgs := []types.Message{types.UserMsg(types.Text("Call take_photo, then say the photo's color in one word."))}
-	turn := liveStream(t, a, types.Request{Messages: msgs, Tools: tools})
+	turn := liveStream(t, a, types.Request{Messages: types.ForModel(msgs), Tools: tools})
 	var id string
 	for _, c := range types.Each[types.ToolCallPart](turn) {
 		id = c.ID
@@ -179,13 +179,13 @@ func TestLiveToolResultMedia(t *testing.T) {
 		t.Fatalf("no tool call in %+v", turn.Parts)
 	}
 	msgs = append(msgs, turn, types.ToolResults(types.ToolOK(id, types.Image(types.Bytes(types.MediaPNG, solidPNG(t, color.RGBA{B: 255, A: 255}))))))
-	wantText(t, liveStream(t, a, types.Request{Messages: msgs, Tools: tools}), "blue")
+	wantText(t, liveStream(t, a, types.Request{Messages: types.ForModel(msgs), Tools: tools}), "blue")
 }
 
 func TestLiveGroundingCitations(t *testing.T) {
 	a := liveAdapter(t, "", WithGoogleSearch())
-	msg := liveStream(t, a, types.Request{Messages: []types.Message{types.UserMsg(
-		types.Text("Search the web: what was the closing price of Apple stock yesterday? One sentence."))}})
+	msg := liveStream(t, a, types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(
+		types.Text("Search the web: what was the closing price of Apple stock yesterday? One sentence."))})})
 	n := 0
 	for _, c := range types.Each[types.CitationPart](msg) {
 		if c.Anchor != nil {
@@ -207,7 +207,7 @@ func TestLiveGeneratedMedia(t *testing.T) {
 			t.Skip("set SAIGE_GOOGLE_IMAGE_MODEL")
 		}
 		a := liveAdapter(t, model, WithResponseModalities(genai.ModalityText, genai.ModalityImage))
-		msg := liveStream(t, a, types.Request{Messages: []types.Message{types.UserMsg(types.Text("Draw a tiny red circle on white."))}})
+		msg := liveStream(t, a, types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("Draw a tiny red circle on white."))})})
 		for _, p := range types.Each[types.ImageOutPart](msg) {
 			if len(p.Source.Inline) > 0 {
 				return
@@ -222,7 +222,7 @@ func TestLiveGeneratedMedia(t *testing.T) {
 		}
 		a := liveAdapter(t, model, WithResponseModalities(genai.ModalityAudio), WithSpeechConfig(&genai.SpeechConfig{
 			VoiceConfig: &genai.VoiceConfig{PrebuiltVoiceConfig: &genai.PrebuiltVoiceConfig{VoiceName: "Kore"}}}))
-		msg := liveStream(t, a, types.Request{Messages: []types.Message{types.UserMsg(types.Text("Say: hello there."))}})
+		msg := liveStream(t, a, types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("Say: hello there."))})})
 		for _, p := range types.Each[types.AudioOutPart](msg) {
 			if len(p.Source.Inline) > 0 && p.SampleRate > 0 {
 				return

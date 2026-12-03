@@ -1,5 +1,7 @@
 package types
 
+import "slices"
+
 // Visibility says who a message is for.
 //
 // An external message is part of the conversation: it is sent to the model.
@@ -102,18 +104,33 @@ func ModelView(m Message) (Message, bool) {
 	return nil, false
 }
 
+// ModelMessages is a conversation as a model may see it: no internal message
+// and no metadata part. Only ForModel makes a non-empty one, and every
+// provider request (Request, BatchRequest) carries its messages as one, so a
+// path that would send a model an unfiltered message does not compile.
+type ModelMessages struct {
+	msgs []Message
+}
+
 // ForModel returns the messages of msgs a model may see, in order, each as
 // ModelView returns it. Internal messages and messages that hold only
 // metadata are left out.
-func ForModel(msgs []Message) []Message {
+func ForModel(msgs []Message) ModelMessages {
 	out := make([]Message, 0, len(msgs))
 	for _, m := range msgs {
 		if v, ok := ModelView(m); ok {
 			out = append(out, v)
 		}
 	}
-	return out
+	return ModelMessages{msgs: out}
 }
+
+// All returns the messages. The slice is the request's own: a caller that
+// changes the conversation builds a new one with ForModel.
+func (m ModelMessages) All() []Message { return slices.Clip(m.msgs) }
+
+// Len returns the number of messages.
+func (m ModelMessages) Len() int { return len(m.msgs) }
 
 // external returns the parts of ps that are not metadata, reusing ps when
 // none is.

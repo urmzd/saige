@@ -35,9 +35,9 @@ func TestBatchConvertsEachRequestAtSubmit(t *testing.T) {
 	bp := must.Get(NewBatch(inner, Config{Policy: types.ConversionPolicy{Converters: []types.Converter{c}}}))
 	d := per(types.ModalityDocument, types.ActExtract)
 	reqs := []types.BatchRequest{
-		{CustomID: "a", Messages: []types.Message{types.UserMsg(types.Text("summarize"), pdf([]byte("%PDF-1")))},
+		{CustomID: "a", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("summarize"), pdf([]byte("%PDF-1")))}),
 			Options: types.RequestOptions{Dials: types.Dials{Modality: &d}}},
-		{CustomID: "b", Messages: []types.Message{types.UserMsg(types.Text("plain"))}},
+		{CustomID: "b", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("plain"))})},
 	}
 	if _, err := bp.Submit(context.Background(), reqs, types.BatchSubmitOptions{}); err != nil {
 		t.Fatal(err)
@@ -46,17 +46,17 @@ func TestBatchConvertsEachRequestAtSubmit(t *testing.T) {
 		t.Fatalf("submitted = %+v", inner.submitted)
 	}
 	sent := inner.submitted[0][0]
-	parts := sent.Messages[0].(types.UserMessage).Parts
+	parts := sent.Messages.All()[0].(types.UserMessage).Parts
 	if len(parts) != 2 || parts[1].(types.TextPart).Text != "extracted text" {
 		t.Fatalf("request a sent %#v, want the extracted text", parts)
 	}
 	if sent.Options.Dials.Modality != nil {
 		t.Error("the modality dial reached the batch provider")
 	}
-	if _, ok := reqs[0].Messages[0].(types.UserMessage).Parts[1].(types.DocumentPart); !ok {
+	if _, ok := reqs[0].Messages.All()[0].(types.UserMessage).Parts[1].(types.DocumentPart); !ok {
 		t.Error("the caller's request was modified")
 	}
-	if got := inner.submitted[0][1].Messages[0].(types.UserMessage).Parts[0].(types.TextPart).Text; got != "plain" {
+	if got := inner.submitted[0][1].Messages.All()[0].(types.UserMessage).Parts[0].(types.TextPart).Text; got != "plain" {
 		t.Errorf("request b sent %q", got)
 	}
 }
@@ -66,8 +66,8 @@ func TestBatchRejectsBeforeUpload(t *testing.T) {
 	c := &fake{action: types.ActExtract, media: types.ModalityDocument, text: "x"}
 	bp := must.Get(NewBatch(inner, Config{Policy: types.ConversionPolicy{Converters: []types.Converter{c}}}))
 	reqs := []types.BatchRequest{
-		{CustomID: "ok", Messages: []types.Message{types.UserMsg(types.Text("plain"))}},
-		{CustomID: "img", Messages: []types.Message{types.UserMsg(pngPart("x"))}},
+		{CustomID: "ok", Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("plain"))})},
+		{CustomID: "img", Messages: types.ForModel([]types.Message{types.UserMsg(pngPart("x"))})},
 	}
 	_, err := bp.Submit(context.Background(), reqs, types.BatchSubmitOptions{})
 	if !errors.Is(err, types.ErrModalityUnsupported) || !errors.Is(err, types.ErrInvalidModelConfig) {
@@ -93,11 +93,11 @@ func TestBatchRuntimePolicyAndForwarding(t *testing.T) {
 	}
 	ctx := WithRuntime(context.Background(), Runtime{Policy: types.ConversionPolicy{Converters: []types.Converter{c},
 		Dial: per(types.ModalityDocument, types.ActExtract)}})
-	reqs := []types.BatchRequest{{CustomID: "a", Messages: []types.Message{types.UserMsg(pdf([]byte("%PDF-1")))}}}
+	reqs := []types.BatchRequest{{CustomID: "a", Messages: types.ForModel([]types.Message{types.UserMsg(pdf([]byte("%PDF-1")))})}}
 	if _, err := bp.Submit(ctx, reqs, types.BatchSubmitOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	if got := inner.submitted[0][0].Messages[0].(types.UserMessage).Parts[0].(types.TextPart).Text; got != "from runtime" {
+	if got := inner.submitted[0][0].Messages.All()[0].(types.UserMessage).Parts[0].(types.TextPart).Text; got != "from runtime" {
 		t.Fatalf("sent %q, want the runtime policy's conversion", got)
 	}
 }

@@ -113,9 +113,9 @@ func (p *Provider) Stream(ctx context.Context, req types.Request) (<-chan types.
 	if req.Options != nil && !types.AcceptsOptions(p.Inner) {
 		return nil, p.unsupported("request options")
 	}
-	return p.call(ctx, req.Messages, func(ctx context.Context, msgs []types.Message) (<-chan types.Delta, error) {
+	return p.call(ctx, req.Messages.All(), func(ctx context.Context, msgs []types.Message) (<-chan types.Delta, error) {
 		r := req
-		r.Messages = msgs
+		r.Messages = types.ForModel(msgs)
 		return p.Inner.Stream(ctx, r)
 	})
 }
