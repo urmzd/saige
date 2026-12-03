@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/urmzd/saige/agent/agenttest"
 	saigetypes "github.com/urmzd/saige/agent/types"
@@ -515,5 +516,104 @@ func TestTheDefaultPublishesOnlyTheLegacyTypes(t *testing.T) {
 		if e.Type == event.TypeMessage || e.Type == event.TypeMessageDelta {
 			t.Fatalf("published %s by default", e.Type)
 		}
+	}
+}
+
+func TestLiveTextProvenanceSurvivesTheJournal(t *testing.T) {
+	longText := strings.Repeat("界", event.MaxToolOutput/2) + "private tail"
+	wantLegacy := []event.Text{
+		{Text: longText, Parent: []string{"outer", "inner"}},
+		{Text: "child", Parent: []string{"outer"}},
+		{Text: "root"},
+	}
+	// The script supplies the same wrapped frames as a nested agent, while
+	// the turn and durable publisher exercise the real publication modes.
+	var script []saigetypes.Delta
+	for _, fragment := range wantLegacy {
+		for _, d := range agenttest.TextResponse(fragment.Text) {
+			script = append(script, runjournal.Nest(fragment.Parent, d))
+		}
+	}
+	for _, tc := range []struct {
+		mode turn.Events
+		want event.TextProvenance
+	}{
+		{turn.EventsLegacy, ""},
+		{turn.EventsDual, event.TextTwin},
+		{turn.EventsMessages, event.TextSole},
+	} {
+		t.Run(tc.mode.String(), func(t *testing.T) {
+			w := newWorld(t)
+			p := deployer(t, w, script)
+			rt := p.rt(t, runtime.WithEvents(tc.mode))
+			p.workers(t, rt, 1, 0)
+			runID := p.accept(t, rt, tag("ops", "evt-1", "ship"))
+			p.result(t, rt, runID)
+
+			var legacy, typed []event.Text
+			var previous event.Envelope
+			for _, e := range stored(t, w, runID) {
+				switch b := e.Data.(type) {
+				case event.Text:
+					legacy = append(legacy, b)
+				case event.MessageDelta:
+					d, path, err := runjournal.DecodeDelta(b)
+					if err != nil {
+						t.Fatal(err)
+					}
+					part, ok := d.(saigetypes.PartDelta)
+					if !ok || part.Text == "" {
+						if b.TextProvenance != "" || b.LegacyTextSeq != 0 {
+							t.Errorf("%s claims text provenance %q", b.Kind, b.TextProvenance)
+						}
+						break
+					}
+					if b.TextProvenance != tc.want {
+						t.Errorf("path %q provenance = %q, want %q", path, b.TextProvenance, tc.want)
+					}
+					if b.TextProvenance == event.TextTwin {
+						if twin, ok := previous.Data.(event.Text); !ok || b.LegacyTextSeq != previous.Seq || !slices.Equal(twin.Parent, path) || runjournal.Clip(twin.Text) != part.Text {
+							t.Errorf("path %q typed text has no corresponding legacy fragment before it", path)
+						}
+					} else if b.LegacyTextSeq != 0 {
+						t.Errorf("path %q has a legacy sequence without a published twin", path)
+					}
+					typed = append(typed, event.Text{Text: part.Text, Parent: path})
+				}
+				previous = e
+			}
+			wantLegacy, wantTyped := wantLegacy, slices.Clone(wantLegacy)
+			if !tc.mode.Legacy() {
+				wantLegacy = nil
+			}
+			if !reflect.DeepEqual(legacy, wantLegacy) {
+				t.Errorf("legacy text fragments = %d, want %d with matching paths and text", len(legacy), len(wantLegacy))
+			}
+			wantTyped[0].Text = runjournal.Clip(longText)
+			if !tc.mode.Messages() {
+				wantTyped = nil
+			}
+			if !reflect.DeepEqual(typed, wantTyped) {
+				t.Fatalf("typed text fragments = %d, want %d with matching paths and clipped text", len(typed), len(wantTyped))
+			}
+			if tc.mode.Messages() && (!utf8.ValidString(typed[0].Text) || len(typed[0].Text) > event.MaxToolOutput || strings.Contains(typed[0].Text, "private tail")) {
+				t.Error("nested typed fragment must be bounded at a character boundary")
+			}
+		})
+	}
+}
+
+func TestOlderLiveTextHasUnknownProvenance(t *testing.T) {
+	const raw = `{"v":2,"kind":"part.delta","data":{"index":0,"text":"hello"}}`
+	b, err := event.Decode(event.TypeMessageDelta, json.RawMessage(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := b.(event.MessageDelta); got.TextProvenance != "" || got.LegacyTextSeq != 0 {
+		t.Fatalf("old text provenance = %q at %d, want unknown", got.TextProvenance, got.LegacyTextSeq)
+	}
+	encoded, err := json.Marshal(b)
+	if err != nil || string(encoded) != raw {
+		t.Fatalf("old text round trip = %s, %v, want %s", encoded, err, raw)
 	}
 }

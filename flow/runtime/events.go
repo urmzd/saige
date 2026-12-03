@@ -2,7 +2,9 @@ package runtime
 
 import (
 	"context"
+	"slices"
 
+	saigetypes "github.com/urmzd/saige/agent/types"
 	"github.com/urmzd/saige/flow/event"
 	"github.com/urmzd/saige/flow/journal"
 	turnrt "github.com/urmzd/saige/flow/turn"
@@ -24,6 +26,13 @@ func WithEvents(e turnrt.Events) Option {
 	return func(r *Runtime) { r.events = e }
 }
 
+// publishedText is a turn's immediately preceding frame when it was legacy
+// text and the bus accepted it.
+type publishedText struct {
+	seq  uint64
+	body event.Text
+}
+
 // band returns the sequence band of an attempt, laid out for the runtime's
 // events.
 func (r *Runtime) band(attempt int) (band, error) {
@@ -38,10 +47,19 @@ func (r *Runtime) band(attempt int) (band, error) {
 // is a legacy type the deployment no longer publishes, and its record in the
 // message model, when it is a record and the deployment publishes the message
 // model. Each takes the next sequence of the band.
-func (r *Runtime) publishBody(ctx context.Context, in Input, b *band, body event.Body) error {
+func (r *Runtime) publishBody(ctx context.Context, in Input, b *band, body event.Body, lastText *publishedText) error {
+	previous := *lastText
+	*lastText = publishedText{}
+	if d, ok := body.(event.MessageDelta); ok {
+		body = r.textProvenance(d, previous, b.next)
+	}
 	if r.events.Legacy() || !journal.Legacy(body.Type()) {
+		seq := b.next
 		if err := r.publishNext(ctx, in, b, body); err != nil {
 			return err
+		}
+		if text, ok := body.(event.Text); ok && r.events.Messages() {
+			*lastText = publishedText{seq: seq, body: text}
 		}
 	}
 	if !r.events.Messages() {
@@ -52,6 +70,29 @@ func (r *Runtime) publishBody(ctx context.Context, in Input, b *band, body event
 		return err
 	}
 	return r.publishNext(ctx, in, b, twin)
+}
+
+// textProvenance resolves a turn's claim to have emitted paired frames using
+// the actual publication mode and the frame this publisher accepted before it.
+func (r *Runtime) textProvenance(d event.MessageDelta, previous publishedText, seq uint64) event.MessageDelta {
+	twin := d.TextProvenance == event.TextTwin
+	d.TextProvenance, d.LegacyTextSeq = "", 0
+	if !twin || !r.events.Messages() {
+		return d
+	}
+	delta, parent, err := journal.DecodeDelta(d)
+	part, text := delta.(saigetypes.PartDelta)
+	if err != nil || !text || part.Text == "" || part.Validate() != nil {
+		return d
+	}
+	if !r.events.Legacy() {
+		d.TextProvenance = event.TextSole
+		return d
+	}
+	if previous.seq > 0 && previous.seq+1 == seq && slices.Equal(previous.body.Parent, parent) && journal.Clip(previous.body.Text) == part.Text {
+		d.TextProvenance, d.LegacyTextSeq = event.TextTwin, previous.seq
+	}
+	return d
 }
 
 func (r *Runtime) publishNext(ctx context.Context, in Input, b *band, body event.Body) error {

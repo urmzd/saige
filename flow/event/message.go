@@ -31,6 +31,17 @@ const (
 	VisibilityInternal = "internal"
 )
 
+// TextProvenance describes which event models published a live text fragment.
+// The zero value indicates unknown provenance, including in older journals.
+type TextProvenance string
+
+const (
+	// TextTwin means the run also published the fragment as run.delta.text.v1.
+	TextTwin TextProvenance = "twin"
+	// TextSole means the run published the fragment only in the message model.
+	TextSole TextProvenance = "sole"
+)
+
 // Message is the body of run.message.v1: one saige message of the run, as
 // saige's types.WireMessage writes it. An internal message is the run's own
 // record (its status, what a model call cost): it is shown to people and
@@ -62,6 +73,12 @@ type MessageDelta struct {
 	// Parent is the path of tool call ids, from the run's own agent down, of
 	// the nested agent that produced the delta. Empty is the run's own agent.
 	Parent []string `json:"parent,omitempty"`
+	// TextProvenance is set on live text when the publisher knows whether it
+	// also published a legacy event for the fragment.
+	TextProvenance TextProvenance `json:"text_provenance,omitempty"`
+	// LegacyTextSeq identifies the twin in the same run when the durable
+	// publisher assigned its sequence. It is zero when no sequence is known.
+	LegacyTextSeq uint64 `json:"legacy_text_seq,omitempty"`
 }
 
 // Internal reports whether the message is the run's own record.
