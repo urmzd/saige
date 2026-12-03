@@ -332,6 +332,8 @@ func sentinels() []sentinel {
 		{"flow/connectors/cron", "ErrSchedule", f4cron.ErrSchedule},
 		{"flow/connectors/github", "ErrCommentsChanged", f4github.ErrCommentsChanged},
 		{"flow/connectors/github", "ErrNoApproval", f4github.ErrNoApproval},
+		{"flow/connectors/github", "ErrNoReviews", f4github.ErrNoReviews},
+		{"flow/connectors/github", "ErrHeadMoved", f4github.ErrHeadMoved},
 		{"flow/connectors/github", "ErrNotOwnReview", f4github.ErrNotOwnReview},
 		{"flow/connectors/github", "ErrReadRedirected", f4github.ErrReadRedirected},
 		{"flow/connectors/github", "ErrCheckoutTooLarge", f4github.ErrCheckoutTooLarge},

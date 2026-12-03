@@ -131,25 +131,17 @@ func (s reviewSurface) create(ctx context.Context, target address.Address, body 
 		return "", err
 	}
 	if found {
+		// A review the host's own tool already submitted for this run and
+		// commit (Connector.SubmitReview) is the run's review: delivery
+		// posts nothing more and recovers nothing.
+		if submittedReview(row.Body) {
+			return "none", nil
+		}
 		return s.recoverAndConfirm(ctx, ref, pinned, row, marker, view, m.in)
 	}
-	var files []ContextFile
-	var subject ContextSubject
-	for page := 1; page <= 10; page++ {
-		got, err := s.context.ReadContext(ctx, ref, page)
-		if err != nil {
-			return "", err
-		}
-		if got.Subject.Head.SHA != pinned {
-			return "", fmt.Errorf("%w: github: reviewed head changed; refusing stale review", connector.ErrUndeliverable)
-		}
-		if page == 1 {
-			subject = got.Subject
-		}
-		files = append(files, got.Files...)
-		if got.NextPage == 0 {
-			break
-		}
+	files, subject, err := s.readPinned(ctx, ref, pinned)
+	if err != nil {
+		return "", err
 	}
 	review, ok, err := s.c.cfg.Review(view, files)
 	if err != nil {
@@ -158,26 +150,10 @@ func (s reviewSurface) create(ctx context.Context, target address.Address, body 
 	if !ok {
 		return "none", nil
 	}
-	if review.CommitID != pinned {
-		return "", fmt.Errorf("%w: github: review commit differs from pinned PR head", connector.ErrUndeliverable)
-	}
-	// Only the host approves: an APPROVE planned by Review passes when
-	// MayApprove is set, and posts only when it says yes.
-	approve := review.Event == "APPROVE" && s.c.cfg.MayApprove != nil
-	review, err = prepareReview(review, files, approve)
+	review, approve, seen, err := s.decide(ctx, ref, pinned, view, subject, files, review)
 	if err != nil {
 		return "", err
 	}
-	var seen []AppReview
-	if approve {
-		if approve, seen, err = s.mayApprove(ctx, ref, pinned, view.RunID, subject, review); err != nil {
-			return "", err
-		}
-		if !approve {
-			review.Event = "COMMENT"
-		}
-	}
-	review = markFindings(review)
 	review.Body += "\n\n" + marker + "\n\n" + reviewPayloadMarker(view, review)
 	if approve {
 		m.out = seenMemo(seen)
@@ -187,6 +163,57 @@ func (s reviewSurface) create(ctx context.Context, target address.Address, body 
 		return "", err
 	}
 	return reviewReceipt(result.ID, review, view)
+}
+
+// readPinned reads the pull request's changed files, at most ten pages, and
+// its subject, refusing a head that moved off pinned.
+func (s reviewSurface) readPinned(ctx context.Context, ref Ref, pinned string) ([]ContextFile, ContextSubject, error) {
+	var files []ContextFile
+	var subject ContextSubject
+	for page := 1; page <= 10; page++ {
+		got, err := s.context.ReadContext(ctx, ref, page)
+		if err != nil {
+			return nil, ContextSubject{}, err
+		}
+		if got.Subject.Head.SHA != pinned {
+			return nil, ContextSubject{}, fmt.Errorf("%w: %w: reviewed head changed; refusing stale review", connector.ErrUndeliverable, ErrHeadMoved)
+		}
+		if page == 1 {
+			subject = got.Subject
+		}
+		files = append(files, got.Files...)
+		if got.NextPage == 0 {
+			break
+		}
+	}
+	return files, subject, nil
+}
+
+// decide prepares a planned review against the diff and, for an APPROVE,
+// asks MayApprove: only the host approves, and a no posts a comment. It
+// returns the review with its findings marked, whether it approves, and
+// the app's reviews the hook was shown.
+func (s reviewSurface) decide(ctx context.Context, ref Ref, pinned string, view render.View, subject ContextSubject, files []ContextFile, review Review) (Review, bool, []AppReview, error) {
+	if review.CommitID != pinned {
+		return Review{}, false, nil, fmt.Errorf("%w: github: review commit differs from pinned PR head", connector.ErrUndeliverable)
+	}
+	// Only the host approves: an APPROVE planned by Review passes when
+	// MayApprove is set, and posts only when it says yes.
+	approve := review.Event == "APPROVE" && s.c.cfg.MayApprove != nil
+	review, err := prepareReview(review, files, approve)
+	if err != nil {
+		return Review{}, false, nil, err
+	}
+	var seen []AppReview
+	if approve {
+		if approve, seen, err = s.mayApprove(ctx, ref, pinned, view.RunID, subject, review); err != nil {
+			return Review{}, false, nil, err
+		}
+		if !approve {
+			review.Event = "COMMENT"
+		}
+	}
+	return markFindings(review), approve, seen, nil
 }
 
 // postedReview finds the review the sink already posted for marker on pinned.

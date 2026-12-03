@@ -299,13 +299,17 @@ type Connector struct {
 	cfg  Config
 	bots map[string]string
 	// app is the app's own mention (Config.Login), nil when it has none.
-	app           mention.Set
-	owners        map[string]bool
-	gate          inbound.Gate
-	pipe          inbound.Pipe
-	engine        *sink.Engine
-	checks        *sink.Engine
-	reviewsSink   *sink.Engine
+	app         mention.Set
+	owners      map[string]bool
+	gate        inbound.Gate
+	pipe        inbound.Pipe
+	engine      *sink.Engine
+	checks      *sink.Engine
+	reviewsSink *sink.Engine
+	// submits serializes SubmitReview calls for one tenant, run and head.
+	submits keyedLocks
+	// reviews is the review sink's surface, for SubmitReview.
+	reviews       reviewSurface
 	reactionsSink *sink.Engine
 	feedbackState deliverystate.Store
 	// confirmTimeout bounds each step of confirming a posted approval; zero
@@ -434,7 +438,8 @@ func New(cfg Config) (*Connector, error) {
 			return nil, fmt.Errorf("github: native reviews require the app login for recovery")
 		}
 		dismiss, _ := cfg.API.(ReviewDismissAPI)
-		c.reviewsSink = sink.New(reviewSurface{c: c, api: api, history: history, context: contextAPI, dismiss: dismiss}, reviewBody, sink.WithInterval(interval), sink.WithClock(cfg.Clock), sink.WithState(cfg.DeliveryState, "reviews:"+deliveryScope(cfg.Tenant, cfg.DeliveryScope)))
+		c.reviews = reviewSurface{c: c, api: api, history: history, context: contextAPI, dismiss: dismiss}
+		c.reviewsSink = sink.New(c.reviews, reviewBody, sink.WithInterval(interval), sink.WithClock(cfg.Clock), sink.WithState(cfg.DeliveryState, "reviews:"+deliveryScope(cfg.Tenant, cfg.DeliveryScope)))
 	}
 	return c, nil
 }

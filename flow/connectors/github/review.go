@@ -46,6 +46,12 @@ type ReviewComment struct {
 type ReviewResult struct {
 	ID  int64  `json:"id"`
 	URL string `json:"html_url"`
+	// Event is the event SubmitReview posted the review with: an APPROVE
+	// MayApprove refused is COMMENT. Empty from CreateReview.
+	Event string `json:"-"`
+	// DroppedComments are the inline comments GitHub would not anchor, which
+	// SubmitReview moved into the review's body.
+	DroppedComments []ReviewComment `json:"-"`
 }
 
 var diffHeader = regexp.MustCompile(`^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@`)
