@@ -52,6 +52,10 @@ var (
 	_ SystemPart    = GuardrailPart{}
 	_ UserPart      = GuardrailPart{}
 	_ AssistantPart = GuardrailPart{}
+	_ SystemPart    = StatusPart{}
+	_ SystemPart    = UsagePart{}
+	_ SystemPart    = ActionPart{}
+	_ SystemPart    = RepositoryContextPart{}
 )
 
 // The seals also exclude: a role can never hold a part meant for another.

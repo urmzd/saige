@@ -82,7 +82,7 @@ func recordPart(b event.Body) (saigetypes.SystemPart, bool, error) {
 		return repositoryContext(v), true, nil
 	case event.Action:
 		return saigetypes.ActionPart{Name: v.Name, Target: v.Target, Summary: v.Summary, Address: v.Address,
-			Data: v.Data, Error: v.Error}, true, nil
+			Detail: v.Data, Error: v.Error}, true, nil
 	}
 	return nil, false, nil
 }
@@ -150,10 +150,14 @@ func rawEach[T any](vs []T) ([]json.RawMessage, error) {
 }
 
 // Questions reads the questions of a parked status as flow's questions.
-func Questions(s saigetypes.StatusPart) ([]event.Question, error) { return decodeEach[event.Question](s.Questions) }
+func Questions(s saigetypes.StatusPart) ([]event.Question, error) {
+	return decodeEach[event.Question](s.Questions)
+}
 
 // Answers reads the answers of a resumed status as flow's answers.
-func Answers(s saigetypes.StatusPart) ([]event.Answer, error) { return decodeEach[event.Answer](s.Answers) }
+func Answers(s saigetypes.StatusPart) ([]event.Answer, error) {
+	return decodeEach[event.Answer](s.Answers)
+}
 
 func decodeEach[T any](raw []json.RawMessage) ([]T, error) {
 	if len(raw) == 0 {

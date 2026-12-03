@@ -84,7 +84,7 @@ func clonePart(p Part) Part {
 	case UsagePart:
 		return v.clone()
 	case ActionPart:
-		v.Data = bytes.Clone(v.Data)
+		v.Detail = bytes.Clone(v.Detail)
 		return v
 	case RepositoryContextPart:
 		return v.clone()

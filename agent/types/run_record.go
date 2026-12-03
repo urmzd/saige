@@ -122,13 +122,14 @@ func (UsagePart) isSystemPart()  {}
 // ActionPart records a side effect a run's tool took outside the
 // conversation, such as a message a connector posted or an issue it moved.
 // Target and Address name what it acted on and what it produced, as the
-// host's address URIs. An action that failed is recorded with Error.
+// host's address URIs, and Detail is the action's own result, as JSON. An
+// action that failed is recorded with Error.
 type ActionPart struct {
 	Name    string          `json:"name"`
 	Target  string          `json:"target,omitempty"`
 	Summary string          `json:"summary,omitempty"`
 	Address string          `json:"address,omitempty"`
-	Data    json.RawMessage `json:"data,omitempty"`
+	Detail  json.RawMessage `json:"detail,omitempty"`
 	Error   string          `json:"error,omitempty"`
 }
 
