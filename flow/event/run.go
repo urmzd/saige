@@ -416,6 +416,11 @@ type UsageCall struct {
 	ResponseCacheHit   bool   `json:"response_cache_hit,omitempty"`
 	Cost               *Cost  `json:"cost,omitempty"`
 	ContextWindow      int    `json:"context_window,omitempty"`
+	// FirstTokenMS is how long the call took to produce its first output,
+	// and DurationMS how long it took in all, in milliseconds. Zero when not
+	// measured.
+	FirstTokenMS int64 `json:"first_token_ms,omitempty"`
+	DurationMS   int64 `json:"duration_ms,omitempty"`
 }
 
 // UsageChild is the body of run.usage.child.v1 (was usage.child): a child

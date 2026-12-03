@@ -546,6 +546,8 @@ func StopSignal(ctx context.Context) <-chan native.Stop { return turnrt.StopSign
 // rougher route, and is reported as stopped with the text it had published.
 // Retrying it would restart work a person asked to end.
 func (r *Runtime) execute(ctx context.Context, in Input, req Request, emit func(context.Context, event.Body) error) (Outcome, error) {
+	// The turn publishes the event types the runtime does.
+	ctx = turnrt.WithEvents(ctx, r.events)
 	// A request recorded before this attempt began ends the turn before it
 	// starts: no turn, no model call.
 	if stop, ok := r.recordedStop(ctx, req.RunID); ok {

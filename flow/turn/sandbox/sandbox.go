@@ -168,6 +168,8 @@ type waiting struct {
 	compact <-chan turn.CompactRequest
 	actor   event.Actor
 	private event.Private
+	// events is which event types the run publishes (turn.EventsFrom).
+	events turn.Events
 	// abort is closed when nobody waits on the turn any more. The tool
 	// cancels its own context on it: the only cancellation that reaches a
 	// sandbox task from outside.
@@ -210,6 +212,7 @@ func (s *sandboxed) Turn(ctx context.Context, def turn.Pinned, in turn.Input, em
 		compact: turn.CompactSignal(ctx),
 		actor:   actor,
 		private: in.Trigger.Private,
+		events:  turn.EventsFrom(ctx),
 		abort:   make(chan struct{}),
 	})
 	defer s.detach(key)
@@ -406,6 +409,7 @@ func (s *sandboxed) call(ctx context.Context, rt tool.Runtime, input []byte) ([]
 	ctx = event.WithActor(ctx, w.actor)
 	ctx = turn.WithStopSignal(ctx, w.stop)
 	ctx = turn.WithCompactSignal(ctx, w.compact)
+	ctx = turn.WithEvents(ctx, w.events)
 	if rt != nil {
 		ctx = context.WithValue(ctx, workspaceKey{}, rt.Workspace())
 	}

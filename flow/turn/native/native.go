@@ -947,6 +947,23 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 		translator.seed(*pending)
 	}
 	agentCfg.Hooks = append(agentCfg.Hooks, translator.hooks())
+	// pub publishes the turn in saige's message model, when the run does
+	// (turn.EventsFrom): every delta, and the messages they make.
+	var pub *messages
+	if turn.EventsFrom(ctx).Messages() {
+		pub = newMessages(translator, send)
+		if err := pub.citations(retrieved); err != nil {
+			return res, err
+		}
+	}
+	// flush publishes the messages the turn has open, before a record the
+	// host publishes from a body this turn sends (journal.Record).
+	flush := func() error {
+		if pub == nil {
+			return nil
+		}
+		return pub.flush()
+	}
 	agent, err := saige.New(agentCfg)
 	if err != nil {
 		return res, fmt.Errorf("native: agent %q version %s: %w", r.rev.Spec.Name, r.rev.Version, err)
@@ -1024,7 +1041,7 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 		case saigetypes.ToolExecEndDelta:
 			if tool, record, ok := scoped.result(v); ok {
 				d = tool
-				if err := send(record); err != nil {
+				if err := errors.Join(flush(), send(record)); err != nil {
 					stream.Cancel()
 					drain(stream)
 					settle()
@@ -1054,7 +1071,7 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 			if !ok {
 				continue
 			}
-			if err := send(c); err != nil {
+			if err := errors.Join(flush(), send(c)); err != nil {
 				stream.Cancel()
 				drain(stream)
 				settle()
@@ -1071,7 +1088,7 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 			if !ok {
 				continue
 			}
-			if err := send(c); err != nil {
+			if err := errors.Join(flush(), send(c)); err != nil {
 				stream.Cancel()
 				drain(stream)
 				settle()
@@ -1094,19 +1111,29 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 				stream.Cancel()
 			}
 		}
-		c, ok := translator.Delta(d)
-		if !ok {
-			continue
+		if c, ok := translator.Delta(d); ok {
+			if err := send(c); err != nil {
+				stream.Cancel()
+				drain(stream)
+				settle()
+				return res, err
+			}
 		}
-		if err := send(c); err != nil {
-			stream.Cancel()
-			drain(stream)
-			settle()
-			return res, err
+		if pub != nil {
+			if err := pub.delta(d); err != nil {
+				stream.Cancel()
+				drain(stream)
+				settle()
+				return res, err
+			}
 		}
 	}
 
 	res.Text = answer.String()
+	if err := flush(); err != nil {
+		settle()
+		return res, err
+	}
 	waitErr := stream.Wait()
 	settle()
 	if _, stopped := stream.Stopped(); !stopped && park.isParking() {

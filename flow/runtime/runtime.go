@@ -469,6 +469,8 @@ type Runtime struct {
 	bus    Bus
 	rt     turnrt.Runtime
 	stride uint64
+	// events is which event types runs publish (WithEvents).
+	events turnrt.Events
 	logger *slog.Logger
 	now    func() time.Time
 
@@ -809,7 +811,7 @@ func (r *Runtime) Result(ctx context.Context, runID string) (Output, error) {
 // a durable event record and continues in a later attempt (see park.go).
 func (r *Runtime) runTurn(ctx context.Context, in Input) (Output, error) {
 	attempt := attemptOf(ctx)
-	b, err := newBand(r.stride, attempt)
+	b, err := r.band(attempt)
 	if err != nil {
 		return Output{}, durable.NonRetryable(err)
 	}
@@ -1011,7 +1013,7 @@ func (a *attemptLog) open(ctx context.Context) error {
 		// when there is one, says which.
 		body = event.Resumed{Attempt: a.attempt, Answer: a.answer, Answers: a.answers}
 	}
-	if err := a.r.publish(ctx, a.in, a.band.open, body); err != nil {
+	if err := a.r.lifecycle(ctx, a.in, a.band, a.band.open, body); err != nil {
 		return err
 	}
 	a.opened = true
@@ -1024,7 +1026,7 @@ func (a *attemptLog) publish(ctx context.Context, body event.Body) error {
 	if err := a.open(ctx); err != nil {
 		return err
 	}
-	return a.r.publish(ctx, a.in, a.band.close, body)
+	return a.r.lifecycle(ctx, a.in, a.band, a.band.close, body)
 }
 
 // report publishes an event whose failure must not mask the failure it reports.
@@ -1067,7 +1069,7 @@ func (r *Runtime) executeAgent(ctx context.Context, in Input, resume *native.Par
 	}
 	rev := pinnedOf(loaded)
 	attempt := attemptOf(ctx)
-	b, err := newBand(r.stride, attempt)
+	b, err := r.band(attempt)
 	if err != nil {
 		return Outcome{}, durable.NonRetryable(err)
 	}
@@ -1144,13 +1146,13 @@ func (r *Runtime) executeAgent(ctx context.Context, in Input, resume *native.Par
 				}
 			}
 		}
-		seq, err := b.delta()
-		if err != nil {
+		err := r.publishBody(ctx, in, &b, body)
+		if errors.Is(err, ErrSeqExhausted) {
 			// The band is spent. Retrying would produce the same flood, so
 			// this is terminal rather than another paid attempt.
 			return durable.NonRetryable(err)
 		}
-		return r.publish(ctx, in, seq, body)
+		return err
 	})
 	if resume != nil {
 		// The request is the parked turn's, whatever path this turn took.
