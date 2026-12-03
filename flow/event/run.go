@@ -215,6 +215,9 @@ type ToolDone struct {
 	Arguments      json.RawMessage `json:"arguments,omitempty"`
 	ArgumentsBytes int             `json:"arguments_bytes,omitempty"`
 	Parent         []string        `json:"parent,omitempty"`
+	// ArgumentsFromExecution is carried in process to typed delta publication.
+	// The legacy event keeps its existing wire shape.
+	ArgumentsFromExecution bool `json:"-"`
 }
 
 // Provenance locates the source a citation came from. It mirrors saige's

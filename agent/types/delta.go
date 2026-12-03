@@ -94,9 +94,21 @@ func (ConversionDelta) isDelta() {}
 type ToolExecStartDelta struct {
 	ToolCallID string
 	Name       string
+	// Arguments describes the sanitized model request when recorded.
+	Arguments *ToolExecArguments `json:",omitempty"`
 }
 
 func (ToolExecStartDelta) isDelta() {}
+
+// ToolExecArguments holds the sanitized argument metadata a journal publishes.
+type ToolExecArguments struct {
+	JSON  json.RawMessage `json:"json,omitempty"`
+	Bytes int             `json:"bytes,omitempty"` // compact size when JSON was omitted
+	// FromExecution marks a tool end's arguments captured in the runtime's
+	// pre-dispatch hook after approval edits. Otherwise they describe the
+	// model request. Check the end's Error to determine success.
+	FromExecution bool `json:"from_execution,omitempty"`
+}
 
 // ToolExecDelta wraps an inner delta from a streaming tool or subagent.
 // ToolCallID identifies which parallel execution produced this delta.
@@ -118,6 +130,7 @@ type ToolExecEndDelta struct {
 	Error      string
 	Parts      []ToolOutputPart // nil for a result with no parts
 	Citations  []Citation
+	Arguments  *ToolExecArguments `json:",omitempty"`
 	// Version is the version the tool reported (types.ToolVersion), empty
 	// for a tool that reports none.
 	Version string

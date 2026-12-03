@@ -1114,7 +1114,8 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 				stream.Cancel()
 			}
 		}
-		if c, ok := translator.Delta(d); ok {
+		c, translated := translator.Delta(d)
+		if translated {
 			if err := send(c); err != nil {
 				stream.Cancel()
 				drain(stream)
@@ -1123,7 +1124,7 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 			}
 		}
 		if pub != nil {
-			if err := pub.delta(d); err != nil {
+			if err := pub.delta(d, c); err != nil {
 				stream.Cancel()
 				drain(stream)
 				settle()

@@ -204,15 +204,16 @@ func (t *Translator) delta(path []string, d saigetypes.Delta) (event.Body, bool)
 		}, true
 
 	case saigetypes.ToolExecEndDelta:
-		args := t.executed(callKey(scope, v.ToolCallID))
+		args, recorded := t.executed(callKey(scope, v.ToolCallID))
 		return event.ToolDone{
-			ID:             v.ToolCallID,
-			Name:           v.Name,
-			Result:         v.Result,
-			Error:          v.Error,
-			Arguments:      args.json,
-			ArgumentsBytes: args.bytes,
-			Parent:         path,
+			ID:                     v.ToolCallID,
+			Name:                   v.Name,
+			Result:                 v.Result,
+			Error:                  v.Error,
+			Arguments:              args.json,
+			ArgumentsBytes:         args.bytes,
+			Parent:                 path,
+			ArgumentsFromExecution: recorded,
 		}, true
 
 	case saigetypes.CitationDelta:
@@ -466,10 +467,10 @@ func (t *Translator) requested(key string) rendered {
 	return t.asked[key]
 }
 
-// executed returns the arguments a call ran with, or the model's when it
-// never ran, and forgets the call: nothing is published about it after its
-// ToolDone.
-func (t *Translator) executed(key string) rendered {
+// executed returns the arguments and whether the pre-dispatch hook captured
+// them. If the hook was never reached, the arguments come from the model.
+// It forgets the call after taking its arguments for ToolDone.
+func (t *Translator) executed(key string) (rendered, bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	r, ok := t.ran[key]
@@ -478,7 +479,7 @@ func (t *Translator) executed(key string) rendered {
 	}
 	delete(t.ran, key)
 	delete(t.asked, key)
-	return r
+	return r, ok
 }
 
 // render turns arguments into what an event carries: compact JSON with keys

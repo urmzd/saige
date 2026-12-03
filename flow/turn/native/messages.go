@@ -19,9 +19,10 @@ import (
 // Deltas are published as people may see them, never as a model must: a tool
 // call's arguments are those the translator publishes (redacted, and left out
 // over event.MaxToolArguments), their fragments and a reasoning signature are
-// never published, and neither are media bytes. Tool execution deltas are
-// published, nested agents' and streaming tools' output included: they are
-// shown to people and never sent to a model.
+// never published, and neither are media bytes. Tool execution deltas carry
+// the same sanitized arguments as their legacy events. They are shown to
+// people and never sent to a model, including nested agents' and streaming
+// tools' output.
 type messages struct {
 	t      *Translator
 	logger *slog.Logger
@@ -39,10 +40,10 @@ func newMessages(t *Translator, send func(event.Body) error, logger *slog.Logger
 	return &messages{t: t, send: send, logger: logger, calls: map[int]string{}}
 }
 
-// delta publishes d and folds it into the turn's messages. It is called after
-// the translator has seen d, whose record of a call's arguments it reads.
-func (p *messages) delta(d saigetypes.Delta) error {
-	if out, ok := p.t.sanitize(d); ok {
+// delta publishes d and folds it into the turn's messages. Its translated
+// legacy body carries the sanitized arguments for tool execution deltas.
+func (p *messages) delta(d saigetypes.Delta, translated event.Body) error {
+	if out, ok := p.t.sanitize(d, translated); ok {
 		// A delta the wire codec cannot write is left out, not the turn:
 		// the stream is for people, and the messages still carry the turn.
 		if b, err := journal.EncodeDelta(out); err != nil {
@@ -132,7 +133,7 @@ func (p *messages) take() error {
 // by the host, and routing and conversion reports are the deployment's own.
 //
 //nolint:gocyclo // one case per delta kind
-func (t *Translator) sanitize(d saigetypes.Delta) (saigetypes.Delta, bool) {
+func (t *Translator) sanitize(d saigetypes.Delta, translated event.Body) (saigetypes.Delta, bool) {
 	switch v := d.(type) {
 	case saigetypes.PartStart:
 		return v, true
@@ -150,7 +151,13 @@ func (t *Translator) sanitize(d saigetypes.Delta) (saigetypes.Delta, bool) {
 	case saigetypes.PartEnd:
 		v.Part = t.publishedPart(v.Part)
 		return v, true
-	case saigetypes.ToolExecStartDelta, saigetypes.HandoffDelta, saigetypes.TruncatedDelta:
+	case saigetypes.ToolExecStartDelta:
+		v.Arguments = nil
+		if c, ok := translated.(event.ToolCall); ok && c.Phase == event.PhaseExecuting {
+			v.Arguments = publishedToolArguments(c.Arguments, c.ArgumentsBytes, false)
+		}
+		return v, true
+	case saigetypes.HandoffDelta, saigetypes.TruncatedDelta:
 		return v, true
 	case saigetypes.CitationDelta:
 		v.Citation.Quote = journal.Clip(v.Citation.Quote)
@@ -161,9 +168,13 @@ func (t *Translator) sanitize(d saigetypes.Delta) (saigetypes.Delta, bool) {
 		v.Parts = nil
 		v.Result, v.Error = journal.Clip(v.Result), journal.Clip(v.Error)
 		v.Citations = clippedCitations(v.Citations)
+		v.Arguments = nil
+		if c, ok := translated.(event.ToolDone); ok {
+			v.Arguments = publishedToolArguments(c.Arguments, c.ArgumentsBytes, c.ArgumentsFromExecution)
+		}
 		return v, true
 	case saigetypes.ToolExecDelta:
-		inner, ok := t.sanitize(v.Inner)
+		inner, ok := t.sanitize(v.Inner, translated)
 		if !ok {
 			return nil, false
 		}
@@ -182,6 +193,13 @@ func (t *Translator) sanitize(d saigetypes.Delta) (saigetypes.Delta, bool) {
 	default:
 		return nil, false
 	}
+}
+
+func publishedToolArguments(args json.RawMessage, size int, fromExecution bool) *saigetypes.ToolExecArguments {
+	if len(args) == 0 && size == 0 && !fromExecution {
+		return nil
+	}
+	return &saigetypes.ToolExecArguments{JSON: args, Bytes: size, FromExecution: fromExecution}
 }
 
 // publishedPart returns a complete assistant part as it may be published: a

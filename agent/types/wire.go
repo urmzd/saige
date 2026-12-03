@@ -640,11 +640,12 @@ type wireToolExec struct {
 	Result     string `json:"result,omitempty"`
 	Error      string `json:"error,omitempty"`
 	// Parts is the v2 form of the output; Blocks the v1 form.
-	Parts     []json.RawMessage `json:"parts,omitempty"`
-	Blocks    []wireBlock       `json:"blocks,omitempty"`
-	Citations []Citation        `json:"citations,omitempty"`
-	Inner     *Envelope         `json:"inner,omitempty"`
-	Version   string            `json:"version,omitempty"`
+	Parts     []json.RawMessage  `json:"parts,omitempty"`
+	Blocks    []wireBlock        `json:"blocks,omitempty"`
+	Citations []Citation         `json:"citations,omitempty"`
+	Inner     *Envelope          `json:"inner,omitempty"`
+	Version   string             `json:"version,omitempty"`
+	Arguments *ToolExecArguments `json:"arguments,omitempty"`
 }
 
 type wirePartStart struct {
@@ -936,7 +937,7 @@ func encodeDelta(d Delta, o encodeOpts) (string, int, any, error) {
 			ID: x.ID, Kind: x.Kind, Text: x.Text, Result: x.Result, IsError: x.IsError, Files: x.Files,
 		}, nil
 	case ToolExecStartDelta:
-		return WireToolExecStart, v, wireToolExec{ToolCallID: x.ToolCallID, Name: x.Name}, nil
+		return WireToolExecStart, v, wireToolExec{ToolCallID: x.ToolCallID, Name: x.Name, Arguments: x.Arguments}, nil
 	case ToolExecDelta:
 		if x.Inner == nil {
 			return "", 0, nil, fmt.Errorf("encode %s: nil inner delta", WireToolExecDelta)
@@ -948,7 +949,7 @@ func encodeDelta(d Delta, o encodeOpts) (string, int, any, error) {
 		return WireToolExecDelta, max(v, inner.V), wireToolExec{ToolCallID: x.ToolCallID, Inner: &inner}, nil
 	case ToolExecEndDelta:
 		w := wireToolExec{ToolCallID: x.ToolCallID, Name: x.Name, Result: x.Result, Error: x.Error, Version: x.Version,
-			Citations: x.Citations}
+			Citations: x.Citations, Arguments: x.Arguments}
 		if v == 1 {
 			w.Blocks = partsToBlocks(x.Parts)
 		} else {
@@ -1079,7 +1080,7 @@ func decodeDelta(kind string, data json.RawMessage) (Delta, error) {
 		return v1ToolCallEnd{ID: w.ID, Arguments: w.Arguments, ArgumentsError: w.ArgumentsError}, err
 	case WireToolExecStart:
 		w, err := decodeAs[wireToolExec](kind, data)
-		return ToolExecStartDelta{ToolCallID: w.ToolCallID, Name: w.Name}, err
+		return ToolExecStartDelta{ToolCallID: w.ToolCallID, Name: w.Name, Arguments: w.Arguments}, err
 	case WireToolExecDelta:
 		w, err := decodeAs[wireToolExec](kind, data)
 		if err != nil {
@@ -1099,7 +1100,7 @@ func decodeDelta(kind string, data json.RawMessage) (Delta, error) {
 			return nil, err
 		}
 		end := ToolExecEndDelta{ToolCallID: w.ToolCallID, Name: w.Name, Result: w.Result, Error: w.Error,
-			Version: w.Version, Citations: w.Citations, Parts: blocksToParts(w.Blocks)}
+			Version: w.Version, Citations: w.Citations, Parts: blocksToParts(w.Blocks), Arguments: w.Arguments}
 		for _, raw := range w.Parts {
 			p, err := UnmarshalRolePart[ToolOutputPart](raw)
 			if err != nil {
