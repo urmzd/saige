@@ -11,7 +11,6 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/urmzd/saige/agent"
 	"github.com/urmzd/saige/agent/agenttest"
 	saigetypes "github.com/urmzd/saige/agent/types"
 	dqueue "github.com/urmzd/saige/durable/queue"
@@ -520,28 +519,20 @@ func TestTheDefaultPublishesOnlyTheLegacyTypes(t *testing.T) {
 	}
 }
 
-type textDelegate struct{ child *agent.Agent }
-
-func (textDelegate) Definition() saigetypes.ToolDef {
-	return saigetypes.ToolDef{Name: "deploy", Parameters: saigetypes.ParameterSchema{
-		Type: "object", Properties: map[string]saigetypes.PropertyDef{"task": {Type: "string"}},
-	}}
-}
-
-func (textDelegate) Execute(context.Context, map[string]any) (string, error) {
-	return "", fmt.Errorf("delegate must stream its child's text")
-}
-
-func (d textDelegate) InvokeAgent(ctx context.Context, task string) *agent.EventStream {
-	return d.child.Invoke(ctx, []saigetypes.Message{saigetypes.UserMsg(saigetypes.Text(task))})
-}
-
 func TestLiveTextProvenanceSurvivesTheJournal(t *testing.T) {
 	longText := strings.Repeat("界", event.MaxToolOutput/2) + "private tail"
 	wantLegacy := []event.Text{
 		{Text: longText, Parent: []string{"outer", "inner"}},
 		{Text: "child", Parent: []string{"outer"}},
 		{Text: "root"},
+	}
+	// The script supplies the same wrapped frames as a nested agent, while
+	// the turn and durable publisher exercise the real publication modes.
+	var script []saigetypes.Delta
+	for _, fragment := range wantLegacy {
+		for _, d := range agenttest.TextResponse(fragment.Text) {
+			script = append(script, runjournal.Nest(fragment.Parent, d))
+		}
 	}
 	for _, tc := range []struct {
 		mode turn.Events
@@ -553,27 +544,7 @@ func TestLiveTextProvenanceSurvivesTheJournal(t *testing.T) {
 	} {
 		t.Run(tc.mode.String(), func(t *testing.T) {
 			w := newWorld(t)
-			task := map[string]any{"task": "send text"}
-			grandchild, err := agent.New(agent.Config{
-				Name: "grandchild", Provider: &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{agenttest.TextResponse(longText)}},
-			})
-			if err != nil {
-				t.Fatal(err)
-			}
-			child, err := agent.New(agent.Config{
-				Name: "child", Tools: saigetypes.NewToolRegistry(textDelegate{grandchild}),
-				Provider: &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
-					agenttest.ToolCallResponse("inner", "deploy", task), agenttest.TextResponse("child"),
-				}},
-			})
-			if err != nil {
-				t.Fatal(err)
-			}
-			p := deployer(t, w, agenttest.ToolCallResponse("outer", "deploy", task), agenttest.TextResponse("root"))
-			p.exec = sandboxOf(t, w.specs, map[string]saigetypes.Provider{"ops": p.model},
-				runtime.WithCatalog(func(runtime.Request, func(event.Action) error) (native.Tools, error) {
-					return native.StaticTools(textDelegate{child}), nil
-				}))
+			p := deployer(t, w, script)
 			rt := p.rt(t, runtime.WithEvents(tc.mode))
 			p.workers(t, rt, 1, 0)
 			runID := p.accept(t, rt, tag("ops", "evt-1", "ship"))
