@@ -182,9 +182,22 @@ type CitationDelta struct {
 	// ToolCallID is set when the citation came from a tool result rather than
 	// directly from the model, so a consumer can attribute it to the tool.
 	ToolCallID string
+	// Retrieval carries source coordinates supplied by the host retriever.
+	Retrieval *RetrievalSource
 }
 
 func (CitationDelta) isDelta() {}
+
+// RetrievalSource identifies a passage in the host's retrieved context.
+// Its label and coordinates let the host verify a streamed citation
+// against the record of the passage it actually supplied.
+type RetrievalSource struct {
+	Label          string `json:"label"`
+	DocumentID     string `json:"document_id,omitempty"`
+	SectionID      string `json:"section_id,omitempty"`
+	SectionHeading string `json:"section_heading,omitempty"`
+	SectionIndex   int    `json:"section_index,omitempty"`
+}
 
 // ErrorDelta carries an error from the stream.
 type ErrorDelta struct {
