@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.72.0 (2026-12-03)
+
+### Features
+
+- **flow**: mark live text journal provenance (#227) ([4969ca6](https://github.com/urmzd/saige/commit/4969ca640e1e27d8dd13968bc60be9e6e541c15e))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.71.0...v0.72.0)
+
+
 ## 0.68.0 (2026-12-03)
 
 ### Features
