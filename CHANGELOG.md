@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.68.1 (2026-12-03)
+
+### Bug Fixes
+
+- fall back after invalid model configuration (#221) ([961431d](https://github.com/urmzd/saige/commit/961431d03f6c9df34aa22e9b1e6972442537953b))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.68.0...v0.68.1)
+
+
 ## 0.68.0 (2026-12-03)
 
 ### Features
