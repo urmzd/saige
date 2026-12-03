@@ -1,5 +1,13 @@
 # Upgrading to this release
 
+## Fallback after a model configuration rejection
+
+Default fallback and routing policies try the next model when a model's local
+configuration rejects a request before any output. The rejected configuration
+remains permanent for retries on that model. Explicit fallback conditions
+continue to apply, and a partly streamed response still ends with the
+serving model's error.
+
 ## Unknown tool names, the own session, and Gemini's default_api: prefix
 
 What changes for existing callers of the agent loop, `flow/runtime` and the Gemini adapter:

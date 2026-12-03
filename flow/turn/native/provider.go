@@ -1,6 +1,7 @@
 package native
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -95,7 +96,7 @@ func anthropicProvider(cacheTTL string) ProviderFunc {
 		}
 		a, err := newAnthropic(key, spec.Model, cacheTTL, opts...)
 		if err != nil {
-			return nil, fmt.Errorf("%w: agent %q: %v", ErrInvalid, spec.Name, err)
+			return nil, fmt.Errorf("%w: agent %q: %w", ErrInvalid, spec.Name, err)
 		}
 		if err := checkEffort(spec, a.Capabilities()); err != nil {
 			return nil, err
@@ -106,20 +107,20 @@ func anthropicProvider(cacheTTL string) ProviderFunc {
 
 // checkEffort refuses a reasoning effort the model does not take. The
 // adapters check it per request and fail the request, so an effort a model
-// cannot honor would build cleanly and fail every call; refusing it here
-// fails the turn before any model call, with a message that lists what the
-// model takes.
+// cannot honor would build cleanly and fail every call. Rejecting that
+// configuration before a model call lets the fallback rule advance to the
+// next member and gives an error that lists what the model takes.
 func checkEffort(spec Spec, caps saigetypes.ModelCapabilities) error {
 	if spec.Effort == "" {
 		return nil
 	}
 	if !caps.Supports(saigetypes.CapReasoningEffort) || len(caps.ReasoningEfforts) == 0 {
-		return fmt.Errorf("%w: agent %q asks %s %q for reasoning effort %q; the model takes no effort",
-			ErrInvalid, spec.Name, spec.Provider, spec.Model, spec.Effort)
+		return fmt.Errorf("%w: agent %q asks %s %q for reasoning effort %q; the model takes no effort: %w",
+			ErrInvalid, spec.Name, spec.Provider, spec.Model, spec.Effort, saigetypes.ErrInvalidModelConfig)
 	}
 	if !slices.Contains(caps.ReasoningEfforts, spec.Effort) {
-		return fmt.Errorf("%w: agent %q asks %s %q for reasoning effort %q; the model takes %s",
-			ErrInvalid, spec.Name, spec.Provider, spec.Model, spec.Effort, strings.Join(caps.ReasoningEfforts, ", "))
+		return fmt.Errorf("%w: agent %q asks %s %q for reasoning effort %q; the model takes %s: %w",
+			ErrInvalid, spec.Name, spec.Provider, spec.Model, spec.Effort, strings.Join(caps.ReasoningEfforts, ", "), saigetypes.ErrInvalidModelConfig)
 	}
 	return nil
 }
@@ -230,7 +231,7 @@ func (e OpenAICompatible) Provider() ProviderFunc {
 		}
 		a, err := openai.New(openai.Config{APIKey: key, Model: saigetypes.ModelID(spec.Model)}, opts...)
 		if err != nil {
-			return nil, fmt.Errorf("%w: agent %q: %v", ErrInvalid, spec.Name, err)
+			return nil, fmt.Errorf("%w: agent %q: %w", ErrInvalid, spec.Name, err)
 		}
 		if err := checkEffort(spec, a.Capabilities()); err != nil {
 			return nil, err
@@ -341,15 +342,16 @@ func fallbackRule(spec Spec) (func(error) bool, error) {
 // Each model, the primary and every fallback, is built through the same
 // provider table from a copy of the spec that names that model alone, so a
 // ProviderFunc builds one model and never sees the policy around it. A
-// fallback this process cannot build fails the build exactly as the primary
-// would: an agent that reads as having a safety net and silently does not is
-// worse than one that does not start.
+// local model configuration rejection skips that member when the fallback
+// rule allows it. Other construction failures stop the build and report the
+// affected member.
 //
 // With fallbacks the members are composed with saige's fallback provider
 // under the spec's FallbackOn (see fallbackRule). Its default, an empty
 // FallbackOn, moves a call on to the next model on an outage, a rate limit,
-// an auth or context-length failure, and stops on a cancelled run, an
-// invalid request, or an exhausted budget, which no other model can fix. Each built-in member already retries its own
+// an auth or context-length failure, or a model configuration rejection. It
+// stops on a cancelled run, invalid request, unavailable media, or an
+// exhausted budget. Each built-in member already retries its own
 // transient failures, so a member is given up on only once its retries are
 // spent. A stream that fails after it has delivered output is not replayed
 // on another model, since that would duplicate what the run already
@@ -359,10 +361,14 @@ func (c *config) modelChain(rev Revision) (saigetypes.Provider, []saigetypes.Pro
 	if err != nil {
 		return nil, nil, err
 	}
+	if rule == nil {
+		rule = fallback.DefaultFallbackOn
+	}
 	refs := make([]ModelRef, 0, 1+len(rev.Spec.Fallbacks))
 	refs = append(refs, ModelRef{Provider: rev.Spec.Provider, Model: rev.Spec.Model})
 	refs = append(refs, rev.Spec.Fallbacks...)
 	members := make([]saigetypes.Provider, 0, len(refs))
+	var rejected []error
 	for i, ref := range refs {
 		newProvider, ok := c.provider(ref.Provider)
 		if !ok {
@@ -382,16 +388,23 @@ func (c *config) modelChain(rev Revision) (saigetypes.Provider, []saigetypes.Pro
 		}
 		p, err := newProvider(spec)
 		if err != nil {
-			if i == 0 {
-				return nil, nil, err
+			if i > 0 {
+				err = fmt.Errorf("native: agent %q version %s fallback %d (%s %q): %w",
+					rev.Spec.Name, rev.Version, i, ref.Provider, ref.Model, err)
 			}
-			return nil, nil, fmt.Errorf("native: agent %q version %s fallback %d (%s %q): %w",
-				rev.Spec.Name, rev.Version, i, ref.Provider, ref.Model, err)
+			if len(refs) > 1 && errors.Is(err, saigetypes.ErrInvalidModelConfig) && rule(err) {
+				rejected = append(rejected, err)
+				continue
+			}
+			return nil, nil, err
 		}
 		if p == nil {
 			return nil, nil, fmt.Errorf("%w: agent %q version %s: provider %q built no model", ErrInvalid, rev.Spec.Name, rev.Version, ref.Provider)
 		}
 		members = append(members, p)
+	}
+	if len(members) == 0 {
+		return nil, nil, &saigetypes.FallbackError{Errors: rejected}
 	}
 	if len(members) == 1 {
 		return members[0], members, nil

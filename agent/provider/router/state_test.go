@@ -322,10 +322,12 @@ func TestClassifiedFailoverOrder(t *testing.T) {
 		wantText   string
 	}{
 		{"transient keeps order", kindErr(types.ErrorKindTransient), nil, []string{"small", "same-vendor"}, ReasonFailover, "same-vendor"},
+		{"model configuration rejection keeps order", types.ModelCapabilities{}.OptionError("temperature", "unsupported"), nil, []string{"small", "same-vendor"}, ReasonFailover, "same-vendor"},
 		{"context length goes to largest window", kindErr(types.ErrorKindContextLength), nil, []string{"small", "big"}, ReasonContextLength, "big"},
 		{"content filter does not fail over by default", kindErr(types.ErrorKindContentFilter), nil, []string{"small"}, "", ""},
 		{"content filter moves to another vendor", kindErr(types.ErrorKindContentFilter), contentFilter, []string{"small", "mid"}, ReasonContentFilter, "mid"},
 		{"invalid request stops", kindErr(types.ErrorKindInvalidRequest), nil, []string{"small"}, "", ""},
+		{"media unavailable stops", types.ErrMediaUnavailable, nil, []string{"small"}, "", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			small := newScripted("small", "x", 8_000, always(tc.err))

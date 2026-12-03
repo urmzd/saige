@@ -12,8 +12,8 @@ import (
 // a call on to the next member, each one of package types' error
 // classifications. These are the names a configuration writes, so they are
 // part of its contract: never rename one. Whatever is named, an error
-// DefaultFallbackOn stops on (a cancelled call, an invalid request or
-// configuration, an exhausted budget) never falls through.
+// DefaultFallbackOn stops on (a cancelled call, an invalid request,
+// unavailable media, or an exhausted budget) never falls through.
 const (
 	// OnAny falls through on every error DefaultFallbackOn passes on. It
 	// stands alone, and it is what naming no condition means.
