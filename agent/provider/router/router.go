@@ -210,17 +210,19 @@ type Config struct {
 	Now func() time.Time
 }
 
-// DefaultFailoverOn fails over on transient errors and on context-length
-// errors. A context-length failure only moves to a profile with a larger
+// DefaultFailoverOn fails over on transient errors, a model's local
+// configuration rejection, and context-length errors. A context-length
+// failure only moves to a profile with a larger
 // declared context window. Content-filter refusals do not fail over by
 // default: sending a refused prompt to another provider is a policy decision
 // the host must make explicitly, for example with
 // FailoverOn: func(err error) bool { return DefaultFailoverOn(err) || types.IsContentFilter(err) }.
 func DefaultFailoverOn(err error) bool {
-	if err == nil || errors.Is(err, context.Canceled) {
+	if err == nil || errors.Is(err, context.Canceled) || errors.Is(err, types.ErrMediaUnavailable) {
 		return false
 	}
-	return types.IsTransient(err) || types.IsContextLength(err)
+	return types.IsTransient(err) || types.IsContextLength(err) ||
+		types.KindOf(err) == types.ErrorKindPermanent && errors.Is(err, types.ErrInvalidModelConfig)
 }
 
 // Router holds a validated routing configuration. It serves requests

@@ -146,6 +146,13 @@ func TestUsageBeforeOutputDoesNotCommit(t *testing.T) {
 			wantPrompt: 3,
 		},
 		{
+			name:       "early model configuration rejection fails over",
+			a:          []types.Delta{types.ErrorDelta{Error: types.ModelCapabilities{}.OptionError("temperature", "unsupported")}},
+			wantText:   "from b",
+			wantBCalls: 1,
+			wantPrompt: 3,
+		},
+		{
 			name:       "usage then output is served",
 			a:          []types.Delta{types.UsageDelta{PromptTokens: 10}, types.PartDelta{Index: 0, Text: "from a"}},
 			wantText:   "from a",

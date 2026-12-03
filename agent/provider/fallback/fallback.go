@@ -50,13 +50,14 @@ func WithFallbackOn(fn func(error) bool) Option { return func(c *Config) { c.Fal
 // itself is at fault or the caller stopped it:
 //
 //   - caller cancellation (context.Canceled);
-//   - a request rejected locally (types.ErrInvalidModelConfig);
+//   - a media part with no usable locator (types.ErrMediaUnavailable);
 //   - a request the provider called invalid (types.ErrorKindInvalidRequest);
 //   - an exhausted or busy budget (types.ErrBudgetExceeded, types.ErrBudgetBusy).
 //
+// A model's local configuration rejection (types.ErrInvalidModelConfig)
+// can fall through because the next member may accept the request.
 // Authentication, context-length, content-filter, rate-limit, and outage
-// errors still fall back: another member can have other credentials, a larger
-// context window, or a different safety policy. Callers that would rather
+// errors also fall back. Callers that would rather
 // compact the conversation on a context-length error can stop there with
 // FallbackOn: func(err error) bool { return DefaultFallbackOn(err) && !types.IsContextLength(err) }.
 func DefaultFallbackOn(err error) bool {
@@ -64,7 +65,7 @@ func DefaultFallbackOn(err error) bool {
 	case err == nil:
 		return false
 	case errors.Is(err, context.Canceled),
-		errors.Is(err, types.ErrInvalidModelConfig),
+		errors.Is(err, types.ErrMediaUnavailable),
 		errors.Is(err, types.ErrBudgetExceeded),
 		errors.Is(err, types.ErrBudgetBusy),
 		types.KindOf(err) == types.ErrorKindInvalidRequest:

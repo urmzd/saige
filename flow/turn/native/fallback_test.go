@@ -125,8 +125,8 @@ func TestATerminalFailureDoesNotFallThrough(t *testing.T) {
 	}
 }
 
-// A fallback is built with the agent, so one this process cannot build fails
-// the build as the primary would, naming which fallback it was.
+// An unregistered provider or missing credential fails the whole build
+// and identifies the affected member.
 func TestAFallbackThatCannotBeBuiltFailsTheBuild(t *testing.T) {
 	t.Parallel()
 
@@ -143,6 +143,40 @@ func TestAFallbackThatCannotBeBuiltFailsTheBuild(t *testing.T) {
 	if _, err := native.New(fallbackRevision(), opts...); !errors.Is(err, broken) || !strings.Contains(err.Error(), `fallback 1 (backup "small-model")`) {
 		t.Fatalf("New with a fallback that fails to build returned %v, want its error naming the fallback", err)
 	}
+}
+
+func TestModelConstructionRejectionFollowsFallbackRule(t *testing.T) {
+	rejection := saigetypes.ModelCapabilities{Provider: "primary", Model: "big-model"}.OptionError("reasoning_effort", "unsupported")
+	buildRejected := func(native.Spec) (saigetypes.Provider, error) { return nil, rejection }
+	t.Run("another model can be built", func(t *testing.T) {
+		backup := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{agenttest.TextResponse("from the backup")}}
+		m := newModels(map[string]saigetypes.Provider{"backup": backup})
+		opts := append(m.opts, native.WithProvider("primary", buildRejected))
+		r, err := native.New(fallbackRevision(), opts...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, result := collect(t, r, native.Turn{Text: "hi"})
+		if result.Text != "from the backup" || backup.CallCount() != 1 {
+			t.Fatalf("text = %q, backup calls = %d, want the backup to serve once", result.Text, backup.CallCount())
+		}
+	})
+	t.Run("all models reject configuration", func(t *testing.T) {
+		_, err := native.New(fallbackRevision(), native.WithProvider("primary", buildRejected), native.WithProvider("backup", buildRejected))
+		var failure *saigetypes.FallbackError
+		if !errors.As(err, &failure) || len(failure.Errors) != 2 || !errors.Is(err, saigetypes.ErrInvalidModelConfig) {
+			t.Fatalf("error = %v, want both construction rejections", err)
+		}
+	})
+	t.Run("explicit transient-only rule", func(t *testing.T) {
+		rev := fallbackRevision()
+		rev.Spec.FallbackOn = []string{native.FallbackOnTransient}
+		m := newModels(map[string]saigetypes.Provider{"backup": &agenttest.ScriptedProvider{}})
+		_, err := native.New(rev, append(m.opts, native.WithProvider("primary", buildRejected))...)
+		if !errors.Is(err, rejection) || len(m.specs) != 0 {
+			t.Fatalf("error = %v, built = %v, want the primary rejection with no backup built", err, m.specs)
+		}
+	})
 }
 
 // Each call is priced on the rate card of the model that answered it, so a

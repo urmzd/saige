@@ -11,9 +11,9 @@ import (
 // Conditions a fallback rule may name: the classes of model error that move
 // a call on to the next member, each one of package types' error
 // classifications. These are the names a configuration writes, so they are
-// part of its contract: never rename one. Whatever is named, an error
-// DefaultFallbackOn stops on (a cancelled call, an invalid request or
-// configuration, an exhausted budget) never falls through.
+// part of its contract: never rename one. The rule itself keeps
+// DefaultFallbackOn's exclusions. Stream also skips members that reject the
+// request's schema, options, or modality before sending it.
 const (
 	// OnAny falls through on every error DefaultFallbackOn passes on. It
 	// stands alone, and it is what naming no condition means.

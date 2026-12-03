@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/urmzd/saige/agent/agenttest"
 	"github.com/urmzd/saige/agent/provider/retry"
 	"github.com/urmzd/saige/agent/types"
 	"github.com/urmzd/saige/internal/must"
@@ -26,7 +27,8 @@ func TestDefaultFallbackOn(t *testing.T) {
 		{"context length", kind(types.ErrorKindContextLength), true},
 		{"content filter", kind(types.ErrorKindContentFilter), true},
 		{"invalid request", kind(types.ErrorKindInvalidRequest), false},
-		{"local configuration", fmt.Errorf("%w: temperature", types.ErrInvalidModelConfig), false},
+		{"local configuration", fmt.Errorf("%w: temperature", types.ErrInvalidModelConfig), true},
+		{"media unavailable", fmt.Errorf("part at index 0: %w", types.ErrMediaUnavailable), false},
 		{"canceled", fmt.Errorf("call: %w", context.Canceled), false},
 		{"budget exceeded", types.ErrBudgetExceeded, false},
 		{"budget busy", types.ErrBudgetBusy, false},
@@ -50,7 +52,8 @@ func TestDefaultPolicyStopsOnTerminalErrors(t *testing.T) {
 		{"invalid request mid-stream", func() *scriptProvider {
 			return &scriptProvider{deltas: []types.Delta{types.ErrorDelta{Error: &types.ProviderError{Kind: types.ErrorKindInvalidRequest, Err: errors.New("bad field")}}}}
 		}, nil, false},
-		{"local configuration error", nil, fmt.Errorf("%w: top_k", types.ErrInvalidModelConfig), false},
+		{"media unavailable", nil, fmt.Errorf("part at index 0: %w", types.ErrMediaUnavailable), false},
+		{"modality rejection with a media cause", nil, errors.Join(types.ErrModalityUnsupported, types.ErrMediaUnavailable), true},
 		{"context length reaches a larger model", func() *scriptProvider {
 			return &scriptProvider{deltas: []types.Delta{types.ErrorDelta{Error: &types.ProviderError{Kind: types.ErrorKindContextLength, Err: errors.New("too long")}}}}
 		}, nil, true},
@@ -69,6 +72,60 @@ func TestDefaultPolicyStopsOnTerminalErrors(t *testing.T) {
 			}
 			if got := secondary.callCount() > 0; got != tc.wantSecondary {
 				t.Fatalf("secondary called = %v, want %v", got, tc.wantSecondary)
+			}
+		})
+	}
+}
+
+func TestInvalidModelConfigChangesModelWithoutRetryingTheRejectedCall(t *testing.T) {
+	rejection := types.ModelCapabilities{Provider: "primary", Model: "one"}.OptionError("temperature", "unsupported")
+	for _, tc := range []struct {
+		name       string
+		first      *agenttest.ScriptedProvider
+		rule       func(error) bool
+		wantText   string
+		wantBackup int
+	}{
+		{
+			name:  "call rejection",
+			first: &agenttest.ScriptedProvider{Errors: []error{rejection}}, wantText: "backup", wantBackup: 1,
+		},
+		{
+			name:     "rejection before output",
+			first:    &agenttest.ScriptedProvider{Responses: [][]types.Delta{{types.ErrorDelta{Error: rejection}}}},
+			wantText: "backup", wantBackup: 1,
+		},
+		{
+			name: "rejection after output",
+			first: &agenttest.ScriptedProvider{Responses: [][]types.Delta{{
+				types.PartDelta{Index: 0, Text: "partial"}, types.ErrorDelta{Error: rejection},
+			}}},
+			wantText: "partial",
+		},
+		{
+			name:  "transient-only rule",
+			first: &agenttest.ScriptedProvider{Errors: []error{rejection}}, rule: must.Get(Rule(OnTransient)),
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			primary := must.Get(retry.New(tc.first, retry.DefaultConfig()))
+			backup := &agenttest.ScriptedProvider{Responses: [][]types.Delta{agenttest.TextResponse("backup")}}
+			f := must.Get(New(Config{Providers: []types.Provider{primary, backup}, FallbackOn: tc.rule}))
+
+			ch, err := f.Stream(t.Context(), types.Request{})
+			var gotText string
+			if err == nil {
+				text, failures := collect(ch)
+				gotText = text
+				if len(failures) > 0 {
+					err = failures[0].Error
+				}
+			}
+			if gotText != tc.wantText || tc.first.CallCount() != 1 || backup.CallCount() != tc.wantBackup {
+				t.Errorf("text = %q, primary calls = %d, backup calls = %d", gotText, tc.first.CallCount(), backup.CallCount())
+			}
+			if tc.wantBackup == 0 && !errors.Is(err, types.ErrInvalidModelConfig) || tc.wantBackup == 1 && err != nil {
+				t.Errorf("unexpected stream error: %v", err)
 			}
 		})
 	}
