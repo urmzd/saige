@@ -239,6 +239,10 @@ type messagesRecord struct {
 type messageRecord struct {
 	Role  types.Role
 	Parts []byte
+	// Visibility is set for an internal message only. A record written
+	// before it existed decodes without it: external, as every message then
+	// was.
+	Visibility types.Visibility
 }
 
 func newMessagesRecord(msgs []types.Message) (messagesRecord, error) {
@@ -252,6 +256,9 @@ func newMessagesRecord(msgs []types.Message) (messagesRecord, error) {
 			return rec, err
 		}
 		rec.Messages[i] = messageRecord{Role: m.Role(), Parts: parts}
+		if types.IsInternal(m) {
+			rec.Messages[i].Visibility = types.VisibilityInternal
+		}
 	}
 	return rec, nil
 }
@@ -275,6 +282,9 @@ func decodeMessages(raw []byte) ([]types.Message, error) {
 		msg, err := decodeMessage(m.Role, m.Parts)
 		if err != nil {
 			return nil, fmt.Errorf("message %d: %w", i, err)
+		}
+		if m.Visibility == types.VisibilityInternal {
+			msg = types.WithVisibility(msg, types.VisibilityInternal)
 		}
 		out = append(out, msg)
 	}

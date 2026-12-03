@@ -184,3 +184,49 @@ func TestOtherValuesArePlainGob(t *testing.T) {
 		t.Fatalf("plain gob = %+v, %v", plain, err)
 	}
 }
+
+// A message's visibility survives the record, and a record written before
+// visibility existed reads as external.
+func TestMessagesRecordKeepsVisibility(t *testing.T) {
+	in := []types.Message{
+		types.UserMsg(types.Text("go")),
+		types.InternalMsg(types.StatusPart{Phase: types.RunStarted, Attempt: 1}),
+		types.AssistantMessage{Parts: []types.AssistantPart{types.Text("note")}, Visibility: types.VisibilityInternal},
+	}
+	raw, err := Encode(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []types.Message
+	if err := Decode(raw, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(out, in) {
+		t.Fatalf("round trip = %#v, want %#v", out, in)
+	}
+
+	// The record as it was before visibility: no such field.
+	type oldMessage struct {
+		Role  types.Role
+		Parts []byte
+	}
+	type oldRecord struct {
+		V        int
+		Messages []oldMessage
+	}
+	parts, err := encodeParts(types.PartsOf(types.UserMsg(types.Text("go"))))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if err := gob.NewEncoder(&buf).Encode(oldRecord{V: Version, Messages: []oldMessage{{Role: types.RoleUser, Parts: parts}}}); err != nil {
+		t.Fatal(err)
+	}
+	var old []types.Message
+	if err := Decode(buf.Bytes(), &old); err != nil {
+		t.Fatal(err)
+	}
+	if len(old) != 1 || types.IsInternal(old[0]) || types.TextOf(old[0]) != "go" {
+		t.Fatalf("an old record read as %#v", old)
+	}
+}
