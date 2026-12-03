@@ -16,9 +16,25 @@ func WithIngressMessages() Option {
 	return func(r *Runtime) { r.ingressMessages = true }
 }
 
+func (r *Runtime) pinIngress(in *Input) {
+	req, hasRequest := event.RequestOf(in.Trigger.Data)
+	in.RecordIngress = r.ingressMessages && r.events.Messages() && in.Lineage.ParentRun == "" && in.Parent == nil &&
+		hasRequest && (req.Text != "" || len(req.Attachments) > 0)
+}
+
+func (r *Runtime) ingressEventCount(in Input) int {
+	if in.RecordIngress && r.events.Messages() {
+		return 1
+	}
+	return 0
+}
+
 // publishIngress puts the request after acceptance and before the first
 // attempt. SeqAccepted+1 is reserved for its dual-mode status.
 func (r *Runtime) publishIngress(ctx context.Context, in Input) error {
+	if r.ingressEventCount(in) == 0 {
+		return nil
+	}
 	_, err := durable.Step(ctx, "journal.ingress.v1", func(ctx context.Context) (struct{}, error) {
 		// The step may crash between appending the event and sealing its
 		// record. The prior delta proves the bus already has it, since
