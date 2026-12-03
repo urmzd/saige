@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.68.0 (2026-12-03)
+
+### Features
+
+- meter provider web search fees (#220) ([c7ed9c6](https://github.com/urmzd/saige/commit/c7ed9c61885e5f82d2d4943cdd3744343890b131))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.67.0...v0.68.0)
+
+
 ## 0.67.0 (2026-12-03)
 
 ### Features
