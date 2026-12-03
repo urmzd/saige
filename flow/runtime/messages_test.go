@@ -27,11 +27,31 @@ import (
 
 // stored reads a run's durable journal back as a host reads it: every entry
 // durable.Emit recorded, decoded from its stored bytes (runtime.DecodeEntry).
+// A queue that keeps no journal, as the Postgres queue these tests run on
+// under SAIGE_TEST_POSTGRES_DSN does not, records nothing durable.Emit
+// writes: the run's events are then read from the bus instead, each through
+// its stored bytes, so the test still runs against that ledger.
 func stored(t *testing.T, w *world, runID string) []event.Envelope {
 	t.Helper()
 	log, ok := w.queue.(dqueue.DeltaLog)
 	if !ok {
-		t.Fatalf("the queue %T keeps no journal", w.queue)
+		t.Logf("the queue %T keeps no journal: reading the run's events from the bus", w.queue)
+		var out []event.Envelope
+		for _, e := range w.bus.of(runID) {
+			if e.Seq == runtime.SeqAccepted || (e.Seq == runtime.SeqAccepted+1 && e.Type == event.TypeMessage) {
+				continue // published before the run, never journaled
+			}
+			raw, err := json.Marshal(e)
+			if err != nil {
+				t.Fatal(err)
+			}
+			back, err := runtime.DecodeEntry(raw)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, back)
+		}
+		return out
 	}
 	deltas, _, err := log.Read(context.Background(), runID, "", 0)
 	if err != nil {

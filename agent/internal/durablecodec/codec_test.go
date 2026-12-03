@@ -163,7 +163,7 @@ func TestNewerVersionRejected(t *testing.T) {
 	if err := Decode(raw, &s); !errors.Is(err, ErrVersion) {
 		t.Fatalf("err = %v", err)
 	}
-	raw, err = gobEncode(messagesRecord{V: Version + 1})
+	raw, err = gobEncode(messagesRecord{V: internalMessagesVersion + 1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -228,5 +228,33 @@ func TestMessagesRecordKeepsVisibility(t *testing.T) {
 	}
 	if len(old) != 1 || types.IsInternal(old[0]) || types.TextOf(old[0]) != "go" {
 		t.Fatalf("an old record read as %#v", old)
+	}
+
+	// The release before visibility decodes a record into oldRecord and
+	// accepts only V == Version. It refuses a record with an internal
+	// message, and still reads one of external messages only.
+	mainAccepts := func(raw []byte) bool {
+		var rec oldRecord
+		return gob.NewDecoder(bytes.NewReader(raw)).Decode(&rec) == nil && rec.V == Version
+	}
+	if mainAccepts(raw) {
+		t.Fatal("the release before visibility would read a record with an internal message")
+	}
+	external, err := Encode([]types.Message{types.UserMsg(types.Text("go")), types.AssistantMsg(types.Text("ok"))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !mainAccepts(external) {
+		t.Fatal("the release before visibility could not read a record of external messages")
+	}
+	// A record at Version never makes a message internal, whatever it says.
+	var forgedBuf bytes.Buffer
+	if err := gob.NewEncoder(&forgedBuf).Encode(messagesRecord{V: Version,
+		Messages: []messageRecord{{Role: types.RoleUser, Parts: parts, Visibility: types.VisibilityInternal}}}); err != nil {
+		t.Fatal(err)
+	}
+	var forged []types.Message
+	if err := Decode(forgedBuf.Bytes(), &forged); err != nil || types.IsInternal(forged[0]) {
+		t.Fatalf("a Version record read as %#v, %v", forged, err)
 	}
 }
