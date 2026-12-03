@@ -67,12 +67,18 @@ const MessageFormatVersion = 2
 type messageV2 struct {
 	V     int               `json:"v"`
 	Parts []json.RawMessage `json:"parts"`
+	// Visibility is set for an internal message only; a message without it
+	// is external.
+	Visibility types.Visibility `json:"visibility,omitempty"`
 }
 
 // MarshalMessage serializes a Message in the current node message format.
 func MarshalMessage(msg types.Message) (json.RawMessage, error) {
 	parts := types.PartsOf(msg)
 	out := messageV2{V: MessageFormatVersion, Parts: make([]json.RawMessage, 0, len(parts))}
+	if types.IsInternal(msg) {
+		out.Visibility = types.VisibilityInternal
+	}
 	for _, p := range parts {
 		raw, err := types.MarshalPart(p)
 		if err != nil {
@@ -139,16 +145,20 @@ func unmarshalV2Message(role types.Role, data json.RawMessage) (types.Message, e
 	if err := json.Unmarshal(data, &m); err != nil {
 		return nil, err
 	}
+	var vis types.Visibility
+	if m.Visibility == types.VisibilityInternal {
+		vis = types.VisibilityInternal
+	}
 	switch role {
 	case types.RoleSystem:
 		parts, err := v2Parts[types.SystemPart](role, m.Parts)
-		return types.SystemMessage{Parts: parts}, err
+		return types.SystemMessage{Parts: parts, Visibility: vis}, err
 	case types.RoleUser:
 		parts, err := v2Parts[types.UserPart](role, m.Parts)
-		return types.UserMessage{Parts: parts}, err
+		return types.UserMessage{Parts: parts, Visibility: vis}, err
 	case types.RoleAssistant:
 		parts, err := v2Parts[types.AssistantPart](role, m.Parts)
-		return types.AssistantMessage{Parts: parts}, err
+		return types.AssistantMessage{Parts: parts, Visibility: vis}, err
 	default:
 		return nil, fmt.Errorf("unknown role: %s", role)
 	}

@@ -143,7 +143,8 @@ func knownKind(k PartKind) bool {
 		KindThinking, KindToolCall, KindServerToolCall, KindServerToolResult, KindCitation,
 		KindAudioOut, KindImageOut, KindVideoOut, KindRefusal,
 		KindConfig, KindRoute, KindSteer, KindTruncation, KindApproval, KindHandoff, KindFeedback,
-		KindCompaction, KindGuardrail, KindStop:
+		KindCompaction, KindGuardrail, KindStop,
+		KindStatus, KindUsage, KindAction, KindRepositoryContext:
 		return true
 	}
 	return false
@@ -206,6 +207,14 @@ func decodePartAs(k PartKind, b []byte) (Part, error) {
 		return decodePart[CompactionPart](k, b)
 	case KindGuardrail:
 		return decodePart[GuardrailPart](k, b)
+	case KindStatus:
+		return decodePart[StatusPart](k, b)
+	case KindUsage:
+		return decodePart[UsagePart](k, b)
+	case KindAction:
+		return decodePart[ActionPart](k, b)
+	case KindRepositoryContext:
+		return decodePart[RepositoryContextPart](k, b)
 	case "":
 		return nil, fmt.Errorf("%w: missing type", ErrUnknownPartKind)
 	default:

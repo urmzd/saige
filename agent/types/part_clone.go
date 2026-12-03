@@ -79,6 +79,15 @@ func clonePart(p Part) Part {
 	case TruncationPart:
 		v.Dropped = slices.Clone(v.Dropped)
 		return v
+	case StatusPart:
+		return v.clone()
+	case UsagePart:
+		return v.clone()
+	case ActionPart:
+		v.Data = bytes.Clone(v.Data)
+		return v
+	case RepositoryContextPart:
+		return v.clone()
 	default:
 		// Text, thinking, refusal and the metadata parts hold no memory a
 		// caller could mutate through a copy except metadata internals that

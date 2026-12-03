@@ -932,6 +932,12 @@ type resolvedConfig struct {
 
 // prepareMessages resolves config and strips metadata in a single pass over the
 // message history. This avoids the cost of two separate O(n) walks per iteration.
+//
+// What it returns is what the model is sent, and types.ModelView alone decides
+// that: an internal message (the system's own record of a run) never reaches a
+// provider, and neither does a metadata part. Config and handoff parts are
+// resolved from every message, internal ones included, since resolving them is
+// the loop's own business.
 func (a *Agent) prepareMessages(messages []types.Message) (resolvedConfig, []types.Message) {
 	rc := resolvedConfig{maxIter: a.cfg.MaxIter}
 	if a.cfg.CompactCfg != nil {
@@ -941,61 +947,32 @@ func (a *Agent) prepareMessages(messages []types.Message) (resolvedConfig, []typ
 
 	out := make([]types.Message, 0, len(messages))
 	for _, msg := range messages {
-		switch v := msg.(type) {
-		case types.SystemMessage:
-			filtered := make([]types.SystemPart, 0, len(v.Parts))
-			for _, c := range v.Parts {
-				switch cv := c.(type) {
-				case types.ConfigPart:
-					mergeConfig(&rc, cv)
-				case types.HandoffPart:
-					rc.activeAgent = cv.To // resolve active agent; strip like ConfigPart
-				default:
-					if !types.IsMetadata(c) {
-						filtered = append(filtered, c)
-					}
-				}
+		for _, p := range types.PartsOf(msg) {
+			switch cv := p.(type) {
+			case types.ConfigPart:
+				mergeConfig(&rc, cv)
+			case types.HandoffPart:
+				// Resolve the active agent, whether the handoff was the
+				// model's or a person's.
+				rc.activeAgent = cv.To
 			}
-			if len(filtered) > 0 {
-				out = append(out, types.SystemMessage{Parts: filtered})
-			}
-		case types.UserMessage:
-			filtered := make([]types.UserPart, 0, len(v.Parts))
-			for _, c := range v.Parts {
-				switch cv := c.(type) {
-				case types.ConfigPart:
-					mergeConfig(&rc, cv)
-				case types.HandoffPart:
-					rc.activeAgent = cv.To // human-forced handoff; strip from LLM stream
-				default:
-					if !types.IsMetadata(c) {
-						filtered = append(filtered, c)
-					}
-				}
-			}
-			if len(filtered) > 0 {
-				rc.loop.observeUser(filtered)
-				out = append(out, types.UserMessage{Parts: filtered})
-			}
-		case types.AssistantMessage:
+		}
+		if v, ok := msg.(types.AssistantMessage); ok && !types.IsInternal(v) {
 			rc.loop.observeAssistant(v, rc.dials)
 			// One-shot controls set before this turn have been used.
 			rc.compactNow = false
 			if rc.toolChoice != nil && rc.toolChoice.Forced() {
 				rc.toolChoice = nil
 			}
-			filtered := make([]types.AssistantPart, 0, len(v.Parts))
-			for _, c := range v.Parts {
-				if !types.IsMetadata(c) {
-					filtered = append(filtered, c)
-				}
-			}
-			if len(filtered) > 0 {
-				out = append(out, types.AssistantMessage{Parts: filtered})
-			}
-		default:
-			out = append(out, msg)
 		}
+		view, ok := types.ModelView(msg)
+		if !ok {
+			continue
+		}
+		if u, isUser := view.(types.UserMessage); isUser {
+			rc.loop.observeUser(u.Parts)
+		}
+		out = append(out, view)
 	}
 	return rc, out
 }
@@ -2260,6 +2237,9 @@ func (a *Agent) modelStep(
 	var (
 		liveUsage *types.UsageDelta // captured if the provider emitted usage
 		ran       bool              // true iff the closure actually executed (not replayed)
+		// firstToken is how long the call took to stream its first output
+		// part, measured from start; zero until one arrives.
+		firstToken time.Duration
 		// partial is the committed part of a call stopped by
 		// SubmitInterruptReplace, kept in case the runner drops the result.
 		partial *types.AssistantMessage
@@ -2369,6 +2349,12 @@ func (a *Agent) modelStep(
 		// that produced the turn.
 		var lastConversion *types.ConversionReport
 		for delta := range rx {
+			if firstToken == 0 {
+				switch delta.(type) {
+				case types.PartStart, types.PartDelta:
+					firstToken = max(time.Since(start), time.Nanosecond)
+				}
+			}
 			switch d := delta.(type) {
 			case types.UsageDelta:
 				// Providers may emit usage in parts (e.g. Anthropic sends prompt
@@ -2474,6 +2460,9 @@ func (a *Agent) modelStep(
 		if ok {
 			msg = &m
 		}
+		if liveUsage != nil && liveUsage.FirstToken == 0 {
+			liveUsage.FirstToken = firstToken
+		}
 		return types.StepResult{Kind: types.StepKindLLM, Message: msg, Usage: liveUsage}, nil
 	})
 	if errors.Is(err, errInterruptRequested) {
@@ -2528,6 +2517,9 @@ func (a *Agent) modelStep(
 		usage = &types.UsageDelta{}
 	}
 	usage.Latency = latency
+	if ran && usage.FirstToken == 0 {
+		usage.FirstToken = firstToken
+	}
 	return res.Message, usage, nil
 }
 

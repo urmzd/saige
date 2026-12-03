@@ -210,7 +210,13 @@ type UsageDelta struct {
 	CacheWriteTokens   int
 	CompletionTokens   int
 	TotalTokens        int
-	Latency            time.Duration
+	// Latency is how long the call took in all, from the request to the
+	// end of its stream: a run journal's duration_ms.
+	Latency time.Duration
+	// FirstToken is how long the call took to produce its first output: a
+	// run journal's first_token_ms. Zero when not measured, as for a call
+	// replayed from a record written before it was.
+	FirstToken time.Duration
 
 	// PromptByModality and CompletionByModality break the token counts
 	// down by modality where the vendor reports it (Gemini's token
@@ -265,6 +271,9 @@ func (u UsageDelta) Merge(o UsageDelta) UsageDelta {
 	u.TotalTokens = u.PromptTokens + u.CompletionTokens
 	if o.Latency != 0 {
 		u.Latency = o.Latency
+	}
+	if o.FirstToken != 0 && u.FirstToken == 0 {
+		u.FirstToken = o.FirstToken
 	}
 	if o.ResponseModel != "" {
 		u.ResponseModel = o.ResponseModel
