@@ -45,6 +45,14 @@ type CompactionPart struct {
 	Dropped    []NodeID `json:"dropped,omitempty"`
 	// SummaryNode is the node on the new branch that holds the summary.
 	SummaryNode NodeID `json:"summary_node,omitempty"`
+	// By names who asked for a requested compaction, as the host reported
+	// it.
+	By string `json:"by,omitempty"`
+	// SummarizedCount and KeptCount count the summarized and kept messages
+	// for a record that does not list their node IDs, as a host's run
+	// journal keeps it.
+	SummarizedCount int `json:"summarized_count,omitempty"`
+	KeptCount       int `json:"kept_count,omitempty"`
 }
 
 // Kind implements Part.

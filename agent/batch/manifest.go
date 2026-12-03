@@ -51,7 +51,7 @@ func Manifest(provider, model string, reqs []types.BatchRequest) (string, error)
 			Schema   *types.ParameterSchema `json:"schema,omitempty"`
 			Options  types.RequestOptions   `json:"options"`
 		}{ID: r.CustomID, Tools: r.Tools, Schema: r.Schema, Options: r.Options}
-		for _, m := range r.Messages {
+		for _, m := range r.Messages.All() {
 			item.Messages = append(item.Messages, canonical(m))
 		}
 		if err := enc.Encode(item); err != nil {

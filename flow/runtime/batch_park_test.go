@@ -32,7 +32,7 @@ type fanout struct {
 func (m *fanout) Stream(_ context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
 	m.calls.Add(1)
 	var deltas []saigetypes.Delta
-	if results := resultsIn(req.Messages); len(results) > 0 {
+	if results := resultsIn(req.Messages.All()); len(results) > 0 {
 		deltas = agenttest.TextResponse("Lead got: " + strings.Join(results, " | "))
 	} else {
 		batch := m.batch

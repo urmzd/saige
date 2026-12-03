@@ -274,7 +274,7 @@ type fakeProvider struct {
 func (f *fakeProvider) Stream(_ context.Context, req types.Request) (<-chan types.Delta, error) {
 	msgs := req.Messages
 	f.mu.Lock()
-	f.got = msgs
+	f.got = msgs.All()
 	f.mu.Unlock()
 	ch := make(chan types.Delta, len(f.script))
 	for _, d := range f.script {
@@ -316,7 +316,7 @@ func TestProviderDecorator(t *testing.T) {
 		}},
 		types.ToolResults(types.ToolResultPart{CallID: "c0", Parts: []types.ToolOutputPart{types.Text("found ada@example.com")}}),
 	}
-	ch, err := p.Stream(context.Background(), types.Request{Messages: msgs})
+	ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -387,7 +387,7 @@ func TestProviderRejectsUnsupportedControls(t *testing.T) {
 func TestProviderFailsClosedOnDetectorError(t *testing.T) {
 	inner := &fakeProvider{}
 	p := must.Get(New(inner, Config{Vault: NewVault(DetectorFunc(func(context.Context, string) ([]Span, error) { return nil, errors.New("down") }))}))
-	if _, err := p.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("x"))}}); err == nil {
+	if _, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("x"))})}); err == nil {
 		t.Fatal("want error")
 	}
 	if inner.got != nil {

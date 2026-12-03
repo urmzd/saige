@@ -25,7 +25,7 @@ func TestDialsCompileForChatSurface(t *testing.T) {
 	server, bodies := captureServer(t)
 	a := must.Get(New(Config{APIKey: "k", Model: "gpt-6-luna"}, WithBaseURL(server.URL), WithDials(highDepth())))
 	for _, tools := range [][]types.ToolDef{testTools, nil} {
-		ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("hi"))}, Tools: tools})
+		ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))}), Tools: tools})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -53,7 +53,7 @@ func TestDialsCompileForResponsesSurface(t *testing.T) {
 	a := must.Get(NewResponses(Config{APIKey: "k", Model: "gpt-6-luna"}, WithBaseURL(server.URL)))
 	focused := types.CreativityFocused
 	ch, err := a.Stream(context.Background(), types.Request{
-		Messages: []types.Message{types.UserMsg(types.Text("hi"))},
+		Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))}),
 		Tools:    testTools,
 		Options:  &types.RequestOptions{Dials: types.Dials{Reasoning: &types.ReasoningDial{Depth: types.DepthHigh}, Creativity: &focused}},
 	})
@@ -79,7 +79,7 @@ func TestRawOptionStaysStrictBesideDials(t *testing.T) {
 	a := must.Get(New(Config{APIKey: "k", Model: "gpt-6-luna"}, WithBaseURL(server.URL)))
 	temp := 0.2
 	_, err := a.Stream(context.Background(), types.Request{
-		Messages: []types.Message{types.UserMsg(types.Text("hi"))},
+		Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))}),
 		Options:  &types.RequestOptions{Temperature: &temp, Dials: types.Dials{Reasoning: &types.ReasoningDial{Depth: types.DepthHigh}}},
 	})
 	if !errors.Is(err, types.ErrInvalidModelConfig) || len(*bodies) != 0 {

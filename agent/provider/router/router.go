@@ -513,7 +513,7 @@ func (s *Session) Capabilities() types.ModelCapabilities {
 // validate them, so a forced tool choice never reaches a profile that would
 // drop it; a request with a schema only on profiles that can enforce one.
 func (s *Session) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
-	return s.stream(ctx, request{messages: req.Messages, tools: req.Tools, schema: req.Schema, opts: req.Options})
+	return s.stream(ctx, request{messages: req.Messages.All(), tools: req.Tools, schema: req.Schema, opts: req.Options})
 }
 
 // SupportsSchema implements types.StructuredOutputProvider.
@@ -534,7 +534,7 @@ func (q request) call(ctx context.Context, p types.Provider) (<-chan types.Delta
 	if q.opts != nil && !types.AcceptsOptions(p) {
 		return nil, optionscheck.Unsupported(p)
 	}
-	return p.Stream(ctx, types.Request{Messages: q.messages, Tools: q.tools, Schema: q.schema, Options: q.opts})
+	return p.Stream(ctx, types.Request{Messages: types.ForModel(q.messages), Tools: q.tools, Schema: q.schema, Options: q.opts})
 }
 
 // compiled is what a profile sends for one request: its configured options
@@ -589,7 +589,7 @@ func (q request) eligible(ctx context.Context, c Candidate, p types.Provider, wa
 	}
 	out := compiled{opts: eff, report: rep}
 	if planner, ok := wrapper.As[types.ConversionPlanner](p); ok {
-		plan, _, err := planner.PlanConversions(ctx, types.Request{Messages: q.messages, Tools: q.tools, Schema: q.schema, Options: q.opts})
+		plan, _, err := planner.PlanConversions(ctx, types.Request{Messages: types.ForModel(q.messages), Tools: q.tools, Schema: q.schema, Options: q.opts})
 		if err != nil {
 			return compiled{}, fmt.Errorf("profile %s: %w", c.ID, err)
 		}

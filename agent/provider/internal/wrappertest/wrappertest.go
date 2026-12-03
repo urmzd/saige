@@ -216,12 +216,12 @@ func checkForwarding(t *testing.T, c Case, p types.Provider, inner *Full) {
 
 	choice := types.ToolChoice{Mode: types.ToolChoiceRequired}
 	msgs := []types.Message{types.UserMsg(types.Text("hi"))}
-	ch, err := p.Stream(context.Background(), types.Request{Messages: msgs, Tools: []types.ToolDef{{Name: "t"}}, Options: &types.RequestOptions{ToolChoice: &choice}})
+	ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs), Tools: []types.ToolDef{{Name: "t"}}, Options: &types.RequestOptions{ToolChoice: &choice}})
 	drain(t, ch, err)
 	if inner.C.Options.Load() != 1 {
 		t.Error("did not forward request options")
 	}
-	ch, err = p.Stream(context.Background(), types.Request{Messages: msgs, Schema: &types.ParameterSchema{Type: "object"}})
+	ch, err = p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs), Schema: &types.ParameterSchema{Type: "object"}})
 	drain(t, ch, err)
 	if inner.C.Schemas.Load() != 1 {
 		t.Error("did not forward the schema")

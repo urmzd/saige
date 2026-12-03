@@ -42,7 +42,7 @@ func (p *loopProvider) Stream(_ context.Context, req saigetypes.Request) (<-chan
 	if p.usage != nil {
 		out = append(out, *p.usage)
 	}
-	switch done := toolTurnsIn(req.Messages); {
+	switch done := toolTurnsIn(req.Messages.All()); {
 	case isSummaryRequest(req):
 		out = append(out, agenttest.TextResponse("the earlier lookups, summarized")...)
 	case p.model() <= p.turns:
@@ -75,10 +75,10 @@ func (p *loopProvider) calls() []saigetypes.Request {
 // isSummaryRequest reports whether req is a compaction asking for a summary
 // rather than a turn of the loop.
 func isSummaryRequest(req saigetypes.Request) bool {
-	if len(req.Messages) == 0 {
+	if len(req.Messages.All()) == 0 {
 		return false
 	}
-	return strings.Contains(renderMessages(req.Messages[:1]), saigetypes.SummaryInstruction)
+	return strings.Contains(renderMessages(req.Messages.All()[:1]), saigetypes.SummaryInstruction)
 }
 
 func toolTurnsIn(msgs []saigetypes.Message) int {
@@ -104,7 +104,7 @@ func wire(t *testing.T, req saigetypes.Request) []byte {
 		}
 		fmt.Fprintf(&b, "tool %s\n", raw)
 	}
-	b.Write(wireMessages(t, req.Messages))
+	b.Write(wireMessages(t, req.Messages.All()))
 	return b.Bytes()
 }
 
@@ -125,10 +125,10 @@ func wireMessages(t *testing.T, msgs []saigetypes.Message) []byte {
 // compaction included: the tools, the system prompt, and the original request.
 func stableHead(t *testing.T, req saigetypes.Request) []byte {
 	t.Helper()
-	if len(req.Messages) < 2 {
-		t.Fatalf("request has %d messages, want at least the system prompt and the request", len(req.Messages))
+	if len(req.Messages.All()) < 2 {
+		t.Fatalf("request has %d messages, want at least the system prompt and the request", len(req.Messages.All()))
 	}
-	return wire(t, saigetypes.Request{Tools: req.Tools, Messages: req.Messages[:2]})
+	return wire(t, saigetypes.Request{Tools: req.Tools, Messages: saigetypes.ForModel(req.Messages.All()[:2])})
 }
 
 // lookupTool returns a tool whose result is large enough that a handful of
@@ -366,7 +366,7 @@ func TestToolOrderInTheRequestIsIndependentOfSpecOrder(t *testing.T) {
 			if got := strings.Join(names, ","); got != "alpha,bravo,charlie" {
 				t.Fatalf("spec order %v reached the request as %s, want tools sorted by name", order, got)
 			}
-			got := wire(t, saigetypes.Request{Tools: calls[0].Tools, Messages: calls[0].Messages})
+			got := wire(t, saigetypes.Request{Tools: calls[0].Tools, Messages: saigetypes.ForModel(calls[0].Messages)})
 			if first == nil {
 				first = got
 			}
@@ -405,27 +405,27 @@ func TestWhatVariesBetweenRunsComesAfterWhatDoesNot(t *testing.T) {
 		if len(calls) != 1 {
 			t.Fatalf("provider saw %d requests, want 1", len(calls))
 		}
-		return saigetypes.Request{Tools: calls[0].Tools, Messages: calls[0].Messages}
+		return saigetypes.Request{Tools: calls[0].Tools, Messages: saigetypes.ForModel(calls[0].Messages)}
 	}
 
 	a := request(native.Turn{Text: "how do I deploy?", Meta: map[string]string{"run": "run-aaa", "at": "2026-10-13T01:00:00Z"}}, "PASSAGE-ONE")
 	b := request(native.Turn{Text: "what broke?", Meta: map[string]string{"run": "run-bbb", "at": "2026-10-13T02:00:00Z"}}, "PASSAGE-TWO")
 
 	for name, req := range map[string]saigetypes.Request{"first": a, "second": b} {
-		if len(req.Messages) != 2 {
-			t.Fatalf("%s request has %d messages, want the system prompt and one request message", name, len(req.Messages))
+		if len(req.Messages.All()) != 2 {
+			t.Fatalf("%s request has %d messages, want the system prompt and one request message", name, len(req.Messages.All()))
 		}
-		sys, ok := req.Messages[0].(saigetypes.SystemMessage)
+		sys, ok := req.Messages.All()[0].(saigetypes.SystemMessage)
 		if !ok {
-			t.Fatalf("%s request starts with %T, want the system prompt", name, req.Messages[0])
+			t.Fatalf("%s request starts with %T, want the system prompt", name, req.Messages.All()[0])
 		}
 		if len(sys.Parts) != 1 || sys.Parts[0] != saigetypes.SystemPart(saigetypes.Text(prompt)) {
-			t.Errorf("%s request's system prompt is %s, want exactly the pinned spec's prompt", name, renderMessages(req.Messages[:1]))
+			t.Errorf("%s request's system prompt is %s, want exactly the pinned spec's prompt", name, renderMessages(req.Messages.All()[:1]))
 		}
 	}
 
 	stable := func(r saigetypes.Request) []byte {
-		return wire(t, saigetypes.Request{Tools: r.Tools, Messages: r.Messages[:1]})
+		return wire(t, saigetypes.Request{Tools: r.Tools, Messages: saigetypes.ForModel(r.Messages.All()[:1])})
 	}
 	if !bytes.Equal(stable(a), stable(b)) {
 		t.Fatalf("two runs of one revision do not share their tools and system prompt:\n%s\n---\n%s", stable(a), stable(b))
@@ -434,7 +434,7 @@ func TestWhatVariesBetweenRunsComesAfterWhatDoesNot(t *testing.T) {
 		if bytes.Contains(stable(a), []byte(volatile)) {
 			t.Errorf("%q is in the stable prefix; it changes every run and must come after it", volatile)
 		}
-		if !bytes.Contains(wireMessages(t, a.Messages[1:]), []byte(volatile)) {
+		if !bytes.Contains(wireMessages(t, a.Messages.All()[1:]), []byte(volatile)) {
 			t.Errorf("%q never reached the request message", volatile)
 		}
 	}

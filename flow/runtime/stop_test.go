@@ -572,13 +572,13 @@ func TestAStoppedRunKeepsItsPartialAnswerAndTheNextTurnIsShownIt(t *testing.T) {
 		t.Fatalf("the model was called %d times, want once per run", len(asked))
 	}
 	msgs := asked[1].Messages
-	if len(msgs) != 4 {
-		t.Fatalf("the follow-up request has %d messages, want the system prompt, the stopped exchange and the reply", len(msgs))
+	if len(msgs.All()) != 4 {
+		t.Fatalf("the follow-up request has %d messages, want the system prompt, the stopped exchange and the reply", len(msgs.All()))
 	}
-	if _, ok := msgs[2].(saigetypes.AssistantMessage); !ok {
-		t.Fatalf("the stopped answer reached the model as %T, want an assistant message", msgs[2])
+	if _, ok := msgs.All()[2].(saigetypes.AssistantMessage); !ok {
+		t.Fatalf("the stopped answer reached the model as %T, want an assistant message", msgs.All()[2])
 	}
-	if rendered := fmt.Sprintf("%+v", msgs[2]); !strings.Contains(rendered, "The deploy failed because\n\n[This turn was stopped before it finished.]") {
+	if rendered := fmt.Sprintf("%+v", msgs.All()[2]); !strings.Contains(rendered, "The deploy failed because\n\n[This turn was stopped before it finished.]") {
 		t.Errorf("the follow-up was not shown the stopped turn: %s", rendered)
 	}
 	if rendered := fmt.Sprintf("%+v", msgs); strings.Contains(rendered, "Stopped by a user") || strings.Contains(rendered, "slack:U1") {

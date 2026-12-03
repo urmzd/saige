@@ -53,7 +53,7 @@ var doneLine = line(ChatChunk{Done: true, DoneReason: "stop", EvalCount: 3})
 
 func runAdapter(t *testing.T, a *Adapter, schema *types.ParameterSchema) (string, []error) {
 	t.Helper()
-	ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("hi"))}, Schema: schema})
+	ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))}), Schema: schema})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +137,7 @@ func TestTruncatedStreamNotCached(t *testing.T) {
 	p := must.Get(cache.New(inner, cache.Config{Cache: memcache.New[cache.CachedResponse]()}))
 	msgs := []types.Message{types.UserMsg(types.Text("hi"))}
 	for i := range 2 {
-		ch, err := p.Stream(context.Background(), types.Request{Messages: msgs})
+		ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -179,7 +179,7 @@ func TestRequestErrorClassification(t *testing.T) {
 			}))
 			defer server.Close()
 			a := must.Get(New(Config{Client: must.Get(NewClient(Config{Host: server.URL, Model: "test-model"}))}))
-			_, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("hi"))}})
+			_, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))})})
 			var pe *types.ProviderError
 			if !errors.As(err, &pe) || pe.Kind != tc.wantKind || pe.RetryAfter != tc.wantAfter || pe.Code != tc.status {
 				t.Fatalf("err = %#v", err)
@@ -195,7 +195,7 @@ func TestRequestErrorClassification(t *testing.T) {
 	addr := ln.Addr().String()
 	_ = ln.Close()
 	a := must.Get(New(Config{Client: must.Get(NewClient(Config{Host: "http://" + addr, Model: "test-model"}))}))
-	_, err = a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("hi"))}})
+	_, err = a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))})})
 	if !types.IsTransient(err) {
 		t.Fatalf("refused connection: err = %v, want transient", err)
 	}

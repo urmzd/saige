@@ -148,7 +148,7 @@ type echo struct{}
 
 func (echo) Stream(_ context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
 	var asked string
-	for _, m := range req.Messages {
+	for _, m := range req.Messages.All() {
 		if _, ok := m.(saigetypes.UserMessage); ok {
 			asked = saigetypes.TextOf(m)
 		}

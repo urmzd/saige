@@ -39,7 +39,7 @@ func (p *stepProvider) Stream(ctx context.Context, req types.Request) (<-chan ty
 	messages := req.Messages
 	p.mu.Lock()
 	idx := len(p.reqs)
-	p.reqs = append(p.reqs, append([]types.Message(nil), messages...))
+	p.reqs = append(p.reqs, append([]types.Message(nil), messages.All()...))
 	var call stepCall
 	if idx < len(p.calls) {
 		call = p.calls[idx]

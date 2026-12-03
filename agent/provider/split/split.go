@@ -436,13 +436,13 @@ func (q request) call(ctx context.Context, p types.Provider) (<-chan types.Delta
 	if q.schema != nil && !types.AcceptsSchema(p) {
 		return nil, schemacheck.Unsupported(p, "provider cannot enforce a response schema")
 	}
-	return p.Stream(ctx, types.Request{Messages: q.messages, Tools: q.tools, Schema: q.schema, Options: q.opts})
+	return p.Stream(ctx, types.Request{Messages: types.ForModel(q.messages), Tools: q.tools, Schema: q.schema, Options: q.opts})
 }
 
 // Stream implements types.Provider. An arm that cannot enforce a schema or
 // receive request options rejects the request rather than drop them.
 func (s *Split) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
-	return s.stream(ctx, request{messages: req.Messages, tools: req.Tools, schema: req.Schema, opts: req.Options})
+	return s.stream(ctx, request{messages: req.Messages.All(), tools: req.Tools, schema: req.Schema, opts: req.Options})
 }
 
 // SupportsSchema implements types.StructuredOutputProvider.

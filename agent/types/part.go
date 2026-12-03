@@ -50,6 +50,11 @@ const (
 	KindFeedback   PartKind = "feedback"
 	KindCompaction PartKind = "compaction"
 	KindGuardrail  PartKind = "guardrail"
+	// Run records: internal system parts a host keeps in a run's journal.
+	KindStatus            PartKind = "status"
+	KindUsage             PartKind = "usage"
+	KindAction            PartKind = "action"
+	KindRepositoryContext PartKind = "repository_context"
 )
 
 // Part is one ordered element of a message. It is sealed: only this package
@@ -89,7 +94,7 @@ type ToolOutputPart interface {
 func IsMetadata(p Part) bool {
 	switch p.(type) {
 	case ConfigPart, RoutePart, SteerPart, TruncationPart, StopPart, ApprovalPart, HandoffPart, FeedbackPart,
-		CompactionPart, GuardrailPart:
+		CompactionPart, GuardrailPart, StatusPart, UsagePart, ActionPart, RepositoryContextPart:
 		return true
 	default:
 		return false

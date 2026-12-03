@@ -44,14 +44,14 @@ func TestAnAttachedFileReachesTheModelOnTheTurnsOwnMessage(t *testing.T) {
 	without, _ := threadRun(t, history, native.Turn{Text: "here it is"}, 0)
 
 	got, plain := with[0].Messages, without[0].Messages
-	if len(got) != len(plain) {
-		t.Fatalf("the file changed the message count: %d with, %d without", len(got), len(plain))
+	if len(got.All()) != len(plain.All()) {
+		t.Fatalf("the file changed the message count: %d with, %d without", len(got.All()), len(plain.All()))
 	}
-	last := len(got) - 1
-	if a, b := wireMessages(t, got[:last]), wireMessages(t, plain[:last]); string(a) != string(b) {
+	last := len(got.All()) - 1
+	if a, b := wireMessages(t, got.All()[:last]), wireMessages(t, plain.All()[:last]); string(a) != string(b) {
 		t.Error("an attachment changed messages ahead of the one it arrived with")
 	}
-	body := string(wireMessages(t, got[last:]))
+	body := string(wireMessages(t, got.All()[last:]))
 	if !strings.Contains(body, "migrate failed with exit code 7") {
 		t.Errorf("the file's content is not in the turn's message:\n%s", body)
 	}
@@ -90,7 +90,7 @@ func TestAnotherTenantsFileNeverReachesTheModel(t *testing.T) {
 	turn := native.Turn{Text: "what does this say?", Tenant: filesTenant, Attachments: []attachment.Attachment{theirs}}
 	model, _ := threadRun(t, nil, turn, 0, native.WithAttachments(resolve.New(store)))
 
-	body := string(wireMessages(t, model[0].Messages))
+	body := string(wireMessages(t, model[0].Messages.All()))
 	if strings.Contains(body, "launch code") {
 		t.Fatal("another tenant's file content reached the model")
 	}

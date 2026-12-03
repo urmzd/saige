@@ -416,6 +416,14 @@ type UsageCall struct {
 	ResponseCacheHit   bool   `json:"response_cache_hit,omitempty"`
 	Cost               *Cost  `json:"cost,omitempty"`
 	ContextWindow      int    `json:"context_window,omitempty"`
+	// FirstTokenMS is how long the call took to produce its first output,
+	// and DurationMS how long it took in all, in milliseconds. They travel
+	// with the body inside the process and are never serialized, so
+	// run.usage.v1 stays what it always was: they reach a journal only as
+	// the usage part of the call's run.message.v1 (flow/journal.Record),
+	// under the message model.
+	FirstTokenMS int64 `json:"-"`
+	DurationMS   int64 `json:"-"`
 }
 
 // UsageChild is the body of run.usage.child.v1 (was usage.child): a child

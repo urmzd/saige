@@ -57,7 +57,7 @@ func (c classifier) Check(ctx context.Context, in agent.GuardrailInput) (agent.G
 		types.SystemMsg(types.Text(classifierPrompt + c.policy)),
 		types.UserMsg(types.Text(fmt.Sprintf("<content source=%q>\n%s\n</content>", in.Phase, content))),
 	}
-	rx, err := in.Metered(c.provider).Stream(ctx, types.Request{Messages: messages})
+	rx, err := in.Metered(c.provider).Stream(ctx, types.Request{Messages: types.ForModel(messages)})
 	if err != nil {
 		return agent.GuardrailVerdict{}, err
 	}

@@ -67,6 +67,11 @@ func samples() []event.Body {
 		event.Compaction{Trigger: "input_pressure", Strategy: "summary", TokensBefore: 9000, TokensAfter: 2000, Summarized: 30, Kept: 4},
 		event.StopRequest{RunID: "r1", Reason: "wrong repo", By: "ana", At: at},
 		event.CompactRequest{RunID: "r1", By: "ana", At: at},
+		event.Message{Role: "assistant", Parts: []json.RawMessage{
+			json.RawMessage(`{"type":"text","text":"Deployed."}`),
+			json.RawMessage(`{"type":"tool_call","id":"c1","name":"deploy","arguments":{"env":"prod"}}`),
+		}},
+		event.MessageDelta{V: 2, Kind: "part.delta", Data: json.RawMessage(`{"index":0,"text":"Deployed."}`)},
 	}
 	return append(bodies, ingressSamples()...)
 }

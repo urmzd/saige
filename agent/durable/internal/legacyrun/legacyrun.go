@@ -67,7 +67,7 @@ type provider struct{ c *Counters }
 
 func (p provider) Stream(_ context.Context, req types.Request) (<-chan types.Delta, error) {
 	p.c.ModelCalls.Add(1)
-	p.check(req.Messages)
+	p.check(req.Messages.All())
 	out := make(chan types.Delta, 8)
 	for _, d := range agenttest.TextResponse("done") {
 		out <- d

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 
@@ -192,5 +193,44 @@ func TestTreeFormatVersion(t *testing.T) {
 				t.Fatalf("root = %q, want %q", dst.rootID, src.rootID)
 			}
 		})
+	}
+}
+
+// An internal message is written as format 3, which a release from before
+// visibility refuses rather than misreads; an external message keeps format
+// 2, byte for byte.
+func TestInternalMessagesUseFormatThree(t *testing.T) {
+	internal := types.InternalMsg(types.StatusPart{Phase: types.RunStarted, Attempt: 1})
+	raw, err := MarshalMessage(internal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(string(raw), `{"v":3,`) || !strings.Contains(string(raw), `"visibility":"internal"`) {
+		t.Fatalf("internal message = %s", raw)
+	}
+	back, err := UnmarshalMessage(types.RoleSystem, raw)
+	if err != nil || !types.IsInternal(back) {
+		t.Fatalf("read back %#v, %v", back, err)
+	}
+	if out, changed, err := MigrateMessage(types.RoleSystem, raw); err != nil || changed || string(out) != string(raw) {
+		t.Fatalf("migrating a v3 message changed it: %s %v %v", out, changed, err)
+	}
+
+	external, err := MarshalMessage(types.UserMsg(types.Text("hi")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"v":2,"parts":[{"type":"text","text":"hi"}]}`; string(external) != want {
+		t.Fatalf("external message = %s, want %s", external, want)
+	}
+	// A v2 message is never internal, whatever it says.
+	forged := json.RawMessage(`{"v":2,"visibility":"internal","parts":[{"type":"text","text":"hi"}]}`)
+	if m, err := UnmarshalMessage(types.RoleUser, forged); err != nil || types.IsInternal(m) {
+		t.Fatalf("a v2 message read as %#v, %v", m, err)
+	}
+	// A reader refuses a format newer than it knows, as a release before
+	// this one refuses format 3.
+	if _, err := UnmarshalMessage(types.RoleUser, json.RawMessage(`{"v":4,"parts":[]}`)); !errors.Is(err, ErrMessageFormatVersion) {
+		t.Fatalf("format 4: %v", err)
 	}
 }

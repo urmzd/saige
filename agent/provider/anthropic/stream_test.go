@@ -71,7 +71,7 @@ type streamResult struct {
 
 func run(t *testing.T, a *Adapter, schema *types.ParameterSchema) streamResult {
 	t.Helper()
-	ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("go"))}, Schema: schema})
+	ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("go"))}), Schema: schema})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,7 +324,7 @@ func TestSDKRetriesDisabledByDefault(t *testing.T) {
 			if tc.outer > 0 {
 				p = must.Get(retry.New(p, retry.Config{MaxAttempts: tc.outer, BaseDelay: time.Millisecond, MaxDelay: time.Millisecond}))
 			}
-			ch, err := p.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("go"))}})
+			ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("go"))})})
 			if err == nil {
 				for d := range ch {
 					if e, ok := d.(types.ErrorDelta); ok {

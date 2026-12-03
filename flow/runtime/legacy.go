@@ -46,7 +46,7 @@ func (r *Runtime) failRunFromBeforeUnion(ctx context.Context, old v1Input) (Outp
 	err := durable.NonRetryable(fmt.Errorf("runtime: run %s: %w", runID, errBeforeUnion))
 	r.logger.Error("flow/runtime: failing a run recorded before the event union",
 		"run_id", runID, "agent", in.Subscriber, "tenant", in.Trigger.Tenant)
-	if b, berr := newBand(r.stride, attempt); berr == nil {
+	if b, berr := r.band(attempt); berr == nil {
 		at := &attemptLog{r: r, in: in, band: b, attempt: attempt}
 		at.report(ctx, event.Failed{Attempt: attempt, Error: err.Error(), Terminal: true})
 	}

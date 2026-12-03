@@ -75,22 +75,22 @@ func TestHistoryIsReplayedInOrderBetweenTheSystemPromptAndTheRequest(t *testing.
 	model, res := threadRun(t, history, native.Turn{Text: "why did it fail?", Meta: map[string]string{"issue": "42"}}, 0)
 	msgs := model[0].Messages
 
-	if len(msgs) != len(history)+2 {
-		t.Fatalf("request has %d messages, want the system prompt, %d history messages and the request", len(msgs), len(history))
+	if len(msgs.All()) != len(history)+2 {
+		t.Fatalf("request has %d messages, want the system prompt, %d history messages and the request", len(msgs.All()), len(history))
 	}
-	if _, ok := msgs[0].(saigetypes.SystemMessage); !ok {
-		t.Fatalf("request starts with %T, want the system prompt", msgs[0])
+	if _, ok := msgs.All()[0].(saigetypes.SystemMessage); !ok {
+		t.Fatalf("request starts with %T, want the system prompt", msgs.All()[0])
 	}
 	for i, h := range history {
 		var want saigetypes.Message = saigetypes.UserMsg(saigetypes.Text(h.Text))
 		if h.Role == native.RoleAssistant {
 			want = saigetypes.AssistantMsg(saigetypes.Text(h.Text))
 		}
-		if got := wireMessages(t, msgs[i+1:i+2]); !bytes.Equal(got, wireMessages(t, []saigetypes.Message{want})) {
+		if got := wireMessages(t, msgs.All()[i+1:i+2]); !bytes.Equal(got, wireMessages(t, []saigetypes.Message{want})) {
 			t.Errorf("history message %d was sent as %s, want exactly its role and text", i+1, got)
 		}
 	}
-	last := wireMessages(t, msgs[len(msgs)-1:])
+	last := wireMessages(t, msgs.All()[len(msgs.All())-1:])
 	for _, want := range []string{"why did it fail?", "issue", "PASSAGE for why did it fail?"} {
 		if !bytes.Contains(last, []byte(want)) {
 			t.Errorf("the request message is missing %q: %s", want, last)
@@ -102,7 +102,7 @@ func TestHistoryIsReplayedInOrderBetweenTheSystemPromptAndTheRequest(t *testing.
 
 	// With no history the request is what it always was.
 	fresh, _ := threadRun(t, nil, native.Turn{Text: "why did it fail?", Meta: map[string]string{"issue": "42"}}, 0)
-	if len(fresh[0].Messages) != 2 || !bytes.Equal(wireMessages(t, fresh[0].Messages[1:]), last) {
+	if len(fresh[0].Messages.All()) != 2 || !bytes.Equal(wireMessages(t, fresh[0].Messages.All()[1:]), last) {
 		t.Errorf("a turn with no history did not send exactly the system prompt and the request")
 	}
 }
@@ -194,14 +194,14 @@ func TestACompactedThreadStillSharesItsHeadAndKeepsTheRequest(t *testing.T) {
 	if len(res.Compactions) == 0 {
 		t.Fatalf("a thread far over its budget was not compacted")
 	}
-	if got, want := len(compacted[0].Messages), len(plain[0].Messages); got >= want {
+	if got, want := len(compacted[0].Messages.All()), len(plain[0].Messages.All()); got >= want {
 		t.Fatalf("the compacted request has %d messages, the uncompacted one %d: nothing was summarized", got, want)
 	}
 	if !bytes.Equal(stableHead(t, compacted[0]), stableHead(t, plain[0])) {
 		t.Errorf("a compaction changed the tools, the system prompt or the oldest message:\n%s\n---\n%s",
 			stableHead(t, compacted[0]), stableHead(t, plain[0]))
 	}
-	last := func(r saigetypes.Request) []byte { return wireMessages(t, r.Messages[len(r.Messages)-1:]) }
+	last := func(r saigetypes.Request) []byte { return wireMessages(t, r.Messages.All()[len(r.Messages.All())-1:]) }
 	if !bytes.Equal(last(compacted[0]), last(plain[0])) {
 		t.Errorf("a compaction rewrote the request being answered:\n%s\n---\n%s", last(compacted[0]), last(plain[0]))
 	}
@@ -248,7 +248,7 @@ func TestAPrivateMetaKeyIsNeverSentToTheModel(t *testing.T) {
 	t.Parallel()
 
 	model, res := threadRun(t, nil, native.Turn{Text: "why did it fail?", Meta: map[string]string{"issue": "42", "_host.sources": "playbook"}}, 0)
-	last := wireMessages(t, model[0].Messages[len(model[0].Messages)-1:])
+	last := wireMessages(t, model[0].Messages.All()[len(model[0].Messages.All())-1:])
 	if bytes.Contains(last, []byte("_host.sources")) || bytes.Contains(last, []byte("playbook")) {
 		t.Errorf("the request message carries a private key: %s", last)
 	}
@@ -260,7 +260,7 @@ func TestAPrivateMetaKeyIsNeverSentToTheModel(t *testing.T) {
 	}
 
 	only, _ := threadRun(t, nil, native.Turn{Text: "why did it fail?", Meta: map[string]string{"_host.sources": "playbook"}}, 0)
-	if last := wireMessages(t, only[0].Messages[len(only[0].Messages)-1:]); bytes.Contains(last, []byte("Context from the trigger")) {
+	if last := wireMessages(t, only[0].Messages.All()[len(only[0].Messages.All())-1:]); bytes.Contains(last, []byte("Context from the trigger")) {
 		t.Errorf("a tag with only private keys sent trigger context: %s", last)
 	}
 
@@ -304,7 +304,7 @@ func TestEphemeralContextIsSentAtTheHeadOfTheRequestForThatTurnOnly(t *testing.T
 	model, res := threadRun(t, nil, turn, 1, search)
 
 	for i, req := range model {
-		sent := wireMessages(t, req.Messages[1:2])
+		sent := wireMessages(t, req.Messages.All()[1:2])
 		if !bytes.Contains(sent, []byte("SECRET-BRIEF-123")) {
 			t.Fatalf("model call %d was not sent the ephemeral context: %s", i, sent)
 		}
@@ -339,16 +339,16 @@ func TestEphemeralContextNeverReachesALaterTurnAndKeepsThePrefixStable(t *testin
 		msgs := model[0].Messages
 		// The prefix a later run may share: tools, system and history, all
 		// but the request being answered.
-		head := wire(t, saigetypes.Request{Messages: msgs[:len(msgs)-1], Tools: model[0].Tools})
+		head := wire(t, saigetypes.Request{Messages: saigetypes.ForModel(msgs.All()[:len(msgs.All())-1]), Tools: model[0].Tools})
 		if prev != nil && !bytes.HasPrefix(head, prev) {
 			t.Fatalf("run %d's prefix is not an extension of run %d's:\n%s\n---\n%s", k, k-1, prev, head)
 		}
-		for i, m := range msgs[:len(msgs)-1] {
+		for i, m := range msgs.All()[:len(msgs.All())-1] {
 			if b := wireMessages(t, []saigetypes.Message{m}); bytes.Contains(b, []byte("BRIEF")) {
 				t.Fatalf("run %d: message %d ahead of the request carries an earlier turn's ephemeral context: %s", k, i, b)
 			}
 		}
-		if last := wireMessages(t, msgs[len(msgs)-1:]); briefing != "" && !bytes.Contains(last, []byte(briefing)) {
+		if last := wireMessages(t, msgs.All()[len(msgs.All())-1:]); briefing != "" && !bytes.Contains(last, []byte(briefing)) {
 			t.Fatalf("run %d's request was not sent its own ephemeral context: %s", k, last)
 		}
 		prev, history = head, asked(history, turn, res)
@@ -366,7 +366,7 @@ func TestSharedContextIsAStableBlockBeforeAnAskersContext(t *testing.T) {
 		turn := native.Turn{Shared: shared, Ephemeral: "Brief for " + name, Text: "Question from " + name}
 		model, res := threadRun(t, nil, turn, 1)
 		for _, call := range model {
-			parts := call.Messages[1].(saigetypes.UserMessage).Parts
+			parts := call.Messages.All()[1].(saigetypes.UserMessage).Parts
 			want := saigetypes.TextPart{Text: shared, CacheBoundary: true}
 			if len(parts) != 2 || parts[0] != want {
 				t.Fatalf("request parts = %+v, want the shared block first", parts)
@@ -374,7 +374,7 @@ func TestSharedContextIsAStableBlockBeforeAnAskersContext(t *testing.T) {
 			if text := parts[1].(saigetypes.TextPart).Text; !strings.HasPrefix(text, turn.Ephemeral+"\n\n") || !strings.HasSuffix(text, turn.Text) {
 				t.Fatalf("request suffix = %q, want the asker's context and question", text)
 			}
-			b := wireMessages(t, []saigetypes.Message{call.Messages[0], saigetypes.UserMsg(parts[0])})
+			b := wireMessages(t, []saigetypes.Message{call.Messages.All()[0], saigetypes.UserMsg(parts[0])})
 			if prefix != nil && !bytes.Equal(prefix, b) {
 				t.Fatalf("request prefix changed: %s, want %s", b, prefix)
 			}

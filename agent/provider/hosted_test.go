@@ -45,7 +45,7 @@ func TestBuildHostedVendor(t *testing.T) {
 		if !caps.Known || caps.Provider != "fireworks" || caps.ContextWindow != 1048576 {
 			t.Errorf("capabilities = %s/%s known=%v window=%d", caps.Provider, caps.Model, caps.Known, caps.ContextWindow)
 		}
-		ch, err := p.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("hi"))}})
+		ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))})})
 		if err != nil {
 			t.Fatal(err)
 		}

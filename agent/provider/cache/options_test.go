@@ -26,16 +26,16 @@ func (p *optionsProvider) chatStream(context.Context, []types.Message, []types.T
 // Stream implements types.Provider.
 func (p *optionsProvider) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
 	if req.Options != nil {
-		return p.chatStreamWithOptions(ctx, req.Messages, req.Tools, *req.Options)
+		return p.chatStreamWithOptions(ctx, req.Messages.All(), req.Tools, *req.Options)
 	}
-	return p.chatStream(ctx, req.Messages, req.Tools)
+	return p.chatStream(ctx, req.Messages.All(), req.Tools)
 }
 
 // SupportsOptions implements types.OptionsProvider.
 func (p *optionsProvider) SupportsOptions() bool { return true }
 
 func (p *optionsProvider) chatStreamWithOptions(ctx context.Context, m []types.Message, tools []types.ToolDef, _ types.RequestOptions) (<-chan types.Delta, error) {
-	return p.Stream(ctx, types.Request{Messages: m, Tools: tools})
+	return p.Stream(ctx, types.Request{Messages: types.ForModel(m), Tools: tools})
 }
 
 func TestRequestOptionsArePartOfTheKey(t *testing.T) {
@@ -58,19 +58,19 @@ func TestRequestOptionsArePartOfTheKey(t *testing.T) {
 		wantCalls int32
 	}{
 		{"plain request misses", func() (<-chan types.Delta, error) {
-			return p.Stream(context.Background(), types.Request{Messages: msgs})
+			return p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 		}, 1},
 		{"plain request hits", func() (<-chan types.Delta, error) {
-			return p.Stream(context.Background(), types.Request{Messages: msgs})
+			return p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 		}, 1},
 		{"options miss the plain entry", func() (<-chan types.Delta, error) {
-			return p.Stream(context.Background(), types.Request{Messages: msgs, Options: &types.RequestOptions{ToolChoice: &none}})
+			return p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs), Options: &types.RequestOptions{ToolChoice: &none}})
 		}, 2},
 		{"same options hit", func() (<-chan types.Delta, error) {
-			return p.Stream(context.Background(), types.Request{Messages: msgs, Options: &types.RequestOptions{ToolChoice: &none}})
+			return p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs), Options: &types.RequestOptions{ToolChoice: &none}})
 		}, 2},
 		{"different options miss", func() (<-chan types.Delta, error) {
-			return p.Stream(context.Background(), types.Request{Messages: msgs, Options: &types.RequestOptions{ToolChoice: &auto}})
+			return p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs), Options: &types.RequestOptions{ToolChoice: &auto}})
 		}, 3},
 	} {
 		drainAll(tc.call())

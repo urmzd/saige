@@ -156,7 +156,7 @@ func (c *Coalescer) Model() string { _, m := c.runner.identity(); return m }
 
 // Stream implements types.Provider.
 func (c *Coalescer) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
-	br := types.BatchRequest{Messages: req.Messages, Tools: req.Tools, Schema: req.Schema}
+	br := types.BatchRequest{Messages: types.ForModel(req.Messages.All()), Tools: req.Tools, Schema: req.Schema}
 	if req.Options != nil {
 		br.Options = *req.Options
 	}
@@ -172,7 +172,7 @@ func (c *Coalescer) SupportsOptions() bool { return true }
 // Generate sends one user prompt and returns the answer text, the seam eval
 // judges use.
 func (c *Coalescer) Generate(ctx context.Context, prompt string) (string, error) {
-	return c.text(ctx, types.BatchRequest{Messages: []types.Message{types.UserMsg(types.Text(prompt))}})
+	return c.text(ctx, types.BatchRequest{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text(prompt))})})
 }
 
 // GenerateStructured is Generate with the answer constrained to a JSON
@@ -182,7 +182,7 @@ func (c *Coalescer) GenerateStructured(ctx context.Context, prompt string, schem
 	if err := json.Unmarshal(schema, &ps); err != nil {
 		return "", fmt.Errorf("%w: schema: %w", types.ErrInvalidModelConfig, err)
 	}
-	return c.text(ctx, types.BatchRequest{Messages: []types.Message{types.UserMsg(types.Text(prompt))}, Schema: &ps})
+	return c.text(ctx, types.BatchRequest{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text(prompt))}), Schema: &ps})
 }
 
 func (c *Coalescer) text(ctx context.Context, req types.BatchRequest) (string, error) {

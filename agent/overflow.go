@@ -402,37 +402,10 @@ func visibleHistory(tr *tree.Tree, branch types.BranchID) (visible, error) {
 	return v, nil
 }
 
-// stripMetadata removes run metadata from m, as the loop does before a
-// provider call. It reports false when nothing is left.
-func stripMetadata(m types.Message) (types.Message, bool) {
-	switch v := m.(type) {
-	case types.SystemMessage:
-		out := types.SystemMessage{}
-		for _, c := range v.Parts {
-			if !types.IsMetadata(c) {
-				out.Parts = append(out.Parts, c)
-			}
-		}
-		return out, len(out.Parts) > 0
-	case types.UserMessage:
-		out := types.UserMessage{}
-		for _, c := range v.Parts {
-			if !types.IsMetadata(c) {
-				out.Parts = append(out.Parts, c)
-			}
-		}
-		return out, len(out.Parts) > 0
-	case types.AssistantMessage:
-		out := types.AssistantMessage{}
-		for _, c := range v.Parts {
-			if !types.IsMetadata(c) {
-				out.Parts = append(out.Parts, c)
-			}
-		}
-		return out, len(out.Parts) > 0
-	}
-	return m, true
-}
+// stripMetadata returns m as a model may see it (types.ModelView): no
+// metadata parts, and nothing at all of an internal message. It reports false
+// when nothing is left.
+func stripMetadata(m types.Message) (types.Message, bool) { return types.ModelView(m) }
 
 // countTokens measures messages with the agent's tokenizer, or 0 when it
 // fails.

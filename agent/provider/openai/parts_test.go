@@ -123,7 +123,7 @@ func TestRecordedStreams(t *testing.T) {
 			if strings.Contains(name, "audio_out") {
 				opts = append(opts, WithAudioOutput("alloy", "pcm16"))
 			}
-			req := types.Request{Messages: []types.Message{types.UserMsg(types.Text("go"))}}
+			req := types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("go"))})}
 			var ch <-chan types.Delta
 			if strings.HasPrefix(name, "chat_") {
 				ch, err = must.Get(New(Config{APIKey: "k", Model: types.ModelID(partsModel)}, opts...)).Stream(context.Background(), req)
@@ -155,7 +155,7 @@ func TestStreamIndicesFollowVendorOrder(t *testing.T) {
 	}, "")
 	srv := sseServer(t, false, body)
 	ch, err := must.Get(NewResponses(Config{APIKey: "k", Model: types.ModelID(partsModel)}, WithBaseURL(srv.URL))).Stream(context.Background(),
-		types.Request{Messages: []types.Message{types.UserMsg(types.Text("go"))}})
+		types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("go"))})})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -207,52 +207,52 @@ func mappingCases() []mappingCase {
 	schema := &types.ParameterSchema{Type: "object", Required: []string{"color"}, Properties: map[string]types.PropertyDef{"color": {Type: "string"}}}
 	msgs := func(ms ...types.Message) []types.Message { return ms }
 	return []mappingCase{
-		{name: "text", surfaces: "both", req: types.Request{Messages: msgs(
+		{name: "text", surfaces: "both", req: types.Request{Messages: types.ForModel(msgs(
 			types.SystemMsg(types.Text("Be brief.")),
 			types.UserMsg(types.Text("hi")),
 			types.AssistantMsg(types.Text("hello")),
 			types.UserMsg(types.Text("again"), types.Text(" please")),
-		)}},
-		{name: "image_url", surfaces: "both", req: types.Request{Messages: msgs(types.UserMsg(
-			types.Text("what is it?"), types.Image(types.URL("https://example.com/a.png", types.MediaPNG), types.ImageMeta{Detail: "high"})))}},
-		{name: "image_base64", surfaces: "both", req: types.Request{Messages: msgs(types.UserMsg(
-			types.Image(types.Bytes(types.MediaPNG, pngData), types.ImageMeta{Detail: "low"})))}},
+		))}},
+		{name: "image_url", surfaces: "both", req: types.Request{Messages: types.ForModel(msgs(types.UserMsg(
+			types.Text("what is it?"), types.Image(types.URL("https://example.com/a.png", types.MediaPNG), types.ImageMeta{Detail: "high"}))))}},
+		{name: "image_base64", surfaces: "both", req: types.Request{Messages: types.ForModel(msgs(types.UserMsg(
+			types.Image(types.Bytes(types.MediaPNG, pngData), types.ImageMeta{Detail: "low"}))))}},
 		// The Responses API takes the file ID; Chat Completions has no image
 		// file input and falls back to the bytes the source also carries.
-		{name: "image_file_id", surfaces: "both", req: types.Request{Messages: msgs(types.UserMsg(
-			types.Image(openaiFile("file-img", types.MediaPNG).With(types.Bytes(types.MediaPNG, pngData)))))}},
-		{name: "pdf_base64", surfaces: "both", req: types.Request{Messages: msgs(types.UserMsg(
-			types.Text("summarize"), types.Document(types.Source{MediaType: types.MediaPDF, Filename: "paper.pdf"}.With(types.Bytes(types.MediaPDF, pdfData)))))}},
-		{name: "pdf_unnamed", surfaces: "both", req: types.Request{Messages: msgs(types.UserMsg(
-			types.Document(types.Bytes(types.MediaPDF, pdfData))))}},
-		{name: "pdf_file_id", surfaces: "both", req: types.Request{Messages: msgs(types.UserMsg(
-			types.Document(openaiFile("file-pdf", types.MediaPDF))))}},
-		{name: "document_url", surfaces: "responses", req: types.Request{Messages: msgs(types.UserMsg(
-			types.Document(types.URL("https://example.com/paper.pdf", types.MediaPDF))))}},
-		{name: "document_docx", surfaces: "responses", req: types.Request{Messages: msgs(types.UserMsg(
-			types.Document(types.Source{MediaType: types.MediaDOCX, Filename: "plan.docx"}.With(types.Bytes(types.MediaDOCX, []byte("PK fixture"))))))}},
-		{name: "document_text", surfaces: "responses", req: types.Request{Messages: msgs(types.UserMsg(
-			types.Document(types.Bytes(types.MediaCSV, []byte("a,b\n1,2")))))}},
-		{name: "audio_wav", surfaces: "chat", req: types.Request{Messages: msgs(types.UserMsg(
-			types.Text("transcribe"), types.Audio(types.Bytes(types.MediaWAV, wavData))))}},
-		{name: "audio_mp3", surfaces: "chat", req: types.Request{Messages: msgs(types.UserMsg(
-			types.Audio(types.Bytes(types.MediaMP3, mp3Data))))}},
-		{name: "tool_result_text", surfaces: "both", req: types.Request{Tools: snapshot, Messages: msgs(
+		{name: "image_file_id", surfaces: "both", req: types.Request{Messages: types.ForModel(msgs(types.UserMsg(
+			types.Image(openaiFile("file-img", types.MediaPNG).With(types.Bytes(types.MediaPNG, pngData))))))}},
+		{name: "pdf_base64", surfaces: "both", req: types.Request{Messages: types.ForModel(msgs(types.UserMsg(
+			types.Text("summarize"), types.Document(types.Source{MediaType: types.MediaPDF, Filename: "paper.pdf"}.With(types.Bytes(types.MediaPDF, pdfData))))))}},
+		{name: "pdf_unnamed", surfaces: "both", req: types.Request{Messages: types.ForModel(msgs(types.UserMsg(
+			types.Document(types.Bytes(types.MediaPDF, pdfData)))))}},
+		{name: "pdf_file_id", surfaces: "both", req: types.Request{Messages: types.ForModel(msgs(types.UserMsg(
+			types.Document(openaiFile("file-pdf", types.MediaPDF)))))}},
+		{name: "document_url", surfaces: "responses", req: types.Request{Messages: types.ForModel(msgs(types.UserMsg(
+			types.Document(types.URL("https://example.com/paper.pdf", types.MediaPDF)))))}},
+		{name: "document_docx", surfaces: "responses", req: types.Request{Messages: types.ForModel(msgs(types.UserMsg(
+			types.Document(types.Source{MediaType: types.MediaDOCX, Filename: "plan.docx"}.With(types.Bytes(types.MediaDOCX, []byte("PK fixture")))))))}},
+		{name: "document_text", surfaces: "responses", req: types.Request{Messages: types.ForModel(msgs(types.UserMsg(
+			types.Document(types.Bytes(types.MediaCSV, []byte("a,b\n1,2"))))))}},
+		{name: "audio_wav", surfaces: "chat", req: types.Request{Messages: types.ForModel(msgs(types.UserMsg(
+			types.Text("transcribe"), types.Audio(types.Bytes(types.MediaWAV, wavData)))))}},
+		{name: "audio_mp3", surfaces: "chat", req: types.Request{Messages: types.ForModel(msgs(types.UserMsg(
+			types.Audio(types.Bytes(types.MediaMP3, mp3Data)))))}},
+		{name: "tool_result_text", surfaces: "both", req: types.Request{Tools: snapshot, Messages: types.ForModel(msgs(
 			types.UserMsg(types.Text("snap")),
 			types.AssistantMsg(types.Text("Taking it."), imageCall),
 			types.ToolResults(types.ToolOK("call_1", types.Text("done"), jsonPart), types.ToolErr("call_2", "boom")),
-		)}},
-		{name: "tool_result_media", surfaces: "responses", req: types.Request{Tools: snapshot, Messages: msgs(
+		))}},
+		{name: "tool_result_media", surfaces: "responses", req: types.Request{Tools: snapshot, Messages: types.ForModel(msgs(
 			types.UserMsg(types.Text("snap")),
 			types.AssistantMsg(imageCall),
 			types.ToolResults(types.ToolOK("call_1", types.Text("snapshot"), types.Image(types.Bytes(types.MediaPNG, pngData)),
 				types.Document(openaiFile("file-pdf", types.MediaPDF)))),
-		)}},
-		{name: "human_tool_result_before_text", surfaces: "both", req: types.Request{Tools: snapshot, Messages: msgs(
+		))}},
+		{name: "human_tool_result_before_text", surfaces: "both", req: types.Request{Tools: snapshot, Messages: types.ForModel(msgs(
 			types.AssistantMsg(imageCall),
 			types.UserMsg(types.ToolOK("call_1", types.Text("approved")), types.Text("and summarize")),
-		)}},
-		{name: "assistant_replay", surfaces: "responses", req: types.Request{Messages: msgs(
+		))}},
+		{name: "assistant_replay", surfaces: "responses", req: types.Request{Messages: types.ForModel(msgs(
 			types.UserMsg(types.Text("q")),
 			types.AssistantMsg(
 				types.ThinkingPart{Text: "summary", Signature: "enc-1", Summary: true},
@@ -263,19 +263,19 @@ func mappingCases() []mappingCase {
 				types.RefusalPart{Text: "no"},
 			),
 			types.UserMsg(types.Text("next")),
-		)}},
-		{name: "assistant_replay", surfaces: "chat", req: types.Request{Messages: msgs(
+		))}},
+		{name: "assistant_replay", surfaces: "chat", req: types.Request{Messages: types.ForModel(msgs(
 			types.UserMsg(types.Text("q")),
 			types.AssistantMsg(types.ThinkingPart{Text: "t", Signature: "s"}, types.Text("a"), types.RefusalPart{Text: "no"},
 				types.AudioOutPart{VendorID: "audio_1", Transcript: "spoken"}),
 			types.AssistantMsg(types.AudioOutPart{VendorID: "audio_old", Transcript: "earlier words", ExpiresAt: time.Unix(1, 0)}),
 			types.UserMsg(types.Text("next")),
-		)}},
+		))}},
 		{name: "audio_output", surfaces: "chat", opts: []Option{WithAudioOutput("alloy", "pcm16")},
-			req: types.Request{Messages: msgs(types.UserMsg(types.Text("say hi")))}},
+			req: types.Request{Messages: types.ForModel(msgs(types.UserMsg(types.Text("say hi"))))}},
 		{name: "reasoning_summary", surfaces: "responses", opts: []Option{WithReasoningSummary("auto")},
-			req: types.Request{Messages: msgs(types.UserMsg(types.Text("think")))}},
-		{name: "schema_options", surfaces: "both", req: types.Request{Messages: msgs(types.UserMsg(types.Text("color?"))),
+			req: types.Request{Messages: types.ForModel(msgs(types.UserMsg(types.Text("think"))))}},
+		{name: "schema_options", surfaces: "both", req: types.Request{Messages: types.ForModel(msgs(types.UserMsg(types.Text("color?")))),
 			Schema: schema, Options: &types.RequestOptions{ReasoningEffort: &none, MaxOutputTokens: ptr(int64(50))}}},
 	}
 }
@@ -359,7 +359,7 @@ func TestUnsupportedPartsRejected(t *testing.T) {
 				var hits int
 				srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { hits++ }))
 				defer srv.Close()
-				req := types.Request{Messages: tc.msgs, Tools: tools}
+				req := types.Request{Messages: types.ForModel(tc.msgs), Tools: tools}
 				var err error
 				if surface == "chat" {
 					_, err = must.Get(New(Config{APIKey: "k", Model: types.ModelID(partsModel)}, WithBaseURL(srv.URL))).Stream(context.Background(), req)
@@ -385,7 +385,7 @@ func TestUnsupportedPartsRejected(t *testing.T) {
 
 // TestSurfaceOnlyOptionsRejected checks the options one surface lacks.
 func TestSurfaceOnlyOptionsRejected(t *testing.T) {
-	req := types.Request{Messages: []types.Message{types.UserMsg(types.Text("x"))}}
+	req := types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("x"))})}
 	if _, _, err := must.Get(New(Config{APIKey: "k", Model: types.ModelID(partsModel)}, WithReasoningSummary("auto"))).chatParams(req); !errors.Is(err, types.ErrInvalidModelConfig) {
 		t.Errorf("chat reasoning summary: %v", err)
 	}
@@ -458,7 +458,7 @@ func TestBatchSubmitMapsParts(t *testing.T) {
 	var hits int
 	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { hits++ }))
 	defer srv.Close()
-	reqs := []types.BatchRequest{{CustomID: "a", Messages: []types.Message{types.UserMsg(types.Video(types.Bytes(types.MediaMP4, []byte{1})))}}}
+	reqs := []types.BatchRequest{{CustomID: "a", Messages: types.ForModel([]types.Message{types.UserMsg(types.Video(types.Bytes(types.MediaMP4, []byte{1})))})}}
 	if _, err := must.Get(New(Config{APIKey: "k", Model: types.ModelID(partsModel)}, WithBaseURL(srv.URL))).Submit(context.Background(), reqs, types.BatchSubmitOptions{}); !errors.Is(err, types.ErrModalityUnsupported) {
 		t.Fatalf("chat submit: %v", err)
 	}

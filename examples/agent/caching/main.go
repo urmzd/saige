@@ -40,7 +40,7 @@ func main() {
 	}
 
 	call := func(label string) {
-		ch, err := cached.Stream(context.Background(), types.Request{Messages: request})
+		ch, err := cached.Stream(context.Background(), types.Request{Messages: types.ForModel(request)})
 		if err != nil {
 			log.Fatal(err)
 		}

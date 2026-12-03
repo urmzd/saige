@@ -63,7 +63,7 @@ func TestToolChoiceWire(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("go"))}, Tools: tc.tools})
+			ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("go"))}), Tools: tc.tools})
 			if tc.wantErr {
 				if !errors.Is(err, types.ErrInvalidModelConfig) || len(bodies) != 0 {
 					t.Fatalf("err = %v, requests = %d; want a local configuration error", err, len(bodies))
@@ -98,7 +98,7 @@ func TestPenaltiesAreSentAndValidated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("go"))}})
+	ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("go"))})})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,7 +131,7 @@ func TestServerToolDeltas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("go"))}})
+	ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("go"))})})
 	if err != nil {
 		t.Fatal(err)
 	}

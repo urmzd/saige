@@ -70,7 +70,7 @@ func (e *providerExtractor) Extract(ctx context.Context, text string) ([]kgtypes
 	msgs := []agenttypes.Message{
 		agenttypes.UserMsg(agenttypes.Text(extractionInstructions + "\n\nText:\n" + text)),
 	}
-	req := agenttypes.Request{Messages: msgs}
+	req := agenttypes.Request{Messages: agenttypes.ForModel(msgs)}
 	if agenttypes.AcceptsSchema(e.provider) {
 		req.Schema = extractionSchema
 	}

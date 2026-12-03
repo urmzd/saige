@@ -864,12 +864,17 @@ func sameCalls(a, b saigetypes.AssistantMessage) bool {
 type wireMessage struct {
 	Role  saigetypes.Role   `json:"role"`
 	Parts []json.RawMessage `json:"parts"`
+	// Visibility is set for an internal message only.
+	Visibility saigetypes.Visibility `json:"visibility,omitempty"`
 }
 
 // EncodeMessage writes a saige message for a parked turn's record. Media a
 // part carries inline is kept: the continuation sends it again.
 func EncodeMessage(m saigetypes.Message) (json.RawMessage, error) {
 	w := wireMessage{Role: m.Role()}
+	if saigetypes.IsInternal(m) {
+		w.Visibility = saigetypes.VisibilityInternal
+	}
 	for _, part := range saigetypes.PartsOf(m) {
 		raw, err := saigetypes.MarshalPartInline(part)
 		if err != nil {
@@ -886,6 +891,14 @@ func DecodeMessage(raw json.RawMessage) (saigetypes.Message, error) {
 	if err := json.Unmarshal(raw, &w); err != nil {
 		return nil, fmt.Errorf("native: decode message: %w", err)
 	}
+	m, err := decodeWire(w)
+	if err != nil || w.Visibility != saigetypes.VisibilityInternal {
+		return m, err
+	}
+	return saigetypes.WithVisibility(m, saigetypes.VisibilityInternal), nil
+}
+
+func decodeWire(w wireMessage) (saigetypes.Message, error) {
 	switch w.Role {
 	case saigetypes.RoleSystem:
 		var m saigetypes.SystemMessage

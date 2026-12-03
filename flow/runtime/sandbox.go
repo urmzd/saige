@@ -181,6 +181,8 @@ type turn struct {
 	compact <-chan native.CompactRequest
 	// holds reads the run's holds. Nil for a turn nobody can hold.
 	holds turnrt.Holds
+	// events is which event types the turn's run publishes.
+	events turnrt.Events
 	// abort is closed when nobody is waiting on the turn any more: its
 	// caller returned, was cancelled, or gave up on a stop. The tool cancels
 	// its own context on it, which is the only cancellation that reaches a
@@ -457,7 +459,7 @@ func (s *Sandbox) execute(ctx context.Context, req Request, emit func(context.Co
 	// timing.
 	childQuestions, _ := ctx.Value(childQuestionKey{}).(func(context.Context, string) ([]event.ChildParked, bool, error))
 	actor, _ := event.ActorFrom(ctx)
-	if err := s.attach(req.RunID, &turn{sink: sink, stop: StopSignal(ctx), compact: CompactSignal(ctx), holds: turnrt.HoldsFrom(ctx), abort: make(chan struct{}), childUsage: childUsageOf(ctx), childQuestions: childQuestions, actor: actor}); err != nil {
+	if err := s.attach(req.RunID, &turn{sink: sink, stop: StopSignal(ctx), compact: CompactSignal(ctx), holds: turnrt.HoldsFrom(ctx), events: turnrt.EventsFrom(ctx), abort: make(chan struct{}), childUsage: childUsageOf(ctx), childQuestions: childQuestions, actor: actor}); err != nil {
 		return Outcome{}, err
 	}
 	// Detaching aborts the task if it is still running, which it is on every
@@ -725,6 +727,9 @@ func (s *Sandbox) runTask(ctx context.Context, rt tool.Runtime, input []byte) ([
 		actor = waited.actor
 	}
 	ctx = event.WithActor(ctx, actor)
+	if waited != nil {
+		ctx = turnrt.WithEvents(ctx, waited.events)
+	}
 
 	// A delegated sub-task's sink is read by the delegation waiting on it,
 	// which relays only the sub-task's usage onto the parent's stream: its

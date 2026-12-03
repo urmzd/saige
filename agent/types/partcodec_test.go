@@ -52,6 +52,13 @@ func partCases() []Part {
 		FeedbackPart{TargetNodeID: "n", Rating: RatingPositive},
 		CompactionPart{Strategy: "summary", Trigger: CompactionTriggerRule, TokensBefore: 9, TokensAfter: 3},
 		GuardrailPart{Guardrail: "pii", Phase: GuardrailPhaseInput, Action: GuardrailActionBlock},
+		StatusPart{Phase: RunParked, Attempt: 2, Reason: "waiting", Questions: []json.RawMessage{json.RawMessage(`{"id":"q1"}`)}},
+		StatusPart{Phase: RunFailed, Attempt: 1, Error: "boom", Terminal: true},
+		UsagePart{AccountingID: "r1/a/1", Model: "m", PromptTokens: 9, CompletionTokens: 3,
+			Cost: &Money{Micros: 1250, Currency: "USD"}, FirstTokenMS: 120, DurationMS: 900},
+		ActionPart{Name: "post", Target: "slack://T/C", Detail: json.RawMessage(`{"ts":"1"}`)},
+		RepositoryContextPart{Repository: "github.com/a/b", Ref: "abc", Digest: "sha256:x",
+			Files: []RepositoryContext{{Path: "AGENTS.md", Format: "agents-md", Hash: "h", Bytes: 4, Status: "given"}}},
 	}
 }
 
@@ -113,7 +120,8 @@ func TestPartCodecRoundTrip(t *testing.T) {
 	for _, k := range []PartKind{KindText, KindImage, KindAudio, KindVideo, KindDocument, KindFile, KindToolResult, KindJSON,
 		KindThinking, KindToolCall, KindServerToolCall, KindServerToolResult, KindCitation, KindAudioOut, KindImageOut,
 		KindVideoOut, KindRefusal, KindConfig, KindRoute, KindSteer, KindTruncation, KindApproval, KindHandoff,
-		KindFeedback, KindCompaction, KindGuardrail, KindStop} {
+		KindFeedback, KindCompaction, KindGuardrail, KindStop, KindStatus, KindUsage, KindAction,
+		KindRepositoryContext} {
 		if !kinds[k] {
 			t.Errorf("no round-trip case for %s", k)
 		}

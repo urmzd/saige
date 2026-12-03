@@ -60,9 +60,9 @@ func (m *batchModel) chatStream(_ context.Context, msgs []types.Message, tools [
 // Stream implements types.Provider.
 func (m *batchModel) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
 	if req.Schema != nil {
-		return m.chatStreamWithSchema(ctx, req.Messages, req.Tools, req.Schema)
+		return m.chatStreamWithSchema(ctx, req.Messages.All(), req.Tools, req.Schema)
 	}
-	return m.chatStream(ctx, req.Messages, req.Tools)
+	return m.chatStream(ctx, req.Messages.All(), req.Tools)
 }
 
 // SupportsSchema implements types.StructuredOutputProvider.
@@ -200,10 +200,10 @@ func TestRunBatchConvertsAtSubmit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(extracting.sent) != 1 || !strings.Contains(types.TextOf(extracting.sent[0].Messages[0]), "extracted notes") {
+	if len(extracting.sent) != 1 || !strings.Contains(types.TextOf(extracting.sent[0].Messages.All()[0]), "extracted notes") {
 		t.Fatalf("sent %+v, want the extracted text", extracting.sent)
 	}
-	for _, p := range types.PartsOf(extracting.sent[0].Messages[0]) {
+	for _, p := range types.PartsOf(extracting.sent[0].Messages.All()[0]) {
 		if types.IsMedia(p) {
 			t.Fatalf("the PDF itself was submitted: %#v", p)
 		}

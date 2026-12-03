@@ -422,10 +422,10 @@ const SummaryInstruction = "Summarize the following conversation concisely, pres
 // Summarize asks provider to summarize msgs. It fails on a stream error or
 // an empty summary, so a failed call never replaces real history.
 func Summarize(ctx context.Context, provider Provider, msgs []Message) (string, error) {
-	rx, err := provider.Stream(ctx, Request{Messages: []Message{
+	rx, err := provider.Stream(ctx, Request{Messages: ForModel([]Message{
 		SystemMsg(Text(SummaryInstruction)),
 		UserMsg(Text(MessagesToText(msgs))),
-	}})
+	})})
 	if err != nil {
 		return "", fmt.Errorf("summarization: %w", err)
 	}

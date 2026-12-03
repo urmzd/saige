@@ -42,16 +42,16 @@ func (m scriptedModel) chatStream(_ context.Context, msgs []types.Message, _ []t
 // Stream implements types.Provider.
 func (m scriptedModel) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
 	if req.Schema != nil {
-		return m.chatStreamWithSchema(ctx, req.Messages, req.Tools, req.Schema)
+		return m.chatStreamWithSchema(ctx, req.Messages.All(), req.Tools, req.Schema)
 	}
-	return m.chatStream(ctx, req.Messages, req.Tools)
+	return m.chatStream(ctx, req.Messages.All(), req.Tools)
 }
 
 // SupportsSchema implements types.StructuredOutputProvider.
 func (m scriptedModel) SupportsSchema() bool { return true }
 
 func (m scriptedModel) chatStreamWithSchema(ctx context.Context, msgs []types.Message, tools []types.ToolDef, _ *types.ParameterSchema) (<-chan types.Delta, error) {
-	return m.Stream(ctx, types.Request{Messages: msgs, Tools: tools})
+	return m.Stream(ctx, types.Request{Messages: types.ForModel(msgs), Tools: tools})
 }
 
 // countingBatches counts the batches submitted and their sizes.

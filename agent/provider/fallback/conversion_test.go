@@ -40,7 +40,7 @@ func TestFallbackSkipsAMemberThatRejectsTheParts(t *testing.T) {
 		must.Get(convert.New(vision, convert.Config{Policy: types.ConversionPolicy{}})),
 	))
 	img := types.Image(types.Bytes(types.MediaPNG, []byte("png")))
-	ch, err := f.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(img)}})
+	ch, err := f.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(img)})})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestFallbackSkipsAMemberThatRejectsTheParts(t *testing.T) {
 	}
 
 	f = must.Get(Of(must.Get(convert.New(text, convert.Config{Policy: types.ConversionPolicy{}}))))
-	if _, err := f.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(img)}}); !errors.Is(err, types.ErrModalityUnsupported) {
+	if _, err := f.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(img)})}); !errors.Is(err, types.ErrModalityUnsupported) {
 		t.Fatalf("err = %v, want the rejection", err)
 	}
 }

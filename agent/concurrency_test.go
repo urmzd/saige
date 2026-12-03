@@ -82,8 +82,8 @@ type branchScripted struct{}
 func (branchScripted) Stream(_ context.Context, req types.Request) (<-chan types.Delta, error) {
 	messages := req.Messages
 	deltas := agenttest.TextResponse("done")
-	if !hasToolResult(messages) {
-		deltas = agenttest.ToolCallResponse(fmt.Sprintf("c%d", len(messages)), "count", nil)
+	if !hasToolResult(messages.All()) {
+		deltas = agenttest.ToolCallResponse(fmt.Sprintf("c%d", len(messages.All())), "count", nil)
 	}
 	ch := make(chan types.Delta, len(deltas))
 	for _, d := range deltas {

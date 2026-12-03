@@ -26,6 +26,10 @@ type Message interface {
 // SystemMessage contains system instructions or automatic tool results.
 type SystemMessage struct {
 	Parts []SystemPart
+	// Visibility is empty or VisibilityExternal for a message that is part
+	// of the conversation, and VisibilityInternal for the system's own
+	// record, which is never sent to a model (see ModelView).
+	Visibility Visibility `json:",omitempty"`
 }
 
 // Role implements Message.
@@ -35,6 +39,10 @@ func (SystemMessage) isMessage() {}
 // UserMessage contains user input or human-provided tool results.
 type UserMessage struct {
 	Parts []UserPart
+	// Visibility is empty or VisibilityExternal for a message that is part
+	// of the conversation, and VisibilityInternal for the system's own
+	// record, which is never sent to a model (see ModelView).
+	Visibility Visibility `json:",omitempty"`
 }
 
 // Role implements Message.
@@ -45,6 +53,10 @@ func (UserMessage) isMessage() {}
 // calls, citations and any media it produced.
 type AssistantMessage struct {
 	Parts []AssistantPart
+	// Visibility is empty or VisibilityExternal for a message that is part
+	// of the conversation, and VisibilityInternal for the system's own
+	// record, which is never sent to a model (see ModelView).
+	Visibility Visibility `json:",omitempty"`
 }
 
 // Role implements Message.

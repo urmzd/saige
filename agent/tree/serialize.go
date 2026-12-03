@@ -52,27 +52,45 @@ type serializedCheckpoint struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
-// MessageFormatVersion is the node message format MarshalMessage writes:
+// MessageFormatVersion is the newest node message format MarshalMessage
+// writes:
 //
-//	{"v":2,"parts":[<part>, ...]}
+//	{"v":2,"parts":[<part>, ...]}                          an external message
+//	{"v":3,"visibility":"internal","parts":[<part>, ...]}  an internal message
 //
 // with each part in the shared part codec form (types.MarshalPart), which
 // never holds media bytes. Pgstore rows and WAL records store messages on
 // their own, without the tree's version, so every message names its own.
 // A message without "v" is the version 1 form ({"content":[...]}), read by
 // legacy_v1.go.
-const MessageFormatVersion = 2
+//
+// Version 3 adds visibility. An external message is still written as version
+// 2, which every release since reads the same way. An internal message is
+// written as version 3, so a release from before visibility refuses it
+// (ErrMessageFormatVersion) instead of reading the run's own record as part
+// of the conversation and sending it to a model.
+const MessageFormatVersion = 3
 
-// messageV2 is the version 2 node message.
+// ExternalMessageFormatVersion is the format MarshalMessage writes for an
+// external message, and so the format MigrateMessage rewrites every message
+// written before visibility existed into.
+const ExternalMessageFormatVersion = 2
+
+// messageV2 is the version 2 and 3 node message.
 type messageV2 struct {
 	V     int               `json:"v"`
 	Parts []json.RawMessage `json:"parts"`
+	// Visibility is set, in version 3, for an internal message only.
+	Visibility types.Visibility `json:"visibility,omitempty"`
 }
 
 // MarshalMessage serializes a Message in the current node message format.
 func MarshalMessage(msg types.Message) (json.RawMessage, error) {
 	parts := types.PartsOf(msg)
-	out := messageV2{V: MessageFormatVersion, Parts: make([]json.RawMessage, 0, len(parts))}
+	out := messageV2{V: ExternalMessageFormatVersion, Parts: make([]json.RawMessage, 0, len(parts))}
+	if types.IsInternal(msg) {
+		out.V, out.Visibility = MessageFormatVersion, types.VisibilityInternal
+	}
 	for _, p := range parts {
 		raw, err := types.MarshalPart(p)
 		if err != nil {
@@ -94,7 +112,7 @@ func UnmarshalMessage(role types.Role, data json.RawMessage) (types.Message, err
 	switch v {
 	case 1:
 		return unmarshalV1Message(role, data)
-	case MessageFormatVersion:
+	case ExternalMessageFormatVersion, MessageFormatVersion:
 		return unmarshalV2Message(role, data)
 	default:
 		return nil, fmt.Errorf("%w: %d", ErrMessageFormatVersion, v)
@@ -108,7 +126,7 @@ func MigrateMessage(role types.Role, data json.RawMessage) (json.RawMessage, boo
 	if err != nil {
 		return nil, false, err
 	}
-	if v == MessageFormatVersion {
+	if v == ExternalMessageFormatVersion || v == MessageFormatVersion {
 		return data, false, nil
 	}
 	msg, err := UnmarshalMessage(role, data)
@@ -139,16 +157,20 @@ func unmarshalV2Message(role types.Role, data json.RawMessage) (types.Message, e
 	if err := json.Unmarshal(data, &m); err != nil {
 		return nil, err
 	}
+	var vis types.Visibility
+	if m.V == MessageFormatVersion && m.Visibility == types.VisibilityInternal {
+		vis = types.VisibilityInternal
+	}
 	switch role {
 	case types.RoleSystem:
 		parts, err := v2Parts[types.SystemPart](role, m.Parts)
-		return types.SystemMessage{Parts: parts}, err
+		return types.SystemMessage{Parts: parts, Visibility: vis}, err
 	case types.RoleUser:
 		parts, err := v2Parts[types.UserPart](role, m.Parts)
-		return types.UserMessage{Parts: parts}, err
+		return types.UserMessage{Parts: parts, Visibility: vis}, err
 	case types.RoleAssistant:
 		parts, err := v2Parts[types.AssistantPart](role, m.Parts)
-		return types.AssistantMessage{Parts: parts}, err
+		return types.AssistantMessage{Parts: parts, Visibility: vis}, err
 	default:
 		return nil, fmt.Errorf("unknown role: %s", role)
 	}

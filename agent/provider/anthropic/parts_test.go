@@ -186,7 +186,7 @@ func TestUnsupportedPartsAreRejected(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a := must.Get(New(Config{APIKey: "k", Model: types.ModelID(testModel)}, append([]Option{WithBaseURL(server.URL)}, tc.opts...)...))
-			_, err := a.Stream(context.Background(), types.Request{Messages: tc.msgs})
+			_, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel(tc.msgs)})
 			if err == nil {
 				t.Fatal("request was accepted")
 			}
@@ -197,7 +197,7 @@ func TestUnsupportedPartsAreRejected(t *testing.T) {
 				t.Fatalf("err = %v, want it to mention %q", err, tc.want)
 			}
 			// The batch path maps parts the same way.
-			_, err = a.batchParams(types.BatchRequest{CustomID: "r1", Messages: tc.msgs})
+			_, err = a.batchParams(types.BatchRequest{CustomID: "r1", Messages: types.ForModel(tc.msgs)})
 			if !errors.Is(err, tc.sentinel) {
 				t.Fatalf("batch err = %v, want %v", err, tc.sentinel)
 			}
@@ -221,7 +221,7 @@ func TestSchemaWithOptions(t *testing.T) {
 		t.Run(tc.model, func(t *testing.T) {
 			server, bodies := captureServer(t)
 			a := must.Get(New(Config{APIKey: "k", Model: types.ModelID(tc.model)}, WithBaseURL(server.URL)))
-			ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("q"))},
+			ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("q"))}),
 				Schema: schema, Options: &types.RequestOptions{StopSequences: []string{"END"}, MaxOutputTokens: &maxOut}})
 			if err != nil {
 				t.Fatal(err)

@@ -86,7 +86,7 @@ func identity(t *testing.T, md *workloadtest.Metadata) *workload.Identity {
 
 func streamOnce(t *testing.T, a *Adapter) error {
 	t.Helper()
-	ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("hi"))}})
+	ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))})})
 	if err != nil {
 		return err
 	}

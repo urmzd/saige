@@ -8,7 +8,8 @@ import (
 // Request is one model call: the conversation as typed parts, the tools on
 // offer, and the optional response schema and per-request controls.
 type Request struct {
-	Messages []Message
+	// Messages is the conversation, as ForModel filters it.
+	Messages ModelMessages
 	Tools    []ToolDef
 	// Schema constrains the answer to JSON matching it. Nil leaves the
 	// answer free text. A provider that cannot enforce a schema rejects a
@@ -103,7 +104,7 @@ func CloseProvider(ctx context.Context, p Provider) error {
 // context compression, and KG extraction. The stream is always drained fully
 // (so the producing goroutine never blocks); the first ErrorDelta wins.
 func GenerateText(ctx context.Context, p Provider, prompt string) (string, error) {
-	ch, err := p.Stream(ctx, Request{Messages: []Message{UserMsg(Text(prompt))}})
+	ch, err := p.Stream(ctx, Request{Messages: ForModel([]Message{UserMsg(Text(prompt))})})
 	if err != nil {
 		return "", err
 	}

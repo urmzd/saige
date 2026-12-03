@@ -113,6 +113,8 @@ func (a *accountant) call(d saigetypes.UsageDelta) event.UsageCall {
 		SaigeAccountingID: d.AccountingID,
 		Agent:             a.agent,
 		Model:             firstNonEmpty(d.ResponseModel, a.model),
+		FirstTokenMS:      d.FirstToken.Milliseconds(),
+		DurationMS:        d.Latency.Milliseconds(),
 	}
 	caps, priced := a.capsFor(d.ResponseModel)
 	c.ContextWindow = caps.ContextWindow

@@ -43,7 +43,7 @@ func TestToolChoiceEmulation(t *testing.T) {
 				opts = append(opts, WithToolChoice(*tc.choice))
 			}
 			a := must.Get(New(Config{Client: must.Get(NewClient(Config{Host: server.URL, Model: types.ModelID(tc.model)}))}, opts...))
-			ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("go"))}, Tools: tc.tools})
+			ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("go"))}), Tools: tc.tools})
 			if tc.wantErr {
 				if !errors.Is(err, types.ErrInvalidModelConfig) {
 					t.Fatalf("err = %v, want a local configuration error", err)

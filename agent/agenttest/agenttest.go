@@ -45,7 +45,7 @@ func (p *ScriptedProvider) Stream(ctx context.Context, req types.Request) (<-cha
 		o := *req.Options
 		opts = &o
 	}
-	return p.stream(ctx, req.Messages, req.Tools, opts)
+	return p.stream(ctx, req.Messages.All(), req.Tools, opts)
 }
 
 // SupportsOptions implements types.OptionsProvider.

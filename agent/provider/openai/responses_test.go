@@ -46,7 +46,7 @@ var incompleteFiltered = event(`{"type":"response.incomplete","sequence_number":
 
 func runResponses(t *testing.T, a *ResponsesAdapter, schema *types.ParameterSchema) streamResult {
 	t.Helper()
-	ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("go"))}, Schema: schema})
+	ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("go"))}), Schema: schema})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -240,7 +240,7 @@ func TestResponsesRequest(t *testing.T) {
 		Type: types.SchemaObject, Required: []string{"path"},
 		Properties: map[string]types.PropertyDef{"path": {Type: types.SchemaString}},
 	}}}
-	ch, err := a.Stream(context.Background(), types.Request{Messages: msgs, Tools: tools})
+	ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs), Tools: tools})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -316,7 +316,7 @@ func TestResponsesRejectsUnsupportedControls(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { calls.Add(1) }))
 			t.Cleanup(server.Close)
 			a := must.Get(NewResponses(Config{APIKey: "test", Model: types.ModelID(testModel)}, WithBaseURL(server.URL), tt.opt))
-			_, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("go"))}})
+			_, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("go"))})})
 			if !errors.Is(err, types.ErrInvalidModelConfig) || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("err = %v, want an invalid config error naming %s", err, tt.want)
 			}

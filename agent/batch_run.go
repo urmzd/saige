@@ -64,7 +64,7 @@ func (a *Agent) RunBatch(ctx context.Context, inputs []BatchInput, cfg BatchConf
 		if a.cfg.SystemPrompt != "" {
 			msgs = append([]types.Message{types.SystemMsg(types.Text(a.cfg.SystemPrompt))}, msgs...)
 		}
-		reqs[i] = types.BatchRequest{CustomID: id, Messages: msgs, Schema: schema, Options: opts.Clone()}
+		reqs[i] = types.BatchRequest{CustomID: id, Messages: types.ForModel(msgs), Schema: schema, Options: opts.Clone()}
 	}
 	// The agent's conversion policy applies to every request, planned when
 	// the batch is submitted; converters that call a model are charged to
@@ -166,7 +166,7 @@ func (f *AIFunction[In, Out]) Batch(ctx context.Context, inputs []In, cfg BatchC
 		if f.cfg.System != "" {
 			msgs = append(msgs, types.SystemMsg(types.Text(f.cfg.System)))
 		}
-		reqs[i] = types.BatchRequest{CustomID: strconv.Itoa(i), Messages: append(msgs, types.UserMsg(types.Text(prompt))), Schema: schema}
+		reqs[i] = types.BatchRequest{CustomID: strconv.Itoa(i), Messages: types.ForModel(append(msgs, types.UserMsg(types.Text(prompt)))), Schema: schema}
 	}
 	results, err := runBatch(ctx, provider, nil, cfg, "aifunc-"+f.name+"-"+f.version, reqs)
 	if err != nil {

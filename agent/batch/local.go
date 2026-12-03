@@ -184,7 +184,7 @@ func (l *Local) run(ctx context.Context, r types.BatchRequest) types.BatchResult
 		stream <-chan types.Delta
 		err    error
 	)
-	req := types.Request{Messages: r.Messages, Tools: r.Tools, Schema: r.Schema}
+	req := types.Request{Messages: types.ForModel(r.Messages.All()), Tools: r.Tools, Schema: r.Schema}
 	if r.Schema == nil && (len(r.Options.OptionNames()) > 0 || r.Options.HasDials()) {
 		req.Options = new(r.Options)
 	}

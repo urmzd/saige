@@ -15,7 +15,7 @@ func TestDialsCompileToThinkFlag(t *testing.T) {
 	client := must.Get(NewClient(Config{Host: server.URL, Model: "qwen3.5:4b"}, WithChatOptions(map[string]any{"num_ctx": 8192})))
 	a := must.Get(New(Config{Client: client}))
 	ch, err := a.Stream(context.Background(), types.Request{
-		Messages: []types.Message{types.UserMsg(types.Text("hi"))},
+		Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))}),
 		Options:  &types.RequestOptions{Dials: types.Dials{Reasoning: &types.ReasoningDial{Depth: types.DepthHigh}}},
 	})
 	if err != nil {
@@ -39,7 +39,7 @@ func TestOllamaRawOptionsStillRejected(t *testing.T) {
 	temp := 0.1
 	a := must.Get(New(Config{Client: must.Get(NewClient(Config{Host: server.URL, Model: "qwen3"}))}))
 	_, err := a.Stream(context.Background(), types.Request{
-		Messages: []types.Message{types.UserMsg(types.Text("hi"))},
+		Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))}),
 		Options:  &types.RequestOptions{Temperature: &temp},
 	})
 	if err == nil {

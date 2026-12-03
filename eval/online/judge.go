@@ -102,7 +102,7 @@ func (g *BudgetedGenerator) call(ctx context.Context, parts []types.UserPart, sc
 	if !g.Conversion.IsZero() {
 		ctx = convert.WithRuntime(ctx, convert.Runtime{Policy: g.Conversion, Budget: g.Budget, Reservation: id})
 	}
-	ch, err := g.Provider.Stream(ctx, types.Request{Messages: msgs, Schema: schema})
+	ch, err := g.Provider.Stream(ctx, types.Request{Messages: types.ForModel(msgs), Schema: schema})
 	if err != nil {
 		eval.RecordEvaluationUsage(ctx, types.UsageDelta{}, caps.Pricing, false)
 		_ = g.settle(id, caps.Pricing, types.UsageDelta{}, false)

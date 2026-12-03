@@ -34,12 +34,12 @@ func anthropicBody(t *testing.T, model, cacheTTL string) map[string]any {
 			{Name: "alpha", Description: "first", Parameters: saigetypes.ParameterSchema{Type: "object"}},
 			{Name: "bravo", Description: "second", Parameters: saigetypes.ParameterSchema{Type: "object"}},
 		},
-		Messages: []saigetypes.Message{
+		Messages: saigetypes.ForModel([]saigetypes.Message{
 			saigetypes.SystemMsg(saigetypes.Text("You are docs-bot.")),
 			saigetypes.UserMsg(saigetypes.Text("first question")),
 			saigetypes.AssistantMsg(saigetypes.Text("first answer")),
 			saigetypes.UserMsg(saigetypes.Text("second question")),
-		},
+		}),
 	})
 	if err == nil {
 		for range ch {
@@ -154,7 +154,7 @@ func TestAnthropicEffortIsSentOrRefused(t *testing.T) {
 		t.Fatalf("checkEffort refused an effort the model takes: %v", err)
 	}
 	ch, err := a.Stream(context.Background(), saigetypes.Request{
-		Messages: []saigetypes.Message{saigetypes.UserMsg(saigetypes.Text("hi"))},
+		Messages: saigetypes.ForModel([]saigetypes.Message{saigetypes.UserMsg(saigetypes.Text("hi"))}),
 	})
 	if err == nil {
 		for range ch {

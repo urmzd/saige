@@ -77,7 +77,7 @@ func run(t *testing.T, p types.Provider, msgs ...types.Message) turn {
 	if len(msgs) == 0 {
 		msgs = []types.Message{types.UserMsg(types.Text("hello"))}
 	}
-	ch, err := p.Stream(context.Background(), types.Request{Messages: msgs})
+	ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 	if err != nil {
 		return turn{err: err}
 	}
@@ -579,7 +579,7 @@ func TestAffinityKeepsStickyProfileForIneligibleRequest(t *testing.T) {
 	}
 	s := r.Session()
 	toolsTurn := func() string {
-		ch, err := s.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("hi"))}, Tools: []types.ToolDef{{Name: "t"}}})
+		ch, err := s.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))}), Tools: []types.ToolDef{{Name: "t"}}})
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -89,7 +89,7 @@ func (g *Generator) GenerateParts(ctx context.Context, parts []types.UserPart, s
 		msgs = append(msgs, types.SystemMsg(types.Text(g.system)))
 	}
 	msgs = append(msgs, types.UserMsg(parts...))
-	req := types.Request{Messages: msgs}
+	req := types.Request{Messages: types.ForModel(msgs)}
 	if len(schema) > 0 && types.AcceptsSchema(g.provider) {
 		var ps types.ParameterSchema
 		if err := json.Unmarshal(schema, &ps); err != nil {
@@ -106,7 +106,7 @@ func (g *Generator) GenerateParts(ctx context.Context, parts []types.UserPart, s
 
 // Generate sends prompt as a single user message and returns the reply text.
 func (g *Generator) Generate(ctx context.Context, prompt string) (string, error) {
-	ch, err := g.stream(ctx, types.Request{Messages: g.messages(prompt)})
+	ch, err := g.stream(ctx, types.Request{Messages: types.ForModel(g.messages(prompt))})
 	if err != nil {
 		return "", err
 	}
@@ -125,7 +125,7 @@ func (g *Generator) GenerateStructured(ctx context.Context, prompt string, schem
 	if err := json.Unmarshal(schema, &ps); err != nil {
 		return "", fmt.Errorf("response schema: %w", err)
 	}
-	ch, err := g.stream(ctx, types.Request{Messages: g.messages(prompt), Schema: &ps})
+	ch, err := g.stream(ctx, types.Request{Messages: types.ForModel(g.messages(prompt)), Schema: &ps})
 	if err != nil {
 		return "", err
 	}

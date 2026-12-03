@@ -130,9 +130,9 @@ func (a *Adapter) clientOptions() (types.RequestOptions, error) {
 // the schema is sent as the format constraint.
 func (a *Adapter) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
 	if req.Options != nil {
-		return a.chatStreamWithOptions(ctx, req.Messages, req.Tools, req.Schema, *req.Options)
+		return a.chatStreamWithOptions(ctx, req.Messages.All(), req.Tools, req.Schema, *req.Options)
 	}
-	return a.chatStream(ctx, req.Messages, req.Tools, req.Schema)
+	return a.chatStream(ctx, req.Messages.All(), req.Tools, req.Schema)
 }
 
 // SupportsSchema implements types.StructuredOutputProvider.

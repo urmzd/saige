@@ -32,7 +32,7 @@ func (p *offeringProvider) Capabilities() types.ModelCapabilities {
 }
 func (p *offeringProvider) Stream(_ context.Context, req types.Request) (<-chan types.Delta, error) {
 	p.mu.Lock()
-	p.sent = append(p.sent, req.Messages)
+	p.sent = append(p.sent, req.Messages.All())
 	p.mu.Unlock()
 	ch := make(chan types.Delta, 8)
 	i := 0

@@ -84,7 +84,7 @@ func TestAdaptivePromptCache(t *testing.T) {
 			defer server.Close()
 			a := must.Get(New(Config{APIKey: "test", Model: types.ModelID(model)},
 				WithBaseURL(server.URL), WithReasoningEffort("max"), WithSystemPromptCache("1h")))
-			stream, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.SystemMsg(types.Text("rules")), types.UserMsg(types.Text("reply"))}})
+			stream, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.SystemMsg(types.Text("rules")), types.UserMsg(types.Text("reply"))})})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -143,7 +143,7 @@ func TestSchemaWithThinkingIsRejected(t *testing.T) {
 			if got := a.Capabilities().StructuredOutput != types.StructuredOutputNone; got == tc.reject {
 				t.Errorf("structured output mode declared = %v, want %v", got, !tc.reject)
 			}
-			stream, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("reply"))}, Schema: &types.ParameterSchema{Type: "object"}})
+			stream, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("reply"))}), Schema: &types.ParameterSchema{Type: "object"}})
 			if tc.reject {
 				if stream != nil || !errors.Is(err, types.ErrSchemaUnsupported) || !errors.Is(err, types.ErrInvalidModelConfig) {
 					t.Fatalf("stream = %v, err = %v; want a schema-unsupported error", stream, err)

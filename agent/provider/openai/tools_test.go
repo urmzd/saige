@@ -59,7 +59,7 @@ func TestToolChoiceWire(t *testing.T) {
 				opts = append(opts, WithToolChoice(*tc.choice))
 			}
 			a := must.Get(New(Config{APIKey: "k", Model: types.ModelID(testModel)}, opts...))
-			ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("go"))}, Tools: tc.tools})
+			ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("go"))}), Tools: tc.tools})
 			if tc.wantErr {
 				if !errors.Is(err, types.ErrInvalidModelConfig) || len(*bodies) != 0 {
 					t.Fatalf("err = %v, requests = %d; want a local configuration error", err, len(*bodies))

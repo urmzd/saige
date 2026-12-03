@@ -19,7 +19,7 @@ type stringEdits struct{}
 
 func (stringEdits) Stream(_ context.Context, req types.Request) (<-chan types.Delta, error) {
 	deltas := agenttest.TextResponse("done")
-	if len(req.Messages) <= 2 {
+	if len(req.Messages.All()) <= 2 {
 		deltas = agenttest.ToolCallResponse("c1", "write", map[string]any{"edits": `["a"]`})
 	}
 	out := make(chan types.Delta, len(deltas))

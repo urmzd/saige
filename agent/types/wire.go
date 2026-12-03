@@ -737,6 +737,7 @@ type wireUsage struct {
 	CompletionTokens   int      `json:"completion_tokens"`
 	TotalTokens        int      `json:"total_tokens"`
 	LatencyMS          *float64 `json:"latency_ms,omitempty"`
+	FirstTokenMS       *float64 `json:"first_token_ms,omitempty"`
 	ResponseModel      string   `json:"response_model,omitempty"`
 	ResponseID         string   `json:"response_id,omitempty"`
 	FinishReasons      []string `json:"finish_reasons,omitempty"`
@@ -993,6 +994,9 @@ func encodeDelta(d Delta, o encodeOpts) (string, int, any, error) {
 		if x.Latency != 0 {
 			w.LatencyMS = durationMS(x.Latency)
 		}
+		if x.FirstToken != 0 {
+			w.FirstTokenMS = durationMS(x.FirstToken)
+		}
 		return WireUsage, v, w, nil
 	case RouteDelta:
 		return WireRoute, v, toWireRoute(x), nil
@@ -1144,6 +1148,9 @@ func decodeDelta(kind string, data json.RawMessage) (Delta, error) {
 		}
 		if w.LatencyMS != nil {
 			u.Latency = msDuration(*w.LatencyMS)
+		}
+		if w.FirstTokenMS != nil {
+			u.FirstToken = msDuration(*w.FirstTokenMS)
 		}
 		return u, err
 	case WireRoute:

@@ -55,9 +55,9 @@ func (p *schemaProvider) chatStream(_ context.Context, msgs []types.Message, _ [
 // Stream implements types.Provider.
 func (p *schemaProvider) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
 	if req.Schema != nil {
-		return p.chatStreamWithSchema(ctx, req.Messages, req.Tools, req.Schema)
+		return p.chatStreamWithSchema(ctx, req.Messages.All(), req.Tools, req.Schema)
 	}
-	return p.chatStream(ctx, req.Messages, req.Tools)
+	return p.chatStream(ctx, req.Messages.All(), req.Tools)
 }
 
 // SupportsSchema implements types.StructuredOutputProvider.

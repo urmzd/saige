@@ -76,7 +76,7 @@ func TestIncompleteResponseNotCachedAndCitationsRetained(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := p.Stream(ctx, types.Request{Messages: msgs}); err == nil {
+	if _, err := p.Stream(ctx, types.Request{Messages: types.ForModel(msgs)}); err == nil {
 		t.Fatal("cancelled cache read succeeded")
 	}
 }

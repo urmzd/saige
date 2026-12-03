@@ -51,7 +51,7 @@ func TestLiveRedactedThinkingRoundTrips(t *testing.T) {
 	}
 	a := must.Get(New(Config{APIKey: key, Model: "claude-haiku-4-5"}, WithThinking(1024), WithMaxTokens(2048)))
 	first := types.UserMsg(types.Text(redactedThinkingTrigger))
-	reply := liveStream(t, a, types.Request{Messages: []types.Message{first}})
+	reply := liveStream(t, a, types.Request{Messages: types.ForModel([]types.Message{first})})
 	var redacted *types.ThinkingPart
 	for _, th := range types.Each[types.ThinkingPart](reply) {
 		if th.Redacted {
@@ -61,7 +61,7 @@ func TestLiveRedactedThinkingRoundTrips(t *testing.T) {
 	if redacted == nil || redacted.Signature == "" {
 		t.Fatalf("reply parts = %+v, want a redacted thinking part with its data", reply.Parts)
 	}
-	again := liveStream(t, a, types.Request{Messages: []types.Message{first, reply, types.UserMsg(types.Text("Reply with the word ok."))}})
+	again := liveStream(t, a, types.Request{Messages: types.ForModel([]types.Message{first, reply, types.UserMsg(types.Text("Reply with the word ok."))})})
 	if types.TextOf(again) == "" {
 		t.Fatalf("second turn = %+v, want text", again.Parts)
 	}

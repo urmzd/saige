@@ -29,7 +29,7 @@ func (m *member) Offering() types.Offering              { return m.offering }
 func (m *member) Capabilities() types.ModelCapabilities { return m.offering.Capabilities() }
 func (m *member) Stream(_ context.Context, req types.Request) (<-chan types.Delta, error) {
 	m.mu.Lock()
-	m.sent = append(m.sent, req.Messages)
+	m.sent = append(m.sent, req.Messages.All())
 	m.mu.Unlock()
 	if m.fail != nil {
 		return deltas(types.ErrorDelta{Error: m.fail}), nil
@@ -77,7 +77,7 @@ func imageRequest() []types.Message {
 
 func streamAll(t *testing.T, s *Session, msgs []types.Message) ([]types.Delta, error) {
 	t.Helper()
-	ch, err := s.Stream(context.Background(), types.Request{Messages: msgs})
+	ch, err := s.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 	if err != nil {
 		return nil, err
 	}

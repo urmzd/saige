@@ -281,7 +281,7 @@ func (c *Client) chatProvider(ctx context.Context, messages []Message, options c
 		if err != nil {
 			return ChatResult{}, err
 		}
-		stream, err = c.Provider.Stream(ctx, types.Request{Messages: msgs, Schema: schema})
+		stream, err = c.Provider.Stream(ctx, types.Request{Messages: types.ForModel(msgs), Schema: schema})
 		if err != nil {
 			return ChatResult{}, err
 		}
@@ -289,12 +289,12 @@ func (c *Client) chatProvider(ctx context.Context, messages []Message, options c
 		if !types.AcceptsOptions(c.Provider) {
 			return ChatResult{}, fmt.Errorf("%w: provider %s does not accept per-request temperature or seed", types.ErrInvalidModelConfig, c.ProviderName())
 		}
-		stream, err = c.Provider.Stream(ctx, types.Request{Messages: msgs, Options: reqOpts})
+		stream, err = c.Provider.Stream(ctx, types.Request{Messages: types.ForModel(msgs), Options: reqOpts})
 		if err != nil {
 			return ChatResult{}, err
 		}
 	default:
-		stream, err = c.Provider.Stream(ctx, types.Request{Messages: msgs})
+		stream, err = c.Provider.Stream(ctx, types.Request{Messages: types.ForModel(msgs)})
 		if err != nil {
 			return ChatResult{}, err
 		}

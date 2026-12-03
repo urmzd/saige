@@ -65,7 +65,7 @@ type scriptedProvider struct {
 
 func (p *scriptedProvider) Stream(_ context.Context, req Request) (<-chan Delta, error) {
 	messages, tools := req.Messages, req.Tools
-	p.messages, p.tools = messages, tools
+	p.messages, p.tools = messages.All(), tools
 	if p.err != nil {
 		return nil, p.err
 	}

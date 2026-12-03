@@ -469,6 +469,8 @@ type Runtime struct {
 	bus    Bus
 	rt     turnrt.Runtime
 	stride uint64
+	// events is which event types runs publish (WithEvents).
+	events turnrt.Events
 	logger *slog.Logger
 	now    func() time.Time
 
@@ -759,7 +761,12 @@ func (r *Runtime) start(ctx context.Context, in Input, version string) (Acceptan
 	tenant := busTenant(in.Trigger.Tenant)
 	acc := Acceptance{RunID: runID, Version: pin.Version, Tenant: tenant, Channel: in.Trigger.Channel, AcceptedAt: r.now().UTC()}
 
-	e := r.event(in, SeqAccepted, event.Accepted{})
+	// The run is announced as accepted: the legacy event, its status
+	// message, or both, by the runtime's events (accepted.go).
+	e, status, err := r.accepted(in)
+	if err != nil {
+		return Acceptance{}, fmt.Errorf("runtime: accept %s: %w", id, err)
+	}
 	startOpts := []durable.StartOption{durable.WithRunID(runID)}
 	if r.outbox != nil {
 		// The accepted event and the ledger row commit together: an
@@ -772,11 +779,23 @@ func (r *Runtime) start(ctx context.Context, in Input, version string) (Acceptan
 		}))
 	} else if err := r.bus.Publish(ctx, e); err != nil {
 		return Acceptance{}, fmt.Errorf("runtime: accept %s: publish accepted: %w", id, err)
+	} else if status != nil {
+		if err := r.bus.Publish(ctx, *status); err != nil {
+			return Acceptance{}, fmt.Errorf("runtime: accept %s: publish accepted status: %w", id, err)
+		}
 	}
 	if in.Parent != nil {
 		startOpts = append(startOpts, durable.WithParent(in.Parent.RunID))
 	}
-	if h, err := durable.Start(ctx, r.client, r.turn, in, startOpts...); err != nil {
+	h, err := durable.Start(ctx, r.client, r.turn, in, startOpts...)
+	if err == nil && r.outbox != nil && status != nil {
+		// The outbox committed the legacy event with the run; its status
+		// message follows it, as every status follows the step it reports.
+		if perr := r.bus.Publish(ctx, *status); perr != nil {
+			r.logger.Warn("flow/runtime: could not publish the accepted status", "run_id", runID, "error", perr)
+		}
+	}
+	if err != nil {
 		if h == nil && r.outbox != nil {
 			// Nothing committed: no run and no accepted event.
 			return Acceptance{}, fmt.Errorf("runtime: accept %s: %w", id, err)
@@ -809,7 +828,7 @@ func (r *Runtime) Result(ctx context.Context, runID string) (Output, error) {
 // a durable event record and continues in a later attempt (see park.go).
 func (r *Runtime) runTurn(ctx context.Context, in Input) (Output, error) {
 	attempt := attemptOf(ctx)
-	b, err := newBand(r.stride, attempt)
+	b, err := r.band(attempt)
 	if err != nil {
 		return Output{}, durable.NonRetryable(err)
 	}
@@ -1011,7 +1030,7 @@ func (a *attemptLog) open(ctx context.Context) error {
 		// when there is one, says which.
 		body = event.Resumed{Attempt: a.attempt, Answer: a.answer, Answers: a.answers}
 	}
-	if err := a.r.publish(ctx, a.in, a.band.open, body); err != nil {
+	if err := a.r.lifecycle(ctx, a.in, a.band, a.band.open, body); err != nil {
 		return err
 	}
 	a.opened = true
@@ -1024,7 +1043,7 @@ func (a *attemptLog) publish(ctx context.Context, body event.Body) error {
 	if err := a.open(ctx); err != nil {
 		return err
 	}
-	return a.r.publish(ctx, a.in, a.band.close, body)
+	return a.r.lifecycle(ctx, a.in, a.band, a.band.close, body)
 }
 
 // report publishes an event whose failure must not mask the failure it reports.
@@ -1067,7 +1086,7 @@ func (r *Runtime) executeAgent(ctx context.Context, in Input, resume *native.Par
 	}
 	rev := pinnedOf(loaded)
 	attempt := attemptOf(ctx)
-	b, err := newBand(r.stride, attempt)
+	b, err := r.band(attempt)
 	if err != nil {
 		return Outcome{}, durable.NonRetryable(err)
 	}
@@ -1144,13 +1163,13 @@ func (r *Runtime) executeAgent(ctx context.Context, in Input, resume *native.Par
 				}
 			}
 		}
-		seq, err := b.delta()
-		if err != nil {
+		err := r.publishBody(ctx, in, &b, body)
+		if errors.Is(err, ErrSeqExhausted) {
 			// The band is spent. Retrying would produce the same flood, so
 			// this is terminal rather than another paid attempt.
 			return durable.NonRetryable(err)
 		}
-		return r.publish(ctx, in, seq, body)
+		return err
 	})
 	if resume != nil {
 		// The request is the parked turn's, whatever path this turn took.

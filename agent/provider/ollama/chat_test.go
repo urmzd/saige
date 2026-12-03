@@ -152,7 +152,7 @@ func TestAdapterTranslatesThinkingDeltas(t *testing.T) {
 	)
 
 	adapter := must.Get(New(Config{Client: must.Get(NewClient(Config{Host: server.URL, Model: "test-model"}))}))
-	rx, err := adapter.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("hi"))}})
+	rx, err := adapter.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))})})
 	if err != nil {
 		t.Fatalf("ChatStream: %v", err)
 	}

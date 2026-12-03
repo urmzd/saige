@@ -22,7 +22,7 @@ func (p provider) Stream(_ context.Context, req types.Request) (<-chan types.Del
 	p.calls.Add(1)
 	out := make(chan types.Delta, 20)
 	re := agenttest.Reindexer()
-	if len(m) <= 2 {
+	if len(m.All()) <= 2 {
 		for _, d := range agenttest.ToolCallResponse("approval-call", "write", map[string]any{"value": "original"}) {
 			out <- re(d)
 		}
@@ -270,7 +270,7 @@ func (p stagedProvider) Stream(_ context.Context, req types.Request) (<-chan typ
 	messages := req.Messages
 	p.calls.Add(1)
 	deltas := agenttest.TextResponse("done")
-	if len(messages) <= 2 {
+	if len(messages.All()) <= 2 {
 		deltas = p.first
 	}
 	out := make(chan types.Delta, len(deltas)+1)
@@ -399,9 +399,9 @@ func (grantProvider) Stream(_ context.Context, req types.Request) (<-chan types.
 	out := make(chan types.Delta, 20)
 	var deltas []types.Delta
 	switch {
-	case len(m) <= 2:
+	case len(m.All()) <= 2:
 		deltas = agenttest.ToolCallResponse("c1", "write", map[string]any{"v": "1"})
-	case len(m) <= 4:
+	case len(m.All()) <= 4:
 		deltas = append(agenttest.ToolCallResponse("c2", "write", map[string]any{"v": "2"}),
 			agenttest.ToolCallResponse("c3", "drop", nil)...)
 	default:

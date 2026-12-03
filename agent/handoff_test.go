@@ -25,7 +25,7 @@ type capturingProvider struct {
 func (p *capturingProvider) Stream(_ context.Context, req types.Request) (<-chan types.Delta, error) {
 	msgs := req.Messages
 	p.mu.Lock()
-	p.last = msgs
+	p.last = msgs.All()
 	p.mu.Unlock()
 	ch := make(chan types.Delta, 3)
 	ch <- types.PartStart{Index: 0, Kind: types.KindText}

@@ -63,7 +63,7 @@ func liveStream(t *testing.T, a *Adapter, req types.Request) []types.AssistantPa
 
 func TestLiveText(t *testing.T) {
 	a := liveAdapter(t, WithThink(false))
-	parts := liveStream(t, a, types.Request{Messages: []types.Message{types.UserMsg(types.Text("Reply with the single word: pong"))}})
+	parts := liveStream(t, a, types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("Reply with the single word: pong"))})})
 	if got := types.TextOf(types.AssistantMsg(parts...)); !strings.Contains(strings.ToLower(got), "pong") {
 		t.Fatalf("text = %q", got)
 	}
@@ -71,7 +71,7 @@ func TestLiveText(t *testing.T) {
 
 func TestLiveThinking(t *testing.T) {
 	a := liveAdapter(t, WithThink(true), WithChatOptions(Options{NumPredict: 2048}))
-	parts := liveStream(t, a, types.Request{Messages: []types.Message{types.UserMsg(types.Text("What is 17+25? Answer with the number."))}})
+	parts := liveStream(t, a, types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("What is 17+25? Answer with the number."))})})
 	var thought bool
 	for _, p := range parts {
 		if th, ok := p.(types.ThinkingPart); ok && th.Text != "" {
@@ -89,7 +89,7 @@ func TestLiveToolCallRoundTrip(t *testing.T) {
 		Parameters: types.ParameterSchema{Type: "object", Required: []string{"city"},
 			Properties: map[string]types.PropertyDef{"city": {Type: "string"}}}}}
 	msgs := []types.Message{types.UserMsg(types.Text("What is the weather in Paris? Use the tool."))}
-	parts := liveStream(t, a, types.Request{Messages: msgs, Tools: tools})
+	parts := liveStream(t, a, types.Request{Messages: types.ForModel(msgs), Tools: tools})
 	var call *types.ToolCallPart
 	for _, p := range parts {
 		if c, ok := p.(types.ToolCallPart); ok {
@@ -101,7 +101,7 @@ func TestLiveToolCallRoundTrip(t *testing.T) {
 	}
 	msgs = append(msgs, types.AssistantMsg(parts...),
 		types.ToolResults(types.ToolOK(call.ID, types.Text("It is 31 degrees Celsius and sunny."))))
-	parts = liveStream(t, a, types.Request{Messages: msgs, Tools: tools})
+	parts = liveStream(t, a, types.Request{Messages: types.ForModel(msgs), Tools: tools})
 	if got := types.TextOf(types.AssistantMsg(parts...)); !strings.Contains(got, "31") {
 		t.Fatalf("answer = %q, want the tool's 31 degrees", got)
 	}
@@ -110,8 +110,8 @@ func TestLiveToolCallRoundTrip(t *testing.T) {
 func TestLiveImage(t *testing.T) {
 	a := liveAdapter(t, WithThink(false))
 	img := types.Image(types.Bytes(types.MediaPNG, solidPNG(32, 32, 255, 0, 0)))
-	parts := liveStream(t, a, types.Request{Messages: []types.Message{
-		types.UserMsg(types.Text("What single color fills this image? One word."), img)}})
+	parts := liveStream(t, a, types.Request{Messages: types.ForModel([]types.Message{
+		types.UserMsg(types.Text("What single color fills this image? One word."), img)})})
 	if got := types.TextOf(types.AssistantMsg(parts...)); !strings.Contains(strings.ToLower(got), "red") {
 		t.Fatalf("text = %q, want red", got)
 	}
@@ -120,11 +120,11 @@ func TestLiveImage(t *testing.T) {
 func TestLiveToolResultImage(t *testing.T) {
 	a := liveAdapter(t, WithThink(false))
 	tools := []types.ToolDef{{Name: "get_photo", Description: "Get the photo", Parameters: types.ParameterSchema{Type: "object"}}}
-	parts := liveStream(t, a, types.Request{Tools: tools, Messages: []types.Message{
+	parts := liveStream(t, a, types.Request{Tools: tools, Messages: types.ForModel([]types.Message{
 		types.UserMsg(types.Text("Fetch the photo with the tool and tell me its single fill color in one word.")),
 		types.AssistantMsg(types.ToolCallPart{ID: "call_1", Name: "get_photo", Arguments: map[string]any{}}),
 		types.ToolResults(types.ToolOK("call_1", types.Text("photo attached"), types.Image(types.Bytes(types.MediaPNG, solidPNG(32, 32, 0, 0, 255))))),
-	}})
+	})})
 	if got := types.TextOf(types.AssistantMsg(parts...)); !strings.Contains(strings.ToLower(got), "blue") {
 		t.Fatalf("text = %q, want blue", got)
 	}
@@ -135,7 +135,7 @@ func TestLiveSchemaWithOptions(t *testing.T) {
 	schema := &types.ParameterSchema{Type: "object", Required: []string{"sum"},
 		Properties: map[string]types.PropertyDef{"sum": {Type: "integer"}}}
 	parts := liveStream(t, a, types.Request{
-		Messages: []types.Message{types.UserMsg(types.Text("What is 2+3? Reply as JSON."))},
+		Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("What is 2+3? Reply as JSON."))}),
 		Schema:   schema,
 		Options:  &types.RequestOptions{ToolChoice: &types.ToolChoice{Mode: types.ToolChoiceNone}},
 	})

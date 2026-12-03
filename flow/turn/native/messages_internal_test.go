@@ -1,0 +1,126 @@
+package native
+
+import (
+	"encoding/json"
+	"errors"
+	"reflect"
+	"strings"
+	"testing"
+	"unicode/utf8"
+
+	"github.com/urmzd/saige/flow/event"
+	"github.com/urmzd/saige/flow/journal"
+
+	saigetypes "github.com/urmzd/saige/agent/types"
+)
+
+// scrubToken is a deployment's ToolArguments: it hides a token argument.
+func scrubToken(_ string, args json.RawMessage) json.RawMessage {
+	var m map[string]any
+	if json.Unmarshal(args, &m) != nil {
+		return nil
+	}
+	if _, ok := m["token"]; ok {
+		m["token"] = "[redacted]"
+	}
+	out, _ := json.Marshal(m)
+	return out
+}
+
+// A delta is published as people may see it: arguments redacted as the
+// legacy events redact them, never in fragments, no signature, no media
+// bytes, and nothing of the run's lifecycle or accounting, which the host
+// publishes as records. Nested deltas are scrubbed the same way.
+func TestPublishedDeltasAreScrubbed(t *testing.T) {
+	tr := newTranslator(scrubToken)
+	login := saigetypes.ToolCallPart{ID: "c1", Name: "login", Arguments: map[string]any{"token": "s3cret", "user": "ana"}}
+	scrubbed := saigetypes.ToolCallPart{ID: "c1", Name: "login", Arguments: map[string]any{"token": "[redacted]", "user": "ana"}}
+	for _, tc := range []struct {
+		name string
+		in   saigetypes.Delta
+		want saigetypes.Delta // nil: not published
+	}{
+		{"argument fragment", saigetypes.PartDelta{Index: 1, Args: `{"token":"s3`}, nil},
+		{"text", saigetypes.PartDelta{Index: 0, Text: "hi"}, saigetypes.PartDelta{Index: 0, Text: "hi"}},
+		{"signature", saigetypes.PartDelta{Index: 0, Signature: "sig"}, nil},
+		{"audio bytes", saigetypes.PartDelta{Index: 0, Data: []byte{1, 2}}, nil},
+		{"complete call", saigetypes.PartEnd{Index: 1, Part: login}, saigetypes.PartEnd{Index: 1, Part: scrubbed}},
+		{"reasoning", saigetypes.PartEnd{Index: 0, Part: saigetypes.ThinkingPart{Text: "t", Signature: "sig"}},
+			saigetypes.PartEnd{Index: 0, Part: saigetypes.ThinkingPart{Text: "t"}}},
+		{"nested call", saigetypes.ToolExecDelta{ToolCallID: "a1", Inner: saigetypes.PartEnd{Index: 1, Part: login}},
+			saigetypes.ToolExecDelta{ToolCallID: "a1", Inner: saigetypes.PartEnd{Index: 1, Part: scrubbed}}},
+		{"nested tool output", saigetypes.ToolExecDelta{ToolCallID: "a1", Inner: saigetypes.PartDelta{Text: "compiling"}},
+			saigetypes.ToolExecDelta{ToolCallID: "a1", Inner: saigetypes.PartDelta{Text: "compiling"}}},
+		{"marker", saigetypes.MarkerDelta{ToolCallID: "c1", ToolName: "login", Arguments: map[string]any{"token": "s3cret"},
+			Interrupt: &saigetypes.Interrupt{ID: "i1", Payload: json.RawMessage(`{"token":"s3cret"}`)}},
+			saigetypes.MarkerDelta{ToolCallID: "c1", ToolName: "login", Interrupt: &saigetypes.Interrupt{ID: "i1"}}},
+		{"tool end", saigetypes.ToolExecEndDelta{ToolCallID: "c1", Result: "ok",
+			Parts: []saigetypes.ToolOutputPart{saigetypes.Image(saigetypes.Bytes(saigetypes.MediaPNG, []byte{1}))}},
+			saigetypes.ToolExecEndDelta{ToolCallID: "c1", Result: "ok"}},
+		{"usage", saigetypes.UsageDelta{PromptTokens: 3}, nil},
+		{"error", saigetypes.ErrorDelta{Error: errors.New("boom")}, nil},
+		{"route", saigetypes.RouteDelta{Model: "m"}, nil},
+		{"done", saigetypes.DoneDelta{}, nil},
+		{"stopped", saigetypes.StoppedDelta{Reason: "r"}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := tr.sanitize(tc.in)
+			if tc.want == nil {
+				if ok {
+					t.Fatalf("published %#v", got)
+				}
+				return
+			}
+			if !ok || !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("sanitize = %#v, %v; want %#v", got, ok, tc.want)
+			}
+		})
+	}
+	if login.Arguments["token"] != "s3cret" {
+		t.Fatal("sanitizing changed the call the tool runs with")
+	}
+}
+
+// Tool output is published bounded: a 4 MiB result or streamed fragment is
+// cut at a character boundary with a marker, and media a server tool
+// produced is published as metadata, never as bytes. Each still encodes.
+func TestPublishedToolOutputIsBounded(t *testing.T) {
+	tr := newTranslator(nil)
+	huge := strings.Repeat("é", 2<<20) // 4 MiB of two-byte characters
+	png := saigetypes.Image(saigetypes.Bytes(saigetypes.MediaPNG, []byte(strings.Repeat("x", 1<<20))))
+	for name, d := range map[string]saigetypes.Delta{
+		"tool end":       saigetypes.ToolExecEndDelta{ToolCallID: "c1", Result: huge, Error: huge},
+		"streamed":       saigetypes.ToolExecDelta{ToolCallID: "c1", Inner: saigetypes.PartDelta{Text: huge}},
+		"nested answer":  saigetypes.ToolExecDelta{ToolCallID: "c1", Inner: saigetypes.PartEnd{Part: saigetypes.Text(huge)}},
+		"citation quote": saigetypes.CitationDelta{Citation: saigetypes.Citation{Quote: huge}},
+		"server tool media": saigetypes.PartEnd{Index: 0, Part: saigetypes.ServerToolResultPart{CallID: "s1",
+			ToolKind: saigetypes.ServerToolCodeExecution, Text: huge, Result: json.RawMessage(`"` + strings.Repeat("y", 1<<20) + `"`),
+			Outputs: []saigetypes.Part{png}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			out, ok := tr.sanitize(d)
+			if !ok {
+				t.Fatal("not published")
+			}
+			b, err := journal.EncodeDelta(out)
+			if err != nil {
+				t.Fatalf("EncodeDelta: %v", err)
+			}
+			raw, _ := json.Marshal(b)
+			// Two clipped fields at most, each with its JSON escaping.
+			if len(raw) > 3*event.MaxToolOutput {
+				t.Fatalf("published %d bytes", len(raw))
+			}
+			if strings.Contains(string(raw), "eHh4eHh4") { // base64 of the image's bytes
+				t.Fatalf("published media bytes: %.200s", raw)
+			}
+		})
+	}
+	clipped := journal.Clip(huge)
+	if len(clipped) > event.MaxToolOutput || !utf8.ValidString(clipped) || !strings.Contains(clipped, "more bytes left out") {
+		t.Fatalf("Clip gave %d bytes, valid %v", len(clipped), utf8.ValidString(clipped))
+	}
+	if journal.Clip("short") != "short" {
+		t.Fatal("Clip changed short text")
+	}
+}

@@ -141,7 +141,7 @@ func TestConvertedViewAndOriginalNeverShareAnEntry(t *testing.T) {
 	msgs := []types.Message{types.UserMsg(types.Text("q"), types.Image(types.Bytes(types.MediaPNG, []byte("x"))))}
 	call := func() {
 		t.Helper()
-		ch, err := p.Stream(context.Background(), types.Request{Messages: msgs})
+		ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -181,7 +181,7 @@ func TestServedViewMustMatchThePlannedOne(t *testing.T) {
 			inner := &planner{planned: tc.planned, served: tc.served}
 			p := must.Get(New(inner, Config{Cache: memcache.New[CachedResponse]()}))
 			for range 2 {
-				ch, err := p.Stream(context.Background(), types.Request{Messages: msgs})
+				ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -198,7 +198,7 @@ func TestRejectedPlanPassesThrough(t *testing.T) {
 	boom := errors.New("rejected")
 	inner := &planner{reject: boom}
 	p := must.Get(New(inner, Config{Cache: memcache.New[CachedResponse]()}))
-	if _, err := p.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("q"))}}); !errors.Is(err, boom) {
+	if _, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("q"))})}); !errors.Is(err, boom) {
 		t.Fatalf("err = %v, want the inner provider's rejection", err)
 	}
 }
@@ -221,7 +221,7 @@ func TestV1EntriesMissOnce(t *testing.T) {
 	parts, _ := json.Marshal([]string{p.identity, ""})
 	_ = store.Set(context.Background(), ":"+Key(string(parts), msgs, nil, nil), []byte(v1Entry), 0)
 	for range 2 {
-		ch, err := p.Stream(context.Background(), types.Request{Messages: msgs})
+		ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 		if err != nil {
 			t.Fatal(err)
 		}

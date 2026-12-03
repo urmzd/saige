@@ -162,7 +162,7 @@ func (p *Provider) plan(ctx context.Context, req types.Request) (Plan, Runtime, 
 		return Plan{}, Runtime{}, false, nil
 	}
 	rt, _ := RuntimeFrom(ctx)
-	pl, err := PlanConversions(target, req.Messages, p.policyFor(rt), p.layersFor(rt, req)...)
+	pl, err := PlanConversions(target, req.Messages.All(), p.policyFor(rt), p.layersFor(rt, req)...)
 	if eg, ok := types.EgressFrom(ctx); ok && eg.RequireText {
 		err = requireText(&pl, eg, err)
 	}
@@ -274,19 +274,19 @@ func (p *Provider) Stream(ctx context.Context, req types.Request) (<-chan types.
 		return nil, err
 	}
 	if !ok || !pl.Rewrites() {
-		if err := checkView(ctx, out.Messages, pl.Offering); err != nil {
+		if err := checkView(ctx, out.Messages.All(), pl.Offering); err != nil {
 			return nil, err
 		}
 		return p.Inner.Stream(ctx, out)
 	}
-	msgs, rep, err := pl.Apply(ctx, req.Messages, rt, p.policyFor(rt).Cache)
+	msgs, rep, err := pl.Apply(ctx, req.Messages.All(), rt, p.policyFor(rt).Cache)
 	if err != nil {
 		return nil, err
 	}
 	if err := checkView(ctx, msgs, pl.Offering); err != nil {
 		return nil, err
 	}
-	out.Messages = msgs
+	out.Messages = types.ForModel(msgs)
 	src, err := p.Inner.Stream(ctx, out)
 	if err != nil {
 		return nil, err

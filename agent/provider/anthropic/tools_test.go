@@ -80,7 +80,7 @@ func TestToolChoiceWire(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			server, bodies := captureServer(t)
 			a := must.Get(New(Config{APIKey: "k", Model: types.ModelID(testModel)}, append(tc.opts, WithBaseURL(server.URL))...))
-			ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("go"))}, Tools: tc.tools})
+			ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("go"))}), Tools: tc.tools})
 			if tc.wantErr {
 				if err == nil || !errors.Is(err, types.ErrInvalidModelConfig) {
 					t.Fatalf("err = %v, want an invalid configuration", err)
@@ -128,7 +128,7 @@ func TestSchemaToolChoice(t *testing.T) {
 				opts = append(opts, WithToolChoice(*tc.choice))
 			}
 			a := must.Get(New(Config{APIKey: "k", Model: types.ModelID(testModel)}, opts...))
-			ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("go"))}, Tools: testTools, Schema: schema})
+			ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("go"))}), Tools: testTools, Schema: schema})
 			if !tc.ok {
 				if !errors.Is(err, types.ErrInvalidModelConfig) {
 					t.Fatalf("err = %v, want an invalid configuration", err)
@@ -190,7 +190,7 @@ func TestEagerToolInputWire(t *testing.T) {
 		t.Helper()
 		server, bodies := captureServer(t)
 		a := must.Get(New(Config{APIKey: "k", Model: types.ModelID(testModel)}, append(opts, WithBaseURL(server.URL))...))
-		req.Messages = []types.Message{types.UserMsg(types.Text("go"))}
+		req.Messages = types.ForModel([]types.Message{types.UserMsg(types.Text("go"))})
 		ch, err := a.Stream(context.Background(), req)
 		if err != nil {
 			t.Fatal(err)
@@ -239,7 +239,7 @@ func TestServerToolsWire(t *testing.T) {
 	ws.UserLocation = "Austin, Texas, US"
 	a := must.Get(New(Config{APIKey: "k", Model: types.ModelID(testModel)}, WithBaseURL(server.URL),
 		WithServerTools(ws, types.ServerTool{Kind: types.ServerToolCodeExecution})))
-	ch, err := a.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("go"))}})
+	ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("go"))})})
 	if err != nil {
 		t.Fatal(err)
 	}

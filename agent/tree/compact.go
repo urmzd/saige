@@ -291,7 +291,7 @@ func summarizeMessages(ctx context.Context, provider types.Provider, msgs []type
 		types.UserMsg(types.Text(types.MessagesToText(msgs))),
 	}
 
-	rx, err := provider.Stream(ctx, types.Request{Messages: summaryReq})
+	rx, err := provider.Stream(ctx, types.Request{Messages: types.ForModel(summaryReq)})
 	if err != nil {
 		return "", fmt.Errorf("summarization: %w", err)
 	}

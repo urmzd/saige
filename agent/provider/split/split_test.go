@@ -58,7 +58,7 @@ type result struct {
 
 func collect(t *testing.T, ctx context.Context, p types.Provider) result {
 	t.Helper()
-	ch, err := p.Stream(ctx, types.Request{Messages: []types.Message{types.UserMsg(types.Text("hi"))}})
+	ch, err := p.Stream(ctx, types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))})})
 	if err != nil {
 		return result{err: err}
 	}

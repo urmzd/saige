@@ -48,18 +48,18 @@ func TestRepositoryGuidanceIsAnUntrustedUserMessage(t *testing.T) {
 		}
 	}
 	calls := p.calls()
-	if len(calls) != 2 || len(calls[0].Messages) != 5 || len(calls[1].Messages) != 5 {
+	if len(calls) != 2 || len(calls[0].Messages.All()) != 5 || len(calls[1].Messages.All()) != 5 {
 		t.Fatalf("expected two calls with system, guidance, history and prompt: %v", calls)
 	}
-	if _, ok := calls[0].Messages[0].(saigetypes.SystemMessage); !ok {
-		t.Fatalf("system message has type %T", calls[0].Messages[0])
+	if _, ok := calls[0].Messages.All()[0].(saigetypes.SystemMessage); !ok {
+		t.Fatalf("system message has type %T", calls[0].Messages.All()[0])
 	}
-	message, ok := calls[0].Messages[1].(saigetypes.UserMessage)
+	message, ok := calls[0].Messages.All()[1].(saigetypes.UserMessage)
 	if !ok {
-		t.Fatalf("guidance has type %T; want user", calls[0].Messages[1])
+		t.Fatalf("guidance has type %T; want user", calls[0].Messages.All()[1])
 	}
 	wire := wireMessages(t, []saigetypes.Message{message})
-	if !bytes.Equal(wire, wireMessages(t, calls[1].Messages[1:2])) {
+	if !bytes.Equal(wire, wireMessages(t, calls[1].Messages.All()[1:2])) {
 		t.Fatal("unchanged guidance differs between calls")
 	}
 	if !bytes.Contains(wire, []byte("Use the repo's examples")) || bytes.Contains(wire, []byte("\u202e")) {
@@ -158,7 +158,7 @@ func TestRepositorySkillOffersRequireTheGrantedLoader(t *testing.T) {
 				}
 			}
 		}
-		wire := wireMessages(t, p.calls()[0].Messages)
+		wire := wireMessages(t, p.calls()[0].Messages.All())
 		if bytes.Contains(wire, []byte("repo:sample")) != grant {
 			t.Errorf("offer with use_skill grant=%t: %s", grant, wire)
 		}

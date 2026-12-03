@@ -522,11 +522,18 @@ func (k laneKey) cursor() string {
 	return fmt.Sprintf("%d\x00%s\x00%s\x00%s", k.binding, k.tenant, k.order, k.target)
 }
 
-// terminal reports a type after which a run publishes nothing more.
-func terminal(t string) bool {
-	switch t {
+// terminal reports an event after which the run's attempt publishes nothing
+// more: its completed, failed or stopped event, or, under the message model,
+// the status message that reports one of those. It only ends a lane; the
+// ledger, not the stream, says whether the run is over.
+func terminal(e event.Envelope) bool {
+	switch e.Type {
 	case event.TypeCompleted, event.TypeFailed, event.TypeStopped:
 		return true
+	case event.TypeMessage:
+		m, _ := e.Data.(event.Message)
+		phase, ok := m.Status()
+		return ok && (phase == "completed" || phase == "failed" || phase == "stopped")
 	}
 	return false
 }

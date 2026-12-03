@@ -20,7 +20,7 @@ import (
 
 // stream sends one request through p and returns the error that ended it.
 func stream(p types.Provider) error {
-	ch, err := p.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("hi"))}})
+	ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))})})
 	if err != nil {
 		return err
 	}

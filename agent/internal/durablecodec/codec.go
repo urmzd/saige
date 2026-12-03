@@ -230,6 +230,13 @@ func (a Assistant) Message() (types.AssistantMessage, error) {
 	}
 }
 
+// internalMessagesVersion is the format of a run's input record that holds
+// an internal message. A release from before visibility reads only Version,
+// so it refuses such a record (ErrVersion) instead of reading the run's own
+// record as conversation and sending it to a model. A record of external
+// messages only is still written as Version, which every release reads.
+const internalMessagesVersion = Version + 1
+
 // messagesRecord is the record of a run's input.
 type messagesRecord struct {
 	V        int
@@ -239,6 +246,10 @@ type messagesRecord struct {
 type messageRecord struct {
 	Role  types.Role
 	Parts []byte
+	// Visibility is set for an internal message only. A record written
+	// before it existed decodes without it: external, as every message then
+	// was.
+	Visibility types.Visibility
 }
 
 func newMessagesRecord(msgs []types.Message) (messagesRecord, error) {
@@ -252,6 +263,10 @@ func newMessagesRecord(msgs []types.Message) (messagesRecord, error) {
 			return rec, err
 		}
 		rec.Messages[i] = messageRecord{Role: m.Role(), Parts: parts}
+		if types.IsInternal(m) {
+			rec.Messages[i].Visibility = types.VisibilityInternal
+			rec.V = internalMessagesVersion
+		}
 	}
 	return rec, nil
 }
@@ -267,7 +282,7 @@ func decodeMessages(raw []byte) ([]types.Message, error) {
 		}
 		return msgs, nil
 	}
-	if rec.V != Version {
+	if rec.V != Version && rec.V != internalMessagesVersion {
 		return nil, fmt.Errorf("%w: %d", ErrVersion, rec.V)
 	}
 	var out []types.Message
@@ -275,6 +290,9 @@ func decodeMessages(raw []byte) ([]types.Message, error) {
 		msg, err := decodeMessage(m.Role, m.Parts)
 		if err != nil {
 			return nil, fmt.Errorf("message %d: %w", i, err)
+		}
+		if rec.V == internalMessagesVersion && m.Visibility == types.VisibilityInternal {
+			msg = types.WithVisibility(msg, types.VisibilityInternal)
 		}
 		out = append(out, msg)
 	}

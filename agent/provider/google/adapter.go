@@ -306,7 +306,7 @@ func (a *Adapter) Generate(ctx context.Context, prompt string) (string, error) {
 // Stream implements types.Provider. A request may carry a schema, options,
 // or both.
 func (a *Adapter) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
-	contents, config, err := a.prepare(req.Messages, req.Tools, req.Schema, req.Options)
+	contents, config, err := a.prepare(req.Messages.All(), req.Tools, req.Schema, req.Options)
 	if err != nil {
 		return nil, err
 	}

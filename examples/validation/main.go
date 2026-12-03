@@ -181,8 +181,8 @@ func checkResponseCaching(p types.Provider) (string, error) {
 		types.UserMsg(types.Text("What color is a clear daytime sky?")),
 	}
 	// Miss, then hit.
-	_ = drainText(mustStream(cached.Stream(context.Background(), types.Request{Messages: req})))
-	hitDeltas := drainAll(mustStream(cached.Stream(context.Background(), types.Request{Messages: req})))
+	_ = drainText(mustStream(cached.Stream(context.Background(), types.Request{Messages: types.ForModel(req)})))
+	hitDeltas := drainAll(mustStream(cached.Stream(context.Background(), types.Request{Messages: types.ForModel(req)})))
 
 	if counter.calls != 1 {
 		return "", fmt.Errorf("upstream called %d times, want 1 (second served from cache)", counter.calls)

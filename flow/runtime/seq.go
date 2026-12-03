@@ -65,10 +65,28 @@ var ErrSeqExhausted = errors.New("runtime: attempt sequence band exhausted")
 // the ledger records it, and replays will publish completed twice with two
 // sequence numbers. Sinks are already required to tolerate redelivery, and
 // duplicating a terminal event is strictly better than losing one.
+//
+// A run that publishes the message model beside the legacy types
+// (turn.EventsDual) gives each lifecycle event a status message of its own,
+// on the sequence next to it inside the band:
+//
+//	[open]      started or resumed
+//	[open+1]    its status message
+//	...         the attempt's deltas
+//	[close-1]   the closing status message
+//	[close]     completed, failed, stopped or parked
+//
+// Under turn.EventsMessages the status message takes the lifecycle event's
+// own sequence, as it does its place.
 type band struct {
 	open  uint64 // the attempt's first sequence: started or resumed
 	close uint64 // the attempt's last sequence: completed, failed, or parked
 	next  uint64 // the next delta sequence
+	// last is the first sequence deltas may not take: close, or close-1
+	// when the closing status message has a sequence of its own.
+	last uint64
+	// dual is set when each lifecycle event has a status message beside it.
+	dual bool
 }
 
 // newBand returns the band for an attempt, counting from 1. An attempt of 0 or
@@ -86,13 +104,27 @@ func newBand(stride uint64, attempt int) (band, error) {
 		return band{}, fmt.Errorf("%w: attempt %d exceeds the %d bands a stride of %d allows", ErrSeqExhausted, attempt, (maxSeq-1)/stride, stride)
 	}
 	start := SeqAccepted + uint64(attempt)*stride
-	return band{open: start, close: start + stride - 1, next: start + 1}, nil
+	return band{open: start, close: start + stride - 1, next: start + 1, last: start + stride - 1}, nil
+}
+
+// withStatus returns the band laid out for status messages beside the
+// lifecycle events: the sequence after open and the one before close are
+// theirs.
+func (b band) withStatus() band {
+	b.dual = true
+	b.next = b.open + 2
+	b.last = b.close - 1
+	return b
 }
 
 // delta allocates the next sequence for an event the agent produced.
 func (b *band) delta() (uint64, error) {
-	if b.next >= b.close {
-		return 0, fmt.Errorf("%w: an attempt may publish %d events", ErrSeqExhausted, b.close-b.open-1)
+	if b.next >= b.last {
+		capacity := b.last - b.open - 1
+		if b.dual {
+			capacity--
+		}
+		return 0, fmt.Errorf("%w: an attempt may publish %d events", ErrSeqExhausted, capacity)
 	}
 	s := b.next
 	b.next++

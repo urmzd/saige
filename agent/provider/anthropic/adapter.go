@@ -371,7 +371,7 @@ func (a *Adapter) Stream(ctx context.Context, req types.Request) (<-chan types.D
 	if req.Options != nil {
 		opts = *req.Options
 	}
-	c, params, structured, err := a.buildParams(req.Messages, req.Tools, req.Schema, opts)
+	c, params, structured, err := a.buildParams(req.Messages.All(), req.Tools, req.Schema, opts)
 	if err != nil {
 		return nil, err
 	}

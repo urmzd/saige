@@ -41,7 +41,7 @@ func benchStream(b *testing.B, newProvider func() types.Provider) {
 	b.RunParallel(func(pb *testing.PB) {
 		p := newProvider()
 		for pb.Next() {
-			ch, err := p.Stream(context.Background(), types.Request{Messages: msgs})
+			ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel(msgs)})
 			if err != nil {
 				b.Fatal(err)
 			}

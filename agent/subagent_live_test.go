@@ -26,7 +26,7 @@ type recordingProvider struct {
 func (p *recordingProvider) Stream(ctx context.Context, req types.Request) (<-chan types.Delta, error) {
 	msgs, tools := req.Messages, req.Tools
 	p.mu.Lock()
-	p.sizes = append(p.sizes, types.EstimateTokens(msgs))
+	p.sizes = append(p.sizes, types.EstimateTokens(msgs.All()))
 	p.mu.Unlock()
 	return p.inner.Stream(ctx, types.Request{Messages: msgs, Tools: tools})
 }

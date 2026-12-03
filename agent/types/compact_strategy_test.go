@@ -21,7 +21,7 @@ type summaryProvider struct {
 func (p *summaryProvider) Stream(_ context.Context, req Request) (<-chan Delta, error) {
 	msgs := req.Messages
 	p.mu.Lock()
-	p.calls = append(p.calls, MessagesToText(msgs))
+	p.calls = append(p.calls, MessagesToText(msgs.All()))
 	p.mu.Unlock()
 	ch := make(chan Delta, 1)
 	ch <- PartDelta{Index: 0, Text: p.text}

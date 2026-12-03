@@ -31,11 +31,11 @@ func (p *summarizingProvider) Stream(_ context.Context, req types.Request) (<-ch
 	messages := req.Messages
 	p.mu.Lock()
 	text := "done"
-	if strings.Contains(types.MessagesToText(messages[:1]), "Summarize the following conversation") {
+	if strings.Contains(types.MessagesToText(messages.All()[:1]), "Summarize the following conversation") {
 		p.summaries++
 		text = fmt.Sprintf("summary %d", p.summaries)
 	} else {
-		n, _ := countingTokenizer{}.CountTokens(context.Background(), messages)
+		n, _ := countingTokenizer{}.CountTokens(context.Background(), messages.All())
 		p.turns = append(p.turns, n)
 	}
 	p.mu.Unlock()

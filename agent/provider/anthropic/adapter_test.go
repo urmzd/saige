@@ -25,7 +25,7 @@ func TestEmptySystemPromptIsOmitted(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			server, bodies := captureServer(t)
 			a := must.Get(New(Config{APIKey: "k", Model: "claude-haiku-5-5"}, WithBaseURL(server.URL)))
-			ch, err := a.Stream(context.Background(), types.Request{Messages: tc.msgs})
+			ch, err := a.Stream(context.Background(), types.Request{Messages: types.ForModel(tc.msgs)})
 			if err != nil {
 				t.Fatal(err)
 			}

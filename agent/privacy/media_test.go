@@ -167,7 +167,7 @@ func TestMediaPolicy(t *testing.T) {
 			inner := &fakeProvider{script: []types.Delta{types.PartStart{Index: 0, Kind: types.KindText}, types.PartEnd{Index: 0}}}
 			p := must.Get(New(inner, Config{Vault: tc.vault}))
 			p.Media = tc.policy
-			ch, err := p.Stream(context.Background(), types.Request{Messages: tc.msgs})
+			ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel(tc.msgs)})
 			if tc.refused {
 				if !errors.Is(err, ErrMediaRefused) {
 					t.Fatalf("err = %v, want ErrMediaRefused", err)
@@ -214,7 +214,7 @@ func TestProviderSetsTheBoundary(t *testing.T) {
 		v := NewVault(nil)
 		p := must.Get(New(inner, Config{Vault: v}))
 		p.Media = tc.policy
-		ch, err := p.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(pngImage())}})
+		ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(pngImage())})})
 		if err != nil {
 			t.Fatalf("%s: %v", tc.policy, err)
 		}
@@ -259,7 +259,7 @@ func TestRestoreByPartIndex(t *testing.T) {
 		types.PartStart{Index: 5, Kind: types.KindCitation},
 		types.PartEnd{Index: 5, Part: types.CitationPart{Citation: types.Citation{Quote: "<<EMAIL_2>> said"}}},
 	}}
-	ch, err := must.Get(New(inner, Config{Vault: v})).Stream(ctx, types.Request{Messages: []types.Message{types.UserMsg(types.Text("hi"))}})
+	ch, err := must.Get(New(inner, Config{Vault: v})).Stream(ctx, types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("hi"))})})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -306,7 +306,7 @@ func TestSensitiveVaultRefusesAudioOut(t *testing.T) {
 	v.SetSensitive(true)
 	p := must.Get(New(&fakeProvider{script: script}, Config{Vault: v}))
 	p.Media = MediaPass
-	ch, err := p.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("speak"))}})
+	ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("speak"))})})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -322,7 +322,7 @@ func TestSensitiveVaultRefusesAudioOut(t *testing.T) {
 	}
 
 	p.AllowAudioOut = true
-	ch, _ = p.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("speak"))}})
+	ch, _ = p.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("speak"))})})
 	for _, d := range collect(ch) {
 		if _, ok := d.(types.ErrorDelta); ok {
 			t.Fatal("audio refused although allowed")

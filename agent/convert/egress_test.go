@@ -59,7 +59,7 @@ func TestEgressTokenizesConverterOutput(t *testing.T) {
 	v := privacy.NewVault(nil)
 	ctx := types.WithEgress(context.Background(), types.Egress{Vault: v})
 	msgs := []types.Message{types.UserMsg(types.Text("what is this?"), pngPart("badge"))}
-	ch, err := p.Stream(ctx, types.Request{Messages: msgs})
+	ch, err := p.Stream(ctx, types.Request{Messages: types.ForModel(msgs)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestEgressTokenizesOmittedNotice(t *testing.T) {
 	img := types.ImagePart{Source: types.Bytes(types.MediaPNG, []byte("png"))}
 	img.Source.Filename = "bob@example.com.png"
 	ctx := types.WithEgress(context.Background(), types.Egress{Vault: privacy.NewVault(nil)})
-	ch, err := p.Stream(ctx, types.Request{Messages: []types.Message{types.UserMsg(img)}})
+	ch, err := p.Stream(ctx, types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(img)})})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,10 +119,10 @@ func TestEgressRequireTextRejectsMediaThatWouldLeave(t *testing.T) {
 	// A vision model would receive the image natively.
 	inner := &stubProvider{name: "chat", offering: visionChat()}
 	p := must.Get(New(inner, Config{Policy: types.ConversionPolicy{}}))
-	if _, _, err := p.PlanConversions(ctx, types.Request{Messages: msgs}); !errors.Is(err, types.ErrModalityUnsupported) {
+	if _, _, err := p.PlanConversions(ctx, types.Request{Messages: types.ForModel(msgs)}); !errors.Is(err, types.ErrModalityUnsupported) {
 		t.Fatalf("plan err = %v, want a rejection a router removes the member for", err)
 	}
-	if _, err := p.Stream(ctx, types.Request{Messages: msgs}); !errors.Is(err, types.ErrModalityUnsupported) {
+	if _, err := p.Stream(ctx, types.Request{Messages: types.ForModel(msgs)}); !errors.Is(err, types.ErrModalityUnsupported) {
 		t.Fatalf("stream err = %v, want a rejection", err)
 	}
 	if inner.calls() != 0 {
@@ -130,14 +130,14 @@ func TestEgressRequireTextRejectsMediaThatWouldLeave(t *testing.T) {
 	}
 
 	// Outside the boundary the same request is native.
-	if _, _, err := p.PlanConversions(context.Background(), types.Request{Messages: msgs}); err != nil {
+	if _, _, err := p.PlanConversions(context.Background(), types.Request{Messages: types.ForModel(msgs)}); err != nil {
 		t.Fatalf("plan without boundary: %v", err)
 	}
 
 	// A text model that describes the image serves it.
 	text := &stubProvider{name: "texty", offering: textOnly()}
 	pol, l := describeImages(&fake{action: types.ActDescribe, media: types.ModalityImage, text: "a cat"})
-	ch, err := must.Get(New(text, Config{Policy: pol, Layers: []types.DialLayer{l}})).Stream(ctx, types.Request{Messages: msgs})
+	ch, err := must.Get(New(text, Config{Policy: pol, Layers: []types.DialLayer{l}})).Stream(ctx, types.Request{Messages: types.ForModel(msgs)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +171,7 @@ func TestEgressRequireTextRefusesAnUnclearedConverter(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			inner := &stubProvider{name: "texty", offering: textOnly()}
 			pol, l := describeImages(tc.conv)
-			ch, err := must.Get(New(inner, Config{Policy: pol, Layers: []types.DialLayer{l}})).Stream(ctx, types.Request{Messages: msgs})
+			ch, err := must.Get(New(inner, Config{Policy: pol, Layers: []types.DialLayer{l}})).Stream(ctx, types.Request{Messages: types.ForModel(msgs)})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -191,12 +191,12 @@ func TestEgressRequireTextRefusesAnUnclearedConverter(t *testing.T) {
 		Policy: types.ConversionPolicy{Converters: []types.Converter{pricedFake{base}}},
 		Layers: []types.DialLayer{layer(types.DialScopeAgent, per(types.ModalityImage, types.ActDescribe))},
 	}))
-	if _, err := p.Stream(ctx, types.Request{Messages: msgs}); !errors.Is(err, types.ErrModalityUnsupported) {
+	if _, err := p.Stream(ctx, types.Request{Messages: types.ForModel(msgs)}); !errors.Is(err, types.ErrModalityUnsupported) {
 		t.Fatalf("err = %v, want a rejection", err)
 	}
 	// Under a boundary that does not require text, the converter runs.
 	pass := types.WithEgress(context.Background(), types.Egress{Vault: privacy.NewVault(nil)})
-	ch, err := p.Stream(pass, types.Request{Messages: msgs})
+	ch, err := p.Stream(pass, types.Request{Messages: types.ForModel(msgs)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,13 +211,13 @@ func TestEgressRequireTextChecksTheWholeView(t *testing.T) {
 	msgs := []types.Message{types.UserMsg(types.Text("draw")), types.AssistantMsg(out), types.UserMsg(types.Text("again"))}
 	inner := &stubProvider{name: "texty", offering: textOnly()}
 	strict := must.Get(New(inner, Config{Policy: types.ConversionPolicy{}}))
-	if _, err := strict.Stream(ctx, types.Request{Messages: msgs}); !errors.Is(err, types.ErrModalityUnsupported) {
+	if _, err := strict.Stream(ctx, types.Request{Messages: types.ForModel(msgs)}); !errors.Is(err, types.ErrModalityUnsupported) {
 		t.Fatalf("err = %v, want media in history refused", err)
 	}
 	// A provider with nothing to plan against is checked too.
 	bare := &fakeProviderNoCaps{}
 	bareConv := must.Get(New(bare, Config{Policy: types.ConversionPolicy{}}))
-	if _, err := bareConv.Stream(ctx, types.Request{Messages: []types.Message{types.UserMsg(pngPart("x"))}}); !errors.Is(err, types.ErrModalityUnsupported) {
+	if _, err := bareConv.Stream(ctx, types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(pngPart("x"))})}); !errors.Is(err, types.ErrModalityUnsupported) {
 		t.Fatalf("err = %v, want media refused without an offering", err)
 	}
 }
@@ -236,7 +236,7 @@ func TestConverterRunsOutsideTheBoundary(t *testing.T) {
 	pol, l := describeImages(c)
 	ctx := types.WithEgress(context.Background(), types.Egress{Vault: privacy.NewVault(nil), RequireText: true})
 	p := must.Get(New(inner, Config{Policy: pol, Layers: []types.DialLayer{l}}))
-	ch, err := p.Stream(ctx, types.Request{Messages: []types.Message{types.UserMsg(pngPart("x"))}})
+	ch, err := p.Stream(ctx, types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(pngPart("x"))})})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -260,7 +260,7 @@ func TestURIConversionsAreMemoizedOnlyUnderAScope(t *testing.T) {
 		pol.Scope = tc.scope
 		p := must.Get(New(inner, Config{Policy: pol, Layers: []types.DialLayer{l}}))
 		for range 2 {
-			ch, err := p.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(part)}})
+			ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(part)})})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -282,7 +282,7 @@ func TestPrivacyOverConversion(t *testing.T) {
 	v := privacy.NewVault(nil)
 	p := must.Get(privacy.New(must.Get(New(inner, Config{Policy: pol, Layers: []types.DialLayer{l}})), privacy.Config{Vault: v}))
 	p.Media = privacy.MediaRequireText
-	ch, err := p.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(types.Text("who?"), pngPart("x"))}})
+	ch, err := p.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("who?"), pngPart("x"))})})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -307,7 +307,7 @@ func TestPrivacyOverConversion(t *testing.T) {
 	vision := &stubProvider{name: "chat", offering: visionChat()}
 	pv := must.Get(privacy.New(must.Get(New(vision, Config{Policy: types.ConversionPolicy{}})), privacy.Config{Vault: v}))
 	pv.Media = privacy.MediaRequireText
-	if _, err := pv.Stream(context.Background(), types.Request{Messages: []types.Message{types.UserMsg(pngPart("x"))}}); !errors.Is(err, types.ErrModalityUnsupported) {
+	if _, err := pv.Stream(context.Background(), types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(pngPart("x"))})}); !errors.Is(err, types.ErrModalityUnsupported) {
 		t.Fatalf("err = %v", err)
 	}
 	if vision.calls() != 0 {

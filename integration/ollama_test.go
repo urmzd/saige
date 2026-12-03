@@ -18,9 +18,9 @@ func TestOllamaChatStream(t *testing.T) {
 	ctx := testContext(t, 5*time.Minute)
 	adapter := must.Get(ollama.New(ollama.Config{Client: client}))
 
-	rx, err := adapter.Stream(ctx, types.Request{Messages: []types.Message{
+	rx, err := adapter.Stream(ctx, types.Request{Messages: types.ForModel([]types.Message{
 		types.UserMsg(types.Text("Reply with exactly one word: hello")),
-	}})
+	})})
 	if err != nil {
 		t.Fatalf("ChatStream: %v", err)
 	}
@@ -66,9 +66,9 @@ func TestOllamaStructuredOutput(t *testing.T) {
 		},
 	}
 
-	rx, err := adapter.Stream(ctx, types.Request{Messages: []types.Message{
+	rx, err := adapter.Stream(ctx, types.Request{Messages: types.ForModel([]types.Message{
 		types.UserMsg(types.Text("What is 2 + 3? Respond in JSON.")),
-	}, Schema: schema})
+	}), Schema: schema})
 	if err != nil {
 		t.Fatalf("ChatStreamWithSchema: %v", err)
 	}

@@ -190,7 +190,7 @@ func TestRunnerBudgetSettlement(t *testing.T) {
 	v := newFakeVendor()
 	v.autoEnd = false
 	v.outcome = func(r types.BatchRequest) types.BatchOutcome {
-		switch lastText(r.Messages) {
+		switch lastText(r.Messages.All()) {
 		case "q-b":
 			return types.BatchErrored
 		case "q-c":

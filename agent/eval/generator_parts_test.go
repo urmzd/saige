@@ -59,7 +59,7 @@ func TestGeneratorSendsNativeMedia(t *testing.T) {
 	if _, err := g.GenerateParts(context.Background(), imageParts(), nil); err != nil {
 		t.Fatal(err)
 	}
-	msg := p.got[0].Messages[0].(types.UserMessage)
+	msg := p.got[0].Messages.All()[0].(types.UserMessage)
 	if len(msg.Parts) != 2 || msg.Parts[1].Kind() != types.KindImage {
 		t.Fatalf("sent %#v", msg.Parts)
 	}
@@ -82,7 +82,7 @@ func TestGeneratorConversionPolicyApplies(t *testing.T) {
 	if _, err := g.GenerateParts(context.Background(), imageParts(), nil); err != nil {
 		t.Fatal(err)
 	}
-	msg := p.got[0].Messages[0].(types.UserMessage)
+	msg := p.got[0].Messages.All()[0].(types.UserMessage)
 	for _, part := range msg.Parts {
 		if types.IsMedia(part) {
 			t.Fatalf("the image reached a text model: %#v", msg.Parts)
@@ -101,7 +101,7 @@ func TestJudgeWithAgentGeneratorScoresMediaCase(t *testing.T) {
 	if err != nil || sc.Value != 1 {
 		t.Fatalf("score = %+v, %v", sc, err)
 	}
-	if msg := p.got[0].Messages[0].(types.UserMessage); len(msg.Parts) != 2 || msg.Parts[1].Kind() != types.KindImage {
+	if msg := p.got[0].Messages.All()[0].(types.UserMessage); len(msg.Parts) != 2 || msg.Parts[1].Kind() != types.KindImage {
 		t.Fatalf("judge sent %#v", msg.Parts)
 	}
 }
