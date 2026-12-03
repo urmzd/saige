@@ -15,6 +15,7 @@ type RunPhase string
 
 // Run phases. They are part of the persisted contract: never rename one.
 const (
+	RunAccepted  RunPhase = "accepted"
 	RunStarted   RunPhase = "started"
 	RunParked    RunPhase = "parked"
 	RunResumed   RunPhase = "resumed"

@@ -761,7 +761,12 @@ func (r *Runtime) start(ctx context.Context, in Input, version string) (Acceptan
 	tenant := busTenant(in.Trigger.Tenant)
 	acc := Acceptance{RunID: runID, Version: pin.Version, Tenant: tenant, Channel: in.Trigger.Channel, AcceptedAt: r.now().UTC()}
 
-	e := r.event(in, SeqAccepted, event.Accepted{})
+	// The run is announced as accepted: the legacy event, its status
+	// message, or both, by the runtime's events (accepted.go).
+	e, status, err := r.accepted(in)
+	if err != nil {
+		return Acceptance{}, fmt.Errorf("runtime: accept %s: %w", id, err)
+	}
 	startOpts := []durable.StartOption{durable.WithRunID(runID)}
 	if r.outbox != nil {
 		// The accepted event and the ledger row commit together: an
@@ -774,11 +779,23 @@ func (r *Runtime) start(ctx context.Context, in Input, version string) (Acceptan
 		}))
 	} else if err := r.bus.Publish(ctx, e); err != nil {
 		return Acceptance{}, fmt.Errorf("runtime: accept %s: publish accepted: %w", id, err)
+	} else if status != nil {
+		if err := r.bus.Publish(ctx, *status); err != nil {
+			return Acceptance{}, fmt.Errorf("runtime: accept %s: publish accepted status: %w", id, err)
+		}
 	}
 	if in.Parent != nil {
 		startOpts = append(startOpts, durable.WithParent(in.Parent.RunID))
 	}
-	if h, err := durable.Start(ctx, r.client, r.turn, in, startOpts...); err != nil {
+	h, err := durable.Start(ctx, r.client, r.turn, in, startOpts...)
+	if err == nil && r.outbox != nil && status != nil {
+		// The outbox committed the legacy event with the run; its status
+		// message follows it, as every status follows the step it reports.
+		if perr := r.bus.Publish(ctx, *status); perr != nil {
+			r.logger.Warn("flow/runtime: could not publish the accepted status", "run_id", runID, "error", perr)
+		}
+	}
+	if err != nil {
 		if h == nil && r.outbox != nil {
 			// Nothing committed: no run and no accepted event.
 			return Acceptance{}, fmt.Errorf("runtime: accept %s: %w", id, err)

@@ -234,8 +234,11 @@ func TestARunJournalReadsIntoTheSameMessagesFromEitherModel(t *testing.T) {
 		t.Fatalf("the journal reads differently from the two models\nmessage model:\n%s\nlegacy types:\n%s",
 			describe(modern), describe(legacy))
 	}
-	// The bus saw the same run the journal kept.
-	if live := readJournal(t, p.bus.of(runID)); !reflect.DeepEqual(live, modern) {
+	// The bus saw the same run the journal kept, announced first: the run
+	// is accepted before any attempt exists, so its status is on the bus
+	// alone.
+	accepted := saigetypes.InternalMsg(saigetypes.StatusPart{Phase: saigetypes.RunAccepted})
+	if live := readJournal(t, p.bus.of(runID)); !reflect.DeepEqual(live, append([]saigetypes.Message{accepted}, modern...)) {
 		t.Fatalf("the bus and the journal disagree\nbus:\n%s\njournal:\n%s", describe(live), describe(modern))
 	}
 
@@ -390,10 +393,10 @@ func TestStatusMessagesFollowTheLedger(t *testing.T) {
 			q := p.parkedOn(t, rt, runID)
 
 			parked := statuses(readJournal(t, p.bus.of(runID)))
-			if ph := phases(parked); !slices.Equal(ph, []saigetypes.RunPhase{saigetypes.RunStarted, saigetypes.RunParked}) {
+			if ph := phases(parked); !slices.Equal(ph, []saigetypes.RunPhase{saigetypes.RunAccepted, saigetypes.RunStarted, saigetypes.RunParked}) {
 				t.Fatalf("while parked the statuses are %v", ph)
 			}
-			if qs, err := runjournal.Questions(parked[1]); err != nil || len(qs) != 1 || qs[0].ID != q.ID {
+			if qs, err := runjournal.Questions(parked[2]); err != nil || len(qs) != 1 || qs[0].ID != q.ID {
 				t.Fatalf("the parked status carries %+v (%v), want the question", qs, err)
 			}
 			if rec, err := p.ledger.GetRun(context.Background(), runID); err != nil || rec.Status != drun.StatusPending {
@@ -467,6 +470,12 @@ func TestTheMessageModelAloneReplacesTheLegacyTypes(t *testing.T) {
 	msgs := readJournal(t, stored(t, w, runID))
 	if ph := phases(statuses(msgs)); !slices.Equal(ph, []saigetypes.RunPhase{saigetypes.RunStarted, saigetypes.RunCompleted}) {
 		t.Fatalf("status phases = %v", ph)
+	}
+	// The announcement is a status too, in run.accepted.v1's place.
+	if first := events[0]; first.Seq != runtime.SeqAccepted || first.Type != event.TypeMessage {
+		t.Fatalf("the run was announced with %s at %d", first.Type, first.Seq)
+	} else if ph, ok := first.Data.(event.Message).Status(); !ok || ph != string(saigetypes.RunAccepted) {
+		t.Fatalf("the announcement reports %q", ph)
 	}
 	if got := conversation(msgs); len(got) != 3 {
 		t.Fatalf("conversation =\n%s", describe(got))

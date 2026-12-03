@@ -283,7 +283,7 @@ func TestV1TreeGolden(t *testing.T) {
 		t.Fatalf("rewritten version = %d", doc.V)
 	}
 	for _, n := range doc.Nodes {
-		if v, err := messageVersion(n.Message); err != nil || v != MessageFormatVersion {
+		if v, err := messageVersion(n.Message); err != nil || v != ExternalMessageFormatVersion {
 			t.Fatalf("node message version = %d, %v: %s", v, err, n.Message)
 		}
 	}
@@ -313,7 +313,7 @@ func TestMessageFormatVersion(t *testing.T) {
 		name, data string
 		wantErr    error
 	}{
-		{"future version", `{"v":3,"parts":[]}`, ErrMessageFormatVersion},
+		{"future version", `{"v":4,"parts":[]}`, ErrMessageFormatVersion},
 		{"version zero", `{"v":0,"parts":[]}`, ErrMessageFormatVersion},
 		{"wrong role", `{"v":2,"parts":[{"type":"tool_call","id":"c","name":"f"}]}`, types.ErrPartRole},
 		{"unknown kind", `{"v":2,"parts":[{"type":"hologram"}]}`, types.ErrUnknownPartKind},

@@ -111,6 +111,7 @@ func TestALegacyJournalReadsIntoMessages(t *testing.T) {
 
 	qRaw, aRaw := raw(t, q), raw(t, ans)
 	want := []saigetypes.Message{
+		saigetypes.InternalMsg(saigetypes.StatusPart{Phase: saigetypes.RunAccepted}),
 		saigetypes.InternalMsg(saigetypes.StatusPart{Phase: saigetypes.RunStarted, Attempt: 1}),
 		saigetypes.InternalMsg(saigetypes.RepositoryContextPart{Repository: "github.com/acme/site", Ref: "abc", Digest: "sha256:m",
 			Files: []saigetypes.RepositoryContext{{Path: "AGENTS.md", Format: "agents-md", Hash: "h", Bytes: 4, Status: "given"}}}),
@@ -144,7 +145,7 @@ func TestALegacyJournalReadsIntoMessages(t *testing.T) {
 	if g, w := encoded(t, got), encoded(t, want); !reflect.DeepEqual(g, w) {
 		t.Fatalf("legacy journal read as\n%v\nwant\n%v", g, w)
 	}
-	if qs, err := journal.Questions(saigetypes.PartsOf(got[7])[0].(saigetypes.StatusPart)); err != nil || len(qs) != 1 || qs[0].ID != "q1" {
+	if qs, err := journal.Questions(saigetypes.PartsOf(got[8])[0].(saigetypes.StatusPart)); err != nil || len(qs) != 1 || qs[0].ID != "q1" {
 		t.Fatalf("the parked status's questions read back as %+v, %v", qs, err)
 	}
 }

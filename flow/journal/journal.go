@@ -88,11 +88,11 @@ func Nest(parent []string, d saigetypes.Delta) saigetypes.Delta {
 
 // Legacy reports whether t is a run type the message model replaces: what
 // a run publishes only while its deployment still publishes the legacy types
-// (turn.Events). The run's announcement (run.accepted.v1), feedback and the
-// control types are not: every deployment publishes them.
+// (turn.Events). Feedback and the control types are not: every deployment
+// publishes them.
 func Legacy(t string) bool {
 	switch t {
-	case event.TypeStarted, event.TypeParked, event.TypeResumed, event.TypeCompleted, event.TypeFailed,
+	case event.TypeAccepted, event.TypeStarted, event.TypeParked, event.TypeResumed, event.TypeCompleted, event.TypeFailed,
 		event.TypeStopped, event.TypeChildParked,
 		event.TypeText, event.TypeThinking, event.TypeToolCall, event.TypeToolDone, event.TypeCitation,
 		event.TypeToolMarker,

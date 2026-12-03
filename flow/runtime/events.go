@@ -106,3 +106,24 @@ func (r *Runtime) lifecycle(ctx context.Context, in Input, b band, seq uint64, b
 	}
 	return r.publish(ctx, in, seq, body)
 }
+
+// accepted returns the events that announce a run the ledger has taken: the
+// legacy run.accepted.v1 at SeqAccepted, and, under the message model, its
+// accepted status message, on the sequence after it under turnrt.EventsDual
+// and in its place under turnrt.EventsMessages. The second is nil when there
+// is none. Both come before the first attempt's band.
+func (r *Runtime) accepted(in Input) (event.Envelope, *event.Envelope, error) {
+	legacy := r.event(in, SeqAccepted, event.Accepted{})
+	if !r.events.Messages() {
+		return legacy, nil, nil
+	}
+	twin, _, err := r.record(event.Accepted{})
+	if err != nil {
+		return event.Envelope{}, nil, err
+	}
+	if r.events == turnrt.EventsMessages {
+		return r.event(in, SeqAccepted, twin), nil, nil
+	}
+	status := r.event(in, SeqAccepted+1, twin)
+	return legacy, &status, nil
+}

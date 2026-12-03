@@ -41,6 +41,8 @@ func async(b event.Body) bool {
 //nolint:gocyclo // one case per legacy record type
 func recordPart(b event.Body) (saigetypes.SystemPart, bool, error) {
 	switch v := b.(type) {
+	case event.Accepted:
+		return saigetypes.StatusPart{Phase: saigetypes.RunAccepted, Attempt: v.Attempt}, true, nil
 	case event.Started:
 		return saigetypes.StatusPart{Phase: saigetypes.RunStarted, Attempt: v.Attempt}, true, nil
 	case event.Resumed:

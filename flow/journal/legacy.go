@@ -12,8 +12,9 @@ import (
 //
 // The mapping, type by type:
 //
-//	run.started, run.resumed, run.parked,
-//	run.completed, run.failed, run.stopped -> internal system message, status part
+//	run.accepted, run.started, run.resumed,
+//	run.parked, run.completed, run.failed,
+//	run.stopped                            -> internal system message, status part
 //	run.child.parked                       -> internal system message, status part naming the child run
 //	run.usage, run.usage.child             -> internal system message, usage part
 //	run.context.compacted                  -> internal system message, compaction part
@@ -23,7 +24,7 @@ import (
 //	run.delta.tool.call                    -> a tool_call part; its executing phase sets the arguments
 //	run.delta.tool.done                    -> a tool_result part of a system message
 //	run.delta.citation, run.delta.tool.marker -> nothing: in the message model they are deltas only
-//	run.accepted, run.feedback, control.*  -> nothing: not part of the run's messages
+//	run.feedback, control.*                -> nothing: not part of the run's messages
 //
 // A delta of a nested agent (one with a Parent) is not one of the run's own
 // messages and is skipped, as the native runtime skips it.
