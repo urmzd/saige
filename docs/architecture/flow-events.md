@@ -135,12 +135,21 @@ A message is `external` (part of the conversation, sent to the model) or
 Lifecycle events, the run's acceptance included, become internal status
 messages, and usage, compaction,
 repository guidance and actions become internal record messages.
-`flow/journal` reads a journal of either model into the same messages: the
+`flow/journal` reads a journal of either model: the
 mapping is in `journal.Record` and `journal.Assembler`. Tool output in the
 message model is clipped at `event.MaxToolOutput` (8 KiB) on a character
 boundary, and media is published as metadata, never bytes. Under
 `turn.EventsLegacy` every byte on the bus and in the journal is what it was
 before the message model.
+
+`runtime.WithIngressMessages()` opts new root runs into one external user
+message for their typed trigger request. Enable message publication on the
+admission runtime and every worker before opting in. The request appears at
+sequence 3, between acceptance and the first attempt, across redelivery and
+retries. It contains the request's literal text and file metadata. Attachment
+content, host context, references and per-turn prompt additions stay on the
+trigger and model-input paths. The incoming connector envelope still carries
+the routing and surface fields.
 
 | Legacy type | Message model |
 |-------------|---------------|

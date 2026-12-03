@@ -592,9 +592,13 @@ func (r *Runtime) stoppedWhileParked(ctx context.Context, at *attemptLog, out Ou
 		return Output{}, err
 	}
 	r.answerParent(ctx, at.in, out.Text, &stop, "", nil)
+	events := out.Chunks + 3 + 2*parks + 1
+	if at.in.RecordIngress && r.events.Messages() {
+		events++
+	}
 	return Output{
 		Text: out.Text, LastSeq: at.band.close, Attempt: at.attempt,
-		Events: out.Chunks + 3 + 2*parks + 1, Stopped: &stop, Usage: out.Usage,
+		Events: events, Stopped: &stop, Usage: out.Usage,
 	}, nil
 }
 

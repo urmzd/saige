@@ -236,6 +236,9 @@ type Input struct {
 	// event the same way. Zero for a root run, whose input is then
 	// byte for byte what it was before lineage existed.
 	Lineage Lineage `json:"lineage,omitzero"`
+	// RecordIngress pins the request journal projection at acceptance so
+	// enabling it does not add a new durable step to an existing run.
+	RecordIngress bool `json:"record_ingress,omitempty"`
 }
 
 // ParentRef names the run, and the wait in it, that a child run answers.
@@ -470,9 +473,10 @@ type Runtime struct {
 	rt     turnrt.Runtime
 	stride uint64
 	// events is which event types runs publish (WithEvents).
-	events turnrt.Events
-	logger *slog.Logger
-	now    func() time.Time
+	events          turnrt.Events
+	ingressMessages bool
+	logger          *slog.Logger
+	now             func() time.Time
 
 	// threads is the conversation journal; nil runs every run as a fresh
 	// conversation. lister and messageID only matter when it is set.
@@ -743,6 +747,9 @@ func (r *Runtime) start(ctx context.Context, in Input, version string) (Acceptan
 		return Acceptance{}, fmt.Errorf("runtime: accept %s: resolve agent %q: %w", id, in.Subscriber, err)
 	}
 	in.Pin = pin
+	req, hasRequest := event.RequestOf(in.Trigger.Data)
+	in.RecordIngress = r.ingressMessages && r.events.Messages() && in.Lineage.ParentRun == "" && in.Parent == nil &&
+		hasRequest && (req.Text != "" || len(req.Attachments) > 0)
 	if err := r.openRunBudget(ctx, &in); err != nil {
 		return Acceptance{}, err
 	}
@@ -831,6 +838,11 @@ func (r *Runtime) runTurn(ctx context.Context, in Input) (Output, error) {
 	b, err := r.band(attempt)
 	if err != nil {
 		return Output{}, durable.NonRetryable(err)
+	}
+	if in.RecordIngress && r.events.Messages() {
+		if err := r.publishIngress(ctx, in); err != nil {
+			return Output{}, err
+		}
 	}
 	at := &attemptLog{r: r, in: in, band: b, attempt: attempt}
 	// The agent activity opens the attempt when it executes for real; a
@@ -942,6 +954,9 @@ func (r *Runtime) runTurn(ctx context.Context, in Input) (Output, error) {
 	// accepted, opened, the agent's chunks, a parked and a resumed per
 	// question, and the terminal event.
 	events := out.Chunks + 3 + 2*parks
+	if in.RecordIngress && r.events.Messages() {
+		events++
+	}
 	if out.Stopped != nil {
 		// The run is over and nothing failed. Returning a result rather than
 		// an error is what tells the ledger so: it records the run as ended
