@@ -11,14 +11,15 @@
 // only converts values. This package names no technology: a Leaser decides
 // what an instance is.
 //
-// # One instance per run
+// # One live instance per run
 //
 // A Run is one run's claim on an instance. It leases lazily, on the first
 // tool that needs one, so a turn that calls no tool starts nothing. It is
 // never handed to another run: a run called by another (a durable child, or
 // a delegated sub-task) gets a Run of its own. Release destroys the instance
 // whatever ended the run, success, failure or cancellation, and a released
-// Run cannot lease again.
+// Run cannot lease again. A host that confirmed its instance died can retire
+// that specific lease. The next tool leases a replacement and loads its files.
 //
 // # Files
 //
@@ -76,7 +77,8 @@ var (
 // Instance is one started sandbox. It belongs to one run. It mirrors
 // sandbox's isolate.Instance.
 type Instance interface {
-	// ID names the instance.
+	// ID names the instance. Replacement leases must have distinct IDs within
+	// a run so a stale death report cannot name its replacement.
 	ID() string
 	// Exec runs cmd to completion inside the instance. A non-zero exit is
 	// an ExitStatus, not an error.
@@ -247,6 +249,7 @@ type Run struct {
 	err      error         // a failed lease, returned again
 	released bool
 	hooks    []func(context.Context) error
+	retired  map[string]struct{}
 }
 
 // NewRun returns a run's claim. leaser nil makes it unisolated. files nil
@@ -327,10 +330,52 @@ func (r *Run) Instance(ctx context.Context) (Instance, error) {
 	}
 }
 
+// RetireDeadInstance drops the named instance after the host confirmed it
+// died. Close runs before another tool can lease a replacement. The dead
+// instance is not saved and the failed tool operation is not replayed. A
+// late report from an older instance cannot retire its replacement.
+func (r *Run) RetireDeadInstance(ctx context.Context, instanceID string) error {
+	r.mu.Lock()
+	if r.released {
+		r.mu.Unlock()
+		return ErrReleased
+	}
+	if r.inst == nil || r.inst.ID() != instanceID {
+		r.mu.Unlock()
+		return nil
+	}
+	inst := r.inst
+	r.inst = nil
+	if r.retired == nil {
+		r.retired = make(map[string]struct{})
+	}
+	r.retired[instanceID] = struct{}{}
+	done := make(chan struct{})
+	r.leasing = done
+	r.mu.Unlock()
+
+	err := inst.Close(context.WithoutCancel(ctx))
+	r.mu.Lock()
+	r.leasing = nil
+	close(done)
+	r.mu.Unlock()
+	if err != nil {
+		return fmt.Errorf("isolation: close dead instance %s: %w", instanceID, err)
+	}
+	return nil
+}
+
 func (r *Run) lease(ctx context.Context) (Instance, error) {
 	inst, err := r.leaser.Lease(ctx, r.req)
 	if err != nil {
 		return nil, fmt.Errorf("isolation: run %s: lease: %w", r.req.Run, err)
+	}
+	r.mu.Lock()
+	_, retired := r.retired[inst.ID()]
+	r.mu.Unlock()
+	if retired {
+		_ = inst.Close(context.WithoutCancel(ctx))
+		return nil, fmt.Errorf("isolation: run %s: replacement reused retired instance ID %s", r.req.Run, inst.ID())
 	}
 	if r.files != nil {
 		if err := r.files.Load(ctx, inst); err != nil {
