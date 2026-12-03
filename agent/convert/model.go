@@ -192,7 +192,7 @@ func (c *modelConverter) Convert(ctx context.Context, p types.Part, _ types.Conv
 	if !ok {
 		return nil, types.ConversionUsage{}, fmt.Errorf("%s: %s part cannot be sent to a model", c.name, p.Kind())
 	}
-	req := types.Request{Messages: []types.Message{types.UserMsg(types.Text(c.prompt), up)}}
+	req := types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text(c.prompt), up)})}
 	if opts := c.options(); opts != nil && types.AcceptsOptions(c.provider) {
 		req.Options = opts
 	}

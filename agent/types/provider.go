@@ -103,7 +103,7 @@ func CloseProvider(ctx context.Context, p Provider) error {
 // context compression, and KG extraction. The stream is always drained fully
 // (so the producing goroutine never blocks); the first ErrorDelta wins.
 func GenerateText(ctx context.Context, p Provider, prompt string) (string, error) {
-	ch, err := p.Stream(ctx, Request{Messages: []Message{UserMsg(Text(prompt))}})
+	ch, err := p.Stream(ctx, Request{Messages: ForModel([]Message{UserMsg(Text(prompt))})})
 	if err != nil {
 		return "", err
 	}

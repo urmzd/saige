@@ -69,7 +69,7 @@ func (b *Batch) Submit(ctx context.Context, requests []types.BatchRequest, opts 
 	plans := make([]*Plan, len(requests))
 	for i, r := range requests {
 		o := r.Options
-		pl, _, ok, err := b.conv.plan(ctx, types.Request{Messages: r.Messages, Tools: r.Tools, Schema: r.Schema, Options: &o})
+		pl, _, ok, err := b.conv.plan(ctx, types.Request{Messages: types.ForModel(r.Messages), Tools: r.Tools, Schema: r.Schema, Options: &o})
 		if err != nil {
 			return types.BatchHandle{}, fmt.Errorf("batch request %q: %w", r.CustomID, err)
 		}

@@ -1051,15 +1051,15 @@ func (a *Agent) callProvider(ctx context.Context, provider types.Provider, out r
 	call := a.converting(provider)
 	messages = citeToolSources(messages)
 	if opts != nil && types.AcceptsOptions(provider) {
-		return call.Stream(ctx, types.Request{Messages: messages, Tools: tools, Options: opts})
+		return call.Stream(ctx, types.Request{Messages: types.ForModel(messages), Tools: tools, Options: opts})
 	}
 	if out.native() && len(tools) == 0 {
 		if err := checkStructuredOutput(provider); err != nil {
 			return nil, err
 		}
-		return call.Stream(ctx, types.Request{Messages: messages, Tools: tools, Schema: out.schema})
+		return call.Stream(ctx, types.Request{Messages: types.ForModel(messages), Tools: tools, Schema: out.schema})
 	}
-	return call.Stream(ctx, types.Request{Messages: messages, Tools: tools})
+	return call.Stream(ctx, types.Request{Messages: types.ForModel(messages), Tools: tools})
 }
 
 // checkStructuredOutput rejects a response schema the provider cannot apply.
@@ -2264,7 +2264,7 @@ func (a *Agent) modelStep(
 		rt.OnReceipt = func(r types.BudgetReceipt) { receipts = append(receipts, r) }
 		stepCtx = convert.WithRuntime(stepCtx, rt)
 		if a.cfg.Budget != nil {
-			extra := a.conversionEstimate(stepCtx, provider, types.Request{Messages: llmMessages, Tools: toolDefs, Options: opts})
+			extra := a.conversionEstimate(stepCtx, provider, types.Request{Messages: types.ForModel(llmMessages), Tools: toolDefs, Options: opts})
 			reservation, pricing, err := a.reserveProviderCall(stepCtx, stream, provider, stepName, extra)
 			if err != nil {
 				return types.StepResult{}, err

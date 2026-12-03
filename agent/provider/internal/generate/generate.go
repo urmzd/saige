@@ -22,7 +22,7 @@ type Result struct {
 // The partial text and the usage are returned with any error, so the caller
 // can still account for the tokens.
 func Run(ctx context.Context, p types.Provider, prompt string) (Result, error) {
-	ch, err := p.Stream(ctx, types.Request{Messages: []types.Message{types.UserMsg(types.Text(prompt))}})
+	ch, err := p.Stream(ctx, types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text(prompt))})})
 	if err != nil {
 		return Result{}, err
 	}

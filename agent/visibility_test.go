@@ -95,3 +95,50 @@ func TestUsageReportsTimeToFirstToken(t *testing.T) {
 		t.Fatalf("first token %v, latency %v: want 0 < first token <= latency", u.FirstToken, u.Latency)
 	}
 }
+
+// Compaction summarizes the history with a model, so the internal records in
+// it must not reach that model either: not as messages, and not as text in
+// the summary request.
+func TestCompactionNeverSummarizesInternalMessages(t *testing.T) {
+	history := []types.Message{
+		types.UserMsg(types.Text("go")),
+		types.SystemMessage{Parts: []types.SystemPart{types.Text("SECRET-internal tool exec output")},
+			Visibility: types.VisibilityInternal},
+		types.AssistantMessage{Parts: []types.AssistantPart{types.ToolCallPart{ID: "a", Name: "t"}}},
+		types.ToolResults(types.ToolResultPart{CallID: "a", Parts: []types.ToolOutputPart{types.Text("first lookup")}}),
+		types.InternalMsg(types.StatusPart{Phase: types.RunParked, Reason: "SECRET-status"}),
+		types.AssistantMessage{Parts: []types.AssistantPart{types.ToolCallPart{ID: "b", Name: "t"}}},
+		types.ToolResults(types.ToolResultPart{CallID: "b", Parts: []types.ToolOutputPart{types.Text("second lookup")}}),
+	}
+	for _, strategy := range []types.CompactStrategy{types.CompactSummary, ""} {
+		t.Run(string(strategy)+"_strategy", func(t *testing.T) {
+			main := &agenttest.ScriptedProvider{Responses: [][]types.Delta{agenttest.TextResponse("done")}}
+			cheap := &agenttest.ScriptedProvider{Responses: [][]types.Delta{agenttest.TextResponse("a summary")}}
+			a := must.Get(New(Config{Provider: main, SystemPrompt: "sys", MaxIter: 1,
+				CompactCfg: &types.CompactConfig{Strategy: strategy, KeepTurns: 1, MaxInputTokens: 1}},
+				WithCompactProvider(cheapScripted{cheap})))
+			stream := a.Invoke(context.Background(), history)
+			agenttest.CollectDeltas(stream.Deltas())
+			if err := stream.Wait(); err != nil {
+				t.Fatal(err)
+			}
+			calls := append(cheap.Requests(), main.Requests()...)
+			if cheap.CallCount() == 0 {
+				t.Fatal("nothing was summarized")
+			}
+			for _, call := range calls {
+				for _, m := range call.Messages {
+					if types.IsInternal(m) {
+						t.Errorf("internal message reached a model: %#v", m)
+					}
+					if text := types.TextOf(m); strings.Contains(text, "SECRET") {
+						t.Errorf("internal text reached a model: %q", text)
+					}
+				}
+			}
+		})
+	}
+	if got := types.MessagesToText(history); strings.Contains(got, "SECRET") {
+		t.Errorf("MessagesToText rendered an internal message:\n%s", got)
+	}
+}

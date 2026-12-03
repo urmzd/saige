@@ -260,7 +260,7 @@ func (c *SummarizeCompactor) Compact(ctx context.Context, messages []Message, pr
 		UserMsg(Text(MessagesToText(toSummarize))),
 	}
 
-	rx, err := provider.Stream(ctx, Request{Messages: summaryReq})
+	rx, err := provider.Stream(ctx, Request{Messages: ForModel(summaryReq)})
 	if err != nil {
 		return messages, nil // fallback: no compaction
 	}
@@ -319,7 +319,8 @@ func MessagesToText(msgs []Message) string {
 		b.WriteString(text)
 		b.WriteByte('\n')
 	}
-	for _, m := range msgs {
+	// Only what a model may see is rendered: the text is sent to a model.
+	for _, m := range ForModel(msgs) {
 		label := "User: "
 		switch m.(type) {
 		case SystemMessage:
