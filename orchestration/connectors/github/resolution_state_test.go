@@ -51,7 +51,7 @@ func TestUnresolveWithdrawsOriginalResolverWithoutErasingNewerFeedback(t *testin
 		c, _ := start(t, cfg)
 		body, ok := deliveries[id]
 		if !ok {
-			body = fmt.Sprintf(`{"action":%q,"repository":{"name":"repo","owner":{"login":"acme"}},"pull_request":{"number":3,"head":{"sha":%q}},"sender":{"login":%q,"type":"User"},"thread":{"node_id":"thread","comments":[{"id":5}]}}`, action, fmt.Sprintf("%040d", adds+withdrawals), sender)
+			body = fmt.Sprintf(`{"action":%q,"repository":{"name":"repo","owner":{"login":"acme"}},"pull_request":{"number":3,"head":{"sha":%q}},"sender":{"login":%q,"type":"User"},"thread":{"node_id":"thread","comments":[{"id":5}]}}`, action, fmt.Sprintf("%040d", len(deliveries)), sender)
 			deliveries[id] = body
 		}
 		if id == "add-2" {
