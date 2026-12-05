@@ -13,7 +13,7 @@ func file(front, prompt string) string {
 	return "---\napiVersion: saige/v1\nname: docs-bot\nversion: 1.0.0\n" + front + "---\n" + prompt + "\n"
 }
 
-func TestParseRefusesWhatFiberCannotHonor(t *testing.T) {
+func TestParseRefusesWhatOrchestrationCannotHonor(t *testing.T) {
 	cases := map[string]struct {
 		front  string
 		policy definition.Policy

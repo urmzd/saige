@@ -51,7 +51,7 @@ func newThreads(t *testing.T) thread.Store {
 		return thread.NewMemory()
 	}
 	ctx := context.Background()
-	schema := fmt.Sprintf("fibertest_runtime_%d_%d", time.Now().UnixNano(), threadSchemas.Add(1))
+	schema := fmt.Sprintf("orchestrationtest_runtime_%d_%d", time.Now().UnixNano(), threadSchemas.Add(1))
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		t.Fatalf("parse $%s: %v", threadsEnv, err)

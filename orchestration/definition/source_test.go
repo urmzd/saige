@@ -50,7 +50,7 @@ func TestPostgresSourceWithANanosecondClock(t *testing.T) {
 func newPostgres(t *testing.T, url string, opts ...definition.Option) *definition.Postgres {
 	t.Helper()
 	ctx := context.Background()
-	schema := fmt.Sprintf("fibertest_%d_%d", time.Now().UnixNano(), schemas.Add(1))
+	schema := fmt.Sprintf("orchestrationtest_%d_%d", time.Now().UnixNano(), schemas.Add(1))
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		t.Fatalf("parse $%s: %v", postgresEnv, err)

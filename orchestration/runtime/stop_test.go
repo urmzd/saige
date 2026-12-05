@@ -119,7 +119,7 @@ func newDurable(t *testing.T) (durableLedger, dqueue.Queue, runtime.RecordReader
 		return ledger.NewMemory(), dqueue.NewMemory(), nil
 	}
 	ctx := context.Background()
-	schema := fmt.Sprintf("fibertest_stop_%d_%d", time.Now().UnixNano(), durableSchemas.Add(1))
+	schema := fmt.Sprintf("orchestrationtest_stop_%d_%d", time.Now().UnixNano(), durableSchemas.Add(1))
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		t.Fatalf("parse $%s: %v", threadsEnv, err)

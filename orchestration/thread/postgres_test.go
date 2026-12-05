@@ -33,7 +33,7 @@ var schemas atomic.Uint64
 func newPostgres(t *testing.T, url string, opts ...thread.Option) *thread.Postgres {
 	t.Helper()
 	ctx := context.Background()
-	schema := fmt.Sprintf("fibertest_thread_%d_%d", time.Now().UnixNano(), schemas.Add(1))
+	schema := fmt.Sprintf("orchestrationtest_thread_%d_%d", time.Now().UnixNano(), schemas.Add(1))
 
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
@@ -187,7 +187,7 @@ CREATE TABLE orchestration_thread_entries (
 func TestPostgresMigrationAddsAttachmentsWithoutChangingOldEntries(t *testing.T) {
 	url := postgresURL(t)
 	ctx := context.Background()
-	schema := fmt.Sprintf("fibertest_thread_legacy_%d_%d", time.Now().UnixNano(), schemas.Add(1))
+	schema := fmt.Sprintf("orchestrationtest_thread_legacy_%d_%d", time.Now().UnixNano(), schemas.Add(1))
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		t.Fatal(err)

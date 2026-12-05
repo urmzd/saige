@@ -389,7 +389,7 @@ func TestEgressTakesOverFromTheCommittedCursor(t *testing.T) {
 func postgresPool(t *testing.T, url string) *pgxpool.Pool {
 	t.Helper()
 	ctx := context.Background()
-	schema := fmt.Sprintf("fibertest_egress_%d", time.Now().UnixNano())
+	schema := fmt.Sprintf("orchestrationtest_egress_%d", time.Now().UnixNano())
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		t.Fatal(err)

@@ -39,7 +39,7 @@ func TestPostgres(t *testing.T) {
 	}
 	membershiptest.Run(t, func(t *testing.T) membership.Store {
 		ctx := context.Background()
-		schema := fmt.Sprintf("fibertest_membership_%d_%d", time.Now().UnixNano(), schemas.Add(1))
+		schema := fmt.Sprintf("orchestrationtest_membership_%d_%d", time.Now().UnixNano(), schemas.Add(1))
 		cfg, err := pgxpool.ParseConfig(url)
 		if err != nil {
 			t.Fatal(err)
