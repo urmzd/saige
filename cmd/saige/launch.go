@@ -119,7 +119,7 @@ first. User-level configuration is never written.
 
 // launch returns how to start harness in project.
 func (s *exportSource) launch(harness, project string, force bool) (*launch, error) {
-	l := &launch{plan: &exportPlan{}}
+	l := &launch{plan: newExportPlan(project)}
 	for _, b := range harnessBinaries[harness] {
 		if p, err := exec.LookPath(b); err == nil {
 			l.bin = p
@@ -197,7 +197,7 @@ func (s *exportSource) claudePlugin() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	plan := &exportPlan{}
+	plan := newExportPlan(dir)
 	manifest, _ := json.MarshalIndent(map[string]any{"name": s.serverName(), "description": "Skills of the saige agent " + s.res.Name}, "", "  ")
 	if err := plan.set(filepath.Join(dir, ".claude-plugin", "plugin.json"), append(manifest, '\n')); err != nil {
 		return "", err

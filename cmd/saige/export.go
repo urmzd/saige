@@ -210,7 +210,7 @@ func planExport(ctx context.Context, harness string, f exportFlags) (*exportPlan
 	if err != nil {
 		return nil, "", err
 	}
-	plan := &exportPlan{}
+	plan := newExportPlan(base)
 	if err := src.plan(plan, harness, base, f); err != nil {
 		return nil, "", err
 	}
