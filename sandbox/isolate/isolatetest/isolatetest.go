@@ -320,11 +320,11 @@ func (s suite) rejectsInvalid(t *testing.T) {
 // in the shared directory and answers it with $REPLY.
 const server = `
 import os, socket
-p = "../run/playscape/c.sock"
+p = "../run/sandbox/c.sock"
 s = socket.socket(socket.AF_UNIX)
 s.bind(p)
 s.listen(1)
-open("../run/playscape/ready", "w").close()
+open("../run/sandbox/ready", "w").close()
 c, _ = s.accept()
 c.sendall(os.environ["REPLY"].encode())
 c.close()
@@ -333,7 +333,7 @@ c.close()
 const client = `
 import socket
 s = socket.socket(socket.AF_UNIX)
-s.connect("../run/playscape/c.sock")
+s.connect("../run/sandbox/c.sock")
 print(s.recv(100).decode())
 `
 
@@ -364,7 +364,7 @@ func (s suite) compartments(t *testing.T) {
 			c.Env["REPLY"] = "pong-s3cr3t"
 		})
 	}()
-	must(t, s.sh(inst, "i=0; while [ ! -e ../run/playscape/ready ]; do i=$((i+1)); [ $i -gt 300 ] && exit 1; sleep 0.1; done"), "wait for the server")
+	must(t, s.sh(inst, "i=0; while [ ! -e ../run/sandbox/ready ]; do i=$((i+1)); [ $i -gt 300 ] && exit 1; sleep 0.1; done"), "wait for the server")
 	r := must(t, s.sh(inst, "python3 -c '"+client+"'"), "client")
 	if r.stdout != "pong-s3cr3t\n" {
 		t.Fatalf("over the socket: %q", r.stdout)

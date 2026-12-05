@@ -158,7 +158,7 @@ func (f execFiles) Read(ctx context.Context, key string) (io.ReadCloser, error) 
 	if err := validKey(key); err != nil {
 		return nil, err
 	}
-	tmp, err := os.CreateTemp("", "playscape-read-")
+	tmp, err := os.CreateTemp("", "sandbox-read-")
 	if err != nil {
 		return nil, fmt.Errorf("workspace: read %q: %w", key, err)
 	}

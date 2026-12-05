@@ -6,7 +6,7 @@
 //
 // What it does give: the instance layout (the work directory, with the
 // project, the person volume and the socket directory reachable as
-// "../project", "../me" and "../run/playscape"), an environment of exactly
+// "../project", "../me" and "../run/sandbox"), an environment of exactly
 // the command's variables, timeouts that end every process a command
 // started, and removal of the directory at Close. What it does not: a
 // read-only project directory or root, network limits, a non-root user, resource limits, or any
@@ -55,7 +55,7 @@ func (d Driver) Start(_ context.Context, spec isolate.Spec) (isolate.Instance, e
 		return nil, err
 	}
 	id := isolate.NewID()
-	root, err := os.MkdirTemp(d.Dir, "playscape-"+id+"-")
+	root, err := os.MkdirTemp(d.Dir, "sandbox-"+id+"-")
 	if err != nil {
 		return nil, fmt.Errorf("%w: local: %w", isolate.ErrStart, err)
 	}
@@ -90,7 +90,7 @@ type instance struct {
 }
 
 func (i *instance) layout() error {
-	for _, dir := range []string{"work", "project", "me", "tmp", "connectors", filepath.Join("run", "playscape")} {
+	for _, dir := range []string{"work", "project", "me", "tmp", "connectors", filepath.Join("run", "sandbox")} {
 		if err := os.MkdirAll(filepath.Join(i.root, dir), 0o700); err != nil {
 			return err
 		}

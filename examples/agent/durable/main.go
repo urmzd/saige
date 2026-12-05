@@ -32,7 +32,7 @@ import (
 	"github.com/urmzd/saige/durable/adapters/postgres/pgqueue"
 
 	agentsdk "github.com/urmzd/saige/agent"
-	durableanchor "github.com/urmzd/saige/agent/durable/anchor"
+	workflow "github.com/urmzd/saige/agent/durable/workflow"
 	"github.com/urmzd/saige/agent/durable/local"
 	"github.com/urmzd/saige/agent/provider/ollama"
 	"github.com/urmzd/saige/agent/types"
@@ -126,7 +126,7 @@ func runAnchor(ctx context.Context, input []types.Message) (*types.AssistantMess
 		return nil, err
 	}
 
-	engine := durableanchor.New(lgr, q)
+	engine := workflow.New(lgr, q)
 	wf := engine.Register("researcher.v1", func(string) *agentsdk.Agent { return newAgent() })
 
 	workerCtx, stop := context.WithCancel(ctx)

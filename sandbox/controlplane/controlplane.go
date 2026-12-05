@@ -1,4 +1,4 @@
-// Package controlplane defines the deployment surface of playscape: deploy a
+// Package controlplane defines the deployment surface of sandbox: deploy a
 // service, size its pool of agent execution nodes, submit tasks to it, and
 // observe the result. It is the composition root: the only package that
 // knows about nodes, sandbox policies, and metrics together; each of those

@@ -17,7 +17,7 @@
 //
 // A spec with Connectors gets a second container that mounts none of the
 // workload's directories and shares exactly one with it: a 1 MiB tmpfs
-// Docker volume at /run/playscape, for unix sockets. The two containers
+// Docker volume at /run/sandbox, for unix sockets. The two containers
 // have separate process, network and mount namespaces.
 //
 // Commands run with docker exec. Their environment variables reach the CLI
@@ -100,7 +100,7 @@ const (
 )
 
 const (
-	namePrefix  = "playscape-"
+	namePrefix  = "sandbox-"
 	socketBytes = 1 << 20
 	// cleanupTimeout bounds the restart after a timed-out command.
 	cleanupTimeout = 30 * time.Second
@@ -249,7 +249,7 @@ func defaultWorkRoot() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	root := filepath.Join(cache, "playscape", "sandbox")
+	root := filepath.Join(cache, "sandbox", "sandbox")
 	return root, os.MkdirAll(root, 0o700)
 }
 

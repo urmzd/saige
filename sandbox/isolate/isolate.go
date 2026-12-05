@@ -10,7 +10,7 @@
 // own, and the host fills them through Project and Me after the lease, so
 // they never change what a spec is or which warm instance it gets.
 // SocketDir is the one directory the workload and its connectors
-// compartment share. Commands start in WorkDir, so the other mounts are also reachable as "../project", "../me" and "../run/playscape",
+// compartment share. Commands start in WorkDir, so the other mounts are also reachable as "../project", "../me" and "../run/sandbox",
 // which is how drivers without a mount namespace (package isolate/local)
 // offer the same layout.
 //
@@ -53,7 +53,7 @@ const (
 	MeDir = "/me"
 	// SocketDir is the directory the workload and connectors compartments
 	// share, meant for unix sockets. It is the only thing they share.
-	SocketDir = "/run/playscape"
+	SocketDir = "/run/sandbox"
 )
 
 // Defaults applied to zero Resources fields. They are deliberately small:
@@ -70,7 +70,7 @@ const DefaultTimeout = 5 * time.Minute
 
 // LabelPrefix is reserved for the labels drivers set themselves; Spec.Labels
 // may not use it.
-const LabelPrefix = "playscape."
+const LabelPrefix = "sandbox."
 
 var (
 	// ErrInvalidSpec is returned for a Spec that fails Validate.

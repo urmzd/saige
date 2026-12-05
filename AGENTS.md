@@ -40,7 +40,7 @@ A Go SDK for building AI agents, giving them context and memory (RAG, with knowl
 | `agent/notify/` | In-memory `types.Notifier`, subscriber fan-out, `Listen` triggers, and `Cache`, a local level kept coherent through a notifier |
 | `agent/batch/` | Batch jobs over `types.BatchProvider`: durable runner and job stores, local fallback, coalescer for evals |
 | `agent/durable/local/` | Local durable engine: resumable runs, saved approvals and reconciliation on one machine |
-| `agent/durable/anchor/` | Agent runs on the durable engine: each model call and tool execution a memoized step, on any ledger and queue, such as Postgres tables |
+| `agent/durable/workflow/` | Agent runs on the durable engine: each model call and tool execution a memoized step, on any ledger and queue, such as Postgres tables |
 | `durable/` | The durable engine: `Activity`, `Step`, `Event`, `Emit`, `Client`, `Start`/`Exec`; code survives crashes by replaying from the ledger |
 | `durable/run/`, `durable/ledger/`, `durable/queue/` | Leaf types and sentinel errors; the ledger (durable truth) and queue (fenced, time-bounded claims) interfaces, each with a `Memory` implementation and a conformance suite (`ledgertest`, `queuetest`) |
 | `durable/replay/`, `durable/worker/` | Memoized re-execution of a run (`Frame`); the worker that claims, replays to the frontier and persists one outcome per claim, plus the janitor |
@@ -51,26 +51,26 @@ A Go SDK for building AI agents, giving them context and memory (RAG, with knowl
 | `sandbox/runner/` | Run executor seam: run one command, stream logs, report the exit code; `Local` (host, for tests) and `Shell` (an executor as a tool) |
 | `sandbox/isolate/` | Isolated instances: `Driver`, `Instance`, `Spec` (zero value is the strictest), warm `Pool` leasing one instance per run, `Executor`; `docker` (gVisor by default, embedded seccomp, remote daemons), `local` (no isolation, tests), `isolatetest` (the conformance suite), `egress` (the gate: per-lease default-deny allowlist, credential injection) |
 | `sandbox/metrics/`, `sandbox/wirecodes/` | The `Recorder` every sandbox component emits through; the sandbox sentinels' wire codes, registered on import |
-| `flow/event/`, `flow/event/legacy/` | The envelope, the sealed `Body` union and the catalog (decoder, renderer, `Sensitive`, `OptIn` per type), typed ingress references; readers for data written before the union |
-| `flow/journal/` | A run's events as saige messages and deltas: the `run.message` codec, the `Assembler` that folds a turn into messages, `Record` (legacy records to internal messages), and `Messages`, which replays a journal of either model, legacy types through the legacy reader |
-| `flow/address/`, `flow/attachment/` (`intake`, `resolve`), `flow/blob/` | Place URIs; typed file references, their intake into the content-addressed blob store, and resolution into model input |
-| `flow/bus/` | The channel bus: publish once on a channel, subscribe by channel and type prefix; Memory and Postgres, outbox, consumer groups, `bustest` |
-| `flow/connector/` | What a connector is: the `Trigger`, `Sink`, `Subscriber` and `Actor` faces, roles found by type assertion |
-| `flow/definition/` | saige definitions plus a `Policy` sidecar, per tenant in an insert-only `Source`, pinned by each run; `definitiontest` |
-| `flow/session/`, `flow/thread/` | An agent's continuing conversation keyed by (tenant, parent, agent, label), with admission, grants and budgets; the append-only journal of what was said |
-| `flow/turn/` | The one seam between a run and whatever executes a turn: `turn.Runtime`; `native` (on saige's agent loop), `sandbox` (any Runtime inside `sandbox/`), `failure` (which failed turns a retry would repeat), `runtimetest` |
-| `flow/runtime/` | The durable turn on `durable/`: accept, pin, stop, compact, usage, parking, child sessions |
-| `flow/message/` | One streamed assistant message for a tree of runs: a `Projector` turns the tree's envelopes into Anthropic-shaped stream events with nested lanes per called agent, and a `Folder` reads the stream back into a `Message`; both pure |
-| `flow/isolation/` | The seam to an isolated instance for a run's tools; `isolate` leases them from `sandbox/isolate` |
-| `flow/connectors/` | The mesh: shared file intake and references for every connector; `internal/` holds what they share (inbound authentication, the sink that edits one message per run, rendering, JSON over HTTP) |
-| `flow/connectors/slack/` | The Slack peer: trigger (Events API, slash commands, stops), sink and actor (messages, reactions, agent sessions) |
-| `flow/connectors/mention/` | Finds the agents a person tagged and the people, places and links a message refers to |
-| `flow/connectors/github/` | The GitHub peer: trigger (webhooks), sink (one comment per run, reviews with inline findings, check runs, commit check reads) and actor; the model never approves (`ErrNoApproval`), and only a host hook (`Config.MayApprove`) may |
-| `flow/connectors/cron/` | The schedule peer: a trigger only |
-| `flow/membership/`, `flow/egress/` | Which agents are members of which channels and what wakes them; delivery of a run's events to sinks by channel and type prefix |
-| `flow/credential/` | The credential seam: `Source.Token(ctx, connector, Subject{App or User})`, and `Client`, an `*http.Client` that asks the source on every request |
-| `flow/signature/`, `flow/deliverystate/` | Inbound webhook authentication (a security boundary); a sink's message handle and rendering kept across replicas |
-| `flow/wirecodes/` | The flow sentinels' wire codes, registered on import |
+| `orchestration/event/`, `orchestration/event/legacy/` | The envelope, the sealed `Body` union and the catalog (decoder, renderer, `Sensitive`, `OptIn` per type), typed ingress references; readers for data written before the union |
+| `orchestration/journal/` | A run's events as saige messages and deltas: the `run.message` codec, the `Assembler` that folds a turn into messages, `Record` (legacy records to internal messages), and `Messages`, which replays a journal of either model, legacy types through the legacy reader |
+| `orchestration/address/`, `orchestration/attachment/` (`intake`, `resolve`), `orchestration/blob/` | Place URIs; typed file references, their intake into the content-addressed blob store, and resolution into model input |
+| `orchestration/bus/` | The channel bus: publish once on a channel, subscribe by channel and type prefix; Memory and Postgres, outbox, consumer groups, `bustest` |
+| `orchestration/connector/` | What a connector is: the `Trigger`, `Sink`, `Subscriber` and `Actor` faces, roles found by type assertion |
+| `orchestration/definition/` | saige definitions plus a `Policy` sidecar, per tenant in an insert-only `Source`, pinned by each run; `definitiontest` |
+| `orchestration/session/`, `orchestration/thread/` | An agent's continuing conversation keyed by (tenant, parent, agent, label), with admission, grants and budgets; the append-only journal of what was said |
+| `orchestration/turn/` | The one seam between a run and whatever executes a turn: `turn.Runtime`; `native` (on saige's agent loop), `sandbox` (any Runtime inside `sandbox/`), `failure` (which failed turns a retry would repeat), `runtimetest` |
+| `orchestration/runtime/` | The durable turn on `durable/`: accept, pin, stop, compact, usage, parking, child sessions |
+| `orchestration/message/` | One streamed assistant message for a tree of runs: a `Projector` turns the tree's envelopes into Anthropic-shaped stream events with nested lanes per called agent, and a `Folder` reads the stream back into a `Message`; both pure |
+| `orchestration/isolation/` | The seam to an isolated instance for a run's tools; `isolate` leases them from `sandbox/isolate` |
+| `orchestration/connectors/` | The mesh: shared file intake and references for every connector; `internal/` holds what they share (inbound authentication, the sink that edits one message per run, rendering, JSON over HTTP) |
+| `orchestration/connectors/slack/` | The Slack peer: trigger (Events API, slash commands, stops), sink and actor (messages, reactions, agent sessions) |
+| `orchestration/connectors/mention/` | Finds the agents a person tagged and the people, places and links a message refers to |
+| `orchestration/connectors/github/` | The GitHub peer: trigger (webhooks), sink (one comment per run, reviews with inline findings, check runs, commit check reads) and actor; the model never approves (`ErrNoApproval`), and only a host hook (`Config.MayApprove`) may |
+| `orchestration/connectors/cron/` | The schedule peer: a trigger only |
+| `orchestration/membership/`, `orchestration/egress/` | Which agents are members of which channels and what wakes them; delivery of a run's events to sinks by channel and type prefix |
+| `orchestration/credential/` | The credential seam: `Source.Token(ctx, connector, Subject{App or User})`, and `Client`, an `*http.Client` that asks the source on every request |
+| `orchestration/signature/`, `orchestration/deliverystate/` | Inbound webhook authentication (a security boundary); a sink's message handle and rendering kept across replicas |
+| `orchestration/wirecodes/` | The flow sentinels' wire codes, registered on import |
 | `agent/tui/` | Bubbletea interactive + verbose streaming TUI |
 | `agent/agenttest/` | Test models (ScriptedProvider, FunctionModel, the tool-call emulator) and MockTool |
 | `rag/knowledge/` | Knowledge graph public API (`knowledge.New`, query helpers) |
@@ -190,7 +190,7 @@ Angular conventional commits enforced by gitit:
 - Every ledger and queue backend passes `ledgertest.Run` or `queuetest.Run` from its own tests.
 - `Attempt` (the fencing token, up on every claim) and `Failures` (the retry budget, up only on a failed `Release` or an expiry reclaim) stay separate; settle and re-enqueue never touch `Failures`.
 - Record keys are `name#occurrence`, scoped under the parent's key: a breaking input or output change is a new activity name.
-- Names stored in databases or on the wire keep their spelling (`durable.anchor.*` codes, `durable_*` tables).
+- The workflow errors use `durable.workflow.*` codes. The engine uses `durable_*` tables.
 
 ## Sandbox rules
 
@@ -199,13 +199,13 @@ Angular conventional commits enforced by gitit:
 - Keep the DAG one way: only `controlplane` imports `controlplane`; `task`, `workspace`, `metrics`, `ngac` and `isolate/egress` import only the standard library, and no sandbox package imports saige outside `sandbox/` (`wirecodes` is the one bridge).
 - New backends implement the existing interfaces (`workspace.Workspace`, `node.Factory`, `runner.Executor`, `isolate.Driver`, `metrics.Recorder`); every `isolate.Driver` passes `isolatetest.Run`, with `Isolated: true` when it isolates.
 - No durable queue here: tasks run in process. Retried runs belong to `durable/`.
-- Runtime names keep their spelling (`playscape.*` container labels, `/run/playscape`, the `playscape` proxy user): running instances and images depend on them.
+- Sandbox runtime names use the sandbox prefix (`sandbox.*` container labels, `/run/sandbox`, the `sandbox` proxy user): running instances and images depend on them.
 
-## Flow rules
+## Orchestration rules
 
-- **Every event type has a renderer.** A type is registered once in the `flow/event` catalog with its decoder, a byte-stable renderer and its `Sensitive` and `OptIn` flags; the catalog test fails without a renderer. `type` is the only discriminator and carries the version: a breaking change to a body is a new `.vN` type, never an edit. A known type whose data does not decode is an error; only an unknown type becomes `event.Unknown`.
+- **Every event type has a renderer.** A type is registered once in the `orchestration/event` catalog with its decoder, a byte-stable renderer and its `Sensitive` and `OptIn` flags; the catalog test fails without a renderer. `type` is the only discriminator and carries the version: a breaking change to a body is a new `.vN` type, never an edit. A known type whose data does not decode is an error; only an unknown type becomes `event.Unknown`.
 - **Subscriptions are default deny.** An empty tenant, channel list or type list matches nothing; there is no "everything" subscription. A control channel matches only a subscription that names it exactly. Opt-in families (`run.usage`, `run.context`) arrive only when named.
-- **One Runtime seam.** A turn runs through `turn.Runtime` and nothing else. Only `flow/turn/native` and `flow/definition` reach saige's agent loop and providers; the rest of flow imports saige's types alone (`flow/turn/imports_test.go`). Sandboxing is a decorator around any Runtime, never a second path.
+- **One Runtime seam.** A turn runs through `turn.Runtime` and nothing else. Only `orchestration/turn/native` and `orchestration/definition` reach saige's agent loop and providers; the rest of orchestration imports saige's types alone (`orchestration/turn/imports_test.go`). Sandboxing is a decorator around any Runtime, never a second path.
 - **Pins fail closed.** A run pins its definition at accept (name, version, saige digest, sub-agent versions, policy hash) and its thread history up to a sequence, and every attempt verifies both. A moved digest, a missing row or an empty digest fails the run terminally. Never re-resolve "latest" inside a workflow body.
 - **Volatile content goes last.** Tools and system prompt, then history, then the request, then its files, so a long thread's prompt cache stays warm.
 - **A run's events have one writer.** Only the attempt executing a run publishes its `run.*` events. Anything addressed to a run goes to its control channel.
@@ -213,14 +213,14 @@ Angular conventional commits enforced by gitit:
 - **Usage is counted once, from what an attempt relayed**, keyed by its accounting id, inside the memoized activity; cost comes only from saige's price catalog, as integer micro-units.
 - **A parked run decides from its records.** A question's resolution is a write-once event record; the body never reads the clock or a request to decide. An attempt runs at most one turn. A run never waits for another run in its turn: delegation parks the parent on the child's ending.
 - **An approval is a second pair of eyes.** `Runtime.Answer` refuses an approval from the requester unless the pinned Policy sets `self_approval`, and admits only the Policy's approvers when it names them.
-- **Tenant is never read from a request body.** flow has no transport; the host sets the tenant and actor from the caller's credential. A host that lets callers publish refuses the `control` scheme and the `run.*` types.
+- **Tenant is never read from a request body.** Orchestration has no transport; the host sets the tenant and actor from the caller's credential. A host that lets callers publish refuses the `control` scheme and the `run.*` types.
 - **Sensitive bodies stay in.** A body marked `Sensitive` is rendered to the model but left out of egress and logs unless the subscriber opts in. `Envelope.Private` is never serialized.
 - **Who a turn acts for comes from the run's record**, never from the task input, trigger context or anything a model produced.
-- **`flow/signature` is a security boundary.** It is the only thing between the public internet and starting a run. Any change needs tests for constant-time comparison, verify-before-parse, the replay window, malformed input and duplicated headers. Default is always deny.
+- **`orchestration/signature` is a security boundary.** It is the only thing between the public internet and starting a run. Any change needs tests for constant-time comparison, verify-before-parse, the replay window, malformed input and duplicated headers. Default is always deny.
 - **Sinks are idempotent and an ingress adapter chooses no agent.** Render one message per run and edit it, never one per delta; an ingress adapter publishes a typed event on the surface's channel with the agents and references the text names.
 - **The model never approves a pull request; a host hook may.** The model's review tool submits `COMMENT` or `REQUEST_CHANGES` only, and an `APPROVE` through it is refused whatever the host allows. The one approval path is the review sink, and only when `Config.MayApprove` says yes on an open, ready pull request whose head is still the reviewed commit, under a single-use grant; nil refuses with `ErrNoApproval`. Do not add another.
 - **A credential is never a fallback.** A `credential.Source` answers for the subject asked for or returns `ErrNoCredential`; a person's call never acts with the app's token, and a token never reaches a log (`Token.String` redacts).
-- Names stored in databases or on the wire keep their spelling (`fiber_*` tables, `fiber://`, `fiber.*` kinds and record keys).
+- Orchestration stores and events use the orchestration prefix (`orchestration_*` tables, `orchestration://`, `orchestration.*` kinds and record keys).
 
 ## Code Style
 

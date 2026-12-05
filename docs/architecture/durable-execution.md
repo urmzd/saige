@@ -1,7 +1,7 @@
 # Durable execution
 
 Two engines make a run durable. `agent/durable/local` keeps runs on one machine's filesystem.
-`agent/durable/anchor` runs them on a anchor ledger and queue, such as Postgres tables; see [the anchor engine](#the-anchor-engine).
+`agent/durable/workflow` runs them on a ledger and queue, such as Postgres tables; see [the workflow engine](#the-workflow-engine).
 Most of this page describes the local engine. The contracts for approvals, uncertain steps and budget receipts are the same in both.
 
 ## The local engine
@@ -183,16 +183,16 @@ The engine does not provide encryption, a retention service, or a portable expor
 Each update rewrites the snapshot. Large or long-running workloads need a different storage backend.
 `Engine.List` reads every run's snapshot, `Engine.Leased` tells a live worker from a run orphaned by a crash, and `Engine.Delete` removes a finished run.
 
-## The anchor engine
+## The workflow engine
 
-`agent/durable/anchor` runs an agent as a workflow on saige's [durable engine](durable-engine.md) (`github.com/urmzd/saige/durable`).
+`agent/durable/workflow` runs an agent as a workflow on saige's [durable engine](durable-engine.md) (`github.com/urmzd/saige/durable`).
 It keeps runs and their step records in a ledger and delivers run IDs to workers through a queue.
 `ledger.NewMemory` and `queue.NewMemory` form a complete single-process system.
 `github.com/urmzd/saige/durable/adapters/postgres` maps both onto Postgres tables the host owns, so Postgres is the only infrastructure.
 The adapter validates the tables and never migrates them; `pgledger.RecommendedDDL` and `pgqueue.RecommendedDDL` return suggested DDL.
 
 ```go
-engine := anchor.New(lgr, q) // any anchor ledger and queue
+engine := workflow.New(lgr, q) // any workflow ledger and queue
 wf := engine.Register("reviewer.v3", func(runID string) *agent.Agent {
     a, err := agent.New(agent.Config{Provider: configuredProvider, Tools: tools})
     if err != nil {
@@ -216,12 +216,12 @@ if errors.Is(err, types.ErrSuspended) {
 
 The run ID is the idempotency key. Starting an existing run with the same workflow and input is a no-op; a different input returns `ErrConflict`.
 The workflow name is the compatibility contract for recorded runs. Give a workflow a new name when its recorded steps would no longer replay.
-Every worker must come from `Engine.Worker`, so it resolves the registered workflows. Keep anchor's default JSON codec.
+Every worker must come from `Engine.Worker`, so it resolves the registered workflows. Keep workorchestration's default JSON codec.
 
-Each provider call and tool call is a anchor step, keyed by its stable step name.
+Each provider call and tool call is a workflow step, keyed by its stable step name.
 On every claim the workflow runs from the top: recorded steps return their results, and the first unrecorded step executes.
-Steps run one at a time, because anchor derives record keys from call order. Durable tool calls are therefore sequential.
-A tool step's context carries anchor's idempotency key under `types.ToolContextIdempotencyKey`; pass it to an external service that drops duplicate requests.
+Steps run one at a time, because workflow derives record keys from call order. Durable tool calls are therefore sequential.
+A tool step's context carries workorchestration's idempotency key under `types.ToolContextIdempotencyKey`; pass it to an external service that drops duplicate requests.
 
 An approval or interrupt is a durable event. The run records the request and parks: it leaves the queue, stays pending and holds no worker.
 `Decide` and `Router().Reply` record the reply once and enqueue the run, which replays to the waiting call and continues.
@@ -233,9 +233,9 @@ The run parks with `ErrIndeterminate` and does not call the step again.
 `Inspect` lists the step with its saved budget reservation. `Reconcile(ctx, runID, step, &result)` records the verified result; a nil result permits one more attempt and keeps the uncertain charge.
 A tool that returns an error is a recorded result, not an uncertain step. A panic is uncertain.
 
-| Feature | `agent/durable/local` | `agent/durable/anchor` |
+| Feature | `agent/durable/local` | `agent/durable/workflow` |
 | --- | --- | --- |
-| Storage | Private directory, one file per run | Any anchor ledger and queue; Postgres tables in production |
+| Storage | Private directory, one file per run | Any workflow ledger and queue; Postgres tables in production |
 | Workers | One process lock per run | Any number of workers; fenced, time-bounded leases |
 | Agent per run | Factory passed to `Run` | Factory passed to `Register`, called with the run ID |
 | Approvals and interrupts | `Decide`, `Router`, `Inspect` | `Decide`, `Router`, `Inspect`; the run parks off the queue |
@@ -257,4 +257,4 @@ A tool that returns an error is a recorded result, not an uncertain step. A pani
 
 Kubernetes can place and restart workers. It does not replace these contracts.
 Do not use this local lock as a distributed lease on a shared network filesystem.
-The anchor engine supplies the shared lease, fencing, queue and transactional record store. Account-level limits across runs remain host accounting.
+The workflow engine supplies the shared lease, fencing, queue and transactional record store. Account-level limits across runs remain host accounting.

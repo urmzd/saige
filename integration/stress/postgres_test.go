@@ -24,7 +24,7 @@ import (
 	"github.com/urmzd/saige/agent"
 	"github.com/urmzd/saige/agent/agenttest"
 	"github.com/urmzd/saige/agent/cache/memcache"
-	"github.com/urmzd/saige/agent/durable/anchor"
+	"github.com/urmzd/saige/agent/durable/workflow"
 	"github.com/urmzd/saige/agent/notify"
 	"github.com/urmzd/saige/agent/types"
 	"github.com/urmzd/saige/internal/must"
@@ -503,7 +503,7 @@ func TestDurableWorkersCompete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := anchor.New(lgr, q)
+	e := workflow.New(lgr, q)
 
 	var modelCalls, toolRuns sync.Map
 	wf := e.Register("stress", func(runID string) *agent.Agent {

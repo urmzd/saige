@@ -89,7 +89,7 @@ A `tool.Provider` builds a family of tools by one mechanism, labelled by a `tool
 | `/work` | The run's own files; commands start here; `Files()` on the host | Read and write, removed at `Close` |
 | `/project` | The project's base snapshot; `Project()` on the host | Read only inside, written by the host, removed at `Close` |
 | `/me` | The requester's volume; `Me()` on the host | Read and write, removed at `Close` |
-| `/run/playscape` | The directory shared with the connectors compartment | Read and write |
+| `/run/sandbox` | The directory shared with the connectors compartment | Read and write |
 
 Each instance has its own `/project` and `/me`, created empty by the driver. They are not part of the `Spec`, so they never change its `Key` or which warm instance a lease gets: the host fills them through `Project()` and `Me()` after the lease and reads `/me` back before `Release`. No host directory is ever mounted into an instance.
 

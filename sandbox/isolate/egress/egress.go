@@ -236,7 +236,7 @@ func (g *Gate) Revoke(id string) {
 
 // ProxyUser is the user name in the proxy URL; the gate ignores it and
 // reads the token from the password.
-const ProxyUser = "playscape"
+const ProxyUser = "sandbox"
 
 // ProxyURL is the proxy URL a sandbox uses to reach the gate at addr
 // ("host:port", as the sandbox sees it) with token.
@@ -331,7 +331,7 @@ func (p Policy) match(host string, port int) (Rule, bool) {
 func (g *Gate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	gr := g.authenticate(r)
 	if gr == nil {
-		w.Header().Set("Proxy-Authenticate", `Basic realm="playscape egress"`)
+		w.Header().Set("Proxy-Authenticate", `Basic realm="sandbox egress"`)
 		http.Error(w, "egress: proxy authentication required", http.StatusProxyAuthRequired)
 		g.cfg.OnDecision(Decision{Method: r.Method, Host: r.Host, Reason: "no valid token"})
 		return

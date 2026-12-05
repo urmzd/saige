@@ -18,7 +18,7 @@ Full API reference: [pkg.go.dev/github.com/urmzd/saige/eval/harness](https://pkg
 | `Script` | One scripted multi-turn eval case: named system prompts plus ordered turns (turn 0 synthesizes, later turns edit). |
 | `Flow` | Strategy for driving a script through the model; built-ins are `BaseFlow` and `StatelessFlow`. The flows of a runner act as its variants |
 | `Runner` | Runs flows over scripts with bounded concurrency, skips completed ones, writes `metrics.json` per script, and can resume a stored run and gate the result |
-| `DefaultMetrics` | Generic metrics document: per-flow turn metrics, totals, and comparisons against the first flow over the edit turns both flows completed |
+| `DefaultMetrics` | Generic metrics document: per-orchestration turn metrics, totals, and comparisons against the first flow over the edit turns both flows completed |
 
 ## Corpus Layout
 
@@ -158,7 +158,7 @@ saige evals list --store eval-results
 
 ## Built-in Flows
 
-`BaseFlow` regenerates the full artifact each turn inside one growing conversation. `StatelessFlow` sends only the current artifact plus the edit instruction each turn; when it runs after `BaseFlow` in the same script it seeds from the base flow's artifact instead of making its own synthesis call, so the comparison starts from identical content.
+`BaseFlow` regenerates the full artifact each turn inside one growing conversation. `StatelessFlow` sends only the current artifact plus the edit instruction each turn; when it runs after `BaseFlow` in the same script it seeds from the base orchestration's artifact instead of making its own synthesis call, so the comparison starts from identical content.
 
 ## Custom Flows
 

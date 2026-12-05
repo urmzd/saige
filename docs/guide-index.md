@@ -45,12 +45,12 @@ For a first run, follow [Run your first tool call](README.md). For package-level
 | [Batch processing](guides/batch.md) | Vendor batch APIs at half price, the local fallback, durable jobs, budget, evals, `agent.RunBatch` |
 | [Durable execution](architecture/durable-execution.md) | Local engine and anchor on Postgres, saved approvals, uncertain steps, reconciliation, budget receipts |
 | [Durable engine](architecture/durable-engine.md) | `durable/`: ledger, queue, worker and replay, the Postgres adapters, capabilities |
-| [Flow](architecture/flow.md) | `flow/`: events on a channel bus and the durable turn: stopping, compaction, usage, parking |
-| [Event union](architecture/flow-events.md) | The envelope, types and catalog, channels, definitions and pins, the Runtime seam |
-| [Agent sessions](architecture/flow-sessions.md) | Session keys, child calls, governance, budgets |
-| [Slack connector](architecture/flow-slack.md) | What Slack publishes, references, delivery, stopping a session |
-| [GitHub connector](architecture/flow-github.md) | Webhooks, mentions, reviews (never approvals), check runs, credentials |
-| [GitHub feedback](architecture/flow-github-feedback.md) | Reactions, replies, resolutions and suggestions as feedback; review recovery |
+| [Flow](architecture/orchestration.md) | `orchestration/`: events on a channel bus and the durable turn: stopping, compaction, usage, parking |
+| [Event union](architecture/orchestration-events.md) | The envelope, types and catalog, channels, definitions and pins, the Runtime seam |
+| [Agent sessions](architecture/orchestration-sessions.md) | Session keys, child calls, governance, budgets |
+| [Slack connector](architecture/orchestration-slack.md) | What Slack publishes, references, delivery, stopping a session |
+| [GitHub connector](architecture/orchestration-github.md) | Webhooks, mentions, reviews (never approvals), check runs, credentials |
+| [GitHub feedback](architecture/orchestration-github-feedback.md) | Reactions, replies, resolutions and suggestions as feedback; review recovery |
 | [Sandbox](architecture/sandbox.md) | `sandbox/`: confined tools, NGAC, pools, isolated instances, the egress gate |
 | [Replay design](architecture/durable-replay.md) | Record identity, the claim protocol, failure modes, park and resume |
 | [Cache contracts](architecture/cache-contracts.md) | Cache identity, provider cache modes, known limits |

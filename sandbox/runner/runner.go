@@ -114,7 +114,7 @@ func (l Local) Run(ctx context.Context, req Request, logs io.Writer) (Result, er
 	}
 	dir := l.Dir
 	if dir == "" {
-		tmp, err := os.MkdirTemp("", "playscape-run-*")
+		tmp, err := os.MkdirTemp("", "sandbox-run-*")
 		if err != nil {
 			return Result{}, fmt.Errorf("runner: local: workdir: %w", err)
 		}

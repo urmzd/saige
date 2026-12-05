@@ -24,7 +24,7 @@ saige already has most of the parts:
 - `saige import` copies `.claude/skills`, `.codex/skills` and Cursor rules
   into `.agents/skills`. `saige export` writes a definition into each
   harness's own format.
-- `flow/connectors/github` reads files at an immutable commit
+- `orchestration/connectors/github` reads files at an immutable commit
   (`github_read_file`) and marks what it reads as untrusted data.
 
 What is missing is one pure reader that turns a file tree into a typed
@@ -164,7 +164,7 @@ chooses, never in this package:
 | Reader | Where | Notes |
 |---|---|---|
 | `os.Root.FS()` | the standard library | A local checkout. `os.Root` still follows a link that stays inside the root, so it does not keep a link from reaching a refused folder; `Discover` does that itself (below). |
-| `github.TreeFS(ctx, api, ref, sha)` | `flow/connectors/github` | One recursive tree read at a full SHA, then blob reads by path. A truncated tree is an error, never a partial manifest. A link is reported as a link and never resolved. |
+| `github.TreeFS(ctx, api, ref, sha)` | `orchestration/connectors/github` | One recursive tree read at a full SHA, then blob reads by path. A truncated tree is an error, never a partial manifest. A link is reported as a link and never resolved. |
 | `workspace.FS(ws)` | `sandbox/workspace` | A snapshot the host placed, read through the enforcement point. Never the run's working directory, which the agent can change. |
 
 `Discover` opens only candidate files: names in the table above, and
@@ -206,7 +206,7 @@ whole-manifest budget before every read.
 ## Runtime contract
 
 `turn.Input` gains one field, plain data with no saige imports, so the
-`flow/turn` import rule holds:
+`orchestration/turn` import rule holds:
 
 ```go
 type Input struct {
@@ -227,7 +227,7 @@ type RepositoryContext struct {
 ```
 
 It must be the same on every attempt. A host stores the manifest by content
-(for example in `flow/blob`) at accept and passes its digest; an attempt that
+(for example in `orchestration/blob`) at accept and passes its digest; an attempt that
 reads a different digest fails, as a moved definition digest does.
 
 Every runtime follows these rules:
@@ -269,8 +269,8 @@ Per runtime:
 
 | Runtime | What it does |
 |---|---|
-| `flow/turn/native` | Renders rule 1 and 2, adds the skills to its catalog, wraps its file tools for rule 3, emits rule 6. |
-| `flow/turn/sandbox` | Passes `Input.Repository` through unchanged. Skill resources are read from the snapshot, never from the instance. |
+| `orchestration/turn/native` | Renders rule 1 and 2, adds the skills to its catalog, wraps its file tools for rule 3, emits rule 6. |
+| `orchestration/turn/sandbox` | Passes `Input.Repository` through unchanged. Skill resources are read from the snapshot, never from the instance. |
 | A program that reads files itself (Claude Code, Codex CLI, Gemini CLI as the model) | The host writes a **projection**: only the manifest's files, re-emitted in that program's own layout (`CLAUDE.md`, `.claude/skills/...`, or `AGENTS.md`, `.agents/skills/...`) by the same writer `saige export` uses, in a directory the program reads. The program never sees the repository's executable configuration (next section). |
 
 ### What is never read or projected

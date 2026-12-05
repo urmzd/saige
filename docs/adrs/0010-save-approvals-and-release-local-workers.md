@@ -13,6 +13,6 @@ For example, an independent read can finish while a write waits for approval.
 Decisions require the original run revision and an idempotency key. Changed decisions and expired requests fail.
 The host authenticates users and preserves separate decisions when its interface groups approvals.
 A local process lock protects one run. Remote workers still need a shared lease and fencing contract.
-The `types.InterruptRouter` contract is served by the in-process router and both durable engines (`local.Engine.Router`, `anchor.Engine.Router`).
-The anchor engine records each interrupt and each reply as a ledger record. A run waiting for a reply parks off the queue and holds no worker; the reply's record plus an enqueue resumes it.
+The `types.InterruptRouter` contract is served by the in-process router and both durable engines (`local.Engine.Router`, `workflow.Engine.Router`).
+The workflow engine records each interrupt and each reply as a ledger record. A run waiting for a reply parks off the queue and holds no worker; the reply's record plus an enqueue resumes it.
 Because the reply is a write-once record, a repeated reply is a no-op and a changed one is refused.
