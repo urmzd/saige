@@ -94,13 +94,27 @@ func (c *Client) listCatalog(ctx context.Context) (Catalog, *mcpsdk.ClientSessio
 	}
 	defer done()
 	cat := Catalog{Server: c.spec.Name, CapturedAt: time.Now()}
+	var budget *byteBudget
+	if !c.IsLocal() {
+		ctx = withResponsePageBudget(ctx, c.spec.Name, "tools/list", c.spec.maxResponsePages())
+		budget = newByteBudget("tool catalog", c.spec.maxCatalogBytes())
+	}
 	// The iterator follows pagination; a single ListTools call would silently
 	// drop every tool after the first page.
 	for t, err := range session.Tools(ctx, nil) {
 		if err != nil {
 			return Catalog{}, session, fmt.Errorf("mcp: list tools on %q: %w", c.spec.Name, err)
 		}
-		cat.Tools = append(cat.Tools, catalogTool(t))
+		if budget != nil && len(cat.Tools) >= c.spec.maxResponseItems() {
+			return Catalog{}, session, fmt.Errorf("mcp: list tools on %q exceeds the %d-item limit", c.spec.Name, c.spec.maxResponseItems())
+		}
+		tool := catalogTool(t)
+		if budget != nil {
+			if err := budget.take(len(tool.Name), len(tool.Description), len(tool.InputSchema)); err != nil {
+				return Catalog{}, session, fmt.Errorf("mcp: list tools on %q: %w", c.spec.Name, err)
+			}
+		}
+		cat.Tools = append(cat.Tools, tool)
 	}
 	sort.Slice(cat.Tools, func(i, j int) bool { return cat.Tools[i].Name < cat.Tools[j].Name })
 

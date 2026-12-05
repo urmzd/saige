@@ -194,6 +194,10 @@ func TestSpecValidationOfNewFields(t *testing.T) {
 		{"token on local", ServerSpec{Name: "a", Command: "x", TokenFunc: tok}, false},
 		{"token and Authorization header", ServerSpec{Name: "a", URL: "https://x", TokenFunc: tok, Headers: map[string]string{"authorization": "Bearer y"}}, false},
 		{"negative concurrency", ServerSpec{Name: "a", URL: "https://x", MaxConcurrent: -1}, false},
+		{"negative response bytes", ServerSpec{Name: "a", URL: "https://x", MaxResponseBytes: -1}, false},
+		{"negative response pages", ServerSpec{Name: "a", URL: "https://x", MaxResponsePages: -1}, false},
+		{"negative response items", ServerSpec{Name: "a", URL: "https://x", MaxResponseItems: -1}, false},
+		{"negative catalog bytes", ServerSpec{Name: "a", URL: "https://x", MaxCatalogBytes: -1}, false},
 		{"negative retry", ServerSpec{Name: "a", URL: "https://x", Retry: &RetryPolicy{MaxAttempts: -1}}, false},
 	}
 	for _, tt := range tests {
@@ -251,6 +255,7 @@ func TestPoolRefusesToShareAcrossPolicies(t *testing.T) {
 		{"different http client", func(*ServerSpec) {}, func(s *ServerSpec) { s.HTTPClient = &http.Client{} }, false},
 		{"different idempotent tools", func(*ServerSpec) {}, func(s *ServerSpec) { s.IdempotentTools = []string{"wipe"} }, false},
 		{"different limits", func(*ServerSpec) {}, func(s *ServerSpec) { s.MaxResultBytes = 1 }, false},
+		{"different wire limits", func(*ServerSpec) {}, func(s *ServerSpec) { s.MaxResponseBytes = 1 }, false},
 		{"equal retry policies share", func(s *ServerSpec) { s.Retry = DefaultRetryPolicy() }, func(s *ServerSpec) { s.Retry = DefaultRetryPolicy() }, true},
 	}
 	for _, tt := range tests {
