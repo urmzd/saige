@@ -175,6 +175,21 @@ type ServerSpec struct {
 	// MaxConcurrent bounds in-flight calls to this server. Excess calls wait,
 	// within their own timeout. Zero means unlimited.
 	MaxConcurrent int
+	// MaxResponseBytes caps each encoded response or server-sent event from a
+	// remote server before JSON or base64 decoding. Zero uses
+	// DefaultMaxResponseBytes. It cannot be disabled.
+	MaxResponseBytes int64
+	// MaxResponsePages caps pages followed by one remote catalog listing. Zero
+	// uses DefaultMaxResponsePages. It cannot be disabled.
+	MaxResponsePages int
+	// MaxResponseItems caps decoded items retained by one remote listing,
+	// resource read, prompt render, or tool result. Zero uses
+	// DefaultMaxResponseItems. It cannot be disabled.
+	MaxResponseItems int
+	// MaxCatalogBytes caps aggregate names, descriptions and schemas retained
+	// by one remote tool, resource or prompt listing. Zero uses
+	// DefaultMaxCatalogBytes. It cannot be disabled.
+	MaxCatalogBytes int64
 	// MaxResultBytes caps the text in one tool result: text blocks, embedded
 	// resource text, and structured content. Zero uses DefaultMaxResultBytes;
 	// negative disables the cap.
@@ -239,6 +254,9 @@ func (s ServerSpec) Validate() error {
 	}
 	if s.MaxConcurrent < 0 {
 		return fmt.Errorf("mcp: server %q: MaxConcurrent must not be negative", s.Name)
+	}
+	if s.MaxResponseBytes < 0 || s.MaxResponsePages < 0 || s.MaxResponseItems < 0 || s.MaxCatalogBytes < 0 {
+		return fmt.Errorf("mcp: server %q: response limits must not be negative", s.Name)
 	}
 	return nil
 }
@@ -363,9 +381,6 @@ func (c *Client) dial(ctx context.Context) (*mcpsdk.ClientSession, error) {
 // credential layer sits below retry so every attempt resolves a fresh token.
 func (c *Client) httpClient() *http.Client {
 	spec := c.spec
-	if len(spec.Headers) == 0 && spec.TokenFunc == nil && spec.Retry == nil && spec.ConnectRetry == nil {
-		return spec.HTTPClient
-	}
 	credentialed := len(spec.Headers) > 0 || spec.TokenFunc != nil
 	base := http.DefaultTransport
 	out := &http.Client{}
@@ -375,6 +390,7 @@ func (c *Client) httpClient() *http.Client {
 			base = spec.HTTPClient.Transport
 		}
 	}
+	base = &messageLimitTransport{base: base, max: spec.maxResponseBytes()}
 	if credentialed {
 		origin := originFromString(spec.URL)
 		base = &headerTransport{base: base, headers: spec.Headers, token: spec.TokenFunc, origin: origin}
@@ -402,7 +418,9 @@ func (c *Client) httpClient() *http.Client {
 			idempotent: c.isIdempotent,
 		}
 	}
-	out.Transport = base
+	// Page accounting sits above retries: another attempt for one page does
+	// not consume a page or look like a repeated cursor.
+	out.Transport = &pageLimitTransport{base: base}
 	return out
 }
 
@@ -924,10 +942,13 @@ func cloneArgs(args map[string]any) map[string]any {
 // so an MCP-sourced fact lands in the same registry, with the same numbering,
 // as one the provider found through its own web search.
 //
-// Content is bounded by the spec's result limits. The SDK has already decoded
-// the response, so this bounds the transcript and journal footprint, not
-// memory.
+// Content is bounded by the spec's result limits. Remote responses have also
+// passed the encoded message limit before the SDK decodes JSON and base64;
+// these limits separately bound the transcript and journal footprint.
 func (t *serverTool) convert(res *mcpsdk.CallToolResult) types.ToolResult {
+	if !t.client.IsLocal() && len(res.Content) > t.client.spec.maxResponseItems() {
+		return errorResult("mcp: tool %s on %q returned %d content items, limit %d", t.remote, t.server, len(res.Content), t.client.spec.maxResponseItems())
+	}
 	out := types.ToolResult{IsError: res.IsError}
 	lim := newResultLimits(t.client.spec)
 	hasText := false
