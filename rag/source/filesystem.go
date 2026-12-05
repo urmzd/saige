@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"mime"
 	"os"
 	"path"
@@ -60,6 +61,8 @@ var IgnoreFiles = []string{".gitignore", ".saigeignore"}
 // .gitignore or .saigeignore files in the walked tree. Rules are checked in
 // that order, then Exclude, Include, and Extensions. A skipped directory is
 // not descended into, so nothing under it can be re-included.
+// Only regular files are fetched; symbolic links and other special entries
+// are refused.
 //
 // FetchWithSkips reports what was skipped; SyncSource uses it so that a
 // skipped file is never pruned as absent.
@@ -112,6 +115,11 @@ func (s *Filesystem) FetchWithSkips(ctx context.Context) ([]types.RawDocument, [
 	if err := validateGlobs(s.Exclude, "exclude"); err != nil {
 		return nil, nil, err
 	}
+	root, err := os.OpenRoot(s.Dir)
+	if err != nil {
+		return nil, nil, fmt.Errorf("open filesystem root %s: %w", s.Dir, err)
+	}
+	defer func() { _ = root.Close() }()
 
 	var docs []types.RawDocument
 	var skipped []types.SkippedSource
@@ -130,29 +138,32 @@ func (s *Filesystem) FetchWithSkips(ctx context.Context) ([]types.RawDocument, [
 	skip := func(p string, dir bool, reason string) error {
 		if dir {
 			skipped = append(skipped, types.SkippedSource{SourceURI: p + string(filepath.Separator), Prefix: true, Reason: reason})
-			return filepath.SkipDir
+			return fs.SkipDir
 		}
 		skipped = append(skipped, types.SkippedSource{SourceURI: p, Reason: reason})
 		return nil
 	}
 
-	walkFn := func(p string, info os.FileInfo, err error) error {
+	walkFn := func(rel string, entry fs.DirEntry, err error) error {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return ctxErr
 		}
 		if err != nil {
-			if info != nil && info.IsDir() && s.ContinueOnError {
+			if entry != nil && entry.IsDir() && s.ContinueOnError {
 				errs = append(errs, err)
-				return filepath.SkipDir
+				return fs.SkipDir
 			}
 			return fail(err)
 		}
-		rel, err := filepath.Rel(s.Dir, p)
+		info, err := entry.Info()
 		if err != nil {
 			return fail(err)
 		}
-		rel = filepath.ToSlash(rel)
+		p := filepath.Join(s.Dir, filepath.FromSlash(rel))
 		isDir := info.IsDir()
+		if !isDir && !info.Mode().IsRegular() {
+			return fail(fmt.Errorf("read %s: not a regular file (%s)", p, info.Mode().Type()))
+		}
 		if rel != "." {
 			if reason := s.skipReason(rel, isDir, ignores); reason != "" {
 				return skip(p, isDir, reason)
@@ -163,17 +174,14 @@ func (s *Filesystem) FetchWithSkips(ctx context.Context) ([]types.RawDocument, [
 				return skip(p, true, SkipNotRecursive)
 			}
 			if !s.NoIgnoreFiles {
-				if err := ignores.load(p, rel, limit); err != nil {
+				if err := ignores.load(root, rel, p, limit); err != nil {
 					return fail(err)
 				}
 			}
 			return nil
 		}
-		if limit >= 0 && info.Size() > limit {
-			return fail(fmt.Errorf("read %s: %w: %d bytes exceeds %d", p, ErrTooLarge, info.Size(), limit))
-		}
 
-		data, err := readFile(p, limit)
+		data, opened, err := readFile(root, filepath.FromSlash(rel), info, limit)
 		if err != nil {
 			return fail(fmt.Errorf("read %s: %w", p, err))
 		}
@@ -182,12 +190,12 @@ func (s *Filesystem) FetchWithSkips(ctx context.Context) ([]types.RawDocument, [
 			SourceURI:        p,
 			MIMEType:         detectMIME(p),
 			Data:             data,
-			SourceModifiedAt: info.ModTime(),
+			SourceModifiedAt: opened.ModTime(),
 		})
 		return nil
 	}
 
-	if err := filepath.Walk(s.Dir, walkFn); err != nil {
+	if err := fs.WalkDir(root.FS(), ".", walkFn); err != nil {
 		return nil, nil, err
 	}
 	return docs, skipped, errors.Join(errs...)
@@ -224,15 +232,77 @@ func (s *Filesystem) skipReason(rel string, isDir bool, ignores ignoreSet) strin
 	return ""
 }
 
-// readFile reads path with the size limit enforced on the bytes actually
-// read, which also covers files that grow after the size check.
-func readFile(path string, limit int64) ([]byte, error) {
-	f, err := os.Open(path) //nolint:gosec // path comes from filepath.Walk of a trusted root
-	if err != nil {
-		return nil, err
+// filesystemOpenAttempts bounds retries when an ordinary atomic file replace
+// races a fetch. A path that keeps changing is refused rather than chased.
+const filesystemOpenAttempts = 8
+
+// openRegular opens name through root only when it is a regular file and the
+// opened file is the entry that was inspected. The final Lstat also refuses a
+// symlink to that same file. Root confinement prevents a replaced parent or
+// final link from escaping the configured directory.
+func openRegular(root *os.Root, name string, seen fs.FileInfo) (*os.File, fs.FileInfo, error) {
+	for range filesystemOpenAttempts {
+		if seen == nil {
+			var err error
+			seen, err = root.Lstat(name)
+			if err != nil {
+				return nil, nil, err
+			}
+		}
+		if !seen.Mode().IsRegular() {
+			return nil, nil, fmt.Errorf("not a regular file (%s)", seen.Mode().Type())
+		}
+
+		file, err := root.Open(name)
+		if errors.Is(err, fs.ErrNotExist) {
+			seen = nil
+			continue
+		}
+		if err != nil {
+			return nil, nil, err
+		}
+		opened, err := file.Stat()
+		if err != nil {
+			_ = file.Close()
+			return nil, nil, err
+		}
+		if !opened.Mode().IsRegular() {
+			_ = file.Close()
+			return nil, nil, fmt.Errorf("not a regular file (%s)", opened.Mode().Type())
+		}
+		current, currentErr := root.Lstat(name)
+		if currentErr == nil && current.Mode().IsRegular() && os.SameFile(seen, opened) && os.SameFile(opened, current) {
+			return file, opened, nil
+		}
+		_ = file.Close()
+		if currentErr != nil {
+			if errors.Is(currentErr, fs.ErrNotExist) {
+				seen = nil
+				continue
+			}
+			return nil, nil, currentErr
+		}
+		if !current.Mode().IsRegular() {
+			return nil, nil, fmt.Errorf("not a regular file (%s)", current.Mode().Type())
+		}
+		seen = current
 	}
-	defer func() { _ = f.Close() }()
-	return readLimited(f, limit)
+	return nil, nil, errors.New("file kept changing while being opened")
+}
+
+// readFile reads name through root with the size limit enforced both before
+// and during the read, covering files that grow after they are opened.
+func readFile(root *os.Root, name string, seen fs.FileInfo, limit int64) ([]byte, fs.FileInfo, error) {
+	file, opened, err := openRegular(root, name, seen)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer func() { _ = file.Close() }()
+	if limit >= 0 && opened.Size() > limit {
+		return nil, nil, fmt.Errorf("%w: %d bytes exceeds %d", ErrTooLarge, opened.Size(), limit)
+	}
+	data, err := readLimited(file, limit)
+	return data, opened, err
 }
 
 func (s *Filesystem) matchesExtension(path string) bool {
