@@ -10,7 +10,7 @@ import (
 )
 
 // The gob blobs in this directory were written by the release before typed
-// parts (see its fixturegen directory).
+// parts.
 const legacyGob = "../testdata/legacy/durable/gob/"
 
 var png = []byte("\x89PNG\r\n\x1a\nfixture-image")

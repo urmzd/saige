@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/saige/agent/projectcontext"
-	"github.com/urmzd/saige/flow/connectors/github"
+	"github.com/urmzd/saige/orchestration/connectors/github"
 )
 
 const treeSHA = "0123456789abcdef0123456789abcdef01234567"

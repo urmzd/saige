@@ -10,7 +10,7 @@ serving model's error.
 
 ## Unknown tool names, the own session, and Gemini's default_api: prefix
 
-What changes for existing callers of the agent loop, `flow/runtime` and the Gemini adapter:
+What changes for existing callers of the agent loop, `orchestration/runtime` and the Gemini adapter:
 
 | Change | Effect |
 | --- | --- |
@@ -21,7 +21,7 @@ What changes for existing callers of the agent loop, `flow/runtime` and the Gemi
 
 ## A step limit per agent, and a forced final answer in flow
 
-What changes for existing callers of the agent loop, `flow/turn`, `flow/turn/native`, `flow/runtime`, `flow/message` and the Slack and GitHub connectors:
+What changes for existing callers of the agent loop, `orchestration/turn`, `orchestration/turn/native`, `orchestration/runtime`, `orchestration/message` and the Slack and GitHub connectors:
 
 | Change | Effect |
 | --- | --- |
@@ -34,7 +34,7 @@ What changes for existing callers of the agent loop, `flow/turn`, `flow/turn/nat
 | `run.completed.v1` gains `forced` and `forced_reason` | Additive and left out when not forced, so a body written before reads as not forced, and readers that do not know the fields ignore them. The renderer still renders the answer alone. |
 | A parent reads a note with the answer of a called run that was forced: `[the delegated run reached its step limit (...) and was made to answer without tools; its answer may be incomplete]` | Before, a called run at its limit failed and the parent read "the delegated run failed: max iterations reached". A called run that was stopped and had said something now reaches its parent's model the same way, with `[the delegated run was stopped: ...]` before its partial answer. Before, the note was dropped when there was text. |
 | `render.View` gains `Forced` and `ForcedReason`, and the Slack and GitHub sinks add "stopped at its step limit: the answer may be incomplete" under a forced answer | The run's status stays `completed`. A GitHub check's conclusion stays `neutral` unless a host's `Conclusion` hook, which can now read `View.Forced`, says otherwise. |
-| `flow/message` ends a forced run with the new stop reason `step_limit` (`message.StopStepLimit`) | Before, it was `end_turn`. A reader that treats any stop reason it does not know as a failure must accept `step_limit` as a completed message. |
+| `orchestration/message` ends a forced run with the new stop reason `step_limit` (`message.StopStepLimit`) | Before, it was `end_turn`. A reader that treats any stop reason it does not know as a failure must accept `step_limit` as a completed message. |
 
 ## A dead sandbox instance is an error, and gVisor needs release 20261116
 
@@ -56,8 +56,8 @@ What changes for existing callers of the agent loop, the durable engines, flow a
 | --- | --- |
 | A tool call that sends a JSON string for a top-level property declared as an array or an object runs with the decoded value, when the string holds exactly one JSON value of that type (`types.CoerceToolArgs`) | Before, the call was refused with `property "edits" must be array, got string`, and the model had to repeat it. Gates, `ApprovalPolicy` grants, flow `Approving` tools, `BeforeTool` hooks and the tool now get the decoded slice or map, with numbers as `json.Number`. The decoded value takes the same check as one sent decoded. A string is never valid for such a property, so no call that passed before changes. |
 | Strings that are not JSON, are empty, hold JSON of another type or more than one value, or are over 1 MiB are still refused, with the same error | A string for a string, integer, number or boolean property is never parsed. A string nested inside an object or array argument is passed as sent. |
-| The conversation, the `PartEnd` tool call and flow's `run.delta.tool.call.v1` keep the arguments as the model sent them | A resumed or replayed call decodes them again with the tool's current schema, so a call parked while a property was a string runs with the decoded value after its schema becomes an array. |
-| A person approves the call as the model sent it: the `MarkerDelta`, the recorded `types.ApprovalRequest`, flow's approval question and the saige-mcp elicitation show the model's arguments | The approved call runs with what they decode to. The request a durable runner records does not change with the tool's schema, so a resume after a schema change completes. In the agent loop, a call a gate or a person rewrote is asked about as it will run. |
+| The conversation, the `PartEnd` tool call and orchestration's `run.delta.tool.call.v1` keep the arguments as the model sent them | A resumed or replayed call decodes them again with the tool's current schema, so a call parked while a property was a string runs with the decoded value after its schema becomes an array. |
+| A person approves the call as the model sent it: the `MarkerDelta`, the recorded `types.ApprovalRequest`, orchestration's approval question and the saige-mcp elicitation show the model's arguments | The approved call runs with what they decode to. The request a durable runner records does not change with the tool's schema, so a resume after a schema change completes. In the agent loop, a call a gate or a person rewrote is asked about as it will run. |
 | saige-mcp checks a call's arguments against the tool's schema before it asks for approval or runs the tool | Before, the bridge passed any arguments to the tool. A call missing a required property, or with a value of the wrong type, now gets an "invalid tool arguments" error result. |
 | `types.ValidateToolArgs` is unchanged and decodes nothing | A host that checks tool arguments itself and wants the new behavior calls `types.CoerceToolArgs` and passes on the arguments it returns. |
 
@@ -86,8 +86,8 @@ What changes for existing callers of the agent loop, `flow` and the Anthropic ad
 | `DefaultContinuePrompt` joins the branch only once the continuation has added to the answer | Before, it was written as the continuation started. A continuation that fails, or adds nothing, now leaves the branch ending with the partial answer, so `Agent.Continue` can resume it. A branch whose continuation answered reads as before. |
 | `MaxIterForceFinal`: a forced answer cut short with no answer kept, or in a tool call, returns an error that matches both the limit's error and `types.ErrResponseTruncated` | Before, an empty one ended the run without an error and with no answer, and one cut in a tool call returned the truncation alone. `errors.Is(err, types.ErrMaxIterations)` now holds for both. |
 | The ACP server answers a turn the output limit cut short with the `max_tokens` stop reason, also when the run failed for it | Before, a cut-off tool call was answered with an internal error. The run's error decides: a `*types.ResponseTruncatedError` whose finish reason is the output limit, as the agent loop and the adapters report one. A stream that only ended early, with no finish reason, is still an error. |
-| `flow` does not retry a turn the output limit cut short (`flow/turn/failure`) | Before, the turn was run again up to the worker's attempt limit, each attempt spending the whole limit. The run now fails on the first attempt. A tripped guardrail and a run whose tool calls kept failing are still retried, also with an output limit under them, and so is a stream that only ended early. |
-| A requested `run.delta.tool.call.v1` is repeated while the model writes the call's arguments, with `arguments_bytes` so far | One event each time the arguments pass another `event.ToolArgumentsStep` (1 KiB), with the same `id`, `name` and `parent` and no `arguments`. A reader that counts a call per `requested` event counts one call several times: key a call by its `id` within its `parent`. `flow/message` and the Slack and GitHub connectors already do. |
+| `flow` does not retry a turn the output limit cut short (`orchestration/turn/failure`) | Before, the turn was run again up to the worker's attempt limit, each attempt spending the whole limit. The run now fails on the first attempt. A tripped guardrail and a run whose tool calls kept failing are still retried, also with an output limit under them, and so is a stream that only ended early. |
+| A requested `run.delta.tool.call.v1` is repeated while the model writes the call's arguments, with `arguments_bytes` so far | One event each time the arguments pass another `event.ToolArgumentsStep` (1 KiB), with the same `id`, `name` and `parent` and no `arguments`. A reader that counts a call per `requested` event counts one call several times: key a call by its `id` within its `parent`. `orchestration/message` and the Slack and GitHub connectors already do. |
 | `anthropic.WithEagerToolInput()` is new | Additive. It sets `eager_input_streaming` on the tools the caller defines, so their input streams as the model writes it and the progress above is spread over the call. Without it Anthropic holds each tool input back until it is whole. The API then checks nothing of the input; the agent loop does. Leave it unset behind a gateway that may not know the field. |
 | The embedded catalog (revision `2026-11-27.1`) gives the `claude-haiku-4`, `claude-sonnet-4` and `claude-opus-4` family rows a maximum output of 64,000 tokens | Before, they reported 0, so a caller that set a request's output cap from `ModelCapabilities.MaxOutputTokens` fell back to the adapter's 4096. The figure is what the API reports for claude-haiku-4-5, claude-sonnet-4-5 and claude-opus-4-5. An output cap set on a request for those rows is now checked against 64,000, and the max-output dial is lowered to it. `claude-3-7-sonnet` is retired and stays 0. |
 
@@ -125,34 +125,6 @@ What changes for existing callers:
 | The CLI's default Google embedding model is gemini-embedding-2 at 768 dimensions, on the Gemini API only | The Gemini API retired text-embedding-004. A store built with it must be ingested again: the vector size is the same, but vectors from two models are not comparable. Vertex AI still serves text-embedding-004 and keeps it as its default. |
 | Anthropic entries run without `ANTHROPIC_API_KEY` after `ant auth login` | `provider.Build`, `preset.Build` and the CLI accept an Anthropic model when `provider.AnthropicLogin` finds a profile, `ANTHROPIC_AUTH_TOKEN` or workload identity federation. `ANTHROPIC_API_KEY` still wins. An entry with a `base_url` still needs a key. |
 | `openai.WithProviderName`, `provider.Config.Surface` and `google.WithEmbedDimensions` are new | Additive. Existing constructors are unchanged. |
-
-## The GitHub connector, cron, membership and egress move into saige
-
-`github.com/urmzd/orchagent/flow/{connectors/github,connectors/cron,membership,egress}` are now under `github.com/urmzd/saige/flow/`. Change the import prefix. Two breaking changes come with the GitHub connector: agents never approve a pull request, so `PrepareReview` takes `(Review, []ContextFile)` and refuses `APPROVE` with `ErrNoApproval`, and `Config.AllowReviewApproval` and `Config.AllowReviewApprovalFor` are gone. The Jira and webhook connectors, the author tools and the dispatcher did not move. New: `flow/credential`, the seam a connector's API client takes its token through (`credential.Client(src, connector, subject, nil)`).
-
-## The Slack connector moves into saige
-
-`github.com/urmzd/orchagent/flow/connectors/slack` is now `github.com/urmzd/saige/flow/connectors/slack`, with `flow/connectors`, `flow/connectors/mention`, `flow/signature` and `flow/deliverystate`. Change the import prefix; the API, the `slack://` addresses and the stored delivery state are unchanged. The connector now also reports the people, channels and links a message refers to (`Request.References`).
-
-## The event runtime moves into saige
-
-`github.com/urmzd/orchagent/flow/...` is now `github.com/urmzd/saige/flow/...` for the event union, the bus, definitions, sessions and threads, the turn seam and its runtimes, and the durable turn (`flow/runtime`). Change the import prefix. The alias packages under `flow/turn/native` are gone: import `agent/types` (for `saigetypes`), `agent/agenttest` (for `turn/native/agenttest`) and `rag/types` (for `ragtypes`) instead; the names are the same. Stored and wire names (`fiber_*` tables, `fiber://`, `fiber.*` kinds and record keys) are unchanged. The `flow.App` composition root, `Ask` and `Reply`, and the session handle did not move: build `runtime.New` directly. Flow's Postgres tests read `SAIGE_TEST_POSTGRES_DSN` (they read `FLOW_POSTGRES_TEST_URL`). Import `github.com/urmzd/saige/flow/wirecodes` for its side effect to keep `errors.Is` working on flow errors after they cross saige's wire codec.
-
-## The sandbox moves into saige
-
-`github.com/urmzd/orchagent/sandbox` is now `github.com/urmzd/saige/sandbox`: change the import prefix. The API and the runtime names (`playscape.*` labels, `/run/playscape`) are unchanged. The Kubernetes Job runner (`runner/k8s`), the `cli` tool provider and the `sandbox` command did not move. To keep `errors.Is` working on sandbox errors after they cross saige's wire codec, import `github.com/urmzd/saige/sandbox/wirecodes` for its side effect.
-
-## The durable engine moves into saige
-
-`github.com/urmzd/orchagent/durable` is now `github.com/urmzd/saige/durable`, and saige no longer requires orchagent. Change `github.com/urmzd/orchagent/durable` to `github.com/urmzd/saige/durable` in every import, including the Postgres adapters (`durable/adapters/postgres/pgledger`, `pgqueue`, `pgkit`). The API, the `durable.anchor.*` wire codes and the Postgres tables are unchanged. The Redis queue (`durable/adapters/redis/redisqueue`), the `durable` ledger inspector and the engine's examples did not move; `pgqueue` covers the queue on Postgres alone. The Postgres adapters' integration tests now read `SAIGE_TEST_POSTGRES_DSN` (they read `DURABLE_POSTGRES_URL`).
-
-## Durable backend moves to orchagent
-
-`github.com/urmzd/anchor` is archived. `agent/durable/anchor` now builds on `github.com/urmzd/orchagent/durable` and its Postgres adapter, whose API is unchanged. If you import anchor's ledger, queue or Postgres adapter yourself, change `github.com/urmzd/anchor/pkg/...` to `github.com/urmzd/orchagent/durable/...` and `github.com/urmzd/anchor/adapters/postgres/...` to `github.com/urmzd/orchagent/durable/adapters/postgres/...`. The saige package path, the `durable.anchor.*` wire codes and the Postgres tables are unchanged.
-
-## Anchor backend rename
-
-The durable backend package moves from `agent/durable/duraturo` to `agent/durable/anchor`, backed by `github.com/urmzd/anchor` and its Postgres adapter. Update imports; the shared `SAIGE_TEST_POSTGRES_DSN` test setting is unchanged. The wire error codes are `durable.anchor.*` (they were `durable.duraturo.*`): upgrade every process that exchanges errors together. Recorded runs still replay: the replay fixtures under `agent/internal/testdata/legacy` hold no backend name. Their generator, `fixturegen`, imports the release it records, which predates the rename.
 
 ## Existing upgrade guidance
 

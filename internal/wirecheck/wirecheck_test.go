@@ -16,7 +16,7 @@ import (
 	p1 "github.com/urmzd/saige/agent/batch"
 	p2 "github.com/urmzd/saige/agent/definition"
 	p3 "github.com/urmzd/saige/agent/definition/bind"
-	p4 "github.com/urmzd/saige/agent/durable/anchor"
+	p4 "github.com/urmzd/saige/agent/durable/workflow"
 	p5 "github.com/urmzd/saige/agent/durable/local"
 	p6 "github.com/urmzd/saige/agent/mcp"
 	p7 "github.com/urmzd/saige/agent/memory"
@@ -43,30 +43,30 @@ import (
 	p26 "github.com/urmzd/saige/eval/online"
 	p27 "github.com/urmzd/saige/eval/pgstore"
 	p28 "github.com/urmzd/saige/eval/store"
-	faddress "github.com/urmzd/saige/flow/address"
-	fattachment "github.com/urmzd/saige/flow/attachment"
-	fattachmentintake "github.com/urmzd/saige/flow/attachment/intake"
-	fattachmentresolve "github.com/urmzd/saige/flow/attachment/resolve"
-	fblob "github.com/urmzd/saige/flow/blob"
-	fbus "github.com/urmzd/saige/flow/bus"
-	fconnector "github.com/urmzd/saige/flow/connector"
-	f4cron "github.com/urmzd/saige/flow/connectors/cron"
-	f4github "github.com/urmzd/saige/flow/connectors/github"
-	f4credential "github.com/urmzd/saige/flow/credential"
-	fdefinition "github.com/urmzd/saige/flow/definition"
-	f4egress "github.com/urmzd/saige/flow/egress"
-	fevent "github.com/urmzd/saige/flow/event"
-	feventlegacy "github.com/urmzd/saige/flow/event/legacy"
-	fisolation "github.com/urmzd/saige/flow/isolation"
-	f4membership "github.com/urmzd/saige/flow/membership"
-	fruntime "github.com/urmzd/saige/flow/runtime"
-	fsession "github.com/urmzd/saige/flow/session"
-	fsignature "github.com/urmzd/saige/flow/signature"
-	fthread "github.com/urmzd/saige/flow/thread"
-	fturn "github.com/urmzd/saige/flow/turn"
-	fturnnative "github.com/urmzd/saige/flow/turn/native"
-	fturnsandbox "github.com/urmzd/saige/flow/turn/sandbox"
-	_ "github.com/urmzd/saige/flow/wirecodes"
+	faddress "github.com/urmzd/saige/orchestration/address"
+	fattachment "github.com/urmzd/saige/orchestration/attachment"
+	fattachmentintake "github.com/urmzd/saige/orchestration/attachment/intake"
+	fattachmentresolve "github.com/urmzd/saige/orchestration/attachment/resolve"
+	fblob "github.com/urmzd/saige/orchestration/blob"
+	fbus "github.com/urmzd/saige/orchestration/bus"
+	fconnector "github.com/urmzd/saige/orchestration/connector"
+	f4cron "github.com/urmzd/saige/orchestration/connectors/cron"
+	f4github "github.com/urmzd/saige/orchestration/connectors/github"
+	f4credential "github.com/urmzd/saige/orchestration/credential"
+	fdefinition "github.com/urmzd/saige/orchestration/definition"
+	f4egress "github.com/urmzd/saige/orchestration/egress"
+	fevent "github.com/urmzd/saige/orchestration/event"
+	feventlegacy "github.com/urmzd/saige/orchestration/event/legacy"
+	fisolation "github.com/urmzd/saige/orchestration/isolation"
+	f4membership "github.com/urmzd/saige/orchestration/membership"
+	fruntime "github.com/urmzd/saige/orchestration/runtime"
+	fsession "github.com/urmzd/saige/orchestration/session"
+	fsignature "github.com/urmzd/saige/orchestration/signature"
+	fthread "github.com/urmzd/saige/orchestration/thread"
+	fturn "github.com/urmzd/saige/orchestration/turn"
+	fturnnative "github.com/urmzd/saige/orchestration/turn/native"
+	fturnsandbox "github.com/urmzd/saige/orchestration/turn/sandbox"
+	_ "github.com/urmzd/saige/orchestration/wirecodes"
 	p40 "github.com/urmzd/saige/netguard"
 	p29 "github.com/urmzd/saige/postgres"
 	p30 "github.com/urmzd/saige/rag/bm25retriever"
@@ -130,10 +130,10 @@ func sentinels() []sentinel {
 		{"agent/definition", "ErrInvalid", p2.ErrInvalid},
 		{"agent/definition", "ErrNotFound", p2.ErrNotFound},
 		{"agent/definition/bind", "ErrUnsupported", p3.ErrUnsupported},
-		{"agent/durable/anchor", "ErrClosed", p4.ErrClosed},
-		{"agent/durable/anchor", "ErrConflict", p4.ErrConflict},
-		{"agent/durable/anchor", "ErrFailed", p4.ErrFailed},
-		{"agent/durable/anchor", "ErrIndeterminate", p4.ErrIndeterminate},
+		{"agent/durable/workflow", "ErrClosed", p4.ErrClosed},
+		{"agent/durable/workflow", "ErrConflict", p4.ErrConflict},
+		{"agent/durable/workflow", "ErrFailed", p4.ErrFailed},
+		{"agent/durable/workflow", "ErrIndeterminate", p4.ErrIndeterminate},
 		{"agent/durable/local", "ErrBusy", p5.ErrBusy},
 		{"agent/durable/local", "ErrClosed", p5.ErrClosed},
 		{"agent/durable/local", "ErrConflict", p5.ErrConflict},
@@ -267,86 +267,86 @@ func sentinels() []sentinel {
 		{"eval/store", "ErrInvalidID", p28.ErrInvalidID},
 		{"eval/store", "ErrNotFound", p28.ErrNotFound},
 		{"eval/store", "ErrRunExists", p28.ErrRunExists},
-		{"flow/address", "ErrInvalid", faddress.ErrInvalid},
-		{"flow/attachment", "ErrInvalid", fattachment.ErrInvalid},
-		{"flow/attachment/intake", "ErrBlockedAddress", fattachmentintake.ErrBlockedAddress},
-		{"flow/attachment/intake", "ErrNotAllowed", fattachmentintake.ErrNotAllowed},
-		{"flow/attachment/intake", "ErrRefused", fattachmentintake.ErrRefused},
-		{"flow/attachment/intake", "ErrStatus", fattachmentintake.ErrStatus},
-		{"flow/attachment/intake", "ErrTooManyRedirects", fattachmentintake.ErrTooManyRedirects},
-		{"flow/attachment/resolve", "ErrNotApplicable", fattachmentresolve.ErrNotApplicable},
-		{"flow/attachment/resolve", "ErrUnavailable", fattachmentresolve.ErrUnavailable},
-		{"flow/blob", "ErrCorrupt", fblob.ErrCorrupt},
-		{"flow/blob", "ErrDigestMismatch", fblob.ErrDigestMismatch},
-		{"flow/blob", "ErrInvalid", fblob.ErrInvalid},
-		{"flow/blob", "ErrNotFound", fblob.ErrNotFound},
-		{"flow/blob", "ErrTooLarge", fblob.ErrTooLarge},
-		{"flow/bus", "ErrClosed", fbus.ErrClosed},
-		{"flow/bus", "ErrInvalid", fbus.ErrInvalid},
-		{"flow/bus", "ErrLeaseLost", fbus.ErrLeaseLost},
-		{"flow/bus", "ErrSlowConsumer", fbus.ErrSlowConsumer},
-		{"flow/connector", "ErrNotFound", fconnector.ErrNotFound},
-		{"flow/connector", "ErrUndeliverable", fconnector.ErrUndeliverable},
-		{"flow/connector", "ErrUnsupported", fconnector.ErrUnsupported},
-		{"flow/definition", "ErrConflict", fdefinition.ErrConflict},
-		{"flow/definition", "ErrExists", fdefinition.ErrExists},
-		{"flow/definition", "ErrInvalid", fdefinition.ErrInvalid},
-		{"flow/definition", "ErrNotFound", fdefinition.ErrNotFound},
-		{"flow/definition", "ErrPin", fdefinition.ErrPin},
-		{"flow/definition", "ErrRetired", fdefinition.ErrRetired},
-		{"flow/event", "ErrInvalid", fevent.ErrInvalid},
-		{"flow/event/legacy", "ErrDropped", feventlegacy.ErrDropped},
-		{"flow/event/legacy", "ErrUnknown", feventlegacy.ErrUnknown},
-		{"flow/isolation", "ErrNoConnectors", fisolation.ErrNoConnectors},
-		{"flow/isolation", "ErrReleased", fisolation.ErrReleased},
-		{"flow/isolation", "ErrUnisolated", fisolation.ErrUnisolated},
-		{"flow/runtime", "ErrAnswerUnavailable", fruntime.ErrAnswerUnavailable},
-		{"flow/runtime", "ErrCompactUnavailable", fruntime.ErrCompactUnavailable},
-		{"flow/runtime", "ErrHoldUnavailable", fruntime.ErrHoldUnavailable},
-		{"flow/runtime", "ErrInvalid", fruntime.ErrInvalid},
-		{"flow/runtime", "ErrNoQuestion", fruntime.ErrNoQuestion},
-		{"flow/runtime", "ErrNotAChild", fruntime.ErrNotAChild},
-		{"flow/runtime", "ErrNotAllowed", fruntime.ErrNotAllowed},
-		{"flow/runtime", "ErrNotHeld", fruntime.ErrNotHeld},
-		{"flow/runtime", "ErrQuestionClosed", fruntime.ErrQuestionClosed},
-		{"flow/runtime", "ErrSeqExhausted", fruntime.ErrSeqExhausted},
-		{"flow/runtime", "ErrStopUnavailable", fruntime.ErrStopUnavailable},
-		{"flow/runtime", "ErrStopped", fruntime.ErrStopped},
-		{"flow/session", "ErrBudget", fsession.ErrBudget},
-		{"flow/session", "ErrDenied", fsession.ErrDenied},
-		{"flow/session", "ErrInvalid", fsession.ErrInvalid},
-		{"flow/session", "ErrLimit", fsession.ErrLimit},
-		{"flow/session", "ErrNotFound", fsession.ErrNotFound},
-		{"flow/thread", "ErrGap", fthread.ErrGap},
-		{"flow/thread", "ErrInvalid", fthread.ErrInvalid},
-		{"flow/turn", "ErrInvalid", fturn.ErrInvalid},
-		{"flow/turn/native", "ErrInvalid", fturnnative.ErrInvalid},
-		{"flow/turn/native", "ErrNoSuchTool", fturnnative.ErrNoSuchTool},
-		{"flow/turn/native", "ErrNoSuchToolGroup", fturnnative.ErrNoSuchToolGroup},
-		{"flow/turn/sandbox", "ErrInvalid", fturnsandbox.ErrInvalid},
-		{"flow/signature", "ErrMalformed", fsignature.ErrMalformed},
-		{"flow/signature", "ErrNoSecret", fsignature.ErrNoSecret},
-		{"flow/signature", "ErrSignatureMismatch", fsignature.ErrSignatureMismatch},
-		{"flow/signature", "ErrTimestampSkew", fsignature.ErrTimestampSkew},
-		{"flow/connectors/cron", "ErrExpression", f4cron.ErrExpression},
-		{"flow/connectors/cron", "ErrSchedule", f4cron.ErrSchedule},
-		{"flow/connectors/github", "ErrCommentsChanged", f4github.ErrCommentsChanged},
-		{"flow/connectors/github", "ErrNoApproval", f4github.ErrNoApproval},
-		{"flow/connectors/github", "ErrNoReviews", f4github.ErrNoReviews},
-		{"flow/connectors/github", "ErrHeadMoved", f4github.ErrHeadMoved},
-		{"flow/connectors/github", "ErrNotOwnReview", f4github.ErrNotOwnReview},
-		{"flow/connectors/github", "ErrReadRedirected", f4github.ErrReadRedirected},
-		{"flow/connectors/github", "ErrCheckoutTooLarge", f4github.ErrCheckoutTooLarge},
-		{"flow/connectors/github", "ErrCheckoutRef", f4github.ErrCheckoutRef},
-		{"flow/connectors/github", "ErrCheckoutArchive", f4github.ErrCheckoutArchive},
-		{"flow/connectors/github", "ErrCheckoutNotFound", f4github.ErrCheckoutNotFound},
-		{"flow/connectors/github", "ErrTreeTruncated", f4github.ErrTreeTruncated},
-		{"flow/credential", "ErrNoCredential", f4credential.ErrNoCredential},
-		{"flow/egress", "ErrInvalid", f4egress.ErrInvalid},
-		{"flow/egress", "ErrPanic", f4egress.ErrPanic},
-		{"flow/egress", "ErrRunning", f4egress.ErrRunning},
-		{"flow/membership", "ErrInvalid", f4membership.ErrInvalid},
-		{"flow/membership", "ErrNotFound", f4membership.ErrNotFound},
+		{"orchestration/address", "ErrInvalid", faddress.ErrInvalid},
+		{"orchestration/attachment", "ErrInvalid", fattachment.ErrInvalid},
+		{"orchestration/attachment/intake", "ErrBlockedAddress", fattachmentintake.ErrBlockedAddress},
+		{"orchestration/attachment/intake", "ErrNotAllowed", fattachmentintake.ErrNotAllowed},
+		{"orchestration/attachment/intake", "ErrRefused", fattachmentintake.ErrRefused},
+		{"orchestration/attachment/intake", "ErrStatus", fattachmentintake.ErrStatus},
+		{"orchestration/attachment/intake", "ErrTooManyRedirects", fattachmentintake.ErrTooManyRedirects},
+		{"orchestration/attachment/resolve", "ErrNotApplicable", fattachmentresolve.ErrNotApplicable},
+		{"orchestration/attachment/resolve", "ErrUnavailable", fattachmentresolve.ErrUnavailable},
+		{"orchestration/blob", "ErrCorrupt", fblob.ErrCorrupt},
+		{"orchestration/blob", "ErrDigestMismatch", fblob.ErrDigestMismatch},
+		{"orchestration/blob", "ErrInvalid", fblob.ErrInvalid},
+		{"orchestration/blob", "ErrNotFound", fblob.ErrNotFound},
+		{"orchestration/blob", "ErrTooLarge", fblob.ErrTooLarge},
+		{"orchestration/bus", "ErrClosed", fbus.ErrClosed},
+		{"orchestration/bus", "ErrInvalid", fbus.ErrInvalid},
+		{"orchestration/bus", "ErrLeaseLost", fbus.ErrLeaseLost},
+		{"orchestration/bus", "ErrSlowConsumer", fbus.ErrSlowConsumer},
+		{"orchestration/connector", "ErrNotFound", fconnector.ErrNotFound},
+		{"orchestration/connector", "ErrUndeliverable", fconnector.ErrUndeliverable},
+		{"orchestration/connector", "ErrUnsupported", fconnector.ErrUnsupported},
+		{"orchestration/definition", "ErrConflict", fdefinition.ErrConflict},
+		{"orchestration/definition", "ErrExists", fdefinition.ErrExists},
+		{"orchestration/definition", "ErrInvalid", fdefinition.ErrInvalid},
+		{"orchestration/definition", "ErrNotFound", fdefinition.ErrNotFound},
+		{"orchestration/definition", "ErrPin", fdefinition.ErrPin},
+		{"orchestration/definition", "ErrRetired", fdefinition.ErrRetired},
+		{"orchestration/event", "ErrInvalid", fevent.ErrInvalid},
+		{"orchestration/event/legacy", "ErrDropped", feventlegacy.ErrDropped},
+		{"orchestration/event/legacy", "ErrUnknown", feventlegacy.ErrUnknown},
+		{"orchestration/isolation", "ErrNoConnectors", fisolation.ErrNoConnectors},
+		{"orchestration/isolation", "ErrReleased", fisolation.ErrReleased},
+		{"orchestration/isolation", "ErrUnisolated", fisolation.ErrUnisolated},
+		{"orchestration/runtime", "ErrAnswerUnavailable", fruntime.ErrAnswerUnavailable},
+		{"orchestration/runtime", "ErrCompactUnavailable", fruntime.ErrCompactUnavailable},
+		{"orchestration/runtime", "ErrHoldUnavailable", fruntime.ErrHoldUnavailable},
+		{"orchestration/runtime", "ErrInvalid", fruntime.ErrInvalid},
+		{"orchestration/runtime", "ErrNoQuestion", fruntime.ErrNoQuestion},
+		{"orchestration/runtime", "ErrNotAChild", fruntime.ErrNotAChild},
+		{"orchestration/runtime", "ErrNotAllowed", fruntime.ErrNotAllowed},
+		{"orchestration/runtime", "ErrNotHeld", fruntime.ErrNotHeld},
+		{"orchestration/runtime", "ErrQuestionClosed", fruntime.ErrQuestionClosed},
+		{"orchestration/runtime", "ErrSeqExhausted", fruntime.ErrSeqExhausted},
+		{"orchestration/runtime", "ErrStopUnavailable", fruntime.ErrStopUnavailable},
+		{"orchestration/runtime", "ErrStopped", fruntime.ErrStopped},
+		{"orchestration/session", "ErrBudget", fsession.ErrBudget},
+		{"orchestration/session", "ErrDenied", fsession.ErrDenied},
+		{"orchestration/session", "ErrInvalid", fsession.ErrInvalid},
+		{"orchestration/session", "ErrLimit", fsession.ErrLimit},
+		{"orchestration/session", "ErrNotFound", fsession.ErrNotFound},
+		{"orchestration/thread", "ErrGap", fthread.ErrGap},
+		{"orchestration/thread", "ErrInvalid", fthread.ErrInvalid},
+		{"orchestration/turn", "ErrInvalid", fturn.ErrInvalid},
+		{"orchestration/turn/native", "ErrInvalid", fturnnative.ErrInvalid},
+		{"orchestration/turn/native", "ErrNoSuchTool", fturnnative.ErrNoSuchTool},
+		{"orchestration/turn/native", "ErrNoSuchToolGroup", fturnnative.ErrNoSuchToolGroup},
+		{"orchestration/turn/sandbox", "ErrInvalid", fturnsandbox.ErrInvalid},
+		{"orchestration/signature", "ErrMalformed", fsignature.ErrMalformed},
+		{"orchestration/signature", "ErrNoSecret", fsignature.ErrNoSecret},
+		{"orchestration/signature", "ErrSignatureMismatch", fsignature.ErrSignatureMismatch},
+		{"orchestration/signature", "ErrTimestampSkew", fsignature.ErrTimestampSkew},
+		{"orchestration/connectors/cron", "ErrExpression", f4cron.ErrExpression},
+		{"orchestration/connectors/cron", "ErrSchedule", f4cron.ErrSchedule},
+		{"orchestration/connectors/github", "ErrCommentsChanged", f4github.ErrCommentsChanged},
+		{"orchestration/connectors/github", "ErrNoApproval", f4github.ErrNoApproval},
+		{"orchestration/connectors/github", "ErrNoReviews", f4github.ErrNoReviews},
+		{"orchestration/connectors/github", "ErrHeadMoved", f4github.ErrHeadMoved},
+		{"orchestration/connectors/github", "ErrNotOwnReview", f4github.ErrNotOwnReview},
+		{"orchestration/connectors/github", "ErrReadRedirected", f4github.ErrReadRedirected},
+		{"orchestration/connectors/github", "ErrCheckoutTooLarge", f4github.ErrCheckoutTooLarge},
+		{"orchestration/connectors/github", "ErrCheckoutRef", f4github.ErrCheckoutRef},
+		{"orchestration/connectors/github", "ErrCheckoutArchive", f4github.ErrCheckoutArchive},
+		{"orchestration/connectors/github", "ErrCheckoutNotFound", f4github.ErrCheckoutNotFound},
+		{"orchestration/connectors/github", "ErrTreeTruncated", f4github.ErrTreeTruncated},
+		{"orchestration/credential", "ErrNoCredential", f4credential.ErrNoCredential},
+		{"orchestration/egress", "ErrInvalid", f4egress.ErrInvalid},
+		{"orchestration/egress", "ErrPanic", f4egress.ErrPanic},
+		{"orchestration/egress", "ErrRunning", f4egress.ErrRunning},
+		{"orchestration/membership", "ErrInvalid", f4membership.ErrInvalid},
+		{"orchestration/membership", "ErrNotFound", f4membership.ErrNotFound},
 		{"netguard", "ErrBlocked", p40.ErrBlocked},
 		{"postgres", "ErrEmbeddingDimMismatch", p29.ErrEmbeddingDimMismatch},
 		{"postgres", "ErrExtensionUnavailable", p29.ErrExtensionUnavailable},

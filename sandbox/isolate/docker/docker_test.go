@@ -29,7 +29,7 @@ const testImage = "python:3.13-alpine"
 func TestRunArgsLockTheContainerDown(t *testing.T) {
 	d := &Driver{bin: "docker", runtime: RuntimeGVisor, idle: []string{"sleep", "infinity"}}
 	args := d.runArgs("i-1", container{
-		name: "playscape-i-1", compartment: isolate.Workload, image: "img", user: "1000:1000",
+		name: "sandbox-i-1", compartment: isolate.Workload, image: "img", user: "1000:1000",
 		resources: isolate.Resources{CPUMillis: 250}, network: "none", workDir: "/work", mounts: []string{"type=bind,source=/w,target=/work"},
 	}, map[string]string{"team": "a"})
 	joined := " " + strings.Join(args, " ") + " "
@@ -38,7 +38,7 @@ func TestRunArgsLockTheContainerDown(t *testing.T) {
 		" --security-opt no-new-privileges ", " --security-opt seccomp=/dev/stdin ", " --user 1000:1000 ", " --pids-limit 1088 ",
 		" --memory 536870912 ", " --memory-swap 536870912 ", " --cpus 0.250 ",
 		" --tmpfs /tmp:rw,nosuid,nodev,mode=1777,size=268435456 ", " --init ",
-		" --label playscape.instance=i-1 ", " --label playscape.compartment=workload ", " --label team=a ",
+		" --label sandbox.instance=i-1 ", " --label sandbox.compartment=workload ", " --label team=a ",
 		" --mount type=bind,source=/w,target=/work ", " --entrypoint sleep img infinity ",
 	} {
 		if !strings.Contains(joined, want) {
@@ -400,7 +400,7 @@ func dockerDriver(t *testing.T, cfg Config) (*Driver, isolatetest.Options) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		base = filepath.Join(cache, "playscape-test")
+		base = filepath.Join(cache, "sandbox-test")
 	}
 	if err := os.MkdirAll(base, 0o755); err != nil {
 		t.Fatal(err)
@@ -465,7 +465,7 @@ func TestRuntimeIsHonored(t *testing.T) {
 // A runtime the daemon does not have fails the start, so the runtime flag
 // is passed and honored rather than silently dropped.
 func TestUnknownRuntimeFailsToStart(t *testing.T) {
-	d, opts := dockerDriver(t, Config{Runtime: "playscape-no-such-runtime"})
+	d, opts := dockerDriver(t, Config{Runtime: "sandbox-no-such-runtime"})
 	inst, err := d.Start(context.Background(), isolate.Spec{Image: opts.Image})
 	if !errors.Is(err, isolate.ErrStart) {
 		if inst != nil {

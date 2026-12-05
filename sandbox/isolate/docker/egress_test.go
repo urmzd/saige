@@ -60,8 +60,8 @@ func TestEgressThroughTheGate(t *testing.T) {
 		t.Fatalf("build the gate: %v: %s", err, out)
 	}
 	suffix := isolate.NewID()
-	sandboxNet, upstreamNet := "playscape-test-egress-"+suffix, "playscape-test-upstream-"+suffix
-	gateName, upName, forbiddenName := "playscape-test-gate-"+suffix, "playscape-test-up-"+suffix, "playscape-test-forbidden-"+suffix
+	sandboxNet, upstreamNet := "sandbox-test-egress-"+suffix, "sandbox-test-upstream-"+suffix
+	gateName, upName, forbiddenName := "sandbox-test-gate-"+suffix, "sandbox-test-up-"+suffix, "sandbox-test-forbidden-"+suffix
 	run := func(args ...string) string {
 		t.Helper()
 		out, err := exec.Command("docker", args...).CombinedOutput()

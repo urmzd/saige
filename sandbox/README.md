@@ -66,7 +66,7 @@ func main() {
 	ctx := context.Background()
 
 	// Shared workspace: every node reads and writes the same backend.
-	dir, err := os.MkdirTemp("", "playscape-example-*")
+	dir, err := os.MkdirTemp("", "sandbox-example-*")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -181,13 +181,13 @@ To keep the Docker socket off the machine your program runs on, drive a daemon o
 ```go
 drv, err := docker.New(docker.Config{
 	Host:   "tcp://sandbox.internal:2376",
-	TLSDir: "/etc/playscape/docker-tls",
+	TLSDir: "/etc/sandbox/docker-tls",
 })
 ```
 
 With a remote daemon, `/work`, `/project` and `/me` are Docker volumes on the sandbox host, and `Files()`, `Project()` and `Me()` reach them through `docker exec` in the workload container, so nothing outside the sandbox opens the run's files.
 
-Inside an instance, the run's files are at `/work` (where commands start, and what `lease.Files()` reads and writes from the host), the project at `/project` (read only), the person volume at `/me`, and the socket directory shared with the connectors compartment at `/run/playscape`. Every zero `Spec` field is the strictest choice: no network, no extra mounts, a non-root user, small default limits. `docker.New` refuses a runtime that shares the host kernel (`ErrInsecureRuntime`) unless `Config.InsecureDevelopmentRuntime` is set, for machines without gVisor; it then warns on every `New`. `isolate/local` implements the same interface with no isolation at all, for tests. Every driver runs the `isolatetest` conformance suite, and CI runs it against Docker with both runc and runsc.
+Inside an instance, the run's files are at `/work` (where commands start, and what `lease.Files()` reads and writes from the host), the project at `/project` (read only), the person volume at `/me`, and the socket directory shared with the connectors compartment at `/run/sandbox`. Every zero `Spec` field is the strictest choice: no network, no extra mounts, a non-root user, small default limits. `docker.New` refuses a runtime that shares the host kernel (`ErrInsecureRuntime`) unless `Config.InsecureDevelopmentRuntime` is set, for machines without gVisor; it then warns on every `New`. `isolate/local` implements the same interface with no isolation at all, for tests. Every driver runs the `isolatetest` conformance suite, and CI runs it against Docker with both runc and runsc.
 
 ### Limits
 

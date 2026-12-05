@@ -13,7 +13,7 @@ import (
 )
 
 // legacyDir holds stored data written by the release before typed parts
-// (see its fixturegen directory).
+//.
 const legacyDir = "../internal/testdata/legacy/"
 
 func ptr[T any](v T) *T { return &v }

@@ -1,4 +1,4 @@
-// Package task defines the unit of work that flows through playscape:
+// Package task defines the unit of work that flows through sandbox:
 // submitted by a program or by an agent spawning a sub-task, and run by an
 // agent execution node. It is a leaf package: every other layer speaks
 // these types without depending on one another.

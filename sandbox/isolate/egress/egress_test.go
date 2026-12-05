@@ -406,7 +406,7 @@ func TestPolicyValidate(t *testing.T) {
 
 func TestProxyEnv(t *testing.T) {
 	env := ProxyEnv("gate:3128", "tok")
-	if env["HTTPS_PROXY"] != "http://playscape:tok@gate:3128" || env["http_proxy"] != env["HTTPS_PROXY"] {
+	if env["HTTPS_PROXY"] != "http://sandbox:tok@gate:3128" || env["http_proxy"] != env["HTTPS_PROXY"] {
 		t.Fatalf("env %v", env)
 	}
 	if v, ok := env["NO_PROXY"]; !ok || v != "" {

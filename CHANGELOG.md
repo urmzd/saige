@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+- Rename `saige/flow/...` to `saige/orchestration/...` and `agent/durable/anchor` to `agent/durable/workflow`. Change import paths in callers. The moved packages keep their functionality.
+- Replace the Fiber namespace in database objects, event sources and durable run records with `orchestration`. Use `durable.workflow.*` for workflow error codes and `sandbox` for sandbox labels, sockets and proxy identity.
+- Drain pending runs and stop all workers before upgrading. Start with a new schema, or migrate existing data offline. The new runtime has no migration or alias for the retired namespaces.
+
 ## 0.74.0 (2026-12-03)
 
 ### Features

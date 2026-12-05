@@ -29,7 +29,7 @@ func main() {
 	ctx := context.Background()
 
 	// Shared workspace: every node reads and writes the same backend.
-	dir, err := os.MkdirTemp("", "playscape-example-*")
+	dir, err := os.MkdirTemp("", "sandbox-example-*")
 	if err != nil {
 		log.Fatal(err)
 	}
