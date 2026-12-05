@@ -36,6 +36,11 @@ func newServeCmd(ctx context.Context) *cobra.Command {
 		agentsReload    time.Duration
 		maxUpload       int64
 		artifactBudget  int64
+		artifactTotal   int64
+		historyBudget   int64
+		replayBudget    int64
+		retainedBudget  int64
+		maxTurns        int
 	)
 	cmd := &cobra.Command{
 		Use:   "serve",
@@ -95,7 +100,9 @@ tools. --deny-after stops asking about a tool after that many denials.`,
 			defer stop()
 
 			opts := serveOptions{token: token, approvalTimeout: approvalTimeout, idleTTL: idleTTL,
-				maxUpload: maxUpload, artifactBudget: artifactBudget}
+				maxUpload: maxUpload, artifactBudget: artifactBudget, artifactTotalBudget: artifactTotal,
+				historyBudget: historyBudget, replayBudget: replayBudget, retainedBudget: retainedBudget,
+				maxTurns: maxTurns}
 			if agentRef != "" {
 				h, err := newAgentHost(ctx, cmd, cf, tools.HarnessOptions{Root: workspace, Network: exec.NetworkPolicy(bashNetwork)}, false)
 				if err != nil {
@@ -172,6 +179,11 @@ tools. --deny-after stops asking about a tool after that many denials.`,
 	f.StringVar(&bashNetwork, "bash-network", string(exec.NetworkDeny), "Network policy for bash: deny (needs an isolating wrapper) or allow")
 	f.Int64Var(&maxUpload, "max-upload", defaultMaxUpload, "Largest artifact upload, in bytes")
 	f.Int64Var(&artifactBudget, "artifact-budget", 256<<20, "Bytes of artifacts one session may hold")
+	f.Int64Var(&artifactTotal, "artifact-total-budget", defaultArtifactTotalBudget, "Bytes of artifacts all sessions may hold")
+	f.Int64Var(&historyBudget, "history-budget", defaultHistoryBudget, "Cumulative request and event bytes one session may retain")
+	f.Int64Var(&replayBudget, "replay-budget", defaultReplayBudget, "Event replay bytes one session may retain")
+	f.Int64Var(&retainedBudget, "retained-budget", defaultRetainedBudget, "History and replay bytes all sessions may retain")
+	f.IntVar(&maxTurns, "max-turns", defaultMaxTurns, "Successful turns one session may retain")
 	f.StringVar(&agentRef, "agent", "", "Serve an agent definition: NAME or NAME@RANGE; each session pins the version it starts with")
 	f.DurationVar(&agentsReload, "agents-reload", 0, "With --agent, reload the definitions this often so new sessions see changes (0 never reloads)")
 	return cmd

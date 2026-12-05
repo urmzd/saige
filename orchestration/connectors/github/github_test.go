@@ -38,9 +38,22 @@ func deliver(t *testing.T, event, delivery, body string) *http.Request {
 	r := httptest.NewRequest(http.MethodPost, "/github/webhook", strings.NewReader(body))
 	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set(github.HeaderEvent, event)
-	r.Header.Set(github.HeaderDelivery, delivery)
+	r.Header.Set(github.HeaderDelivery, deliveryGUID(delivery))
 	r.Header.Set(signature.HeaderGitHubSignature, "sha256="+hex.EncodeToString(mac.Sum(nil)))
 	return r
+}
+
+func deliveryGUID(seed string) string {
+	sum := sha256.Sum256([]byte(seed))
+	encoded := hex.EncodeToString(sum[:16])
+	return encoded[:8] + "-" + encoded[8:12] + "-" + encoded[12:16] + "-" + encoded[16:20] + "-" + encoded[20:]
+}
+
+func expectedWebhookID(body string) string {
+	h := sha256.New()
+	_, _ = h.Write([]byte("orchestration.github.webhook.id.v1\x00"))
+	_, _ = h.Write([]byte(body))
+	return "github:body:v1:" + hex.EncodeToString(h.Sum(nil))
 }
 
 func start(t *testing.T, cfg github.Config) (*github.Connector, <-chan event.Envelope) {
@@ -124,8 +137,8 @@ func TestIssueCommentPublishesAnEventOnTheIssue(t *testing.T) {
 	}
 
 	e := receive(t, tags)
-	if e.ID != "d1f2e3c4-0000-1111-2222-333344445555" {
-		t.Errorf("ID = %q, want the X-GitHub-Delivery guid", e.ID)
+	if want := expectedWebhookID(issueComment); e.ID != want {
+		t.Errorf("ID = %q, want authenticated body identity %q", e.ID, want)
 	}
 	if e.Type != event.TypeGitHubIssueCommentCreated || e.Tenant != "acme" || e.Subject != "issues/42" {
 		t.Errorf("type, tenant, subject = %q, %q, %q", e.Type, e.Tenant, e.Subject)
@@ -374,6 +387,77 @@ func TestAnUnsignedDeliveryIsRefusedBeforeItIsParsed(t *testing.T) {
 		t.Errorf("an unauthenticated delivery raised a tag: %+v", tag)
 	default:
 	}
+}
+
+func TestAuthenticatedBodyDefinesReplayIdentity(t *testing.T) {
+	c, tags := start(t, github.Config{Agents: mention.NewNames("docs-bot"), Tenant: "acme"})
+
+	first := deliver(t, "issue_comment", "first delivery", issueComment)
+	second := deliver(t, "issue_comment", "attacker supplied delivery", issueComment)
+	if first.Header.Get(github.HeaderDelivery) == second.Header.Get(github.HeaderDelivery) {
+		t.Fatal("test deliveries unexpectedly share a transport identifier")
+	}
+	for _, request := range []*http.Request{first, second} {
+		w := httptest.NewRecorder()
+		c.ServeHTTP(w, request)
+		if w.Code != http.StatusOK {
+			t.Fatalf("status = %d, body = %q", w.Code, w.Body.String())
+		}
+	}
+	original, replay := receive(t, tags), receive(t, tags)
+	if original.ID != replay.ID || original.ID != expectedWebhookID(issueComment) {
+		t.Fatalf("replay IDs = %q, %q; want one authenticated body identity", original.ID, replay.ID)
+	}
+
+	distinctBody := strings.Replace(issueComment, "2201234567", "2201234568", 1)
+	c.ServeHTTP(httptest.NewRecorder(), deliver(t, "issue_comment", "legitimate distinct delivery", distinctBody))
+	if distinct := receive(t, tags); distinct.ID == original.ID {
+		t.Fatalf("distinct signed bodies share replay identity %q", distinct.ID)
+	}
+}
+
+func TestWebhookMetadataHeadersAreSingularAndWellFormed(t *testing.T) {
+	tests := []struct {
+		name   string
+		change func(http.Header)
+	}{
+		{"missing event", func(h http.Header) { h.Del(github.HeaderEvent) }},
+		{"duplicate event", func(h http.Header) { h.Add(github.HeaderEvent, "issues") }},
+		{"malformed event", func(h http.Header) { h.Set(github.HeaderEvent, "issue comment") }},
+		{"missing delivery", func(h http.Header) { h.Del(github.HeaderDelivery) }},
+		{"duplicate delivery", func(h http.Header) { h.Add(github.HeaderDelivery, deliveryGUID("other")) }},
+		{"malformed delivery", func(h http.Header) { h.Set(github.HeaderDelivery, "not-a-guid") }},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c, tags := start(t, github.Config{Agents: mention.NewNames("docs-bot")})
+			r := deliver(t, "issue_comment", tc.name, issueComment)
+			tc.change(r.Header)
+			w := httptest.NewRecorder()
+			c.ServeHTTP(w, r)
+			if w.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want 400", w.Code)
+			}
+			select {
+			case e := <-tags:
+				t.Fatalf("malformed metadata published %+v", e)
+			default:
+			}
+		})
+	}
+
+	t.Run("authentication happens first", func(t *testing.T) {
+		c, _ := start(t, github.Config{Agents: mention.NewNames("docs-bot")})
+		r := deliver(t, "issue_comment", "unsigned malformed metadata", issueComment)
+		r.Header.Del(signature.HeaderGitHubSignature)
+		r.Header.Add(github.HeaderDelivery, deliveryGUID("duplicate"))
+		w := httptest.NewRecorder()
+		c.ServeHTTP(w, r)
+		if w.Code != http.StatusUnauthorized {
+			t.Fatalf("status = %d, want authentication failure before metadata parsing", w.Code)
+		}
+	})
 }
 
 func TestThePingGitHubSendsWhenAHookIsCreatedIsAnswered(t *testing.T) {

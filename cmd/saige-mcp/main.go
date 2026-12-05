@@ -31,7 +31,7 @@ func main() {
 	dbDSN := flag.String("db", os.Getenv("SAIGE_DB"), "PostgreSQL DSN (for KG tools) [$SAIGE_DB]")
 	searxngURL := flag.String("searxng-url", os.Getenv("SEARXNG_URL"), "SearXNG base URL [$SEARXNG_URL]")
 	root := flag.String("root", ".", "Root directory for file search/read tools")
-	readOnly := flag.Bool("read-only", false, "Omit every mutating tool (store_knowledge, kg_ingest)")
+	readOnly := flag.Bool("read-only", false, "Omit or deny every mutating tool, including definition-backed agent tools")
 	approval := flag.String("approval", string(approvalElicit), "How marked tools run (every marker kind needs approval): elicit (ask through the MCP client), host (rely on the client's own permission prompt), deny")
 	mcpConfig := flag.String("mcp-config", "", "MCP configuration file (mcpServers) whose servers the mcp pack probes and lists")
 
@@ -125,7 +125,7 @@ func main() {
 		if *agentsDir != "" {
 			set := map[string]bool{}
 			flag.Visit(func(f *flag.Flag) { set[f.Name] = true })
-			at, found, err = newDefinitionTool(ctx, definitionFlags{agentFlags: af, dir: *agentsDir, root: *root, set: set}, registry)
+			at, found, err = newDefinitionTool(ctx, definitionFlags{agentFlags: af, dir: *agentsDir, root: *root, readOnly: *readOnly, set: set}, registry)
 			if err != nil {
 				log.Fatalf("saige-mcp: %v", err)
 			}

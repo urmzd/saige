@@ -255,7 +255,7 @@ func NewExtract(name, version string, byType map[string]types.Extractor) Extract
 // DefaultExtract extracts PDF text with saige's document extractor, the same
 // one saige's RAG ingestion uses, one section per page.
 func DefaultExtract() Extract {
-	return NewExtract("saige-extract", "1", map[string]types.Extractor{
+	return NewExtract("saige-extract", "2", map[string]types.Extractor{
 		attachment.TypePDF: extractor.NewAuto().PartExtractor(),
 	})
 }

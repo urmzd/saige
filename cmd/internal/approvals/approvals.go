@@ -11,6 +11,7 @@ package approvals
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -40,6 +41,9 @@ var (
 	ErrExpired = errors.New("the approval expired")
 	// ErrToken is returned for a malformed token.
 	ErrToken = errors.New("malformed approval token")
+	// ErrArgumentsChanged is returned when a decision is not bound to the
+	// exact arguments recorded for the pending call.
+	ErrArgumentsChanged = errors.New("approval arguments do not match the reviewed digest")
 )
 
 var tokenRE = regexp.MustCompile(`^apr_[0-9a-f]{32}$`)
@@ -68,7 +72,9 @@ type Pending struct {
 	Agent     string         `json:"agent"`
 	Tool      string         `json:"tool"`
 	Arguments map[string]any `json:"arguments,omitempty"`
-	Message   string         `json:"message,omitempty"`
+	// ArgumentsDigest binds a decision to the complete canonical Arguments.
+	ArgumentsDigest string `json:"arguments_sha256"`
+	Message         string `json:"message,omitempty"`
 	// MaxGrant is the widest grant the agent's definition allows; empty
 	// allows every scope.
 	MaxGrant  types.GrantScope `json:"max_grant,omitempty"`
@@ -78,9 +84,10 @@ type Pending struct {
 
 // Decision is a person's answer to a pending call.
 type Decision struct {
-	Approved bool                `json:"approved"`
-	Grant    *types.GrantRequest `json:"grant,omitempty"`
-	Message  string              `json:"message,omitempty"`
+	Approved        bool                `json:"approved"`
+	ArgumentsDigest string              `json:"arguments_sha256"`
+	Grant           *types.GrantRequest `json:"grant,omitempty"`
+	Message         string              `json:"message,omitempty"`
 	// Approver names who decided, such as the OS user.
 	Approver  string    `json:"approver,omitempty"`
 	DecidedAt time.Time `json:"decided_at"`
@@ -139,6 +146,9 @@ func (s *Store) Put(p Pending) error {
 	if err := CheckToken(p.Token); err != nil {
 		return err
 	}
+	if err := bindPendingArguments(&p); err != nil {
+		return err
+	}
 	return writeJSON(s.pendingPath(p.Token), p)
 }
 
@@ -152,6 +162,9 @@ func (s *Store) Get(token string) (Entry, error) {
 		if errors.Is(err, fs.ErrNotExist) {
 			return Entry{}, fmt.Errorf("%w: %s", ErrNotFound, token)
 		}
+		return Entry{}, err
+	}
+	if err := bindPendingArguments(&e.Pending); err != nil {
 		return Entry{}, err
 	}
 	var d Decision
@@ -200,6 +213,9 @@ func (s *Store) Decide(token string, d Decision) error {
 	if !e.ExpiresAt.IsZero() && now.After(e.ExpiresAt) {
 		return fmt.Errorf("%w: %s", ErrExpired, token)
 	}
+	if d.ArgumentsDigest != e.ArgumentsDigest {
+		return fmt.Errorf("%w: %s", ErrArgumentsChanged, token)
+	}
 	if d.Grant != nil {
 		if !d.Approved {
 			return errors.New("a grant requires an approval")
@@ -240,6 +256,35 @@ func (s *Store) Decide(token string, d Decision) error {
 		}
 		return fmt.Errorf("approvals: %w", err)
 	}
+	return nil
+}
+
+// ReviewArguments returns the complete canonical JSON shown to a reviewer and
+// the SHA-256 digest a decision must carry. encoding/json sorts map keys, so
+// the same JSON-compatible argument value has one stable representation.
+func ReviewArguments(args map[string]any) (canonical, digest string, err error) {
+	if args == nil {
+		args = map[string]any{}
+	}
+	raw, err := json.MarshalIndent(args, "", "  ")
+	if err != nil {
+		return "", "", fmt.Errorf("render approval arguments: %w", err)
+	}
+	sum := sha256.Sum256(raw)
+	return string(raw), "sha256:" + hex.EncodeToString(sum[:]), nil
+}
+
+// bindPendingArguments sets a legacy record's missing digest and rejects a
+// record whose arguments no longer match the digest written with it.
+func bindPendingArguments(p *Pending) error {
+	_, digest, err := ReviewArguments(p.Arguments)
+	if err != nil {
+		return err
+	}
+	if p.ArgumentsDigest != "" && p.ArgumentsDigest != digest {
+		return fmt.Errorf("%w: %s", ErrArgumentsChanged, p.Token)
+	}
+	p.ArgumentsDigest = digest
 	return nil
 }
 

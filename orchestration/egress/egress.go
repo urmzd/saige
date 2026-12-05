@@ -262,8 +262,8 @@ type Binding struct {
 }
 
 // Bindings returns what each sink receives: its own subscriptions when it is
-// a connector.Subscriber, and otherwise RunTypes on its own scheme's
-// channels, rendered on each event's channel.
+// a connector.Subscriber, and otherwise RunTypes, including sensitive bodies,
+// on its own scheme's channels, rendered on each event's channel.
 func Bindings(r Resolver) []Binding {
 	var out []Binding
 	for _, s := range r.Sinks() {
@@ -274,8 +274,9 @@ func Bindings(r Resolver) []Binding {
 			continue
 		}
 		out = append(out, Binding{Sink: s, Subscription: connector.Subscription{
-			Channels: []string{s.Name() + "://"},
-			Types:    slices.Clone(RunTypes),
+			Channels:  []string{s.Name() + "://"},
+			Types:     slices.Clone(RunTypes),
+			Sensitive: true,
 		}})
 	}
 	return out
@@ -503,8 +504,12 @@ func (e *Engine) dispatch(ctx context.Context, lanes *sync.WaitGroup, t *term, i
 }
 
 // selected re-checks the subscription, so a backend that delivers more than
-// was asked for never reaches a sink.
+// was asked for never reaches a sink. Sensitive bodies require a separate,
+// explicit grant before the complete envelope is queued for delivery.
 func selected(b Binding, ev event.Envelope) bool {
+	if entry, ok := event.Lookup(ev.Type); ok && entry.Sensitive && !b.Sensitive {
+		return false
+	}
 	return slices.ContainsFunc(b.Channels, func(p string) bool { return event.ChannelHasPrefix(ev.Channel, p) }) &&
 		slices.ContainsFunc(b.Types, func(p string) bool { return event.Selects(p, ev.Type) })
 }

@@ -400,6 +400,25 @@ func TestServeArtifactBudget(t *testing.T) {
 	}
 }
 
+func TestServeArtifactTotalBudget(t *testing.T) {
+	f, _ := partsFixture(t, nil, serveOptions{maxUpload: 8, artifactBudget: 16, artifactTotalBudget: 10})
+	first, second := f.session(), f.session()
+	data := []byte("12345678")
+	if status, _, body := f.raw(http.MethodPost, "/v1/sessions/"+first+"/artifacts", "image/png", data, nil); status != http.StatusCreated {
+		t.Fatalf("first session upload = %d %s", status, body)
+	}
+	status, _, body := f.raw(http.MethodPost, "/v1/sessions/"+second+"/artifacts", "image/png", data, nil)
+	if status != http.StatusInsufficientStorage || !strings.Contains(string(body), codeArtifactsFull) {
+		t.Fatalf("aggregate upload = %d %s", status, body)
+	}
+	if status, _, body := f.raw(http.MethodDelete, "/v1/sessions/"+first, "", nil, nil); status != http.StatusOK {
+		t.Fatalf("delete first session = %d %s", status, body)
+	}
+	if status, _, body := f.raw(http.MethodPost, "/v1/sessions/"+second+"/artifacts", "image/png", data, nil); status != http.StatusCreated {
+		t.Fatalf("upload after release = %d %s", status, body)
+	}
+}
+
 // imageTool returns an image, as a tool that renders a chart would.
 type imageTool struct{ data []byte }
 

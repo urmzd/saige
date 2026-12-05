@@ -54,6 +54,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -380,6 +381,7 @@ func (c *Client) dial(ctx context.Context) (*mcpsdk.ClientSession, error) {
 // credential layer sits below retry so every attempt resolves a fresh token.
 func (c *Client) httpClient() *http.Client {
 	spec := c.spec
+	credentialed := len(spec.Headers) > 0 || spec.TokenFunc != nil
 	base := http.DefaultTransport
 	out := &http.Client{}
 	if spec.HTTPClient != nil {
@@ -389,8 +391,23 @@ func (c *Client) httpClient() *http.Client {
 		}
 	}
 	base = &messageLimitTransport{base: base, max: spec.maxResponseBytes()}
-	if len(spec.Headers) > 0 || spec.TokenFunc != nil {
-		base = &headerTransport{base: base, headers: spec.Headers, token: spec.TokenFunc}
+	if credentialed {
+		origin := originFromString(spec.URL)
+		base = &headerTransport{base: base, headers: spec.Headers, token: spec.TokenFunc, origin: origin}
+		checkRedirect := out.CheckRedirect
+		out.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+			if checkRedirect != nil {
+				if err := checkRedirect(req, via); err != nil {
+					return err
+				}
+			} else if len(via) >= 10 {
+				return errors.New("stopped after 10 redirects")
+			}
+			if !origin.matches(req.URL) {
+				return fmt.Errorf("mcp: refuse credentialed redirect outside the server origin")
+			}
+			return nil
+		}
 	}
 	if spec.Retry != nil || spec.ConnectRetry != nil {
 		base = &retryTransport{
@@ -1033,9 +1050,13 @@ type headerTransport struct {
 	base    http.RoundTripper
 	headers map[string]string
 	token   func(context.Context) (string, error)
+	origin  httpOrigin
 }
 
 func (h *headerTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if !h.origin.matches(req.URL) {
+		return h.base.RoundTrip(req)
+	}
 	// Clone before mutating: RoundTrip must not modify the caller's request.
 	r := req.Clone(req.Context())
 	for k, v := range h.headers {
@@ -1053,6 +1074,46 @@ func (h *headerTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 		}
 	}
 	return h.base.RoundTrip(r)
+}
+
+type httpOrigin struct {
+	scheme string
+	host   string
+	port   string
+}
+
+func originFromString(rawURL string) httpOrigin {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return httpOrigin{}
+	}
+	return originFromURL(u)
+}
+
+func originFromURL(u *url.URL) httpOrigin {
+	if u == nil {
+		return httpOrigin{}
+	}
+	scheme := strings.ToLower(u.Scheme)
+	host := strings.ToLower(u.Hostname())
+	if host == "" || (scheme != "http" && scheme != "https") {
+		return httpOrigin{}
+	}
+	port := u.Port()
+	if port == "" {
+		if scheme == "https" {
+			port = "443"
+		} else {
+			port = "80"
+		}
+	} else if n, err := strconv.Atoi(port); err == nil {
+		port = strconv.Itoa(n)
+	}
+	return httpOrigin{scheme: scheme, host: host, port: port}
+}
+
+func (o httpOrigin) matches(u *url.URL) bool {
+	return o != (httpOrigin{}) && o == originFromURL(u)
 }
 
 // ── Schema conversion ───────────────────────────────────────────────

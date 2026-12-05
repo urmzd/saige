@@ -15,10 +15,9 @@ import (
 const (
 	// HeaderEvent names the event type: issue_comment, pull_request, issues.
 	HeaderEvent = "X-GitHub-Event"
-	// HeaderDelivery is GitHub's own identifier for this delivery, and becomes
-	// the event's id. A redelivery from the UI or a retry after a timeout carries the
-	// same GUID, which is what makes the run idempotency key correct rather than
-	// merely unique.
+	// HeaderDelivery is GitHub's own identifier for this delivery. It is
+	// validated as transport metadata but is not trusted as the event identity,
+	// because GitHub does not include it in the webhook signature.
 	HeaderDelivery = "X-GitHub-Delivery"
 	// HeaderHookID identifies the webhook configuration that sent the event.
 	HeaderHookID = "X-GitHub-Hook-ID"
@@ -159,7 +158,7 @@ type subject struct {
 // members of its channel decide who answers.
 //
 //nolint:gocyclo // one case per GitHub webhook event and action
-func (c *Connector) eventFrom(name, delivery string, h hook) (event.Envelope, bool) {
+func (c *Connector) eventFrom(name, authenticatedID string, h hook) (event.Envelope, bool) {
 	// Ignore bot conversations to prevent loops. Bot-authored commits may still
 	// trigger a review on an explicitly activated PR.
 	if h.Sender.Type == "Bot" && (name != "pull_request" || h.Action != "synchronize") {
@@ -313,20 +312,14 @@ func (c *Connector) eventFrom(name, delivery string, h hook) (event.Envelope, bo
 	if subj.number <= 0 {
 		return event.Envelope{}, false
 	}
-	if (h.Action == "labeled" || h.Action == "synchronize") && delivery == "" {
-		// A label can be removed and reapplied. A synthesized resource key
-		// would collapse distinct requests, so require GitHub's delivery ID.
+	if authenticatedID == "" {
 		return event.Envelope{}, false
-	}
-	if delivery == "" {
-		// GitHub always sends a delivery GUID. Without one, the resource plus
-		// the comment or subject identity is the best stable key available.
-		delivery = name + ":" + h.Repository.FullName + ":" + strconv.Itoa(subj.number) + ":" + strconv.FormatInt(commentID, 10)
 	}
 	if name == "pull_request" && h.Action == "synchronize" {
 		// Different deliveries for the same commit still represent one automatic
-		// review. An explicit human mention retains its independent delivery ID.
-		delivery = "github:commit:" + strings.ToLower(h.Repository.Owner.Login+"/"+h.Repository.Name) + ":" + strconv.Itoa(subj.number) + ":" + strings.ToLower(subj.sha)
+		// review. These fields came from the authenticated body, so this narrower
+		// semantic identity does not reintroduce trust in a mutable header.
+		authenticatedID = "github:commit:" + strings.ToLower(h.Repository.Owner.Login+"/"+h.Repository.Name) + ":" + strconv.Itoa(subj.number) + ":" + strings.ToLower(subj.sha)
 	}
 
 	// When the event is a comment or a review, its own timestamp is when the
@@ -377,7 +370,7 @@ func (c *Connector) eventFrom(name, delivery string, h hook) (event.Envelope, bo
 		return event.Envelope{}, false
 	}
 	return event.Envelope{
-		ID:      delivery,
+		ID:      authenticatedID,
 		Source:  channel.String(),
 		Type:    typ,
 		Subject: strings.Join(channel.Path[1:], "/"),

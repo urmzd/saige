@@ -154,7 +154,10 @@ func presetNames(h *agentHost) []string {
 // the default replaces the definition's.
 func acpBinder(h *agentHost, workspace string) acpBindFunc {
 	return func(ctx context.Context, req acpBindRequest) (agenthost.Agent, error) {
-		b, err := h.bindWith(ctx, req.agent, func(env *bind.Env) error {
+		if req.tree != nil && req.pin == nil {
+			return agenthost.Agent{}, errors.New("ACP conversation tree requires an agent definition pin")
+		}
+		edit := func(env *bind.Env) error {
 			env.Harness.Root = firstNonEmpty(workspace, req.cwd)
 			if len(req.servers) > 0 {
 				merged := maps.Clone(env.MCPServers)
@@ -178,7 +181,16 @@ func acpBinder(h *agentHost, workspace string) acpBindFunc {
 				env.Preset = p
 			}
 			return nil
-		})
+		}
+		var (
+			b   *bind.Bound
+			err error
+		)
+		if req.pin == nil {
+			b, err = h.bindWith(ctx, req.agent, edit)
+		} else {
+			b, err = h.bindPinnedWith(ctx, *req.pin, edit)
+		}
 		if err != nil {
 			return agenthost.Agent{}, err
 		}
@@ -194,6 +206,8 @@ func acpBinder(h *agentHost, workspace string) acpBindFunc {
 type acpBindRequest struct {
 	agent, model, cwd string
 	servers           []mcp.ServerSpec
+	// pin, when set, requires the exact definition tree that owns tree.
+	pin *bind.Pin
 	// tree, when set, is the conversation the agent continues.
 	tree *tree.Tree
 }
@@ -444,7 +458,9 @@ func (s *acpServer) SetSessionConfigOption(ctx context.Context, req acp.SetSessi
 			return acp.SetSessionConfigOptionResponse{}, acp.NewInvalidParams(map[string]any{"error": "unknown model " + value})
 		}
 		next.model = value
-		next.tree = sess.Agent().Agent.Tree()
+		current := sess.Agent()
+		next.pin = &current.Pin
+		next.tree = current.Agent.Tree()
 	default:
 		return acp.SetSessionConfigOptionResponse{}, acp.NewInvalidParams(map[string]any{"error": "unknown config option " + string(v.ConfigId)})
 	}

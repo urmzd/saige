@@ -8,4 +8,5 @@ import agenttypes "github.com/urmzd/saige/agent/types"
 // rename one.
 func init() {
 	agenttypes.RegisterWireSentinel("rag.extractor.no_text", ErrNoText)
+	agenttypes.RegisterWireSentinel("rag.extractor.pdf_limit", ErrPDFLimit)
 }

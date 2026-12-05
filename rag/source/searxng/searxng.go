@@ -91,6 +91,6 @@ func (c *Client) Search(ctx context.Context, query string) ([]Result, error) {
 		}
 	}
 
-	log.Printf("searxng returned %d results for %q", len(results), query)
+	log.Printf("searxng returned %d results", len(results))
 	return results, nil
 }

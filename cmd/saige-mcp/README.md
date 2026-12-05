@@ -64,7 +64,7 @@ The server negotiates MCP protocol `2025-11-25` or older. Protocol `2026-07-28` 
 | `--db` | `SAIGE_DB` | PostgreSQL DSN for KG tools |
 | `--searxng-url` | `SEARXNG_URL` | SearXNG base URL for web search |
 | `--root` | | Root directory for file search/read (default: `.`) |
-| `--read-only` | | Omit every mutating tool (`store_knowledge`, `kg_ingest`) |
+| `--read-only` | | Omit mutating pack tools and reject or deny mutating tools in agent definitions |
 | `--approval` | | How marked tools run: `elicit` (default), `host`, or `deny` |
 | `--mcp-config` | | MCP configuration file (`mcpServers`) for the `mcp` pack |
 | `--agent` | | Agent definition in `--agents-dir` (`NAME` or `NAME@RANGE`), or a catalog preset or `provider/model`, to expose as the agent tool |
@@ -103,7 +103,7 @@ The server treats a marker of any kind, such as `audit` or `rate_limit`, as need
 | `deny` | Refuses every marked tool. |
 
 Every tool is published with MCP annotations. Read-only tools such as `read_file` carry `readOnlyHint`, and marked tools carry `destructiveHint`, so a client can decide which calls to confirm.
-Use `--read-only` to remove the mutating tools entirely.
+Use `--read-only` to omit direct mutating pack tools, reject definitions that request write or exec harness groups, and deny non-read calls from definition-backed agents.
 
 ## Tool Packs
 
