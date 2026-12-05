@@ -51,20 +51,9 @@ func bindTools(ctx context.Context, env *Env, d *definition.Definition, p *parts
 		b.closers = append(b.closers, pool.Close)
 		var clients []namedClient
 		for _, ref := range spec.MCP {
-			server, ok := env.MCPServers[ref.Server]
-			if !ok {
-				return fmt.Errorf("%w: agent %s names MCP server %q, which the host does not configure", ErrUnsupported, d.Name, ref.Server)
-			}
-			if len(ref.Allow) > 0 {
-				if len(server.AllowedTools) > 0 {
-					for _, name := range ref.Allow {
-						if !slices.Contains(server.AllowedTools, name) {
-							return fmt.Errorf("%w: agent %s allows %s from MCP server %s, which the host's configuration does not import",
-								ErrUnsupported, d.Name, name, ref.Server)
-						}
-					}
-				}
-				server.AllowedTools = slices.Clone(ref.Allow)
+			server, err := resolveMCPServer(d.Name, ref, env.MCPServers)
+			if err != nil {
+				return err
 			}
 			c, err := pool.Add(ctx, server)
 			if err != nil {
@@ -95,6 +84,36 @@ func bindTools(ctx context.Context, env *Env, d *definition.Definition, p *parts
 	}
 	p.hold = slices.Clone(spec.Discover)
 	return nil
+}
+
+// CheckMCPServers checks the host's MCP bindings without connecting.
+func CheckMCPServers(d *definition.Definition, servers map[string]mcp.ServerSpec) error {
+	if d.Tools != nil {
+		for _, ref := range d.Tools.MCP {
+			if _, err := resolveMCPServer(d.Name, ref, servers); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func resolveMCPServer(agent string, ref definition.MCPRef, servers map[string]mcp.ServerSpec) (mcp.ServerSpec, error) {
+	server, ok := servers[ref.Server]
+	if !ok {
+		return server, fmt.Errorf("%w: agent %s names MCP server %q, which the host does not configure", ErrUnsupported, agent, ref.Server)
+	}
+	if len(ref.Allow) == 0 {
+		return server, nil
+	}
+	for _, name := range ref.Allow {
+		if len(server.AllowedTools) > 0 && !slices.Contains(server.AllowedTools, name) {
+			return server, fmt.Errorf("%w: agent %s allows %s from MCP server %s, which the host's configuration does not import",
+				ErrUnsupported, agent, name, ref.Server)
+		}
+	}
+	server.AllowedTools = slices.Clone(ref.Allow)
+	return server, nil
 }
 
 // namedClient is an MCP client under the name tools.mcp gives its server.

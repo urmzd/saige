@@ -80,6 +80,7 @@ func newRootCmd(ctx context.Context) *cobra.Command {
 		newCatalogCmd(ctx),
 		newTreeCmd(ctx),
 		newAgentCmd(ctx),
+		newProfileCmd(ctx),
 		newApprovalsCmd(),
 		newACPCmd(ctx),
 		newExportCmd(ctx),

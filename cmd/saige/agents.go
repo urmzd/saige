@@ -224,18 +224,26 @@ func newAgentHost(ctx context.Context, cmd *cobra.Command, cf *commonFlags, harn
 		cleanup()
 		return nil, err
 	}
-	if *agentFlags.mcpConfig != "" {
-		specs, err := mcp.LoadConfig(*agentFlags.mcpConfig)
-		if err != nil {
-			cleanup()
-			return nil, err
-		}
-		h.env.MCPServers = map[string]mcp.ServerSpec{}
-		for _, s := range specs {
-			h.env.MCPServers[s.Name] = s
-		}
+	if h.env.MCPServers, err = configuredMCPServers(); err != nil {
+		cleanup()
+		return nil, err
 	}
 	return h, nil
+}
+
+func configuredMCPServers() (map[string]mcp.ServerSpec, error) {
+	if *agentFlags.mcpConfig == "" {
+		return nil, nil
+	}
+	specs, err := mcp.LoadConfig(*agentFlags.mcpConfig)
+	if err != nil {
+		return nil, err
+	}
+	servers := make(map[string]mcp.ServerSpec, len(specs))
+	for _, spec := range specs {
+		servers[spec.Name] = spec
+	}
+	return servers, nil
 }
 
 // bind resolves ref against the registry as it is now and binds it.
@@ -256,6 +264,11 @@ func (h *agentHost) bindWith(ctx context.Context, ref string, edit func(*bind.En
 			return nil, err
 		}
 	}
+	return h.bindResolved(ctx, ref, res, env)
+}
+
+func (h *agentHost) bindResolved(ctx context.Context, ref string, res *definition.Resolved, env bind.Env) (*bind.Bound, error) {
+	var err error
 	if env.Preset == nil && res.Model == nil {
 		if env.Preset, err = h.defaultPreset(); err != nil {
 			return nil, err

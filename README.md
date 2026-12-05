@@ -42,6 +42,7 @@ Build agents, supply their context and memory, and evaluate the results through 
 - **Streaming agents** with typed message parts, parallel tool calls, sub-agents and handoffs. Use [typed Go functions](docs/guides/func-tools.md), [MCP tools](docs/guides/mcp-client.md) or the built-in [harness tools](docs/guides/harness-tools.md).
 - **Model adapters and routing** for Anthropic, OpenAI, Google and local Ollama, with [catalog presets](docs/reference/catalog.md), retry, fallback and model-neutral [dials](docs/guides/dials.md).
 - **Versioned agent definitions** loaded from Markdown, directories, HTTPS or Postgres. Share one definition across the CLI, HTTP server, MCP and [editor harnesses](docs/guides/harnesses.md). See [agent definitions](docs/guides/agent-definitions.md).
+- **Harness profiles** define entry points and delegation for one or more agents in a [`<profile>.saige.yml` file](docs/guides/agent-definitions.md#harness-profiles).
 - **Approvals and guardrails** for tool execution and model input/output, with [approval policies](docs/architecture/orchestration-policies.md) and [guardrails](docs/guides/guardrails.md).
 - **Context and memory** through branching conversations, hybrid vector/BM25/graph retrieval, citations and approval-gated [long-term memory](docs/guides/memory.md). See [RAG](rag/README.md) and [knowledge graphs](rag/knowledge/README.md).
 - **Durable execution** with resumable local or Postgres-backed runs, response caching and [batch jobs](docs/guides/batch.md). See [durable runs](docs/architecture/durable-execution.md).
