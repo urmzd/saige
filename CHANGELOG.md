@@ -1,5 +1,15 @@
 # Changelog
 
+<!-- sr:release 0.75.0 -->
+## 0.75.0 (2026-12-05)
+
+### Breaking
+
+- cut over to canonical Saige package and runtime names (#230) ([356a86c](https://github.com/urmzd/saige/commit/356a86c58b3dda414af71f2a071580dc9e6b589d))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.74.0...v0.75.0)
+
+
 ## Unreleased
 
 ### Breaking changes
