@@ -129,7 +129,7 @@ func TestAgentToolHonorsMarkersOfItsTools(t *testing.T) {
 				if !strings.Contains(req.Params.Message, "store") {
 					t.Errorf("prompt = %q", req.Params.Message)
 				}
-				return &mcp.ElicitResult{Action: "accept", Content: map[string]any{"approve": tt.approve}}, nil
+				return approvalAnswer(req, tt.approve), nil
 			})
 			res := callAgent(t, cs, "store x")
 			if res.IsError || resultText(res) != "done" {

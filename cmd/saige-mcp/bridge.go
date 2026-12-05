@@ -4,11 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"sort"
 	"strings"
 
 	saigemcp "github.com/urmzd/saige/agent/mcp"
 	agenttypes "github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/saige/cmd/internal/approvals"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -33,6 +33,10 @@ const (
 
 // kindHumanApproval is the marker kind whose message describes an approval.
 const kindHumanApproval = "human_approval"
+
+// approvalDigestField binds an elicitation response to the complete
+// canonical arguments displayed in that request.
+const approvalDigestField = "arguments_sha256"
 
 func parseApprovalMode(s string) (approvalMode, error) {
 	switch m := approvalMode(strings.ToLower(strings.TrimSpace(s))); m {
@@ -143,8 +147,9 @@ func (b bridge) register(server *mcp.Server, tool agenttypes.Tool) {
 		}
 
 		if needsApproval {
-			// The person is asked about the call as the client sent it.
-			if refusal := b.approve(ctx, req.Session, def.Name, marker, args); refusal != "" {
+			// The person is asked about the exact coerced arguments the tool
+			// receives, including values decoded from JSON strings.
+			if refusal := b.approve(ctx, req.Session, def.Name, marker, checked); refusal != "" {
 				return errorResult(refusal), nil
 			}
 		}
@@ -165,6 +170,10 @@ func (b bridge) approve(ctx context.Context, session *mcp.ServerSession, name st
 		return fmt.Sprintf("%s requires human approval, but this MCP client does not support elicitation. "+
 			"Restart saige-mcp with --approval=host to rely on the client's own permission prompt, or with --read-only to drop mutating tools", name)
 	}
+	canonical, digest, err := approvals.ReviewArguments(args)
+	if err != nil {
+		return fmt.Sprintf("%s requires human approval, and its complete arguments could not be rendered: %v", name, err)
+	}
 	message := marker.Message
 	if message == "" {
 		message = name + " needs your approval"
@@ -173,12 +182,13 @@ func (b bridge) approve(ctx context.Context, session *mcp.ServerSession, name st
 		}
 	}
 	res, err := session.Elicit(ctx, &mcp.ElicitParams{
-		Message: message + "\n\nArguments: " + summarizeArgs(args),
+		Message: fmt.Sprintf("%s\n\nTool: %s\nArguments (complete canonical JSON):\n%s\nArguments SHA-256: %s", message, name, canonical, digest),
 		RequestedSchema: parameterSchemaToJSON(agenttypes.ParameterSchema{
 			Type:     agenttypes.SchemaObject,
-			Required: []string{"approve"},
+			Required: []string{"approve", approvalDigestField},
 			Properties: map[string]agenttypes.PropertyDef{
-				"approve": {Type: agenttypes.SchemaBoolean, Description: "Run " + name + " with these arguments"},
+				"approve":           {Type: agenttypes.SchemaBoolean, Description: "Run " + name + " with these complete arguments"},
+				approvalDigestField: {Type: agenttypes.SchemaString, Description: "Type the digest shown after the complete arguments to confirm they were rendered"},
 			},
 		}),
 	})
@@ -191,35 +201,15 @@ func (b bridge) approve(ctx context.Context, session *mcp.ServerSession, name st
 	if ok, _ := res.Content["approve"].(bool); !ok {
 		return fmt.Sprintf("%s was not approved", name)
 	}
+	if confirmed, _ := res.Content[approvalDigestField].(string); confirmed != digest {
+		return fmt.Sprintf("%s was not approved because the argument digest confirmation did not match", name)
+	}
 	return ""
 }
 
 func supportsElicitation(session *mcp.ServerSession) bool {
 	p := session.InitializeParams()
 	return p != nil && p.Capabilities != nil && p.Capabilities.Elicitation != nil
-}
-
-// summarizeArgs renders arguments for an approval prompt, cutting long values
-// so the prompt stays readable.
-func summarizeArgs(args map[string]any) string {
-	keys := make([]string, 0, len(args))
-	for k := range args {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	parts := make([]string, 0, len(keys))
-	for _, k := range keys {
-		raw, _ := json.Marshal(args[k])
-		v := string(raw)
-		if len(v) > 200 {
-			v = v[:200] + "..."
-		}
-		parts = append(parts, k+"="+v)
-	}
-	if len(parts) == 0 {
-		return "(none)"
-	}
-	return strings.Join(parts, ", ")
 }
 
 // execute runs the tool and maps its result. A RichTool's blocks are carried

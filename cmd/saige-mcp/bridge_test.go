@@ -11,6 +11,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	agenttypes "github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/saige/cmd/internal/approvals"
 	"github.com/urmzd/saige/tools/research"
 )
 
@@ -92,12 +93,23 @@ func resultText(res *mcp.CallToolResult) string {
 	return strings.Join(parts, "\n")
 }
 
-func TestBridgeHonorsApprovalMarkers(t *testing.T) {
-	accept := func(*mcp.ElicitRequest) (*mcp.ElicitResult, error) {
-		return &mcp.ElicitResult{Action: "accept", Content: map[string]any{"approve": true}}, nil
+func approvalAnswer(req *mcp.ElicitRequest, approve bool) *mcp.ElicitResult {
+	content := map[string]any{"approve": approve}
+	if req != nil {
+		const label = "Arguments SHA-256: "
+		if i := strings.LastIndex(req.Params.Message, label); i >= 0 {
+			content[approvalDigestField] = strings.TrimSpace(req.Params.Message[i+len(label):])
+		}
 	}
-	refuse := func(*mcp.ElicitRequest) (*mcp.ElicitResult, error) {
-		return &mcp.ElicitResult{Action: "accept", Content: map[string]any{"approve": false}}, nil
+	return &mcp.ElicitResult{Action: "accept", Content: content}
+}
+
+func TestBridgeHonorsApprovalMarkers(t *testing.T) {
+	accept := func(req *mcp.ElicitRequest) (*mcp.ElicitResult, error) {
+		return approvalAnswer(req, true), nil
+	}
+	refuse := func(req *mcp.ElicitRequest) (*mcp.ElicitResult, error) {
+		return approvalAnswer(req, false), nil
 	}
 	decline := func(*mcp.ElicitRequest) (*mcp.ElicitResult, error) {
 		return &mcp.ElicitResult{Action: "decline"}, nil
@@ -135,8 +147,8 @@ func TestBridgeHonorsApprovalMarkers(t *testing.T) {
 }
 
 func TestBridgeEnforcesEveryMarkerKind(t *testing.T) {
-	accept := func(*mcp.ElicitRequest) (*mcp.ElicitResult, error) {
-		return &mcp.ElicitResult{Action: "accept", Content: map[string]any{"approve": true}}, nil
+	accept := func(req *mcp.ElicitRequest) (*mcp.ElicitResult, error) {
+		return approvalAnswer(req, true), nil
 	}
 	tests := []struct {
 		name    string
@@ -173,16 +185,70 @@ func TestBridgeEnforcesEveryMarkerKind(t *testing.T) {
 	}
 }
 
-func TestElicitationShowsMarkerAndArguments(t *testing.T) {
+func TestElicitationShowsCompleteArgumentsAndDigest(t *testing.T) {
 	var prompt string
 	var runs atomic.Int64
 	cs := session(t, bridge{approval: approvalElicit}, func(req *mcp.ElicitRequest) (*mcp.ElicitResult, error) {
 		prompt = req.Params.Message
-		return &mcp.ElicitResult{Action: "cancel"}, nil
+		return approvalAnswer(req, true), nil
 	}, storeTool(&runs))
-	call(t, cs, "store")
-	if !strings.Contains(prompt, "requires approval: store") || !strings.Contains(prompt, `text="x"`) {
+	suffix := strings.Repeat("safe-prefix-", 24) + "; dangerous suffix"
+	args := map[string]any{"text": suffix}
+	res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "store", Arguments: args})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.IsError || runs.Load() != 1 {
+		t.Fatalf("approved call failed: %q runs=%d", resultText(res), runs.Load())
+	}
+	_, digest, err := approvals.ReviewArguments(args)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(prompt, "requires approval: store") || !strings.Contains(prompt, suffix) || !strings.Contains(prompt, digest) {
 		t.Errorf("prompt = %q", prompt)
+	}
+}
+
+func TestElicitationRejectsMismatchedArgumentDigest(t *testing.T) {
+	var runs atomic.Int64
+	cs := session(t, bridge{approval: approvalElicit}, func(*mcp.ElicitRequest) (*mcp.ElicitResult, error) {
+		return &mcp.ElicitResult{Action: "accept", Content: map[string]any{
+			"approve": true, approvalDigestField: "sha256:not-the-reviewed-call",
+		}}, nil
+	}, storeTool(&runs))
+	res := call(t, cs, "store")
+	if !res.IsError || runs.Load() != 0 || !strings.Contains(resultText(res), "digest confirmation did not match") {
+		t.Fatalf("mismatched digest result = %q, runs=%d", resultText(res), runs.Load())
+	}
+}
+
+func TestElicitationReviewsArgumentsAsExecuted(t *testing.T) {
+	var prompt string
+	var got map[string]any
+	inner := &agenttypes.ToolFunc{
+		Def: agenttypes.ToolDef{Name: "edit", Capability: agenttypes.ToolCapabilityWrite,
+			Parameters: agenttypes.ParameterSchema{Type: "object", Required: []string{"edits"},
+				Properties: map[string]agenttypes.PropertyDef{"edits": {Type: "array"}}}},
+		Fn: func(_ context.Context, args map[string]any) (string, error) {
+			got = args
+			return "edited", nil
+		},
+	}
+	tool := agenttypes.WithMarkers(inner, agenttypes.Marker{Kind: kindHumanApproval, Message: "review edit"})
+	cs := session(t, bridge{approval: approvalElicit}, func(req *mcp.ElicitRequest) (*mcp.ElicitResult, error) {
+		prompt = req.Params.Message
+		return approvalAnswer(req, true), nil
+	}, tool)
+	res, err := cs.CallTool(context.Background(), &mcp.CallToolParams{Name: "edit", Arguments: map[string]any{
+		"edits": `["safe prefix","dangerous suffix"]`,
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{"edits": []any{"safe prefix", "dangerous suffix"}}
+	if res.IsError || !reflect.DeepEqual(got, want) || !strings.Contains(prompt, `"dangerous suffix"`) {
+		t.Fatalf("prompt = %q, executed = %#v", prompt, got)
 	}
 }
 
@@ -247,9 +313,9 @@ func TestParseApprovalMode(t *testing.T) {
 func TestServerNegotiatesHandshakeProtocol(t *testing.T) {
 	var runs atomic.Int64
 	asked := false
-	cs := session(t, bridge{approval: approvalElicit}, func(*mcp.ElicitRequest) (*mcp.ElicitResult, error) {
+	cs := session(t, bridge{approval: approvalElicit}, func(req *mcp.ElicitRequest) (*mcp.ElicitResult, error) {
 		asked = true
-		return &mcp.ElicitResult{Action: "accept", Content: map[string]any{"approve": true}}, nil
+		return approvalAnswer(req, true), nil
 	}, storeTool(&runs))
 	if got := cs.InitializeResult().ProtocolVersion; got >= "2026-07-28" || got == "" {
 		t.Fatalf("negotiated %q, want a version before 2026-07-28", got)
