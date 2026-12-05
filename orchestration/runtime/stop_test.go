@@ -140,7 +140,7 @@ func newDurable(t *testing.T) (durableLedger, dqueue.Queue, runtime.RecordReader
 		pool.Close()
 	})
 	lm, qm := pgledger.DefaultMapping(), pgqueue.DefaultMapping()
-	if err := pgkit.Apply(ctx, pool, "flow.runtime.test", pgledger.RecommendedDDL(lm), pgqueue.RecommendedDDL(qm)); err != nil {
+	if err := pgkit.Apply(ctx, pool, "orchestration.runtime.test", pgledger.RecommendedDDL(lm), pgqueue.RecommendedDDL(qm)); err != nil {
 		t.Fatalf("apply the durable tables: %v", err)
 	}
 	lgr, err := pgledger.New(pool, lm)

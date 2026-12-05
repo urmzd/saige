@@ -19,14 +19,12 @@ import (
 
 // legacyGolden is a run recorded by the release before the message model, on
 // its bus and in its durable journal. SAIGE_UPDATE_GOLDEN=1 rewrites it; it
-// was written from origin/main, and a deployment that sets no event mode
-// must keep producing it byte for byte.
+// pins the event bodies and ordering of the default event mode.
 var legacyGolden = filepath.Join("testdata", "legacy_run.golden.jsonl")
 
-// A deployment that does not choose an event mode publishes and stores
-// exactly what it did before the message model existed: the same types, the
-// same fields, the same bytes.
-func TestTheLegacyModeIsByteIdenticalToTheReleaseBefore(t *testing.T) {
+// A deployment that uses the default event mode publishes and stores the
+// same event sequence and data on each run.
+func TestDefaultModeMatchesGoldenRun(t *testing.T) {
 	w := newWorld(t)
 	p := newParkingWith(t, w, func(s *newSpec) { s.Approvals = nil },
 		sayThenCall("Deploying.", "c1", "deploy", map[string]any{"env": "prod"}),
@@ -59,7 +57,7 @@ func TestTheLegacyModeIsByteIdenticalToTheReleaseBefore(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(bus.Bytes(), want) {
-		t.Fatalf("the bus differs from the release before\n got:\n%s\nwant:\n%s", bus.Bytes(), want)
+		t.Fatalf("the bus differs from the golden run\n got:\n%s\nwant:\n%s", bus.Bytes(), want)
 	}
 
 	// The durable journal holds the same events, byte for byte, apart from

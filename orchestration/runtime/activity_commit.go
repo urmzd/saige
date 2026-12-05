@@ -9,7 +9,7 @@ import (
 
 // ActivityCommit is the durable activity that publishes a recorded turn's
 // staged effects. Its input is part of the workflow's replay contract.
-const ActivityCommit = "flow.turn.commit.v1"
+const ActivityCommit = "orchestration.turn.commit.v1"
 
 // TurnActivity identifies one agent activity and the attempt that produced
 // its outcome. Key spans retries of the activity. Attempt identifies which

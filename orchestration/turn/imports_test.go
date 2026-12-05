@@ -16,7 +16,7 @@ const (
 	saige  = "github.com/urmzd/saige"
 )
 
-// typeSeam is the part of saige's agent side that every flow package may
+// typeSeam is the part of saige's agent side that every orchestration package may
 // import: the message and RAG types, the text extractor, and the test
 // models. The agent loop and the providers are not in it.
 var typeSeam = map[string]bool{
@@ -64,12 +64,12 @@ var testsMayImportSaige = map[string]map[string]bool{
 
 // isSaige reports whether an import path is saige or one of its packages.
 // isSaige reports whether imp is saige's agent side: anything in the module
-// outside flow and the engine and sandbox flow runs on.
+// outside orchestration and its sandbox and durable engine.
 func isSaige(imp string) bool {
 	if imp != saige && !strings.HasPrefix(imp, saige+"/") {
 		return false
 	}
-	for _, own := range []string{"/flow", "/durable", "/sandbox"} {
+	for _, own := range []string{"/orchestration", "/durable", "/sandbox"} {
 		if p := saige + own; imp == p || strings.HasPrefix(imp, p+"/") {
 			return false
 		}
@@ -104,7 +104,7 @@ func testFileImports(t *testing.T, dir string, files []string, allowed map[strin
 	return bad
 }
 
-// Every flow package and its tests reach saige's agent loop and providers
+// Every orchestration package and its tests reach saige's agent loop and providers
 // only under orchestration/turn/native and orchestration/definition; the rest import saige's
 // types (typeSeam) and nothing else of its agent side.
 func TestOnlyNativeImportsSaige(t *testing.T) {

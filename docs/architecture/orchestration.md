@@ -907,7 +907,7 @@ composition
 A host composes these in Go: `runtime.New(durable.New(ledger, queue),
 resolver, bus, opts...)` with the `turn.Runtime` it chose, and every other
 backend as a constructed value. Nothing reads a configuration file or a
-`FIBER_*` variable (model providers still read their vendor's key, such as
+configuration from the environment (model providers still read their vendor's key, such as
 `ANTHROPIC_API_KEY`, when an agent is built). Each backend family has a
 conformance suite (`bustest`, `definitiontest`, `membershiptest`, `threadtest`, `blobtest`)
 every implementation passes. Only `orchestration/turn/native` and `orchestration/definition`
