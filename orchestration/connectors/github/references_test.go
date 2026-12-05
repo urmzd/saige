@@ -35,7 +35,7 @@ func TestACommentReadsPeoplePlacesAndLinksBesideItsAgents(t *testing.T) {
 		{Kind: event.ReferencePerson, Name: "@ada", ID: "ada"},
 		{Kind: event.ReferencePlace, Name: "#7", Address: "github://urmzd/orchestration/issues/7"},
 		{Kind: event.ReferencePlace, Name: "urmzd/saige#14", Address: "github://urmzd/saige/issues/14"},
-		{Kind: event.ReferenceLink, URL: "https://github.com/urmzd/saige/pull/9/files#r5", Address: "github://urmzd/orchestration/pull/9"},
+		{Kind: event.ReferenceLink, URL: "https://github.com/urmzd/saige/pull/9/files#r5", Address: "github://urmzd/saige/pull/9"},
 		{Kind: event.ReferenceLink, URL: "https://acme.slack.com/archives/C02/p1700000000000100", Address: "slack://T01ABCDEF/C02?thread=1700000000.000100"},
 	}
 	if !reflect.DeepEqual(r.References, want) {
