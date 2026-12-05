@@ -254,6 +254,39 @@ A sub-agent inherits its parent's run policy as every sub-agent does (see [deleg
 
 Everything a definition names by reference must be in the `Env`. A missing preset, tool, MCP server, skill catalog or memory store fails with `bind.ErrUnsupported` and says what is missing.
 
+## Harness profiles
+
+A profile binds one or more agent definitions to explicit entry points and a shared execution environment. Save each profile as `<profile>.saige.yml`. The filename supplies its name. An explicit `name` must match it.
+
+```bash
+saige profile validate --agents-dir examples/agents examples/agents/review.saige.yml
+saige profile run --agents-dir examples/agents examples/agents/review.saige.yml review "Describe the agent definitions here"
+```
+
+![Terminal output from validating the review profile](../assets/profile-validate-after.png)
+
+```yaml
+apiVersion: saige/v1alpha1
+kind: HarnessProfile
+version: 0.1.0
+entrypoints:
+  review: {agent: lead, activation: explicit}
+agents:
+  lead: {ref: repo-steward@1.2.0}
+  reviewer: {ref: assistant@1.0.0}
+links:
+  - {from: lead, to: reviewer, mode: delegate, context: task_only}
+policy:
+  workspace: {root: .}
+  sandbox: subprocess
+```
+
+Select the entry point by name when running a profile. Omit `links` for a single agent. Profile links expose delegation tools using the profile aliases. Each child receives its task and returns its answer to its caller. Standalone agent runs use the definitions’ own `subagents` lists.
+
+`policy.workspace.root` defaults to the profile directory. Use a relative path inside that directory. `policy.sandbox` selects `subprocess` or `docker` for code execution. Code execution denies network access. To use MCP, list server names in `policy.mcp` and supply their configuration with `--mcp-config`. Each agent must also declare the servers it uses. The host config controls tool access.
+
+`profile validate` checks the graph, agent references, workspace path, and MCP references without starting any agents or MCP servers. Add `--format json` to get the resolved agent versions, links, and digest. The digest covers the profile and its selected definitions. Add `--trace` to `profile run` to record the same digest. Tool calls that require approval are denied during a profile run.
+
 ## CLI
 
 Directories are searched lowest precedence first: `~/.config/saige/agents`, the project's `.saige/agents` (untrusted unless `SAIGE_TRUST_PROJECT_AGENTS=1`, or named with `--agents-dir`), then each `--agents-dir`.

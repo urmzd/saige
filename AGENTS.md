@@ -125,6 +125,8 @@ saige serve --tools fs,fetch --workspace .   # HTTP + SSE turn stream with appro
 saige agent list                               # every definition, highest version first
 saige agent show repo-steward@^1               # digests, sub-agents, skill hashes, the file
 saige agent validate examples/agents           # offline checks; exit 2 when invalid
+saige profile validate --agents-dir examples/agents examples/agents/review.saige.yml
+saige profile run --agents-dir examples/agents examples/agents/review.saige.yml review "Describe the agent definitions here"
 saige agent run --agents-dir examples/agents --agent assistant "question"   # also serve
 saige acp --agents-dir examples/agents --agent assistant             # ACP agent over stdio for editors
 saige export claude --agents-dir examples/agents --agent assistant --dry-run   # also codex, gemini, opencode, cursor, skills
