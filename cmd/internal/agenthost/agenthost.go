@@ -275,6 +275,7 @@ func (s *Session[H]) Close(context.Context) error {
 	if release != nil {
 		release()
 	}
+	s.Artifacts.close()
 	return nil
 }
 
@@ -290,13 +291,18 @@ type Config struct {
 	// ArtifactBudget caps the bytes each session's artifacts hold; 0
 	// means DefaultArtifactBudget.
 	ArtifactBudget int64
+	// ArtifactTotalBudget caps artifact bytes across all sessions in this
+	// manager. Zero leaves the aggregate uncapped for compatibility; hosts
+	// serving untrusted clients should set it.
+	ArtifactTotalBudget int64
 }
 
 // Manager holds a host's sessions.
 type Manager[H any] struct {
-	opts     Config
-	mu       sync.Mutex
-	sessions map[string]*Session[H]
+	opts           Config
+	artifactBudget *artifactBudget
+	mu             sync.Mutex
+	sessions       map[string]*Session[H]
 	// reserved counts slots held by creates still building their agent,
 	// so concurrent creates cannot pass the cap.
 	reserved int
@@ -308,14 +314,14 @@ type Option func(*Config)
 // WithMax sets Config.Max.
 func WithMax(n int) Option { return func(c *Config) { c.Max = n } }
 
-// New returns an empty manager. A negative Max, IdleTTL or ArtifactBudget
-// is an error wrapping types.ErrInvalidConfig.
+// New returns an empty manager. A negative Max, IdleTTL, ArtifactBudget or
+// ArtifactTotalBudget is an error wrapping types.ErrInvalidConfig.
 func New[H any](cfg Config, opts ...Option) (*Manager[H], error) {
 	for _, o := range opts {
 		o(&cfg)
 	}
-	if cfg.Max < 0 || cfg.IdleTTL < 0 || cfg.ArtifactBudget < 0 {
-		return nil, fmt.Errorf("%w: agenthost: negative Max, IdleTTL or ArtifactBudget", types.ErrInvalidConfig)
+	if cfg.Max < 0 || cfg.IdleTTL < 0 || cfg.ArtifactBudget < 0 || cfg.ArtifactTotalBudget < 0 {
+		return nil, fmt.Errorf("%w: agenthost: negative Max, IdleTTL, ArtifactBudget or ArtifactTotalBudget", types.ErrInvalidConfig)
 	}
 	if cfg.Max == 0 {
 		cfg.Max = 64
@@ -323,7 +329,11 @@ func New[H any](cfg Config, opts ...Option) (*Manager[H], error) {
 	if cfg.IdleTTL == 0 {
 		cfg.IdleTTL = time.Hour
 	}
-	return &Manager[H]{opts: cfg, sessions: map[string]*Session[H]{}}, nil
+	var sharedArtifactBudget *artifactBudget
+	if cfg.ArtifactTotalBudget > 0 {
+		sharedArtifactBudget = &artifactBudget{limit: cfg.ArtifactTotalBudget}
+	}
+	return &Manager[H]{opts: cfg, artifactBudget: sharedArtifactBudget, sessions: map[string]*Session[H]{}}, nil
 }
 
 // Create builds an agent with build and adds a session for it. id names the
@@ -359,7 +369,7 @@ func (m *Manager[H]) Create(id string, host H, build func() (Agent, error)) (*Se
 		}
 		return nil, fmt.Errorf("session %s already exists", id)
 	}
-	s := &Session[H]{ID: id, Host: host, Artifacts: NewArtifacts(m.opts.ArtifactBudget), agent: a, idleSince: time.Now()}
+	s := &Session[H]{ID: id, Host: host, Artifacts: newArtifacts(m.opts.ArtifactBudget, m.artifactBudget), agent: a, idleSince: time.Now()}
 	m.sessions[id] = s
 	return s, nil
 }
