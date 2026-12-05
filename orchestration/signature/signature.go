@@ -48,11 +48,12 @@
 // signing base string, so a captured request stays valid for as long as the
 // secret does and no amount of code in this package can change that. The
 // honest statement of where that defense lives: downstream, in event id
-// idempotency. A replayed or redelivered GitHub event carries the same
-// delivery identity, which becomes the run's idempotency key, so it joins the
-// run that already exists instead of starting a second one. Verification
-// answers "did GitHub send these bytes"; idempotency answers "how many times
-// does that count".
+// idempotency. The GitHub connector derives that identity from the exact body
+// authenticated here, not from the unsigned delivery or event headers. A
+// replay or honest redelivery of those bytes therefore joins the run that
+// already exists even when a caller changes the headers. Verification answers
+// "did GitHub send these bytes"; idempotency answers "how many times does that
+// count".
 //
 // # Orthogonality
 //

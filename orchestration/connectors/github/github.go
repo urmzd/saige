@@ -5,9 +5,9 @@
 // GitHub delivers events over a webhook signed with HMAC-SHA256 over the body,
 // so the connector is an http.Handler and a pkg/connector.Trigger at once:
 // Ingest holds the publish function and parks, ServeHTTP authenticates,
-// translates and publishes. The event id is the X-GitHub-Delivery GUID, which
-// GitHub reuses across retries and manual redeliveries: the property that
-// makes it part of a run key rather than merely a unique string.
+// translates and publishes. The event id is derived from the authenticated
+// raw body. GitHub does not sign X-GitHub-Delivery or X-GitHub-Event, so
+// neither header can create a fresh run when a captured body is replayed.
 //
 // Each delivery publishes one github.<event>.<action>.v1 event, on the
 // channel of its issue or pull request. Five are a human naming agents in
@@ -75,6 +75,8 @@ package github
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -462,10 +464,15 @@ func (c *Connector) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	name, err := webhookHeaders(r.Header)
+	if err != nil {
+		http.Error(w, "malformed GitHub webhook headers", http.StatusBadRequest)
+		return
+	}
+	authenticatedID := webhookID(body)
 
 	// The ping GitHub sends when a webhook is created carries no event to
 	// translate, and answering it is how the UI shows the hook as healthy.
-	name := r.Header.Get(HeaderEvent)
 	if name == "ping" {
 		w.WriteHeader(http.StatusOK)
 		return
@@ -477,10 +484,10 @@ func (c *Connector) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if c.serveFeedback(r.Context(), w, name, r.Header.Get(HeaderDelivery), h) {
+	if c.serveFeedback(r.Context(), w, name, authenticatedID, h) {
 		return
 	}
-	e, ok := c.eventFrom(name, r.Header.Get(HeaderDelivery), h)
+	e, ok := c.eventFrom(name, authenticatedID, h)
 	if !ok {
 		w.WriteHeader(http.StatusOK)
 		return
@@ -536,6 +543,78 @@ func (c *Connector) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusOK)
+}
+
+const webhookIDDomain = "orchestration.github.webhook.id.v1\x00"
+
+// webhookID is stable for the exact bytes the verifier accepted. In
+// particular, it excludes GitHub's event and delivery headers because GitHub
+// does not include either one in its HMAC signing base string.
+func webhookID(body []byte) string {
+	h := sha256.New()
+	_, _ = h.Write([]byte(webhookIDDomain))
+	_, _ = h.Write(body)
+	return "github:body:v1:" + hex.EncodeToString(h.Sum(nil))
+}
+
+// webhookHeaders reads GitHub's unsigned routing metadata without accepting
+// an ambiguity that different HTTP hops could resolve differently. The values
+// do not contribute to webhookID.
+func webhookHeaders(header http.Header) (string, error) {
+	name, err := oneWebhookHeader(header, HeaderEvent)
+	if err != nil {
+		return "", err
+	}
+	if !validEventName(name) {
+		return "", fmt.Errorf("github: malformed %s", HeaderEvent)
+	}
+	delivery, err := oneWebhookHeader(header, HeaderDelivery)
+	if err != nil {
+		return "", err
+	}
+	if !validDeliveryID(delivery) {
+		return "", fmt.Errorf("github: malformed %s", HeaderDelivery)
+	}
+	return name, nil
+}
+
+func oneWebhookHeader(header http.Header, key string) (string, error) {
+	values := header.Values(key)
+	if len(values) != 1 {
+		return "", fmt.Errorf("github: %s appears %d times", key, len(values))
+	}
+	return values[0], nil
+}
+
+func validEventName(name string) bool {
+	if name == "" || len(name) > 128 {
+		return false
+	}
+	for i := range len(name) {
+		if b := name[i]; b != '_' && (b < 'a' || b > 'z') && (b < '0' || b > '9') {
+			return false
+		}
+	}
+	return true
+}
+
+func validDeliveryID(id string) bool {
+	if len(id) != 36 {
+		return false
+	}
+	for i := range len(id) {
+		if i == 8 || i == 13 || i == 18 || i == 23 {
+			if id[i] != '-' {
+				return false
+			}
+			continue
+		}
+		b := id[i]
+		if (b < '0' || b > '9') && (b < 'a' || b > 'f') && (b < 'A' || b > 'F') {
+			return false
+		}
+	}
+	return true
 }
 
 // pinHead sets a pull request's head on an event: the head_sha parameter of
