@@ -409,6 +409,7 @@ func defaultUser(user string) string {
 type container struct {
 	name        string
 	compartment isolate.Compartment
+	storagePin  bool
 	image       string
 	user        string
 	resources   isolate.Resources
@@ -438,7 +439,9 @@ func (d *Driver) runArgs(id string, c container, labels map[string]string) []str
 		"--log-driver", "none",
 		flagWorkdir, c.workDir,
 		"--label", InstanceLabel + "=" + id,
-		"--label", CompartmentLabel + "=" + c.compartment.String(),
+	}
+	if !c.storagePin {
+		args = append(args, "--label", CompartmentLabel+"="+c.compartment.String())
 	}
 	for _, k := range sortedKeys(labels) {
 		args = append(args, "--label", k+"="+labels[k])
@@ -514,6 +517,7 @@ type instance struct {
 	id         string
 	workload   string // container names
 	connectors string
+	storagePin string // keeps the work and person tmpfs volumes mounted
 	volume     string // socket volume, when there are connectors
 	root       string // host instance directory, holding project when local
 	project    string // host directory bound read-only at ProjectDir when local
@@ -585,6 +589,21 @@ func (i *instance) start(ctx context.Context, spec isolate.Spec, user, egressID 
 	workload := container{
 		name: i.workload, compartment: isolate.Workload, image: spec.Image,
 		user: user, resources: spec.Resources, network: network(spec.Network, egressID), workDir: isolate.WorkDir, mounts: mounts,
+	}
+	// Docker drops a tmpfs volume's contents when its last mount is
+	// released. Keep a second, read-only mount across workload restarts.
+	i.storagePin = namePrefix + i.id + "-storage"
+	storage := container{
+		name: i.storagePin, storagePin: true, image: spec.Image, user: user,
+		resources: isolate.Resources{MemoryBytes: 96 << 20, DiskBytes: 1 << 20, CPUMillis: 100, PIDs: 16},
+		network:   "none", workDir: "/tmp",
+		mounts: []string{volumeMounts[0] + ",readonly", volumeMounts[1] + ",readonly"},
+	}
+	if _, err := i.d.run(ctx, i.d.runArgs(i.id, storage, nil)); err != nil {
+		return fmt.Errorf("%w: docker: retain writable volumes: %w", isolate.ErrStart, err)
+	}
+	if err := i.d.guestPIDs(ctx, storage.name, storage.resources.PIDs); err != nil {
+		return fmt.Errorf("%w: docker: retain writable volumes: %w", isolate.ErrStart, err)
 	}
 	i.pids = map[string]int64{workload.name: workload.resources.WithDefaults().PIDs}
 	if _, err := i.d.run(ctx, i.d.runArgs(i.id, workload, spec.Labels)); err != nil {
@@ -951,6 +970,9 @@ func (i *instance) Close(ctx context.Context) error {
 func (i *instance) destroy(ctx context.Context) error {
 	var errs []error
 	names := []string{i.workload}
+	if i.storagePin != "" {
+		names = append(names, i.storagePin)
+	}
 	if i.connectors != "" {
 		names = append(names, i.connectors)
 	}

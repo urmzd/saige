@@ -100,17 +100,19 @@ func (i *instance) checkProjectMount(ctx context.Context) error {
 	if err := errors.Join(err, f.Close()); err != nil {
 		return err
 	}
-	const script = `IFS= read -r token < "/project/$1" && [ "$token" = "$1" ]`
-	if _, err := i.d.cli(ctx, nil, "exec", i.workload, "/bin/sh", "-ec", script, "sh", probe); err != nil {
+	const script = `IFS= read -r token < "/project/$1" && printf '%s\n' "$token"`
+	out, err := i.d.cli(ctx, nil, "exec", i.workload, "/bin/sh", "-ec", script, "sh", probe)
+	if err != nil {
 		var exit *exec.ExitError
 		if !errors.As(err, &exit) || exit.ExitCode() != 127 {
 			return err
 		}
 		// An image with an executable idle command need not contain a
 		// shell. Verify bind-mount visibility via Docker's copy API.
-		if err := i.copyProjectMountProbe(ctx, probe, want); err != nil {
-			return err
-		}
+		return i.copyProjectMountProbe(ctx, probe, want)
+	}
+	if string(out) != want {
+		return errors.New("Docker project mount did not expose the host probe's content")
 	}
 	return nil
 }
