@@ -7,11 +7,13 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 const placeholder = "PLACEHOLDER-gh"
@@ -311,14 +313,67 @@ func TestNonPublicAddressesAreRefusedByDefault(t *testing.T) {
 	if up.count() != 0 {
 		t.Fatal("the gate dialed a loopback address")
 	}
-	for ip, want := range map[string]bool{
-		"8.8.8.8": true, "2606:4700::1111": true,
-		"10.0.0.1": false, "172.16.0.1": false, "192.168.1.1": false, "169.254.169.254": false,
-		"100.64.0.1": false, "0.0.0.0": false, "::1": false, "fe80::1": false, "fd00::1": false,
-	} {
-		if got := public(net.ParseIP(ip)); got != want {
-			t.Errorf("public(%s) = %v", ip, got)
+	blocked := []string{
+		"127.0.0.1", "127.255.255.254", "::1", "0.0.0.0", "::", "10.1.2.3", "172.31.255.255", "192.168.0.1",
+		"169.254.169.254", "fe80::1", "fc00::1", "fd12:3456::1", "fd00:ec2::254", "100.64.0.1", "100.100.100.200",
+		"100.127.255.255", "224.0.0.1", "ff02::1", "255.255.255.255", "240.0.0.1", "0.1.2.3", "192.0.0.1",
+		"198.18.0.1", "::ffff:10.0.0.1", "::ffff:127.0.0.1", "::ffff:169.254.169.254", "64:ff9b::a00:1",
+		"64:ff9b:1::1", "2002:a00:1::", "2001:0:a00:1::", "192.0.2.1", "198.51.100.7", "203.0.113.9", "2001:db8::1",
+		"::7f00:1", "::a00:1", "fec0::1",
+	}
+	for _, ip := range blocked {
+		if public(netip.MustParseAddr(ip)) {
+			t.Errorf("public(%s) = true, want false", ip)
 		}
+	}
+	if public(netip.Addr{}) {
+		t.Error("public(zero address) = true, want false")
+	}
+	for _, ip := range []string{
+		"140.82.112.3", "8.8.8.8", "93.184.216.34", "2606:50c0:8000::154", "2606:4700::1111",
+		"172.32.0.1", "100.128.0.1", "11.0.0.1", "::ffff:8.8.8.8",
+	} {
+		if !public(netip.MustParseAddr(ip)) {
+			t.Errorf("public(%s) = false, want true", ip)
+		}
+	}
+}
+
+func TestTransitionAddressesAreRefusedAcrossProxyPaths(t *testing.T) {
+	for _, ip := range []string{
+		"64:ff9b::c000:201", // NAT64 carrying an IPv4 documentation address.
+		"2002:c000:201::",   // 6to4 carrying an IPv4 documentation address.
+		"2001:0:c000:201::", // Teredo carrying an IPv4 documentation address.
+	} {
+		t.Run(ip, func(t *testing.T) {
+			f := newFixture(t, Config{DialTimeout: time.Millisecond})
+			token, err := f.gate.Grant("run-1", Policy{Allow: []Rule{{Host: ip, Ports: []int{80, 443}}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, method := range []string{http.MethodGet, http.MethodConnect} {
+				t.Run(method, func(t *testing.T) {
+					port := 80
+					if method == http.MethodConnect {
+						port = 443
+					}
+					target := net.JoinHostPort(ip, strconv.Itoa(port))
+					req := httptest.NewRequest(method, "http://"+target+"/", nil)
+					req.Host = target
+					req.Header.Set("Proxy-Authorization", "Basic "+basic(token))
+					w := httptest.NewRecorder()
+
+					f.gate.ServeHTTP(w, req)
+
+					if w.Code != http.StatusBadGateway {
+						t.Fatalf("status %d, want %d", w.Code, http.StatusBadGateway)
+					}
+					if d := f.last(); !strings.Contains(d.Reason, ErrNonPublicAddress.Error()) {
+						t.Fatalf("decision reason %q does not report the non-public address refusal", d.Reason)
+					}
+				})
+			}
+		})
 	}
 }
 
