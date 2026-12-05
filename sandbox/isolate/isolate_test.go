@@ -29,6 +29,8 @@ func TestSpecValidate(t *testing.T) {
 		"root group":         {Image: "img", User: "1000:0"},
 		"named user":         {Image: "img", User: "root"},
 		"negative memory":    {Image: "img", Resources: Resources{MemoryBytes: -1}},
+		"negative work":      {Image: "img", Resources: Resources{WorkBytes: -1}},
+		"negative person":    {Image: "img", Resources: Resources{PersonBytes: -1}},
 		"proxy without port": {Image: "img", Network: Network{Proxy: "gate"}},
 		"proxy url":          {Image: "img", Network: Network{Proxy: "http://gate:3128"}},
 		"reserved label":     {Image: "img", Labels: map[string]string{LabelPrefix + "instance": "x"}},
@@ -47,10 +49,10 @@ func TestSpecValidate(t *testing.T) {
 
 func TestResourcesDefaultsAreNeverUnlimited(t *testing.T) {
 	r := Resources{}.WithDefaults()
-	if r.CPUMillis <= 0 || r.MemoryBytes <= 0 || r.PIDs <= 0 || r.DiskBytes <= 0 {
+	if r.CPUMillis <= 0 || r.MemoryBytes <= 0 || r.PIDs <= 0 || r.DiskBytes <= 0 || r.WorkBytes <= 0 || r.PersonBytes <= 0 {
 		t.Fatalf("defaults %+v", r)
 	}
-	if got := (Resources{PIDs: 9}).WithDefaults(); got.PIDs != 9 {
+	if got := (Resources{PIDs: 9, WorkBytes: 10, PersonBytes: 11}).WithDefaults(); got.PIDs != 9 || got.WorkBytes != 10 || got.PersonBytes != 11 {
 		t.Fatalf("an explicit limit was replaced: %+v", got)
 	}
 }

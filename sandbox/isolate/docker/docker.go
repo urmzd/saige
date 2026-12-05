@@ -9,11 +9,10 @@
 // Every container starts with no network (--network none), a read-only
 // root filesystem, all capabilities dropped, no-new-privileges, a seccomp
 // profile stricter than Docker's default (see deniedSyscalls), a non-root
-// user, and CPU, memory (no swap), process and scratch-disk limits. The
-// scratch directory /tmp is a size-limited tmpfs. The work directory is a
-// host directory bind-mounted at /work, so Files reads and writes it
-// directly; the project is bind-mounted read only at /project and the
-// person volume read and write at /me.
+// user, and CPU, memory (no swap), process and disk limits. The scratch,
+// work and person directories are independently size-limited tmpfs mounts.
+// The project is bind-mounted read only at /project. Files and Me reach
+// their volumes through the workload container.
 //
 // A spec with Connectors gets a second container that mounts none of the
 // workload's directories and shares exactly one with it: a 1 MiB tmpfs
@@ -29,15 +28,15 @@
 // With Config.Host set, the driver drives that daemon instead of the local
 // one, for example a sandbox host reached over TLS, so the program does not
 // hold a Docker socket on its own machine. A remote daemon does not see this
-// machine's files, so the work, project and person directories are Docker
-// volumes on the daemon's machine instead of host directories, and Files,
-// Project and Me reach them through the workload container: each call is
+// machine's files, so the project directory is a Docker volume on the
+// daemon's machine instead of a host directory. Project reaches it through
+// the workload container, as Files and Me do in both modes: each call is
 // one docker exec of a small shell script. Nothing outside the sandbox
-// opens the run's files, so a link the workload plants is resolved inside
-// it. The project volume is owned by root, which in the container has no
-// capabilities: the host writes it as root, and the workload's non-root
+// opens the run's writable files, so a link the workload plants is resolved
+// inside it. The project volume is owned by root, which in the container has
+// no capabilities: the host writes it as root, and the workload's non-root
 // user can only read it. The image needs sh, cat, mkdir, dirname, rm, find
-// and chmod (busybox has them all).
+// and stat (busybox has them all).
 //
 // Orthogonality boundary: this package owns containers, their volumes and
 // one host directory per instance; it knows nothing about pools or runs.
@@ -132,13 +131,12 @@ type Config struct {
 	// Log receives New's warning about an insecure runtime; nil means
 	// os.Stderr.
 	Log io.Writer
-	// WorkRoot is the host directory instance work directories are
-	// created in; empty means the system temporary directory on Linux and
-	// a directory in the user's cache on macOS. The Docker
-	// daemon must be able to bind-mount it: with Docker Desktop or Colima
-	// that means a directory shared with the VM. The driver does not
-	// limit how much a run writes there; give WorkRoot a filesystem of
-	// its own so a run cannot fill the host's disk.
+	// WorkRoot is the host directory local instances' read-only project
+	// directories are created in; empty means the system temporary
+	// directory on Linux and a directory in the user's cache on macOS.
+	// The Docker daemon must be able to bind-mount it: with Docker Desktop
+	// or Colima that means a directory shared with the VM. Work and person
+	// data use quota-backed Docker volumes and are not stored here.
 	WorkRoot string
 	// IdleCommand keeps a container running between commands; empty
 	// means ["sleep", "infinity"]. The image must have it.
@@ -341,14 +339,12 @@ func (d *Driver) Start(ctx context.Context, spec isolate.Spec) (isolate.Instance
 		id:       id,
 		workload: namePrefix + id,
 		root:     root,
-		work:     filepath.Join(root, "work"),
 		project:  filepath.Join(root, "project"),
-		me:       filepath.Join(root, "me"),
 	}
 	if err := os.Mkdir(root, 0o700); err != nil {
 		return nil, fmt.Errorf("%w: docker: instance directory: %w", isolate.ErrStart, err)
 	}
-	if err := inst.layout(user); err != nil {
+	if err := inst.layout(); err != nil {
 		_ = os.RemoveAll(root)
 		return nil, fmt.Errorf("%w: docker: instance directory: %w", isolate.ErrStart, err)
 	}
@@ -379,6 +375,7 @@ func defaultUser(user string) string {
 type container struct {
 	name        string
 	compartment isolate.Compartment
+	storagePin  bool
 	image       string
 	user        string
 	resources   isolate.Resources
@@ -407,7 +404,9 @@ func (d *Driver) runArgs(id string, c container, labels map[string]string) []str
 		"--log-driver", "none",
 		flagWorkdir, c.workDir,
 		"--label", InstanceLabel + "=" + id,
-		"--label", CompartmentLabel + "=" + c.compartment.String(),
+	}
+	if !c.storagePin {
+		args = append(args, "--label", CompartmentLabel+"="+c.compartment.String())
 	}
 	for _, k := range sortedKeys(labels) {
 		args = append(args, "--label", k+"="+labels[k])
@@ -483,17 +482,16 @@ type instance struct {
 	id         string
 	workload   string // container names
 	connectors string
+	storagePin string // keeps the work and person tmpfs volumes mounted
 	volume     string // socket volume, when there are connectors
-	root       string // host instance directory, holding the three below
-	work       string // host directories bound at WorkDir, ProjectDir and MeDir
-	project    string
-	me         string
-	remote     bool     // the directories below are volumes, not host directories
-	volumes    []string // the work, project and person volumes, when remote
+	root       string // host instance directory, holding project when local
+	project    string // host directory bound read-only at ProjectDir when local
+	remote     bool
+	volumes    []string // the work and person volumes, plus project when remote
 	files      workspace.Workspace
 	projectWS  workspace.Workspace
 	meWS       workspace.Workspace
-	locals     []*workspace.Local // the workspaces above, when local
+	locals     []*workspace.Local // the project workspace, when local
 	pids       map[string]int64   // each container's PIDs limit, by name
 
 	mu      sync.Mutex
@@ -510,49 +508,25 @@ type instance struct {
 	restarting map[string]int
 }
 
-// layout makes the instance's work, project and person directories. When
-// the container's user does not own them, the work and person directories
-// are opened to every user; the project directory is only ever read inside.
-func (i *instance) layout(user string) error {
-	shared := false
-	if uid, _, _ := isolate.ParseUser(user); uid != os.Getuid() {
-		shared = true
-	}
-	for _, dir := range []struct {
-		path     string
-		writable bool
-	}{{i.work, true}, {i.project, false}, {i.me, true}} {
-		if err := os.Mkdir(dir.path, 0o755); err != nil { //nolint:gosec // read inside the instance
-			return err
-		}
-		if shared && dir.writable {
-			if err := os.Chmod(dir.path, 0o777); err != nil { //nolint:gosec // the run's own directory
-				return err
-			}
-		}
-	}
-	return nil
+// layout makes the local instance's project directory. It is only ever
+// read by the workload; the writable directories are bounded volumes.
+func (i *instance) layout() error {
+	return os.Mkdir(i.project, 0o755) //nolint:gosec // read inside the instance
 }
 
 func (i *instance) start(ctx context.Context, spec isolate.Spec, user string) error {
 	mounts := make([]string, 0, 4)
-	if i.remote {
-		m, err := i.createVolumes(ctx)
+	volumeMounts, err := i.createVolumes(ctx, spec.Resources)
+	if err != nil {
+		return err
+	}
+	mounts = append(mounts, volumeMounts...)
+	if !i.remote {
+		project, err := bind(i.project, isolate.ProjectDir, true)
 		if err != nil {
 			return err
 		}
-		mounts = append(mounts, m...)
-	} else {
-		for _, b := range []struct {
-			src, dst string
-			readOnly bool
-		}{{i.work, isolate.WorkDir, false}, {i.project, isolate.ProjectDir, true}, {i.me, isolate.MeDir, false}} {
-			m, err := bind(b.src, b.dst, b.readOnly)
-			if err != nil {
-				return err
-			}
-			mounts = append(mounts, m)
-		}
+		mounts = append(mounts, project)
 	}
 	var connector container
 	if c := spec.Connectors; c != nil {
@@ -581,6 +555,21 @@ func (i *instance) start(ctx context.Context, spec isolate.Spec, user string) er
 		name: i.workload, compartment: isolate.Workload, image: spec.Image,
 		user: user, resources: spec.Resources, workDir: isolate.WorkDir, mounts: mounts,
 	}
+	// Docker drops a tmpfs volume's contents when its last mount is
+	// released. Keep a second, read-only mount across workload restarts.
+	i.storagePin = namePrefix + i.id + "-storage"
+	storage := container{
+		name: i.storagePin, storagePin: true, image: spec.Image, user: user,
+		resources: isolate.Resources{MemoryBytes: 96 << 20, DiskBytes: 1 << 20, CPUMillis: 100, PIDs: 16},
+		workDir:   "/tmp",
+		mounts:    []string{volumeMounts[0] + ",readonly", volumeMounts[1] + ",readonly"},
+	}
+	if _, err := i.d.run(ctx, i.d.runArgs(i.id, storage, nil)); err != nil {
+		return fmt.Errorf("%w: docker: retain writable volumes: %w", isolate.ErrStart, err)
+	}
+	if err := i.d.guestPIDs(ctx, storage.name, storage.resources.PIDs); err != nil {
+		return fmt.Errorf("%w: docker: retain writable volumes: %w", isolate.ErrStart, err)
+	}
 	i.pids = map[string]int64{workload.name: workload.resources.WithDefaults().PIDs}
 	if _, err := i.d.run(ctx, i.d.runArgs(i.id, workload, spec.Labels)); err != nil {
 		return fmt.Errorf("%w: docker: %w", isolate.ErrStart, err)
@@ -589,16 +578,8 @@ func (i *instance) start(ctx context.Context, spec isolate.Spec, user string) er
 		return fmt.Errorf("%w: docker: %w", isolate.ErrStart, err)
 	}
 	if !i.remote {
-		if err := i.checkWorkMounts(ctx); err != nil {
+		if err := i.checkProjectMount(ctx); err != nil {
 			return fmt.Errorf("%w: docker: work root %q must be shared and writable in the Docker host: %w", isolate.ErrStart, i.d.workRoot, err)
-		}
-	}
-	if i.remote {
-		// New volumes are owned by root. Root in the container has no
-		// capabilities, but as the owner it may still open the work and
-		// person volumes to the workload. The project volume stays root's.
-		if _, err := i.d.cli(ctx, nil, "exec", "--user", "0", workload.name, "chmod", "0777", isolate.WorkDir, isolate.MeDir); err != nil {
-			return fmt.Errorf("%w: docker: volumes: %w", isolate.ErrStart, err)
 		}
 	}
 	if i.connectors != "" {
@@ -610,20 +591,18 @@ func (i *instance) start(ctx context.Context, spec isolate.Spec, user string) er
 			return fmt.Errorf("%w: docker: connectors: %w", isolate.ErrStart, err)
 		}
 	}
+	i.files = execFiles{i: i, dir: isolate.WorkDir}
+	i.meWS = execFiles{i: i, dir: isolate.MeDir}
 	if i.remote {
-		i.files = execFiles{i: i, dir: isolate.WorkDir}
 		i.projectWS = execFiles{i: i, dir: isolate.ProjectDir, root: true}
-		i.meWS = execFiles{i: i, dir: isolate.MeDir}
 		return nil
 	}
-	for dir, ws := range map[string]*workspace.Workspace{i.work: &i.files, i.project: &i.projectWS, i.me: &i.meWS} {
-		l, err := workspace.NewLocal(dir)
-		if err != nil {
-			return fmt.Errorf("%w: docker: %w", isolate.ErrStart, err)
-		}
-		*ws = l
-		i.locals = append(i.locals, l)
+	l, err := workspace.NewLocal(i.project)
+	if err != nil {
+		return fmt.Errorf("%w: docker: %w", isolate.ErrStart, err)
 	}
+	i.projectWS = l
+	i.locals = append(i.locals, l)
 	return nil
 }
 
@@ -672,11 +651,11 @@ func (d *Driver) command(ctx context.Context, args ...string) *exec.Cmd {
 func (i *instance) ID() string                 { return i.id }
 func (i *instance) Files() workspace.Workspace { return i.files }
 
-// Project implements isolate.Instance: the host directory bound read only
-// at ProjectDir.
+// Project implements isolate.Instance: ProjectDir is read only to the
+// workload, while the host fills it through this workspace.
 func (i *instance) Project() workspace.Workspace { return i.projectWS }
 
-// Me implements isolate.Instance: the host directory bound at MeDir.
+// Me implements isolate.Instance: the size-limited volume at MeDir.
 func (i *instance) Me() workspace.Workspace { return i.meWS }
 
 // Exec implements isolate.Instance. A command that times out or whose ctx
@@ -935,8 +914,8 @@ func (i *instance) isClosed() bool {
 	return i.closed
 }
 
-// Close implements isolate.Instance: it removes the containers and the
-// socket volume, then the instance's directories.
+// Close implements isolate.Instance: it removes the containers and their
+// volumes, then the local project directory.
 func (i *instance) Close(ctx context.Context) error {
 	i.once.Do(func() {
 		i.mu.Lock()
@@ -956,6 +935,9 @@ func (i *instance) Close(ctx context.Context) error {
 func (i *instance) destroy(ctx context.Context) error {
 	var errs []error
 	names := []string{i.workload}
+	if i.storagePin != "" {
+		names = append(names, i.storagePin)
+	}
 	if i.connectors != "" {
 		names = append(names, i.connectors)
 	}

@@ -52,23 +52,21 @@ func TestDockerWithoutCgroupsRefusesToStart(t *testing.T) {
 	}
 }
 
-func TestWorkMountProbeRejectsASeparateFilesystemAndCleansUp(t *testing.T) {
-	dirs := []string{t.TempDir(), t.TempDir(), t.TempDir()}
+func TestProjectMountProbeRejectsASeparateFilesystemAndCleansUp(t *testing.T) {
+	dir := t.TempDir()
 	// Simulate docker exec succeeding against an unrelated VM directory.
 	d := fakeInspect(t, "exec", "")
-	i := &instance{d: d, work: dirs[0], project: dirs[1], me: dirs[2]}
-	if err := i.checkWorkMounts(t.Context()); err == nil {
+	i := &instance{d: d, project: dir}
+	if err := i.checkProjectMount(t.Context()); err == nil {
 		t.Fatal("a separate filesystem passed the mount probe")
 	}
-	for _, dir := range dirs {
-		files, err := os.ReadDir(dir)
-		if err != nil || len(files) != 0 {
-			t.Fatalf("probe left files in %q: %v, %v", dir, files, err)
-		}
+	files, err := os.ReadDir(dir)
+	if err != nil || len(files) != 0 {
+		t.Fatalf("probe left files in %q: %v, %v", dir, files, err)
 	}
 }
 
-func TestWorkMountProbeSupportsAnImageWithoutShell(t *testing.T) {
+func TestProjectMountProbeSupportsAnImageWithoutShell(t *testing.T) {
 	root := t.TempDir()
 	bin := filepath.Join(t.TempDir(), "docker")
 	const script = `#!/bin/sh
@@ -89,19 +87,15 @@ esac
 		t.Fatal(err)
 	}
 	d := &Driver{bin: bin, env: []string{"PATH=" + os.Getenv("PATH"), "MOUNT_TEST_ROOT=" + root}}
-	i := &instance{d: d, workload: "example", work: filepath.Join(root, "work"), project: filepath.Join(root, "project"), me: filepath.Join(root, "me")}
-	for _, dir := range []string{i.work, i.project, i.me} {
-		if err := os.Mkdir(dir, 0o700); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := i.checkWorkMounts(t.Context()); err != nil {
+	i := &instance{d: d, workload: "example", project: filepath.Join(root, "project")}
+	if err := os.Mkdir(i.project, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	for _, dir := range []string{i.work, i.project, i.me} {
-		files, err := os.ReadDir(dir)
-		if err != nil || len(files) != 0 {
-			t.Fatalf("probe left files in %q: %v, %v", dir, files, err)
-		}
+	if err := i.checkProjectMount(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	files, err := os.ReadDir(i.project)
+	if err != nil || len(files) != 0 {
+		t.Fatalf("probe left files in %q: %v, %v", i.project, files, err)
 	}
 }

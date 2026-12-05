@@ -63,6 +63,8 @@ const (
 	DefaultMemoryBytes = 512 << 20
 	DefaultPIDs        = 256
 	DefaultDiskBytes   = 256 << 20
+	DefaultWorkBytes   = 256 << 20
+	DefaultPersonBytes = 256 << 20
 )
 
 // DefaultTimeout bounds a command whose Command.Timeout is zero.
@@ -167,10 +169,12 @@ type Resources struct {
 	MemoryBytes int64
 	// PIDs caps the number of processes and threads.
 	PIDs int64
-	// DiskBytes caps scratch space (the temporary directory). The work
-	// directory is a host directory; see the driver for whether it is
-	// bounded.
+	// DiskBytes caps scratch space (the temporary directory).
 	DiskBytes int64
+	// WorkBytes caps the run's writable work directory.
+	WorkBytes int64
+	// PersonBytes caps the requester's writable volume.
+	PersonBytes int64
 }
 
 // WithDefaults returns r with every zero field set to its Default.
@@ -187,11 +191,17 @@ func (r Resources) WithDefaults() Resources {
 	if r.DiskBytes == 0 {
 		r.DiskBytes = DefaultDiskBytes
 	}
+	if r.WorkBytes == 0 {
+		r.WorkBytes = DefaultWorkBytes
+	}
+	if r.PersonBytes == 0 {
+		r.PersonBytes = DefaultPersonBytes
+	}
 	return r
 }
 
 func (r Resources) validate() error {
-	if r.CPUMillis < 0 || r.MemoryBytes < 0 || r.PIDs < 0 || r.DiskBytes < 0 {
+	if r.CPUMillis < 0 || r.MemoryBytes < 0 || r.PIDs < 0 || r.DiskBytes < 0 || r.WorkBytes < 0 || r.PersonBytes < 0 {
 		return fmt.Errorf("%w: negative resource limit", ErrInvalidSpec)
 	}
 	return nil
