@@ -254,6 +254,40 @@ func (h *agentHost) bindWith(ctx context.Context, ref string, edit func(*bind.En
 	if err != nil {
 		return nil, invalidInput(fmt.Errorf("--agent %s: %w", ref, err))
 	}
+	return h.bindResolvedWith(ctx, ref, res, edit)
+}
+
+// bindPinnedWith binds exactly pin. It may reuse a resolution retained
+// across a live registry reload; after a restart it resolves only the
+// recorded version and requires its complete definition-tree digest to
+// still match.
+func (h *agentHost) bindPinnedWith(ctx context.Context, pin bind.Pin, edit func(*bind.Env) error) (*bind.Bound, error) {
+	res, err := h.resolvePin(pin)
+	if err != nil {
+		return nil, invalidInput(err)
+	}
+	return h.bindResolvedWith(ctx, pin.Name+"@"+pin.Version, res, edit)
+}
+
+func (h *agentHost) resolvePin(pin bind.Pin) (*definition.Resolved, error) {
+	if pin.Name == "" || pin.Version == "" || pin.Digest == "" {
+		return nil, errors.New("agent definition pin is incomplete")
+	}
+	res, ok := h.reg.Pinned(pin.Digest)
+	if !ok {
+		var err error
+		res, err = h.reg.Resolve(pin.Name + "@" + pin.Version)
+		if err != nil {
+			return nil, fmt.Errorf("agent definition pin %s is unavailable: %w", pin.String(), err)
+		}
+	}
+	if res.Name != pin.Name || res.Version != pin.Version || res.Digest != pin.Digest {
+		return nil, fmt.Errorf("agent definition pin %s does not match resolved %s@%s %s", pin.String(), res.Name, res.Version, res.Digest)
+	}
+	return res, nil
+}
+
+func (h *agentHost) bindResolvedWith(ctx context.Context, ref string, res *definition.Resolved, edit func(*bind.Env) error) (*bind.Bound, error) {
 	env := h.env
 	if edit != nil {
 		if err := edit(&env); err != nil {
@@ -261,9 +295,11 @@ func (h *agentHost) bindWith(ctx context.Context, ref string, edit func(*bind.En
 		}
 	}
 	if env.Preset == nil && res.Model == nil {
-		if env.Preset, err = h.defaultPreset(); err != nil {
+		preset, err := h.defaultPreset()
+		if err != nil {
 			return nil, err
 		}
+		env.Preset = preset
 	}
 	b, err := bind.Bind(ctx, res, env)
 	if err != nil {
