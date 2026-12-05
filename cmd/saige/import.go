@@ -146,7 +146,7 @@ func planImport(ctx context.Context, formats []string, f importFlags) (*exportPl
 		}
 	}
 	target := filepath.Join(base, filepath.FromSlash(importTarget))
-	plan := &exportPlan{}
+	plan := newRootedExportPlan(base, target)
 	origin := map[string]string{} // skill name to where it came from
 	found := 0
 	for _, is := range importSources(plan, base, f.user, formats) {

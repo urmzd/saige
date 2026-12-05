@@ -200,3 +200,131 @@ func TestImportUser(t *testing.T) {
 		t.Errorf("--user read the project:\n%s", out)
 	}
 }
+
+func TestImportRejectsDestinationSymlinks(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlinks need privileges on Windows")
+	}
+	tests := []struct {
+		name  string
+		setup func(t *testing.T, project, outside string) string
+	}{
+		{
+			name: "agents directory",
+			setup: func(t *testing.T, project, outside string) string {
+				victim := writeFile(t, filepath.Join(outside, "skills", "review", "SKILL.md"), "safe\n")
+				if err := os.RemoveAll(filepath.Join(project, ".agents")); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(outside, filepath.Join(project, ".agents")); err != nil {
+					t.Fatal(err)
+				}
+				return victim
+			},
+		},
+		{
+			name: "skills directory",
+			setup: func(t *testing.T, project, outside string) string {
+				victim := writeFile(t, filepath.Join(outside, "review", "SKILL.md"), "safe\n")
+				link := filepath.Join(project, ".agents", "skills")
+				if err := os.RemoveAll(link); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(outside, link); err != nil {
+					t.Fatal(err)
+				}
+				return victim
+			},
+		},
+		{
+			name: "skill directory",
+			setup: func(t *testing.T, project, outside string) string {
+				victim := writeFile(t, filepath.Join(outside, "SKILL.md"), "safe\n")
+				if err := os.Symlink(outside, filepath.Join(project, ".agents", "skills", "review")); err != nil {
+					t.Fatal(err)
+				}
+				return victim
+			},
+		},
+		{
+			name: "resource directory",
+			setup: func(t *testing.T, project, outside string) string {
+				victim := writeFile(t, filepath.Join(outside, "check.sh"), "safe\n")
+				review := filepath.Join(project, ".agents", "skills", "review")
+				if err := os.MkdirAll(review, 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(outside, filepath.Join(review, "scripts")); err != nil {
+					t.Fatal(err)
+				}
+				return victim
+			},
+		},
+		{
+			name: "skill file",
+			setup: func(t *testing.T, project, outside string) string {
+				victim := writeFile(t, filepath.Join(outside, "victim"), "safe\n")
+				review := filepath.Join(project, ".agents", "skills", "review")
+				if err := os.MkdirAll(review, 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(victim, filepath.Join(review, "SKILL.md")); err != nil {
+					t.Fatal(err)
+				}
+				return victim
+			},
+		},
+		{
+			name: "resource file",
+			setup: func(t *testing.T, project, outside string) string {
+				victim := writeFile(t, filepath.Join(outside, "victim"), "safe\n")
+				scripts := filepath.Join(project, ".agents", "skills", "review", "scripts")
+				if err := os.MkdirAll(scripts, 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(victim, filepath.Join(scripts, "check.sh")); err != nil {
+					t.Fatal(err)
+				}
+				return victim
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			project := importSandbox(t)
+			outside := filepath.Join(filepath.Dir(project), "outside")
+			victim := tt.setup(t, project, outside)
+			_, _, err := planImport(context.Background(), []string{importClaude}, importFlags{dir: project, force: true})
+			if err == nil || !strings.Contains(err.Error(), "symbolic link") {
+				t.Fatalf("planImport error = %v, want symbolic-link refusal", err)
+			}
+			raw, err := os.ReadFile(victim)
+			if err != nil || string(raw) != "safe\n" {
+				t.Fatalf("outside file = %q, %v; want unchanged", raw, err)
+			}
+		})
+	}
+}
+
+func TestImportApplyRejectsDestinationLinkSwap(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlinks need privileges on Windows")
+	}
+	project := importSandbox(t)
+	plan, _, err := planImport(context.Background(), []string{importClaude}, importFlags{dir: project, force: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	outside := filepath.Join(filepath.Dir(project), "outside")
+	victim := writeFile(t, filepath.Join(outside, "SKILL.md"), "safe\n")
+	if err := os.Symlink(outside, filepath.Join(project, ".agents", "skills", "review")); err != nil {
+		t.Fatal(err)
+	}
+	if err := plan.apply(); err == nil || !strings.Contains(err.Error(), "symbolic link") {
+		t.Fatalf("apply error = %v, want symbolic-link refusal", err)
+	}
+	raw, err := os.ReadFile(victim)
+	if err != nil || string(raw) != "safe\n" {
+		t.Fatalf("outside file = %q, %v; want unchanged", raw, err)
+	}
+}

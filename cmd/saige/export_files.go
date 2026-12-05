@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -38,8 +39,20 @@ func (c fileChange) action() string {
 // exportPlan is every file an export changes, and the definition fields
 // the harness cannot express.
 type exportPlan struct {
-	changes []fileChange
-	notes   []string
+	base     string
+	rootPath string
+	changes  []fileChange
+	notes    []string
+}
+
+func newExportPlan(base string) *exportPlan {
+	return newRootedExportPlan(base, base)
+}
+
+// newRootedExportPlan confines every planned path to rootPath. Base is the
+// caller-selected directory from which rootPath is securely opened.
+func newRootedExportPlan(base, rootPath string) *exportPlan {
+	return &exportPlan{base: base, rootPath: rootPath}
 }
 
 func (p *exportPlan) note(format string, args ...any) {
@@ -55,7 +68,7 @@ func (p *exportPlan) set(path string, after []byte) error {
 			return nil
 		}
 	}
-	before, err := readIfExists(path)
+	before, err := p.readIfExists(path)
 	if err != nil {
 		return err
 	}
@@ -79,28 +92,277 @@ func (p *exportPlan) current(path string) ([]byte, error) {
 			return c.After, nil
 		}
 	}
-	return readIfExists(path)
+	return p.readIfExists(path)
 }
 
-func readIfExists(path string) ([]byte, error) {
-	raw, err := os.ReadFile(path) //nolint:gosec // the path is the export's own target
+// relative returns path beneath the plan's confined root. All later
+// filesystem operations use this relative name through an os.Root.
+func (p *exportPlan) relative(path string) (string, error) {
+	rel, err := filepath.Rel(p.rootPath, path)
+	if err != nil || rel == "." || !filepath.IsLocal(rel) {
+		return "", fmt.Errorf("export destination %q is outside %q", path, p.rootPath)
+	}
+	return rel, nil
+}
+
+// openRoot opens the plan's root without following links below its
+// caller-selected base. Creation is likewise performed one component at a
+// time through directory handles.
+func (p *exportPlan) openRoot(create bool) (*os.Root, error) {
+	if create {
+		if err := os.MkdirAll(p.base, 0o755); err != nil { // base is selected by the caller, not repository content
+			return nil, err
+		}
+	}
+	base, err := os.OpenRoot(p.base)
+	if err != nil {
+		return nil, err
+	}
+	rel, err := filepath.Rel(p.base, p.rootPath)
+	if err != nil || !filepath.IsLocal(rel) {
+		_ = base.Close()
+		return nil, fmt.Errorf("export root %q is outside %q", p.rootPath, p.base)
+	}
+	root, err := openDirNoLinks(base, rel, create)
+	_ = base.Close()
+	return root, err
+}
+
+const destinationCheckAttempts = 8
+
+// openDirNoLinks opens dir beneath root one component at a time. Each opened
+// directory must be the non-link entry inspected immediately before and after
+// opening it. Keeping the returned directory handle open makes later accesses
+// independent of link swaps in any ancestor.
+func openDirNoLinks(root *os.Root, dir string, create bool) (*os.Root, error) {
+	current, err := root.OpenRoot(".")
+	if err != nil {
+		return nil, err
+	}
+	clean := filepath.Clean(dir)
+	if clean == "." {
+		return current, nil
+	}
+	for _, component := range strings.Split(clean, string(filepath.Separator)) {
+		next, err := openDirComponentNoLinks(current, component, create)
+		_ = current.Close()
+		if err != nil {
+			return nil, err
+		}
+		current = next
+	}
+	return current, nil
+}
+
+func openDirComponentNoLinks(parent *os.Root, name string, create bool) (*os.Root, error) {
+	for range destinationCheckAttempts {
+		seen, err := parent.Lstat(name)
+		if errors.Is(err, fs.ErrNotExist) && create {
+			if err := parent.Mkdir(name, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
+				return nil, err
+			}
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		if seen.Mode()&os.ModeSymlink != 0 {
+			return nil, fmt.Errorf("destination component %q is a symbolic link", name)
+		}
+		if !seen.IsDir() {
+			return nil, fmt.Errorf("destination component %q is not a directory", name)
+		}
+
+		next, err := parent.OpenRoot(name)
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) {
+				continue
+			}
+			return nil, err
+		}
+		opened, openErr := next.Stat(".")
+		still, stillErr := parent.Lstat(name)
+		if openErr == nil && stillErr == nil && still.IsDir() &&
+			still.Mode()&os.ModeSymlink == 0 && os.SameFile(seen, opened) && os.SameFile(still, opened) {
+			return next, nil
+		}
+		_ = next.Close()
+		if stillErr == nil && still.Mode()&os.ModeSymlink != 0 {
+			return nil, fmt.Errorf("destination component %q is a symbolic link", name)
+		}
+		if openErr != nil && !errors.Is(openErr, fs.ErrNotExist) {
+			return nil, openErr
+		}
+		if stillErr != nil && !errors.Is(stillErr, fs.ErrNotExist) {
+			return nil, stillErr
+		}
+	}
+	return nil, fmt.Errorf("destination component %q kept changing", name)
+}
+
+// readFileNoLinks reads a regular file only when its directory and final entry
+// remain the same non-link objects throughout the open.
+func readFileNoLinks(root *os.Root, name string) ([]byte, error) {
+	for range destinationCheckAttempts {
+		seen, err := root.Lstat(name)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if seen.Mode()&os.ModeSymlink != 0 {
+			return nil, fmt.Errorf("destination file %q is a symbolic link", name)
+		}
+		if !seen.Mode().IsRegular() {
+			return nil, fmt.Errorf("destination file %q is not a regular file", name)
+		}
+
+		file, err := root.Open(name)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		opened, statErr := file.Stat()
+		raw, readErr := io.ReadAll(file)
+		closeErr := file.Close()
+		still, stillErr := root.Lstat(name)
+		if statErr == nil && readErr == nil && closeErr == nil && stillErr == nil &&
+			still.Mode().IsRegular() && os.SameFile(seen, opened) && os.SameFile(still, opened) {
+			return raw, nil
+		}
+		if stillErr == nil && still.Mode()&os.ModeSymlink != 0 {
+			return nil, fmt.Errorf("destination file %q is a symbolic link", name)
+		}
+		for _, err := range []error{statErr, readErr, closeErr, stillErr} {
+			if err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return nil, err
+			}
+		}
+	}
+	return nil, fmt.Errorf("destination file %q kept changing", name)
+}
+
+func (p *exportPlan) readIfExists(path string) ([]byte, error) {
+	rel, err := p.relative(path)
+	if err != nil {
+		return nil, err
+	}
+	root, err := p.openRoot(false)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
-	return raw, err
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+
+	dir, name := filepath.Split(rel)
+	parent, err := openDirNoLinks(root, dir, false)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	defer parent.Close()
+	raw, err := readFileNoLinks(parent, name)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return raw, nil
 }
 
-// apply writes every changed file, creating its directory.
+// writeFileNoLinks atomically replaces name from within its already-opened
+// parent. Rename replaces a final link rather than following it, closing the
+// race after the explicit final-entry check in apply.
+func writeFileNoLinks(root *os.Root, name string, data []byte, mode os.FileMode, preserveMode bool) error {
+	var temp string
+	var file *os.File
+	for range destinationCheckAttempts {
+		temp = ".saige-" + rand.Text() + ".tmp"
+		var err error
+		file, err = root.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
+		if errors.Is(err, fs.ErrExist) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		break
+	}
+	if file == nil {
+		return errors.New("could not create a temporary export file")
+	}
+	defer root.Remove(temp) //nolint:errcheck // absent after a successful rename
+	if _, err := file.Write(data); err != nil {
+		_ = file.Close()
+		return err
+	}
+	if preserveMode {
+		if err := file.Chmod(mode); err != nil {
+			_ = file.Close()
+			return err
+		}
+	}
+	if err := file.Close(); err != nil {
+		return err
+	}
+	return root.Rename(temp, name)
+}
+
+// apply writes every changed file beneath the plan's confined root. It reopens
+// and revalidates every destination component so a link swap after planning
+// cannot redirect a write.
 func (p *exportPlan) apply() error {
+	hasChanges := false
+	for _, c := range p.changes {
+		hasChanges = hasChanges || c.action() != actionUnchanged
+	}
+	if !hasChanges {
+		return nil
+	}
+	root, err := p.openRoot(true)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+
 	for _, c := range p.changes {
 		if c.action() == actionUnchanged {
 			continue
 		}
-		if err := os.MkdirAll(filepath.Dir(c.Path), 0o755); err != nil { //nolint:gosec // config directories are meant to be readable
+		rel, err := p.relative(c.Path)
+		if err != nil {
 			return err
 		}
-		if err := os.WriteFile(c.Path, c.After, c.Mode); err != nil {
-			return err
+		dir, name := filepath.Split(rel)
+		parent, err := openDirNoLinks(root, dir, true)
+		if err != nil {
+			return fmt.Errorf("%s: %w", c.Path, err)
+		}
+
+		mode := c.Mode
+		preserveMode := false
+		info, err := parent.Lstat(name)
+		switch {
+		case err == nil && info.Mode()&os.ModeSymlink != 0:
+			err = fmt.Errorf("destination file %q is a symbolic link", name)
+		case err == nil && !info.Mode().IsRegular():
+			err = fmt.Errorf("destination file %q is not a regular file", name)
+		case err == nil:
+			mode, preserveMode = info.Mode().Perm(), true
+		case errors.Is(err, fs.ErrNotExist):
+			err = nil
+		}
+		if err == nil {
+			err = writeFileNoLinks(parent, name, c.After, mode, preserveMode)
+		}
+		_ = parent.Close()
+		if err != nil {
+			return fmt.Errorf("%s: %w", c.Path, err)
 		}
 	}
 	return nil
