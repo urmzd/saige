@@ -1,39 +1,19 @@
 [output]
-dir = "./showcase"
+dir = "./docs/assets"
 
 [[output.formats]]
 output_type = "png"
 
 [font]
-family = "MonaspiceNe Nerd Font"
+family = "Menlo"
+size = 16
 
 [[scenes]]
 type = "terminal"
 name = "agent-basic"
-theme = "dracula"
+theme = "monokai"
 cwd = "."
-cols = 110
-rows = 10
-
-[[scenes.interactions]]
-type = "type"
-text = "export PS1='$ ' && clear"
-hidden = true
-[[scenes.interactions]]
-type = "key"
-key = "enter"
-hidden = true
-[[scenes.interactions]]
-type = "wait"
-duration = 500
-hidden = true
-[[scenes.interactions]]
-type = "type"
-text = "saige agent run - --provider ollama --model gpt-oss:20b --system \"Reply in under 15 words.\" \"What is RAG?\""
-speed = 50
-[[scenes.interactions]]
-type = "key"
-key = "enter"
-[[scenes.interactions]]
-type = "wait"
-duration = 12000
+command = "sh -c 'cat \"$SAIGE_TOOL_CALL_CAPTURE\"'"
+cols = 54
+rows = 7
+interactions = [{ type = "wait", duration = 600 }]
