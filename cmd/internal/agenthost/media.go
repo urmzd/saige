@@ -61,10 +61,20 @@ func (a Artifact) Source() types.Source {
 // upload and what the host externalizes from a run's output. It is safe
 // for concurrent use.
 type Artifacts struct {
+	mu     sync.Mutex
+	limit  int64
+	used   int64
+	byID   map[string]Artifact
+	shared *artifactBudget
+	closed bool
+}
+
+// artifactBudget accounts bytes retained by every artifact store in one
+// manager. A store reserves from it before cloning caller-owned bytes.
+type artifactBudget struct {
 	mu    sync.Mutex
 	limit int64
 	used  int64
-	byID  map[string]Artifact
 }
 
 // DefaultArtifactBudget is the bytes a session's artifacts may hold.
@@ -73,10 +83,14 @@ const DefaultArtifactBudget = 256 << 20
 // NewArtifacts returns an empty store holding at most limit bytes; zero
 // means DefaultArtifactBudget and a negative limit means no limit.
 func NewArtifacts(limit int64) *Artifacts {
+	return newArtifacts(limit, nil)
+}
+
+func newArtifacts(limit int64, shared *artifactBudget) *Artifacts {
 	if limit == 0 {
 		limit = DefaultArtifactBudget
 	}
-	return &Artifacts{limit: limit, byID: map[string]Artifact{}}
+	return &Artifacts{limit: limit, byID: map[string]Artifact{}, shared: shared}
 }
 
 // Put stores data and returns its artifact. Storing the same bytes again
@@ -89,16 +103,57 @@ func (s *Artifacts) Put(mt types.MediaType, filename string, data []byte) (Artif
 	if a, ok := s.byID[id]; ok {
 		return a, nil
 	}
-	if s.limit >= 0 && s.used+int64(len(data)) > s.limit {
+	size := int64(len(data))
+	if s.closed {
+		return Artifact{}, fmt.Errorf("%w: artifact store is closed", ErrArtifactsFull)
+	}
+	if s.limit >= 0 && size > s.limit-s.used {
 		return Artifact{}, fmt.Errorf("%w: %d of %d bytes used", ErrArtifactsFull, s.used, s.limit)
+	}
+	if s.shared != nil && !s.shared.reserve(size) {
+		return Artifact{}, fmt.Errorf("%w: server artifact storage is full", ErrArtifactsFull)
 	}
 	if mt == "" {
 		mt = "application/octet-stream"
 	}
 	a := Artifact{Digest: id, MediaType: mt, Filename: filename, Data: append([]byte(nil), data...)}
 	s.byID[id] = a
-	s.used += int64(len(data))
+	s.used += size
 	return a, nil
+}
+
+func (b *artifactBudget) reserve(size int64) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if size > b.limit-b.used {
+		return false
+	}
+	b.used += size
+	return true
+}
+
+func (b *artifactBudget) release(size int64) {
+	b.mu.Lock()
+	b.used -= size
+	b.mu.Unlock()
+}
+
+// close drops the store and returns its reservation to the manager-wide
+// budget. It is safe to call more than once.
+func (s *Artifacts) close() {
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return
+	}
+	s.closed = true
+	used, shared := s.used, s.shared
+	s.used = 0
+	s.byID = nil
+	s.mu.Unlock()
+	if shared != nil {
+		shared.release(used)
+	}
 }
 
 // Get returns the artifact with digest id.
