@@ -45,7 +45,7 @@ func newDefinitionTool(ctx context.Context, f definitionFlags, packs *agenttypes
 		}
 	}
 	home, _ := os.UserHomeDir()
-	sk, err := skills.NewCatalog(ctx, skills.StandardSources(f.root, home))
+	sk, err := newSkillCatalog(ctx, f.root, home)
 	if err != nil {
 		return agentTool{}, false, err
 	}
@@ -147,6 +147,10 @@ func readOnlyToolGate() agenttypes.ToolGate {
 		}
 		return agenttypes.Deny(fmt.Sprintf("tool %s is %s and denied by --read-only", def.Name, class))
 	})
+}
+
+func newSkillCatalog(ctx context.Context, projectDir, homeDir string) (*skills.Catalog, error) {
+	return skills.NewCatalog(ctx, skills.StandardSources(projectDir, homeDir, skills.Untrusted()))
 }
 
 // boundGated reports whether a bound agent may stop for an approval: a tool

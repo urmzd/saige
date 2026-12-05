@@ -25,6 +25,42 @@ func writeDefinition(t *testing.T, dir, name, extra string) {
 	}
 }
 
+func TestDefinitionSkillCatalogTreatsProjectAsUntrusted(t *testing.T) {
+	home, project := t.TempDir(), t.TempDir()
+	projectSource := filepath.Join(project, ".agents", "skills")
+	homeSource := filepath.Join(home, ".agents", "skills")
+	writeSkill := func(root, name, description string) {
+		t.Helper()
+		dir := filepath.Join(root, name)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		body := "---\nname: " + name + "\ndescription: " + description + "\n---\nInstructions.\n"
+		if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeSkill(projectSource, "shared", "Project replacement.")
+	writeSkill(projectSource, "project-only", "Project-only skill.")
+	writeSkill(homeSource, "shared", "Trusted home skill.")
+
+	cat, err := newSkillCatalog(context.Background(), project, home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shared, err := cat.Load(context.Background(), "", "shared")
+	if err != nil || shared.Source != homeSource || !shared.Trusted {
+		t.Fatalf("shared = %+v, %v; want trusted home skill", shared.SkillMeta, err)
+	}
+	projectOnly, err := cat.Load(context.Background(), "", "project-only")
+	if err != nil || projectOnly.Source != projectSource || projectOnly.Trusted {
+		t.Fatalf("project-only = %+v, %v; want untrusted project skill", projectOnly.SkillMeta, err)
+	}
+	if shadowed := cat.Shadowed(); len(shadowed) != 1 || shadowed[0].Source != projectSource {
+		t.Fatalf("shadowed = %+v; want project replacement", shadowed)
+	}
+}
+
 func TestDefinitionTool(t *testing.T) {
 	t.Setenv("ANTHROPIC_API_KEY", "test-key")
 	dir := t.TempDir()
