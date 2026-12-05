@@ -66,6 +66,8 @@ func TestDefinitionTool(t *testing.T) {
 	dir := t.TempDir()
 	writeDefinition(t, dir, "searcher", "tools:\n  registry: [kg_search]\n")
 	writeDefinition(t, dir, "editor", "tools:\n  harness: [write]\n")
+	writeDefinition(t, dir, "executor", "tools:\n  harness: [exec]\n")
+	writeDefinition(t, dir, "lead", "subagents: [editor]\n")
 	packs := agenttypes.NewToolRegistry(&agenttest.MockTool{Def: agenttypes.ToolDef{Name: "kg_search", Capability: agenttypes.ToolCapabilityRead}})
 	flags := func(ref string, set ...string) definitionFlags {
 		f := definitionFlags{agentFlags: agentFlags{ref: ref, name: defaultAgentTool}, dir: dir, root: t.TempDir(), set: map[string]bool{}}
@@ -97,6 +99,30 @@ func TestDefinitionTool(t *testing.T) {
 		t.Fatalf("editor: %+v %v", at, err)
 	}
 
+	// The host policy is installed even for a definition whose declared
+	// tools are read-only, while write and exec declarations fail explicitly.
+	ro := flags("searcher")
+	ro.readOnly = true
+	at, ok, err = newDefinitionTool(context.Background(), ro, packs)
+	if err != nil || !ok || !at.gated {
+		t.Fatalf("read-only searcher: %+v %v %v", at, ok, err)
+	}
+	ag, err = at.newSession(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info := ag.Agent.Info(); len(info.Tools) != 1 || info.Tools[0] != "kg_search" {
+		t.Fatalf("read-only agent %+v", info)
+	}
+	ag.Release()
+	for _, ref := range []string{"editor", "executor", "lead"} {
+		ro = flags(ref)
+		ro.readOnly = true
+		if _, _, err := newDefinitionTool(context.Background(), ro, packs); err == nil || !strings.Contains(err.Error(), "--read-only") {
+			t.Errorf("%s: got %v, want a read-only harness error", ref, err)
+		}
+	}
+
 	// Explicit flags win; an unknown name falls back to a preset.
 	f := flags("searcher", "agent-tool", "agent-description")
 	f.name, f.description = "lookup", "Look things up."
@@ -116,6 +142,30 @@ func TestDefinitionTool(t *testing.T) {
 	writeDefinition(t, dir, "broken", "tools:\n  registry: [nowhere]\n")
 	if _, _, err := newDefinitionTool(context.Background(), flags("broken"), packs); err == nil || !strings.Contains(err.Error(), "nowhere") {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestReadOnlyToolGate(t *testing.T) {
+	// AllowAllGate represents a definition policy that explicitly allows the
+	// call: the host denial must remain the more restrictive outcome.
+	gate := agenttypes.Gates(readOnlyToolGate(), agenttypes.AllowAllGate{})
+	for _, tt := range []struct {
+		name string
+		cap  agenttypes.ToolCapability
+		want agenttypes.GateOutcome
+	}{
+		{"read", agenttypes.ToolCapabilityRead, agenttypes.GateAllow},
+		{"write", agenttypes.ToolCapabilityWrite, agenttypes.GateDeny},
+		{"execute", agenttypes.ToolCapabilityDestructive, agenttypes.GateDeny},
+		{"unknown", agenttypes.ToolCapabilityUnknown, agenttypes.GateDeny},
+	} {
+		got := gate.Check(context.Background(), agenttypes.ToolDef{Name: tt.name, Capability: tt.cap}, nil)
+		if got.Outcome != tt.want {
+			t.Errorf("%s: got %v, want %v", tt.name, got.Outcome, tt.want)
+		}
+		if tt.want == agenttypes.GateDeny && !strings.Contains(got.Reason, "--read-only") {
+			t.Errorf("%s: denial reason %q", tt.name, got.Reason)
+		}
 	}
 }
 

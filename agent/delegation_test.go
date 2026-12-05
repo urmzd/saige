@@ -75,6 +75,9 @@ func TestNonStreamingDelegationFailsFastOnChildApproval(t *testing.T) {
 		if !ok {
 			t.Fatal("delegate tool missing")
 		}
+		if got := tool.Definition().Capability; got != types.ToolCapabilityRead {
+			t.Fatalf("delegate capability = %q, want read", got)
+		}
 		err := withinDeadline(t, 2*time.Second, func() error {
 			_, err := tool.Execute(context.Background(), map[string]any{"task": "read"})
 			return err
