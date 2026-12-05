@@ -29,10 +29,10 @@ func (d *Driver) userOr(user string) string {
 
 // startRemote starts an instance on a remote daemon: its work, project and
 // person directories are volumes on the daemon's machine.
-func (d *Driver) startRemote(ctx context.Context, spec isolate.Spec, egressID string) (isolate.Instance, error) {
+func (d *Driver) startRemote(ctx context.Context, spec isolate.Spec) (isolate.Instance, error) {
 	id := d.newID()
 	inst := &instance{d: d, id: id, workload: namePrefix + id, remote: true}
-	if err := inst.start(ctx, spec, d.userOr(spec.User), egressID); err != nil {
+	if err := inst.start(ctx, spec, d.userOr(spec.User)); err != nil {
 		cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
 		defer cancel()
 		_ = inst.destroy(cctx)

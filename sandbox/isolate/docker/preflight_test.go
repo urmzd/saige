@@ -4,7 +4,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/urmzd/saige/sandbox/isolate"
@@ -17,7 +16,7 @@ func fakeInspect(t *testing.T, operation string, answer string) *Driver {
 	if err := os.WriteFile(bin, []byte("#!/bin/sh\n[ \"$1\" = \"$OPERATION\" ] && printf '%s\\n' \"$ANSWER\"\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	return &Driver{bin: bin, runtime: RuntimeGVisor, egress: "gate", env: []string{"OPERATION=" + operation, "ANSWER=" + answer}}
+	return &Driver{bin: bin, runtime: RuntimeGVisor, env: []string{"OPERATION=" + operation, "ANSWER=" + answer}}
 }
 
 func TestGVisorRuntimeRequiresTheBoundarySettings(t *testing.T) {
@@ -50,22 +49,6 @@ func TestDockerWithoutCgroupsRefusesToStart(t *testing.T) {
 	d.runtime = RuntimeRunc
 	if _, err := d.Start(t.Context(), isolate.Spec{Image: "img"}); !errors.Is(err, isolate.ErrUnsupported) {
 		t.Fatalf("Start = %v, want ErrUnsupported", err)
-	}
-}
-
-func TestEgressUsesVerifiedNetworkIDAndRechecksIt(t *testing.T) {
-	id := strings.Repeat("a", 64)
-	d := fakeInspect(t, "network", id)
-	got, err := d.egressNetworkID(t.Context())
-	if err != nil || network(isolate.Network{Proxy: "gate:3128"}, got) != id {
-		t.Fatalf("first check = %q, %v", got, err)
-	}
-	d.env[1] = "ANSWER=" // A replacement under the same name is no longer internal.
-	if _, err := d.egressNetworkID(t.Context()); !errors.Is(err, isolate.ErrUnsupported) {
-		t.Fatalf("replacement check = %v, want ErrUnsupported", err)
-	}
-	if got := network(isolate.Network{}, id); got != "none" {
-		t.Fatalf("network without a proxy = %q", got)
 	}
 }
 
