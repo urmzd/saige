@@ -1,5 +1,19 @@
 # Changelog
 
+<!-- sr:release 0.75.1 -->
+## 0.75.1 (2026-12-05)
+
+### Bug Fixes
+
+- preserve trusted skill precedence ([d3b88a4](https://github.com/urmzd/saige/commit/d3b88a4aa2c21a50aa35004dbb86b9242ef162ed))
+
+### Misc
+
+- improve the Saige quickstart showcase (#232) ([1510462](https://github.com/urmzd/saige/commit/15104623a49cd50a9cf60c8a1fb8d2f50acb9cb6))
+
+[Full Changelog](https://github.com/urmzd/saige/compare/v0.75.0...v0.75.1)
+
+
 <!-- sr:release 0.75.0 -->
 ## 0.75.0 (2026-12-05)
 
