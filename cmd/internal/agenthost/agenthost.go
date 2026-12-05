@@ -329,11 +329,11 @@ func New[H any](cfg Config, opts ...Option) (*Manager[H], error) {
 	if cfg.IdleTTL == 0 {
 		cfg.IdleTTL = time.Hour
 	}
-	var artifactBudget *artifactBudget
+	var sharedArtifactBudget *artifactBudget
 	if cfg.ArtifactTotalBudget > 0 {
-		artifactBudget = &artifactBudget{limit: cfg.ArtifactTotalBudget}
+		sharedArtifactBudget = &artifactBudget{limit: cfg.ArtifactTotalBudget}
 	}
-	return &Manager[H]{opts: cfg, artifactBudget: artifactBudget, sessions: map[string]*Session[H]{}}, nil
+	return &Manager[H]{opts: cfg, artifactBudget: sharedArtifactBudget, sessions: map[string]*Session[H]{}}, nil
 }
 
 // Create builds an agent with build and adds a session for it. id names the
