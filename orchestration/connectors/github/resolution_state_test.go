@@ -43,11 +43,20 @@ func TestUnresolveWithdrawsOriginalResolverWithoutErasingNewerFeedback(t *testin
 			return nil
 		},
 	}}
+	deliveries := map[string]string{}
+	addTwoSource := ""
 	send := func(id, action, sender string, current bool) {
 		t.Helper()
 		api.SeedReviewThread(ref, "thread", github.ReviewThreadState{Resolved: current, ResolvedBy: "ada", Comments: []int64{5}})
 		c, _ := start(t, cfg)
-		body := fmt.Sprintf(`{"action":%q,"repository":{"name":"repo","owner":{"login":"acme"}},"pull_request":{"number":3,"head":{"sha":%q}},"sender":{"login":%q,"type":"User"},"thread":{"node_id":"thread","comments":[{"id":5}]}}`, action, fmt.Sprintf("%040d", adds+withdrawals), sender)
+		body, ok := deliveries[id]
+		if !ok {
+			body = fmt.Sprintf(`{"action":%q,"repository":{"name":"repo","owner":{"login":"acme"}},"pull_request":{"number":3,"head":{"sha":%q}},"sender":{"login":%q,"type":"User"},"thread":{"node_id":"thread","comments":[{"id":5}]}}`, action, fmt.Sprintf("%040d", len(deliveries)), sender)
+			deliveries[id] = body
+		}
+		if id == "add-2" {
+			addTwoSource = expectedWebhookID(body) + ":5"
+		}
 		w := httptest.NewRecorder()
 		c.ServeHTTP(w, deliver(t, "pull_request_review_thread", id, body))
 		if w.Code != 200 {
@@ -63,7 +72,7 @@ func TestUnresolveWithdrawsOriginalResolverWithoutErasingNewerFeedback(t *testin
 	send("add-2", "resolved", "ada", true)
 	send("delayed-remove", "unresolved", "bob", true)
 	send("add-1", "resolved", "ada", true)
-	if owner != "add-2:5" || adds != 2 || withdrawals != 1 {
+	if owner != addTwoSource || adds != 2 || withdrawals != 1 {
 		t.Fatalf("reordered event replaced current assessment: %q %d %d", owner, adds, withdrawals)
 	}
 	send("remove-2", "unresolved", "bob", false)

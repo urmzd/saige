@@ -164,7 +164,7 @@ func TestDocumentsExtractsAPDF(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := view[0].(types.UserMessage).Parts[1].(types.TextPart).Text
-	if !strings.Contains(text, "Invoice 4417") || rep.Decisions[0].Via != "documents@1" || rep.Decisions[0].Action != types.DecisionExtracted {
+	if !strings.Contains(text, "Invoice 4417") || rep.Decisions[0].Via != "documents@2" || rep.Decisions[0].Action != types.DecisionExtracted {
 		t.Fatalf("text %q, decision %+v", text, rep.Decisions[0])
 	}
 }
@@ -186,13 +186,13 @@ func TestTranscodeFitsOnlyTargetsThatTakePNG(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	view, _, err := pl.Apply(t.Context(), []types.Message{types.UserMsg(gif)}, Runtime{}, nil)
+	view, rep, err := pl.Apply(t.Context(), []types.Message{types.UserMsg(gif)}, Runtime{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	img := view[0].(types.UserMessage).Parts[0].(types.ImagePart)
-	if img.Source.MediaType != types.MediaPNG || img.Width != 1 || img.Source.Digest == "" {
-		t.Fatalf("image = %+v, want a 1x1 PNG", img)
+	if img.Source.MediaType != types.MediaPNG || img.Width != 1 || img.Source.Digest == "" || rep.Decisions[0].Via != "transcode@2.png" {
+		t.Fatalf("image = %+v, decision = %+v, want a 1x1 PNG through transcode@2.png", img, rep.Decisions[0])
 	}
 	if _, err := PlanConversions(textOnly(), []types.Message{types.UserMsg(gif)}, pol); err == nil {
 		t.Fatal("transcode was planned for a target that takes no images")

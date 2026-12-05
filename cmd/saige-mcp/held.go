@@ -145,9 +145,13 @@ func (h *heldApprovals) hold(at agentTool, run *agentRun, m agenttypes.MarkerDel
 		agentName = ag.Pin.Name + "@" + ag.Pin.Version
 	}
 	now := time.Now()
+	_, digest, err := approvals.ReviewArguments(m.Arguments)
+	if err != nil {
+		return nil, err
+	}
 	p := approvals.Pending{
 		Token: approvals.NewToken(), Agent: agentName, Tool: m.ToolName, Arguments: m.Arguments,
-		Message: preferredMarker(m.Markers).Message, MaxGrant: ag.MaxGrant,
+		ArgumentsDigest: digest, Message: preferredMarker(m.Markers).Message, MaxGrant: ag.MaxGrant,
 		CreatedAt: now.UTC(), ExpiresAt: now.Add(h.timeout).UTC(),
 	}
 	if err := store.Put(p); err != nil {
@@ -298,8 +302,16 @@ func (b bridge) resume(ctx context.Context, session *mcp.ServerSession, at agent
 		case <-time.After(h.poll):
 		}
 	}
-	h.release(token, hc)
 	d := e.Decision
+	_, heldDigest, digestErr := approvals.ReviewArguments(hc.marker.Arguments)
+	if digestErr != nil || heldDigest != hc.pending.ArgumentsDigest ||
+		e.ArgumentsDigest != hc.pending.ArgumentsDigest || d.ArgumentsDigest != hc.pending.ArgumentsDigest {
+		h.release(token, hc)
+		hc.run.stream().ResolveMarkerWithMessage(hc.marker.ToolCallID, false, nil,
+			hc.marker.ToolName+" was not run: the approval did not match the held arguments")
+		return b.drive(ctx, session, at, hc.run)
+	}
+	h.release(token, hc)
 	res := agentsdk.Resolution{Approved: d.Approved, Grant: d.Grant, Message: d.Message, Approver: d.Approver}
 	if !d.Approved && res.Message == "" {
 		res.Message = hc.marker.ToolName + " was not approved"
@@ -318,6 +330,10 @@ func (b bridge) resume(ctx context.Context, session *mcp.ServerSession, at agent
 // agent tool with an output schema gets the text only, since the content
 // would not match the schema.
 func approvalRequired(at agentTool, p approvals.Pending, stillPending bool) *mcp.CallToolResult {
+	canonical, digest, err := approvals.ReviewArguments(p.Arguments)
+	if err != nil || p.ArgumentsDigest != digest {
+		return errorResult(p.Tool + " requires human approval, but its complete arguments could not be rendered or verified")
+	}
 	approve := approvalsCommand + " approve " + p.Token
 	deny := approvalsCommand + " deny " + p.Token
 	resumeTool := at.name + resumeSuffix
@@ -330,7 +346,7 @@ func approvalRequired(at agentTool, p approvals.Pending, stillPending bool) *mcp
 	if p.Message != "" {
 		fmt.Fprintf(&text, "Reason: %s\n", p.Message)
 	}
-	fmt.Fprintf(&text, "Arguments: %s\n\n", summarizeArgs(p.Arguments))
+	fmt.Fprintf(&text, "Arguments (complete canonical JSON):\n%s\nArguments SHA-256: %s\n\n", canonical, digest)
 	fmt.Fprintf(&text, "Do not decide this yourself. Show the user the action above and ask them to run one of these commands in a terminal:\n  %s\n  %s\n", approve, deny)
 	fmt.Fprintf(&text, "When they have, call %s with {\"token\": %q}. The run waits until %s.", resumeTool, p.Token, p.ExpiresAt.Format(time.RFC3339))
 	res := &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text.String()}}}
@@ -341,7 +357,7 @@ func approvalRequired(at agentTool, p approvals.Pending, stillPending bool) *mcp
 		}
 		res.StructuredContent = map[string]any{
 			"status": status, "token": p.Token, "agent": p.Agent, "tool": p.Tool,
-			"arguments": p.Arguments, "message": p.Message,
+			"arguments": p.Arguments, "arguments_sha256": digest, "message": p.Message,
 			"approve_command": approve, "deny_command": deny,
 			"resume_tool": resumeTool, "expires_at": p.ExpiresAt.Format(time.RFC3339),
 		}

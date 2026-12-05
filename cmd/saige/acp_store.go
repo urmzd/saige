@@ -15,6 +15,7 @@ import (
 
 	"github.com/coder/acp-go-sdk"
 
+	"github.com/urmzd/saige/agent/definition/bind"
 	"github.com/urmzd/saige/agent/tree"
 	"github.com/urmzd/saige/agent/types"
 	"github.com/urmzd/saige/cmd/internal/agenthost"
@@ -29,6 +30,7 @@ var acpSessionIDRE = regexp.MustCompile(`^sess_[0-9a-f]{24}$`)
 type acpSaved struct {
 	SessionID string          `json:"session_id"`
 	Agent     string          `json:"agent"`
+	Pin       bind.Pin        `json:"pin"`
 	Model     string          `json:"model,omitempty"`
 	Cwd       string          `json:"cwd"`
 	Title     string          `json:"title,omitempty"`
@@ -45,10 +47,15 @@ func (s *acpServer) save(sess *agenthost.Session[*acpSession]) {
 	if s.opts.sessionsDir == "" {
 		return
 	}
-	t := sess.Agent().Agent.Tree()
+	hosted := sess.Agent()
+	if err := validateACPPin(hosted.Pin); err != nil {
+		slog.Warn("saige acp: save session", "session", sess.ID, "error", err)
+		return
+	}
+	t := hosted.Agent.Tree()
 	raw, err := json.Marshal(t)
 	if err == nil {
-		rec := acpSaved{SessionID: sess.ID, Agent: sess.Host.agent, Model: sess.Host.model, Cwd: sess.Host.cwd,
+		rec := acpSaved{SessionID: sess.ID, Agent: sess.Host.agent, Pin: hosted.Pin, Model: sess.Host.model, Cwd: sess.Host.cwd,
 			Title: acpTitle(t), UpdatedAt: time.Now().UTC(), Tree: raw}
 		err = writeFileAtomic(s.savedPath(sess.ID), rec)
 	}
@@ -114,6 +121,9 @@ func (s *acpServer) restore(ctx context.Context, id, cwd string, servers []acp.M
 	if err := json.Unmarshal(raw, &rec); err != nil {
 		return nil, toACPError(err)
 	}
+	if err := validateACPPin(rec.Pin); err != nil {
+		return nil, toACPError(err)
+	}
 	t := new(tree.Tree)
 	if err := t.UnmarshalJSON(rec.Tree); err != nil {
 		return nil, toACPError(err)
@@ -130,12 +140,19 @@ func (s *acpServer) restore(ctx context.Context, id, cwd string, servers []acp.M
 	}
 	s.sessions.Remove(id)
 	sess, err := s.sessions.Create(id, st, func() (agenthost.Agent, error) {
-		return s.opts.bind(ctx, acpBindRequest{agent: st.agent, model: st.model, cwd: st.cwd, servers: st.servers, tree: t})
+		return s.opts.bind(ctx, acpBindRequest{agent: st.agent, model: st.model, cwd: st.cwd, servers: st.servers, pin: &rec.Pin, tree: t})
 	})
 	if err != nil {
 		return nil, toACPError(err)
 	}
 	return sess, nil
+}
+
+func validateACPPin(pin bind.Pin) error {
+	if pin.Name == "" || pin.Version == "" || pin.Digest == "" {
+		return errors.New("stored ACP session has no complete agent definition pin")
+	}
+	return nil
 }
 
 // LoadSession restores a stored session and replays its conversation as

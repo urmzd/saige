@@ -636,6 +636,76 @@ func TestServeReplayGap(t *testing.T) {
 	}
 }
 
+func TestServeTurnLimit(t *testing.T) {
+	f := newServeFixture(t, [][]types.Delta{agenttest.TextResponse("first")}, serveOptions{maxTurns: 1})
+	sid := f.post("/v1/sessions", map[string]any{}, http.StatusCreated)["session_id"].(string)
+	first := f.post("/v1/sessions/"+sid+"/turns", map[string]any{"message": "one"}, http.StatusAccepted)
+	waitDone(t, f, sid, first["turn_id"].(string))
+	f.post("/v1/sessions/"+sid+"/turns", map[string]any{"message": "two"}, http.StatusTooManyRequests)
+
+	sess := f.app.sessions.Get(sid)
+	sess.Host.mu.Lock()
+	defer sess.Host.mu.Unlock()
+	if sess.Host.started != 1 || len(sess.Host.byID) != 1 {
+		t.Fatalf("retained turns = %d started, %d indexed; want one", sess.Host.started, len(sess.Host.byID))
+	}
+}
+
+func TestServeRetainedBudgetAcrossSessions(t *testing.T) {
+	budget := &retentionBudget{limit: 1 << 20}
+	firstSession := budget.newSession(1<<20, 1<<20)
+	secondSession := budget.newSession(1<<20, 1<<20)
+	first := &turn{id: "t1", limit: 100, retained: firstSession, changed: make(chan struct{})}
+	second := &turn{id: "t2", limit: 100, retained: secondSession, changed: make(chan struct{})}
+	env, err := types.NewDeltaEnvelope(types.PartDelta{Index: 0, Text: "ordinary output"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !first.append(env, nil) {
+		t.Fatal("first session event was not retained")
+	}
+
+	budget.mu.Lock()
+	eventSize := firstSession.replayUsed
+	budget.limit = budget.used + eventSize
+	budget.mu.Unlock()
+	if !second.append(env, nil) {
+		t.Fatal("second session event was not retained after aggregate eviction")
+	}
+
+	first.mu.Lock()
+	firstEvents, firstDropped := len(first.events), first.droppedThrough
+	first.mu.Unlock()
+	second.mu.Lock()
+	secondEvents := len(second.events)
+	second.mu.Unlock()
+	if firstEvents != 0 || firstDropped != 1 || secondEvents != 1 {
+		t.Fatalf("events after aggregate eviction = first %d dropped through %d, second %d", firstEvents, firstDropped, secondEvents)
+	}
+	budget.mu.Lock()
+	used, limit := budget.used, budget.limit
+	budget.mu.Unlock()
+	if used > limit {
+		t.Fatalf("retained bytes = %d, limit %d", used, limit)
+	}
+}
+
+func TestServeHistoryBudgetAcrossSessions(t *testing.T) {
+	budget := &retentionBudget{limit: 10}
+	first := budget.newSession(10, 10)
+	second := budget.newSession(10, 10)
+	if !first.reserveHistory(6) {
+		t.Fatal("ordinary history reservation was refused")
+	}
+	if second.reserveHistory(5) {
+		t.Fatal("aggregate history reservation passed the server budget")
+	}
+	first.close()
+	if !second.reserveHistory(5) {
+		t.Fatal("history reservation was not released with its session")
+	}
+}
+
 func TestServeStreamsAGUIEvents(t *testing.T) {
 	tests := []struct {
 		name      string

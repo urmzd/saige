@@ -45,6 +45,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httputil"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -537,23 +538,47 @@ func refuseNonPublic(_, address string, _ syscall.RawConn) error {
 	if err != nil {
 		return err
 	}
-	ip := net.ParseIP(host)
-	if ip == nil || !public(ip) {
+	ip, err := netip.ParseAddr(host)
+	if err != nil || !public(ip) {
 		return fmt.Errorf("%w: %s", ErrNonPublicAddress, host)
 	}
 	return nil
 }
 
-func public(ip net.IP) bool {
+func public(ip netip.Addr) bool {
+	ip = ip.Unmap()
+	if !ip.IsValid() {
+		return false
+	}
 	if ip.IsLoopback() || ip.IsPrivate() || ip.IsUnspecified() || ip.IsLinkLocalUnicast() ||
 		ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsInterfaceLocalMulticast() {
 		return false
 	}
-	if ip4 := ip.To4(); ip4 != nil {
-		// 100.64.0.0/10 (carrier-grade NAT) and 0.0.0.0/8.
-		if ip4[0] == 100 && ip4[1]&0xc0 == 64 || ip4[0] == 0 {
+	for _, prefix := range nonPublicPrefixes {
+		if prefix.Contains(ip) {
 			return false
 		}
 	}
 	return true
+}
+
+// nonPublicPrefixes are the ranges not covered by netip's address predicates.
+// Transition prefixes are refused in full because they can carry a private or
+// metadata IPv4 destination past the post-resolution check.
+var nonPublicPrefixes = [...]netip.Prefix{
+	netip.MustParsePrefix("0.0.0.0/8"),
+	netip.MustParsePrefix("100.64.0.0/10"),
+	netip.MustParsePrefix("192.0.0.0/24"),
+	netip.MustParsePrefix("192.0.2.0/24"),
+	netip.MustParsePrefix("198.18.0.0/15"),
+	netip.MustParsePrefix("198.51.100.0/24"),
+	netip.MustParsePrefix("203.0.113.0/24"),
+	netip.MustParsePrefix("240.0.0.0/4"),
+	netip.MustParsePrefix("::/96"),
+	netip.MustParsePrefix("64:ff9b::/96"),
+	netip.MustParsePrefix("64:ff9b:1::/48"),
+	netip.MustParsePrefix("2002::/16"),
+	netip.MustParsePrefix("2001::/32"),
+	netip.MustParsePrefix("2001:db8::/32"),
+	netip.MustParsePrefix("fec0::/10"),
 }

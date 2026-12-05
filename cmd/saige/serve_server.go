@@ -1,6 +1,7 @@
 package main
 
 import (
+	"container/list"
 	"context"
 	"crypto/subtle"
 	"encoding/json"
@@ -32,7 +33,18 @@ const formatAGUI = "agui"
 
 // defaultMaxUpload caps one artifact upload unless --max-upload says
 // otherwise.
-const defaultMaxUpload = 32 << 20
+const (
+	defaultMaxUpload           = 32 << 20
+	defaultArtifactTotalBudget = 512 << 20
+	defaultHistoryBudget       = 32 << 20
+	defaultReplayBudget        = 16 << 20
+	defaultRetainedBudget      = 256 << 20
+	defaultMaxTurns            = 128
+	retainedEventOverhead      = 256
+	retainedTurnOverhead       = 1024
+)
+
+var errRetainedBudget = errors.New("serve retained-state budget is full")
 
 type serveOptions struct {
 	// newAgent builds the agent for a new session. Each session owns its
@@ -59,6 +71,17 @@ type serveOptions struct {
 	maxUpload int64
 	// artifactBudget caps the bytes each session's artifacts hold.
 	artifactBudget int64
+	// artifactTotalBudget caps artifact bytes across all sessions.
+	artifactTotalBudget int64
+	// historyBudget caps the cumulative request and event bytes charged to
+	// one session's conversation tree.
+	historyBudget int64
+	// replayBudget caps bytes currently retained for one session's replay.
+	replayBudget int64
+	// retainedBudget caps history and replay bytes across the server.
+	retainedBudget int64
+	// maxTurns caps successful turns retained by one session.
+	maxTurns int
 	// maxInline caps the inline media bytes of one part, in a turn's
 	// request and in the events it streams; larger media goes through the
 	// session's artifacts.
@@ -69,9 +92,12 @@ type serveOptions struct {
 // server holds sessions and their turns. Turns run on the server's context,
 // not a request's, so they continue when a client disconnects.
 type server struct {
-	opts     serveOptions
-	ctx      context.Context
-	sessions *agenthost.Manager[*turns]
+	opts       serveOptions
+	ctx        context.Context
+	sessions   *agenthost.Manager[*turns]
+	retained   *retentionBudget
+	uploads    *byteBudget
+	turnBodies *byteBudget
 }
 
 // session is one serve session: the shared session with serve's turns.
@@ -79,9 +105,11 @@ type session = agenthost.Session[*turns]
 
 // turns are the turns a session ran, kept for replay.
 type turns struct {
-	mu   sync.Mutex
-	byID map[string]*turn
-	last *turn
+	mu       sync.Mutex
+	byID     map[string]*turn
+	last     *turn
+	started  int
+	retained *retentionSession
 }
 
 // turn records one agent run as encoded wire envelopes for SSE replay.
@@ -90,26 +118,235 @@ type turn struct {
 	stream    *agentsdk.EventStream
 	limit     int
 	artifacts *agenthost.Artifacts
+	retained  *retentionSession
 
-	mu      sync.Mutex
-	events  []sseEvent // the most recent limit events, in seq order
-	seq     uint64
-	done    bool
-	err     error
-	changed chan struct{} // closed and replaced on every change
-	timers  map[string]*time.Timer
+	mu             sync.Mutex
+	events         []sseEvent // the most recent budgeted events, in seq order
+	seq            uint64
+	droppedThrough uint64
+	done           bool
+	err            error
+	changed        chan struct{} // closed and replaced on every change
+	timers         map[string]*time.Timer
 	// finishedAt is when the turn ended; zero while it runs.
 	finishedAt time.Time
 }
 
-// sseEvent is one recorded delta: the delta itself, flattened with the
-// tool call path it came through, and its wire v2 envelope.
+// sseEvent is one recorded delta's canonical wire v2 envelope. Other replay
+// formats decode the delta and flattened tool-call path from these bytes.
 type sseEvent struct {
 	seq   uint64
-	path  []string
-	delta types.Delta
 	kind  string
 	data  []byte
+	entry *retentionEntry
+}
+
+// retentionBudget accounts every byte retained for conversation history and
+// SSE replay. History reservations live until the session ends; replay
+// reservations are evicted oldest-first when either cumulative limit fills.
+type retentionBudget struct {
+	mu     sync.Mutex
+	limit  int64
+	used   int64
+	replay list.List // *retentionEntry, oldest first
+}
+
+type retentionSession struct {
+	budget       *retentionBudget
+	historyLimit int64
+	replayLimit  int64
+	historyUsed  int64
+	replayUsed   int64
+	replay       list.List // *retentionEntry, oldest first
+	closed       bool
+}
+
+type retentionEntry struct {
+	turn    *turn
+	session *retentionSession
+	size    int64
+	global  *list.Element
+	local   *list.Element
+}
+
+type countingReader struct {
+	r io.Reader
+	n int64
+}
+
+// byteBudget bounds request bodies that are being read but have not yet
+// reached their retained-state quota. Callers reserve the route's maximum
+// body size before parsing or allocating it.
+type byteBudget struct {
+	mu    sync.Mutex
+	limit int64
+	used  int64
+}
+
+func (r *countingReader) Read(p []byte) (int, error) {
+	n, err := r.r.Read(p)
+	r.n += int64(n)
+	return n, err
+}
+
+func (b *byteBudget) reserve(size int64) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if size > b.limit-b.used {
+		return false
+	}
+	b.used += size
+	return true
+}
+
+func (b *byteBudget) release(size int64) {
+	b.mu.Lock()
+	b.used -= size
+	b.mu.Unlock()
+}
+
+func (b *retentionBudget) newSession(historyLimit, replayLimit int64) *retentionSession {
+	return &retentionSession{budget: b, historyLimit: historyLimit, replayLimit: replayLimit}
+}
+
+// reserveHistory reserves state that remains in the conversation tree until
+// the session ends. Replay is evicted first when the server-wide budget is
+// needed for history.
+func (s *retentionSession) reserveHistory(size int64) bool {
+	b := s.budget
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if s.closed || size < 0 || size > s.historyLimit-s.historyUsed {
+		return false
+	}
+	b.makeRoomLocked(size, nil)
+	if size > b.limit-b.used {
+		return false
+	}
+	s.historyUsed += size
+	b.used += size
+	return true
+}
+
+func (s *retentionSession) releaseHistory(size int64) {
+	b := s.budget
+	b.mu.Lock()
+	if s.closed {
+		b.mu.Unlock()
+		return
+	}
+	s.historyUsed -= size
+	b.used -= size
+	b.mu.Unlock()
+}
+
+// append charges the encoded event to history before retaining its replay
+// copy. It returns false when either cumulative boundary cannot hold the
+// event; the caller then cancels the producer rather than retaining more.
+func (s *retentionSession) append(t *turn, env types.Envelope, path []string) bool {
+	b := s.budget
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.seq++
+	env.Seq = t.seq
+	env.RunID = t.id
+	env.Path = path
+	data, err := json.Marshal(env)
+	if err != nil {
+		t.droppedThrough = t.seq
+		t.notifyLocked()
+		return false
+	}
+	size := int64(len(data)) + retainedEventOverhead
+	if s.closed || size > s.historyLimit-s.historyUsed {
+		t.droppedThrough = t.seq
+		t.notifyLocked()
+		return false
+	}
+	b.makeRoomLocked(size, t)
+	if size > b.limit-b.used {
+		t.droppedThrough = t.seq
+		t.notifyLocked()
+		return false
+	}
+	s.historyUsed += size
+	b.used += size
+
+	for len(t.events) >= t.limit {
+		b.removeReplayLocked(t.events[0].entry, t)
+	}
+	for size > s.replayLimit-s.replayUsed && s.replay.Len() > 0 {
+		b.removeReplayLocked(s.replay.Front().Value.(*retentionEntry), t)
+	}
+	if size > s.replayLimit-s.replayUsed {
+		t.droppedThrough = t.seq
+		t.notifyLocked()
+		return false
+	}
+	b.makeRoomLocked(size, t)
+	if size > b.limit-b.used {
+		t.droppedThrough = t.seq
+		t.notifyLocked()
+		return false
+	}
+
+	entry := &retentionEntry{turn: t, session: s, size: size}
+	event := sseEvent{seq: t.seq, kind: env.Kind, data: data, entry: entry}
+	t.events = append(t.events, event)
+	entry.global = b.replay.PushBack(entry)
+	entry.local = s.replay.PushBack(entry)
+	s.replayUsed += size
+	b.used += size
+	t.notifyLocked()
+	return true
+}
+
+func (b *retentionBudget) makeRoomLocked(size int64, current *turn) {
+	for size > b.limit-b.used && b.replay.Len() > 0 {
+		b.removeReplayLocked(b.replay.Front().Value.(*retentionEntry), current)
+	}
+}
+
+func (b *retentionBudget) removeReplayLocked(entry *retentionEntry, current *turn) {
+	t := entry.turn
+	if t != current {
+		t.mu.Lock()
+		defer t.mu.Unlock()
+	}
+	for i := range t.events {
+		if t.events[i].entry != entry {
+			continue
+		}
+		t.droppedThrough = max(t.droppedThrough, t.events[i].seq)
+		copy(t.events[i:], t.events[i+1:])
+		t.events[len(t.events)-1] = sseEvent{}
+		t.events = t.events[:len(t.events)-1]
+		t.notifyLocked()
+		break
+	}
+	entry.session.replay.Remove(entry.local)
+	b.replay.Remove(entry.global)
+	entry.session.replayUsed -= entry.size
+	b.used -= entry.size
+	entry.local, entry.global = nil, nil
+}
+
+func (s *retentionSession) close() {
+	b := s.budget
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if s.closed {
+		return
+	}
+	s.closed = true
+	for s.replay.Len() > 0 {
+		b.removeReplayLocked(s.replay.Front().Value.(*retentionEntry), nil)
+	}
+	b.used -= s.historyUsed
+	s.historyUsed = 0
 }
 
 func newServer(ctx context.Context, opts serveOptions) (*server, error) {
@@ -131,6 +368,21 @@ func newServer(ctx context.Context, opts serveOptions) (*server, error) {
 	if opts.maxUpload <= 0 {
 		opts.maxUpload = defaultMaxUpload
 	}
+	if opts.artifactTotalBudget <= 0 {
+		opts.artifactTotalBudget = defaultArtifactTotalBudget
+	}
+	if opts.historyBudget <= 0 {
+		opts.historyBudget = defaultHistoryBudget
+	}
+	if opts.replayBudget <= 0 {
+		opts.replayBudget = defaultReplayBudget
+	}
+	if opts.retainedBudget <= 0 {
+		opts.retainedBudget = defaultRetainedBudget
+	}
+	if opts.maxTurns <= 0 {
+		opts.maxTurns = defaultMaxTurns
+	}
 	if opts.maxInline <= 0 {
 		opts.maxInline = types.DefaultMaxInlineBytes
 	}
@@ -139,18 +391,46 @@ func newServer(ctx context.Context, opts serveOptions) (*server, error) {
 	}
 	sessions, err := agenthost.New[*turns](agenthost.Config{
 		Max: opts.maxSessions, IdleTTL: opts.idleTTL, Prefix: "s_", ArtifactBudget: opts.artifactBudget,
+		ArtifactTotalBudget: opts.artifactTotalBudget,
 	})
 	if err != nil {
 		return nil, err
 	}
-	s := &server{opts: opts, ctx: ctx, sessions: sessions}
-	go s.sessions.Sweep(ctx)
+	s := &server{
+		opts: opts, ctx: ctx, sessions: sessions,
+		retained:   &retentionBudget{limit: opts.retainedBudget},
+		uploads:    &byteBudget{limit: max(opts.artifactTotalBudget, opts.maxUpload)},
+		turnBodies: &byteBudget{limit: opts.retainedBudget},
+	}
+	go s.sweepSessions(ctx)
 	return s, nil
 }
 
 // evictIdle drops every session with no running turn that has been idle
 // for at least idleTTL.
-func (s *server) evictIdle(now time.Time) { s.sessions.Evict(now) }
+func (s *server) evictIdle(now time.Time) {
+	for _, sess := range s.sessions.Evict(now) {
+		sess.Host.retained.close()
+	}
+}
+
+func (s *server) sweepSessions(ctx context.Context) {
+	tick := time.NewTicker(min(s.opts.idleTTL/4, time.Minute))
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			all := s.sessions.List()
+			s.sessions.CloseAll()
+			for _, sess := range all {
+				sess.Host.retained.close()
+			}
+			return
+		case now := <-tick.C:
+			s.evictIdle(now)
+		}
+	}
+}
 
 // handler routes the API. Every request passes the host and token checks;
 // every POST must declare a JSON body, which a cross-site form cannot send
@@ -243,7 +523,8 @@ func isLoopbackHost(hostport string) bool {
 }
 
 func (s *server) createSession(w http.ResponseWriter, _ *http.Request) {
-	sess, err := s.sessions.Create("", &turns{byID: map[string]*turn{}}, func() (agenthost.Agent, error) {
+	retained := s.retained.newSession(s.opts.historyBudget, s.opts.replayBudget)
+	sess, err := s.sessions.Create("", &turns{byID: map[string]*turn{}, retained: retained}, func() (agenthost.Agent, error) {
 		if s.opts.newSessionAgent != nil {
 			return s.opts.newSessionAgent()
 		}
@@ -252,9 +533,11 @@ func (s *server) createSession(w http.ResponseWriter, _ *http.Request) {
 	})
 	switch {
 	case errors.Is(err, agenthost.ErrLimit):
+		retained.close()
 		writeError(w, http.StatusTooManyRequests, err.Error())
 		return
 	case err != nil:
+		retained.close()
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
@@ -269,10 +552,12 @@ func (s *server) createSession(w http.ResponseWriter, _ *http.Request) {
 // streams for its turns end with the turn.
 func (s *server) deleteSession(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("sid")
-	if s.sessions.Remove(id) == nil {
+	sess := s.sessions.Remove(id)
+	if sess == nil {
 		writeError(w, http.StatusNotFound, "session not found")
 		return
 	}
+	sess.Host.retained.close()
 	writeJSON(w, http.StatusOK, map[string]string{"session_id": id})
 }
 
@@ -318,7 +603,14 @@ func (s *server) createTurn(w http.ResponseWriter, r *http.Request) {
 	if sess == nil {
 		return
 	}
-	msg, status, code, err := s.turnMessage(r.Body, sess.Artifacts)
+	const maxTurnBody = int64(1 << 20)
+	if !s.turnBodies.reserve(maxTurnBody) {
+		writeError(w, http.StatusTooManyRequests, "server turn request budget is full; retry later")
+		return
+	}
+	defer s.turnBodies.release(maxTurnBody)
+	body := &countingReader{r: r.Body}
+	msg, status, code, err := s.turnMessage(body, sess.Artifacts)
 	if err != nil {
 		writeCodedError(w, status, code, err.Error())
 		return
@@ -326,8 +618,18 @@ func (s *server) createTurn(w http.ResponseWriter, r *http.Request) {
 
 	sess.Host.mu.Lock()
 	defer sess.Host.mu.Unlock()
+	if sess.Host.started >= s.opts.maxTurns {
+		writeError(w, http.StatusTooManyRequests, "session turn limit reached; create a new session")
+		return
+	}
+	historySize := body.n + retainedTurnOverhead
+	if !sess.Host.retained.reserveHistory(historySize) {
+		writeError(w, http.StatusTooManyRequests, errRetainedBudget.Error()+"; create a new session")
+		return
+	}
 	stream, err := sess.Start(s.ctx, msg)
 	if err != nil {
+		sess.Host.retained.releaseHistory(historySize)
 		msg := err.Error()
 		if errors.Is(err, agenthost.ErrBusy) && sess.Host.last != nil {
 			// One run per branch: a new turn waits for the current one.
@@ -341,11 +643,13 @@ func (s *server) createTurn(w http.ResponseWriter, r *http.Request) {
 		stream:    stream,
 		limit:     s.opts.bufferEvents,
 		artifacts: sess.Artifacts,
+		retained:  sess.Host.retained,
 		changed:   make(chan struct{}),
 		timers:    map[string]*time.Timer{},
 	}
 	sess.Host.byID[t.id] = t
 	sess.Host.last = t
+	sess.Host.started++
 	go s.record(t)
 	writeJSON(w, http.StatusAccepted, map[string]string{keyTurnID: t.id})
 }
@@ -356,7 +660,11 @@ func (s *server) createTurn(w http.ResponseWriter, r *http.Request) {
 // session's artifacts, so every client reads it by ref.
 func (s *server) record(t *turn) {
 	enc, _ := types.NewEncoder(types.EncodeOptions{MaxInlineBytes: s.opts.maxInline})
+	var retainedErr error
 	for d := range t.stream.Deltas() {
+		if retainedErr != nil {
+			continue
+		}
 		path, inner := types.FlattenDelta(d)
 		if m, ok := inner.(types.MarkerDelta); ok {
 			t.armApprovalTimeout(m.ToolCallID, s.opts.approvalTimeout)
@@ -367,10 +675,17 @@ func (s *server) record(t *turn) {
 				s.opts.logger.Warn("serve: encode delta", "turn", t.id, "error", err)
 				continue
 			}
-			t.append(x, envs[0], path)
+			if !t.append(envs[0], path) {
+				retainedErr = errRetainedBudget
+				t.stream.Cancel()
+				break
+			}
 		}
 	}
 	err := t.stream.Wait()
+	if retainedErr != nil {
+		err = retainedErr
+	}
 	t.mu.Lock()
 	t.done = true
 	t.err = err
@@ -386,9 +701,16 @@ func (s *server) record(t *turn) {
 // sub-agent is rewrapped in its tool calls, so the mapper reports it with
 // its path.
 func writeAGUIEvent(w io.Writer, m *agui.Mapper, ev sseEvent) error {
-	d := ev.delta
-	for i := len(ev.path) - 1; i >= 0; i-- {
-		d = types.ToolExecDelta{ToolCallID: ev.path[i], Inner: d}
+	env, err := types.UnmarshalEnvelope(ev.data)
+	if err != nil {
+		return err
+	}
+	d, err := env.Delta()
+	if err != nil {
+		return err
+	}
+	for i := len(env.Path) - 1; i >= 0; i-- {
+		d = types.ToolExecDelta{ToolCallID: env.Path[i], Inner: d}
 	}
 	events, err := m.Map(d)
 	if err != nil {
@@ -422,22 +744,8 @@ func finishAGUI(w io.Writer, m *agui.Mapper, turnErr error) error {
 	return nil
 }
 
-func (t *turn) append(d types.Delta, env types.Envelope, path []string) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	t.seq++
-	env.Seq = t.seq
-	env.RunID = t.id
-	env.Path = path
-	data, err := json.Marshal(env)
-	if err != nil {
-		return
-	}
-	t.events = append(t.events, sseEvent{seq: t.seq, path: path, delta: d, kind: env.Kind, data: data})
-	if over := len(t.events) - t.limit; over > 0 {
-		t.events = append(t.events[:0:0], t.events[over:]...)
-	}
-	t.notifyLocked()
+func (t *turn) append(env types.Envelope, path []string) bool {
+	return t.retained.append(t, env, path)
 }
 
 func (t *turn) notifyLocked() {
@@ -638,10 +946,13 @@ func (t *turn) missing(last uint64) (uint64, bool) {
 
 func (t *turn) missingLocked(last uint64) (uint64, bool) {
 	if len(t.events) == 0 {
+		if last < t.droppedThrough {
+			return t.droppedThrough + 1, true
+		}
 		return 0, false
 	}
 	oldest := t.events[0].seq
-	return oldest, last+1 < oldest
+	return oldest, last < t.droppedThrough || last+1 < oldest
 }
 
 // resolveInterrupt answers a marker. A sub-agent's marker id contains the

@@ -81,9 +81,9 @@ curl -s -XPOST -H 'Content-Type: application/json' localhost:8787/v1/sessions/$s
 |---|---|---|
 | POST | `/v1/sessions` | Create a session: `{session_id}`. `429` at the session limit. |
 | DELETE | `/v1/sessions/{sid}` | Cancel the running turn and drop the session |
-| POST | `/v1/sessions/{sid}/artifacts` | Upload media; the body is the bytes and `Content-Type` their media type (`?media_type=` overrides it, `?filename=` names it): `201 {ref, sha256, size, media_type, filename, url}`. `413` over `--max-upload` (32 MiB), `507` over `--artifact-budget` (256 MiB per session). |
+| POST | `/v1/sessions/{sid}/artifacts` | Upload media; the body is the bytes and `Content-Type` their media type (`?media_type=` overrides it, `?filename=` names it): `201 {ref, sha256, size, media_type, filename, url}`. `413` over `--max-upload` (32 MiB), `507` over `--artifact-budget` (256 MiB per session) or `--artifact-total-budget` (512 MiB server-wide). |
 | GET | `/v1/sessions/{sid}/artifacts/{sha256}` | The bytes, served as an attachment |
-| POST | `/v1/sessions/{sid}/turns` | `{parts}` starts a turn: `202 {turn_id}`. `409` while another turn in the session runs. `{message}` (text only) is deprecated and still accepted. |
+| POST | `/v1/sessions/{sid}/turns` | `{parts}` starts a turn: `202 {turn_id}`. `409` while another turn in the session runs; `429` after `--max-turns` or when retained history is full. `{message}` (text only) is deprecated and still accepted. |
 | GET | `/v1/sessions/{sid}/turns/{tid}/events` | SSE stream. `Last-Event-ID` (or `?after=`) resumes after that seq. Ends after the turn's last event. `410 {oldest_seq}` when the next event is no longer kept (see below). `?wire=1` or `Accept: application/vnd.saige.events+json;v=1` selects wire version 1; `?format=agui` selects AG-UI events. |
 | POST | `/v1/sessions/{sid}/turns/{tid}/interrupts/{tool_call_id}` | `{approved, message, modified_args, grant}` answers a `marker` event. An optional `grant` (`scope`: `once`, `tool`, `args` or `session`; `match`; `expires_at`) approves later calls it covers for the rest of the session. An invalid, expired, or refused grant is a `400`. A sub-agent's call id contains `/` (`<delegation id>/<child id>`); send it as-is or percent-encoded. `404` when nothing is pending for that call. |
 | POST | `/v1/sessions/{sid}/turns/{tid}/cancel` | Cancel the turn |
@@ -102,6 +102,8 @@ A turn's `parts` use the shared part codec: `{"type":"text","text":...}` and med
 | `bad_body` | Malformed JSON, an unknown part type, or no content. |
 
 Events use wire version 2 (`part.start`, `part.delta`, `part.end`), and the `Saige-Wire-Version` response header names the version. A version 1 client gets `text.*`, `reasoning.*` and `tool.call.*` events; output with no version 1 form, such as produced images and refusals, arrives as an `error` event with code `wire_unrepresentable`. Media over 256 KiB in a run's output (a tool's image, a produced image) is stored in the session's artifacts and sent as its `ref` (in version 1, as its `uri`); download it from `/v1/sessions/{sid}/artifacts/{sha256}`. In the AG-UI stream, media and refusals are `CUSTOM` events named `saige.media` (with a `url`) and `saige.refusal`.
+
+Retained conversation and replay state is bounded independently of artifacts. By default, one session may retain 32 MiB of cumulative request/event history, 16 MiB of replay events, and 128 successful turns; all sessions share a 256 MiB history-and-replay budget. Old replay events are evicted first and produce the same `410` or `gap` recovery flow described above. Delete the session or wait for its idle expiry to release all of its reservations.
 
 Each turn keeps its most recent 10000 events for replay. When a client asks for events older than that, the request fails with `410 Gone` and `oldest_seq`, and a stream that falls that far behind ends with a `gap` event carrying `oldest_seq`. Refetch the turn and the tree, then resume with `Last-Event-ID: <oldest_seq - 1>`.
 

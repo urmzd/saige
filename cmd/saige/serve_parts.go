@@ -99,17 +99,24 @@ func (w *wireWriter) write(out io.Writer, ev sseEvent, runID string, emit bool) 
 		return err
 	}
 	w.last = ev.seq
-	key := strings.Join(ev.path, "/")
+	recorded, err := types.UnmarshalEnvelope(ev.data)
+	if err != nil {
+		return err
+	}
+	d, err := recorded.Delta()
+	if err != nil {
+		return err
+	}
+	key := strings.Join(recorded.Path, "/")
 	enc := w.encoders[key]
 	if enc == nil {
-		var err error
 		if enc, err = types.NewEncoder(types.EncodeOptions{Version: w.version, MaxInlineBytes: w.maxInline}); err != nil {
 			return err
 		}
 		w.encoders[key] = enc
 	}
 	// Version 1 has no ref field: stored media is named by its URI.
-	d, _ := agenthost.MapSources(ev.delta, func(src types.Source) (types.Source, error) {
+	d, _ = agenthost.MapSources(d, func(src types.Source) (types.Source, error) {
 		if src.URI == "" && src.Ref != "" {
 			src.URI = src.Ref
 		}
@@ -120,7 +127,7 @@ func (w *wireWriter) write(out io.Writer, ev sseEvent, runID string, emit bool) 
 		return err
 	}
 	for _, env := range envs {
-		env.Seq, env.RunID, env.Path = ev.seq, runID, ev.path
+		env.Seq, env.RunID, env.Path = ev.seq, runID, recorded.Path
 		data, err := json.Marshal(env)
 		if err != nil {
 			return err
@@ -210,6 +217,11 @@ func (s *server) uploadArtifact(w http.ResponseWriter, r *http.Request) {
 	if sess == nil {
 		return
 	}
+	if !s.uploads.reserve(s.opts.maxUpload) {
+		writeCodedError(w, http.StatusInsufficientStorage, codeArtifactsFull, "server upload memory is full; retry after another upload finishes")
+		return
+	}
+	defer s.uploads.release(s.opts.maxUpload)
 	raw := r.URL.Query().Get("media_type")
 	if raw == "" {
 		raw = r.Header.Get("Content-Type")

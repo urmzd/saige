@@ -89,12 +89,14 @@ type Sink interface {
 
 // Subscription is what an egress adapter receives: events of tenant runs on
 // Channels (channel prefixes) whose type Types selects (type prefixes, with
-// opt-in families only when named). Target is where they are rendered; zero
-// renders each event on its own channel.
+// opt-in families only when named). Sensitive permits bodies the event catalog
+// marks sensitive and defaults to false. Target is where events are rendered;
+// zero renders each event on its own channel.
 type Subscription struct {
-	Channels []string
-	Types    []string
-	Target   address.Address
+	Channels  []string
+	Types     []string
+	Target    address.Address
+	Sensitive bool
 }
 
 // Subscriber is a Sink that names its own subscriptions, such as an outbound

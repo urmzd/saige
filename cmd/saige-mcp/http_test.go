@@ -236,9 +236,9 @@ func TestHTTPEnforcesMarkersThroughElicitation(t *testing.T) {
 			var runs atomic.Int64
 			var asked atomic.Bool
 			ts := httpServer(t, bridge{approval: tt.mode}, httpConfig{}, storeTool(&runs))
-			cs, _, err := httpClient(t, ts, testToken, func(*mcp.ElicitRequest) (*mcp.ElicitResult, error) {
+			cs, _, err := httpClient(t, ts, testToken, func(req *mcp.ElicitRequest) (*mcp.ElicitResult, error) {
 				asked.Store(true)
-				return &mcp.ElicitResult{Action: "accept", Content: map[string]any{"approve": tt.approve}}, nil
+				return approvalAnswer(req, tt.approve), nil
 			})
 			if err != nil {
 				t.Fatal(err)

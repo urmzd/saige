@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
 	"path"
 	"path/filepath"
 	"strings"
@@ -28,10 +29,11 @@ type ignoreSet map[string][]ignoreRule
 
 // load reads the ignore files of dir, whose path relative to the root is
 // rel. A missing file is not an error.
-func (s ignoreSet) load(dir, rel string, limit int64) error {
+func (s ignoreSet) load(root *os.Root, rel, dir string, limit int64) error {
 	for _, name := range IgnoreFiles {
 		p := filepath.Join(dir, name)
-		data, err := readFile(p, limit)
+		rootPath := filepath.FromSlash(path.Join(rel, name))
+		data, _, err := readFile(root, rootPath, nil, limit)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}

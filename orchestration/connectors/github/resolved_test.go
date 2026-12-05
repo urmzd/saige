@@ -14,6 +14,7 @@ import (
 
 func TestResolutionOnlyRatesVerifiedKnownFinding(t *testing.T) {
 	var got []event.Feedback
+	resolutionSource := ""
 	api := github.NewFake()
 	ref := github.Ref{Owner: "acme", Repo: "repo", Number: 3}
 	c, tags := start(t, github.Config{API: api, Tenant: "t", Owners: []string{"acme"}, Feedback: connectors.FeedbackHandler{
@@ -21,9 +22,13 @@ func TestResolutionOnlyRatesVerifiedKnownFinding(t *testing.T) {
 			id, _ := a.Param("review_comment")
 			return connectors.FeedbackTarget{Found: id == "5", Run: "run", Finding: "f1"}, nil
 		},
-		Record: func(_ context.Context, tenant, id string, b event.Feedback) error { got = append(got, b); return nil },
+		Record: func(_ context.Context, tenant, id string, b event.Feedback) error {
+			resolutionSource = id
+			got = append(got, b)
+			return nil
+		},
 		Withdraw: func(_ context.Context, tenant, id, source string, b event.Feedback) error {
-			if source != "resolved:5" {
+			if source == "" || source != resolutionSource {
 				t.Fatalf("wrong resolution source %q", source)
 			}
 			got = append(got, b)

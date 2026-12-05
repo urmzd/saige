@@ -183,6 +183,128 @@ func TestTokenFuncSetsBearerPerRequest(t *testing.T) {
 	}
 }
 
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+func TestCredentialedHTTPClientBindsCredentialsToOrigin(t *testing.T) {
+	var requests []*http.Request
+	base := roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		requests = append(requests, req)
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     make(http.Header),
+			Body:       http.NoBody,
+			Request:    req,
+		}, nil
+	})
+	var tokenCalls int
+	spec := Remote("t", "https://MCP.example.com:443/mcp")
+	spec.HTTPClient = &http.Client{Transport: base}
+	spec.Headers = map[string]string{"X-API-Key": "static-secret"}
+	spec.TokenFunc = func(context.Context) (string, error) {
+		tokenCalls++
+		return "dynamic-secret", nil
+	}
+	client := (&Client{spec: spec}).httpClient()
+
+	tests := []struct {
+		name            string
+		url             string
+		wantCredentials bool
+	}{
+		{name: "same origin", url: "https://mcp.example.com/next", wantCredentials: true},
+		{name: "different host", url: "https://attacker.example/next"},
+		{name: "subdomain", url: "https://child.mcp.example.com/next"},
+		{name: "different port", url: "https://mcp.example.com:8443/next"},
+		{name: "https downgrade", url: "http://mcp.example.com/next"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req, err := http.NewRequest(http.MethodGet, tt.url, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := client.Transport.RoundTrip(req); err != nil {
+				t.Fatal(err)
+			}
+			got := requests[len(requests)-1]
+			if hasCredentials := got.Header.Get("X-API-Key") != "" || got.Header.Get("Authorization") != ""; hasCredentials != tt.wantCredentials {
+				t.Errorf("credentials present = %v, want %v", hasCredentials, tt.wantCredentials)
+			}
+		})
+	}
+	if tokenCalls != 1 {
+		t.Errorf("token source called %d times, want only the same-origin request", tokenCalls)
+	}
+}
+
+func TestCredentialedHTTPClientRejectsCrossOriginRedirects(t *testing.T) {
+	var inheritedChecks int
+	inheritedErr := errors.New("redirect stopped by configured client")
+	spec := Remote("t", "https://mcp.example.com/mcp")
+	spec.Headers = map[string]string{"X-API-Key": "secret"}
+	spec.HTTPClient = &http.Client{CheckRedirect: func(req *http.Request, _ []*http.Request) error {
+		inheritedChecks++
+		if req.URL.Path == "/stop" {
+			return inheritedErr
+		}
+		return nil
+	}}
+	client := (&Client{spec: spec}).httpClient()
+	via, err := http.NewRequest(http.MethodGet, spec.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name    string
+		url     string
+		wantErr string
+	}{
+		{name: "same origin", url: "https://MCP.example.com:443/next"},
+		{name: "different host", url: "https://attacker.example/next", wantErr: "outside the server origin"},
+		{name: "subdomain", url: "https://child.mcp.example.com/next", wantErr: "outside the server origin"},
+		{name: "different port", url: "https://mcp.example.com:8443/next", wantErr: "outside the server origin"},
+		{name: "https downgrade", url: "http://mcp.example.com/next", wantErr: "outside the server origin"},
+		{name: "inherited policy", url: "https://mcp.example.com/stop", wantErr: inheritedErr.Error()},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req, err := http.NewRequest(http.MethodGet, tt.url, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = client.CheckRedirect(req, []*http.Request{via})
+			if tt.wantErr == "" {
+				if err != nil {
+					t.Fatalf("CheckRedirect: %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Fatalf("CheckRedirect error = %v, want %q", err, tt.wantErr)
+			}
+		})
+	}
+	if inheritedChecks != len(tests) {
+		t.Errorf("configured redirect policy called %d times, want %d", inheritedChecks, len(tests))
+	}
+
+	defaultSpec := Remote("t", "https://mcp.example.com/mcp")
+	defaultSpec.Headers = map[string]string{"X-API-Key": "secret"}
+	defaultClient := (&Client{spec: defaultSpec}).httpClient()
+	sameOrigin, err := http.NewRequest(http.MethodGet, "https://mcp.example.com/next", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := defaultClient.CheckRedirect(sameOrigin, make([]*http.Request, 10)); err == nil || !strings.Contains(err.Error(), "stopped after 10 redirects") {
+		t.Errorf("default redirect limit error = %v", err)
+	}
+}
+
 func TestSpecValidationOfNewFields(t *testing.T) {
 	tok := func(context.Context) (string, error) { return "", nil }
 	tests := []struct {

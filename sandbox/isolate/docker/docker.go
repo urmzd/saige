@@ -141,11 +141,12 @@ type Config struct {
 	// IdleCommand keeps a container running between commands; empty
 	// means ["sleep", "infinity"]. The image must have it.
 	IdleCommand []string
-	// EgressNetwork is the Docker network a compartment whose Spec has a
-	// Network.Proxy joins instead of none. It must be created with
-	// --internal, so it has no route out, and the egress gate must be
-	// reachable on it at the spec's proxy address. Empty refuses every
-	// spec with a proxy (ErrUnsupported).
+	// EgressNetwork is retained for source compatibility. A shared Docker
+	// network cannot enforce Network's gate-only reachability contract, so
+	// the driver refuses every spec with a proxy (ErrUnsupported).
+	//
+	// Deprecated: Docker proxy networking is unsupported until the driver
+	// can isolate each compartment from every peer except its egress gate.
 	EgressNetwork string
 	// Host is the daemon to drive, passed to the CLI as --host:
 	// "tcp://sandbox.internal:2376", "ssh://user@sandbox" or
@@ -170,7 +171,6 @@ type Driver struct {
 	workRoot string
 	idle     []string
 	env      []string // the CLI's own environment
-	egress   string
 }
 
 var _ isolate.Driver = (*Driver)(nil)
@@ -233,7 +233,7 @@ func New(cfg Config) (*Driver, error) {
 	}
 	return &Driver{
 		bin: bin, global: global, remote: remote, runtime: cfg.Runtime, workRoot: root,
-		idle: cfg.IdleCommand, env: cliEnv(remote), egress: cfg.EgressNetwork,
+		idle: cfg.IdleCommand, env: cliEnv(remote),
 	}, nil
 }
 
@@ -322,19 +322,14 @@ func (d *Driver) Start(ctx context.Context, spec isolate.Spec) (isolate.Instance
 	if err := spec.Validate(); err != nil {
 		return nil, err
 	}
-	var egressID string
 	if spec.Network.Proxy != "" || (spec.Connectors != nil && spec.Connectors.Network.Proxy != "") {
-		var err error
-		egressID, err = d.egressNetworkID(ctx)
-		if err != nil {
-			return nil, err
-		}
+		return nil, fmt.Errorf("%w: docker: proxy networking cannot enforce gate-only reachability", isolate.ErrUnsupported)
 	}
 	if err := d.checkDaemon(ctx, spec.Connectors != nil); err != nil {
 		return nil, err
 	}
 	if d.remote {
-		return d.startRemote(ctx, spec, egressID)
+		return d.startRemote(ctx, spec)
 	}
 	user := defaultUser(spec.User)
 	id := d.newID()
@@ -353,42 +348,13 @@ func (d *Driver) Start(ctx context.Context, spec isolate.Spec) (isolate.Instance
 		_ = os.RemoveAll(root)
 		return nil, fmt.Errorf("%w: docker: instance directory: %w", isolate.ErrStart, err)
 	}
-	if err := inst.start(ctx, spec, user, egressID); err != nil {
+	if err := inst.start(ctx, spec, user); err != nil {
 		cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
 		defer cancel()
 		_ = inst.destroy(cctx)
 		return nil, err
 	}
 	return inst, nil
-}
-
-var networkID = regexp.MustCompile(`^[a-f0-9]{64}$`)
-
-// egressNetworkID pins the verified internal network for this start. A
-// daemon can remove and recreate a network under the same name.
-func (d *Driver) egressNetworkID(ctx context.Context) (string, error) {
-	if d.egress == "" {
-		return "", fmt.Errorf("%w: docker: egress through a proxy needs Config.EgressNetwork", isolate.ErrUnsupported)
-	}
-	ctx, cancel := context.WithTimeout(ctx, preflightTimeout)
-	defer cancel()
-	out, err := d.cli(ctx, nil, "network", "inspect", "--format", "{{if .Internal}}{{.Id}}{{end}}", d.egress)
-	if err != nil {
-		return "", fmt.Errorf("%w: docker: egress network: %w", isolate.ErrStart, err)
-	}
-	id := strings.TrimSpace(string(out))
-	if !networkID.MatchString(id) {
-		return "", fmt.Errorf("%w: docker: egress network %q must be an --internal network", isolate.ErrUnsupported, d.egress)
-	}
-	return id, nil
-}
-
-// network is the --network value for a compartment with n.
-func network(n isolate.Network, egressID string) string {
-	if n.Proxy != "" {
-		return egressID
-	}
-	return "none"
 }
 
 // defaultUser returns user, or the default when it is empty.
@@ -413,7 +379,6 @@ type container struct {
 	image       string
 	user        string
 	resources   isolate.Resources
-	network     string // "none" or the egress network
 	workDir     string
 	mounts      []string // --mount values
 }
@@ -425,7 +390,7 @@ func (d *Driver) runArgs(id string, c container, labels map[string]string) []str
 		"run", "--detach", "--init",
 		"--name", c.name,
 		"--runtime", d.runtime,
-		"--network", c.network,
+		"--network", "none",
 		"--read-only",
 		"--cap-drop", "ALL",
 		"--security-opt", "no-new-privileges",
@@ -549,7 +514,7 @@ func (i *instance) layout() error {
 	return os.Mkdir(i.project, 0o755) //nolint:gosec // read inside the instance
 }
 
-func (i *instance) start(ctx context.Context, spec isolate.Spec, user, egressID string) error {
+func (i *instance) start(ctx context.Context, spec isolate.Spec, user string) error {
 	mounts := make([]string, 0, 4)
 	volumeMounts, err := i.createVolumes(ctx, spec.Resources)
 	if err != nil {
@@ -582,13 +547,13 @@ func (i *instance) start(ctx context.Context, spec isolate.Spec, user, egressID 
 		i.connectors = namePrefix + i.id + "-connectors"
 		connector = container{
 			name: i.connectors, compartment: isolate.Connectors, image: image,
-			user: i.d.userOr(c.User), resources: c.Resources, network: network(c.Network, egressID), workDir: "/tmp",
+			user: i.d.userOr(c.User), resources: c.Resources, workDir: "/tmp",
 			mounts: []string{sock},
 		}
 	}
 	workload := container{
 		name: i.workload, compartment: isolate.Workload, image: spec.Image,
-		user: user, resources: spec.Resources, network: network(spec.Network, egressID), workDir: isolate.WorkDir, mounts: mounts,
+		user: user, resources: spec.Resources, workDir: isolate.WorkDir, mounts: mounts,
 	}
 	// Docker drops a tmpfs volume's contents when its last mount is
 	// released. Keep a second, read-only mount across workload restarts.
@@ -596,8 +561,8 @@ func (i *instance) start(ctx context.Context, spec isolate.Spec, user, egressID 
 	storage := container{
 		name: i.storagePin, storagePin: true, image: spec.Image, user: user,
 		resources: isolate.Resources{MemoryBytes: 96 << 20, DiskBytes: 1 << 20, CPUMillis: 100, PIDs: 16},
-		network:   "none", workDir: "/tmp",
-		mounts: []string{volumeMounts[0] + ",readonly", volumeMounts[1] + ",readonly"},
+		workDir:   "/tmp",
+		mounts:    []string{volumeMounts[0] + ",readonly", volumeMounts[1] + ",readonly"},
 	}
 	if _, err := i.d.run(ctx, i.d.runArgs(i.id, storage, nil)); err != nil {
 		return fmt.Errorf("%w: docker: retain writable volumes: %w", isolate.ErrStart, err)

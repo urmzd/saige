@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -18,6 +19,8 @@ import (
 
 	agentsdk "github.com/urmzd/saige/agent"
 	"github.com/urmzd/saige/agent/agenttest"
+	"github.com/urmzd/saige/agent/definition/bind"
+	"github.com/urmzd/saige/agent/tree"
 	"github.com/urmzd/saige/agent/types"
 	"github.com/urmzd/saige/cmd/internal/agenthost"
 	"github.com/urmzd/saige/internal/must"
@@ -130,7 +133,11 @@ func newACPFixture(t *testing.T, opts acpOptions, newAgent func(acpBindRequest) 
 		f.binds = append(f.binds, req)
 		f.mu.Unlock()
 		a, reg := newAgent(req)
-		return agenthost.Agent{Agent: a, Tools: reg, MaxGrant: types.GrantTool}, nil
+		pin := bind.Pin{Name: req.agent, Version: "1.0.0", Digest: "sha256:test-definition"}
+		if req.pin != nil {
+			pin = *req.pin
+		}
+		return agenthost.Agent{Agent: a, Tools: reg, MaxGrant: types.GrantTool, Pin: pin}, nil
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	f.srv = must.Get(newACPServer(ctx, opts))
@@ -524,6 +531,7 @@ func TestACPSetConfigOption(t *testing.T) {
 	f := newACPFixture(t, acpOptions{}, scriptedACPAgent(p))
 	sid := f.newSession()
 	f.prompt(sid, acp.TextBlock("first"))
+	sessionPin := f.srv.sessions.Get(string(sid)).Agent().Pin
 	set := func(id, value string) (acp.SetSessionConfigOptionResponse, error) {
 		return f.conn.SetSessionConfigOption(context.Background(), acp.SetSessionConfigOptionRequest{ValueId: &acp.SetSessionConfigOptionValueId{
 			SessionId: sid, ConfigId: acp.SessionConfigId(id), Value: acp.SessionConfigValueId(value),
@@ -542,7 +550,7 @@ func TestACPSetConfigOption(t *testing.T) {
 		t.Fatalf("the conversation was not kept: %d messages", n)
 	}
 	last := f.binds[len(f.binds)-1]
-	if last.model != "smart" || last.tree == nil {
+	if last.model != "smart" || last.tree == nil || last.pin == nil || *last.pin != sessionPin {
 		t.Fatalf("bind = %+v", last)
 	}
 	// A new agent starts a fresh conversation with the default model.
@@ -550,7 +558,7 @@ func TestACPSetConfigOption(t *testing.T) {
 		t.Fatalf("set agent: %+v %v", res, err)
 	}
 	last = f.binds[len(f.binds)-1]
-	if last.agent != "reviewer" || last.tree != nil {
+	if last.agent != "reviewer" || last.tree != nil || last.pin != nil {
 		t.Fatalf("bind = %+v", last)
 	}
 }
@@ -561,8 +569,14 @@ func TestACPLoadSession(t *testing.T) {
 	f := newACPFixture(t, acpOptions{sessionsDir: dir}, scriptedACPAgent(p))
 	sid := f.newSession()
 	f.prompt(sid, acp.TextBlock("hi"))
-	if _, err := os.Stat(filepath.Join(dir, string(sid)+".json")); err != nil {
+	path := filepath.Join(dir, string(sid)+".json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
 		t.Fatalf("session not saved: %v", err)
+	}
+	var saved acpSaved
+	if err := json.Unmarshal(raw, &saved); err != nil || saved.Pin.Name != "helper" || saved.Pin.Version == "" || saved.Pin.Digest == "" {
+		t.Fatalf("saved pin = %+v, %v", saved.Pin, err)
 	}
 
 	// A new connection, as after an editor restart, loads it.
@@ -576,6 +590,10 @@ func TestACPLoadSession(t *testing.T) {
 	}
 	if _, err := g.conn.LoadSession(context.Background(), acp.LoadSessionRequest{SessionId: sid, Cwd: t.TempDir(), McpServers: []acp.McpServer{}}); err != nil {
 		t.Fatal(err)
+	}
+	lastBind := g.binds[len(g.binds)-1]
+	if lastBind.pin == nil || *lastBind.pin != saved.Pin {
+		t.Fatalf("restored pin = %+v, want %+v", lastBind.pin, saved.Pin)
 	}
 	updates, _ := g.client.snapshot()
 	var user string
@@ -593,6 +611,49 @@ func TestACPLoadSession(t *testing.T) {
 	}
 	if _, err := g.conn.LoadSession(context.Background(), acp.LoadSessionRequest{SessionId: "sess_../../etc", Cwd: t.TempDir(), McpServers: []acp.McpServer{}}); err == nil {
 		t.Fatal("a malformed session id was loaded")
+	}
+}
+
+func TestACPLoadSessionRejectsMissingPin(t *testing.T) {
+	dir := t.TempDir()
+	p := &agenttest.ScriptedProvider{Responses: [][]types.Delta{agenttest.TextResponse("saved")}}
+	f := newACPFixture(t, acpOptions{sessionsDir: dir}, scriptedACPAgent(p))
+	sid := f.newSession()
+	f.prompt(sid, acp.TextBlock("hi"))
+
+	path := filepath.Join(dir, string(sid)+".json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var saved acpSaved
+	if err := json.Unmarshal(raw, &saved); err != nil {
+		t.Fatal(err)
+	}
+	saved.Pin = bind.Pin{}
+	raw, err = json.Marshal(saved)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	g := newACPFixture(t, acpOptions{sessionsDir: dir}, scriptedACPAgent(p))
+	if _, err := g.conn.Initialize(context.Background(), acp.InitializeRequest{ProtocolVersion: acp.ProtocolVersionNumber}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.conn.LoadSession(context.Background(), acp.LoadSessionRequest{SessionId: sid, Cwd: t.TempDir(), McpServers: []acp.McpServer{}}); err == nil {
+		t.Fatal("a saved conversation without a definition pin was loaded")
+	}
+	if len(g.binds) != 0 {
+		t.Fatal("an unpinned saved conversation reached the binder")
+	}
+}
+
+func TestACPBindRejectsUnpinnedTree(t *testing.T) {
+	if _, err := acpBinder(nil, "")(context.Background(), acpBindRequest{tree: new(tree.Tree)}); err == nil {
+		t.Fatal("an unpinned conversation tree reached mutable agent resolution")
 	}
 }
 
