@@ -56,6 +56,7 @@ func Run(t *testing.T, d isolate.Driver, opts Options) {
 	t.Run("RejectsInvalid", s.rejectsInvalid)
 	t.Run("Compartments", s.compartments)
 	if opts.Isolated {
+		t.Run("WritableStorageLimits", s.writableStorageLimits)
 		t.Run("Boundary", s.boundary)
 	}
 }
@@ -226,6 +227,12 @@ func readKey(t *testing.T, ws workspace.Workspace, key string) string {
 
 func (s suite) timeout(t *testing.T) {
 	inst := s.start(t, isolate.Spec{})
+	ctx := context.Background()
+	for name, ws := range map[string]workspace.Workspace{"work": inst.Files(), "person": inst.Me()} {
+		if err := ws.Write(ctx, "before-timeout", strings.NewReader(name)); err != nil {
+			t.Fatal(err)
+		}
+	}
 	begin := time.Now()
 	r := s.sh(inst, "sleep 30 & sleep 30; wait", func(c *isolate.Command, _ *isolate.Stdio) { c.Timeout = 500 * time.Millisecond })
 	if !errors.Is(r.err, isolate.ErrTimeout) {
@@ -238,7 +245,12 @@ func (s suite) timeout(t *testing.T) {
 	if r.stdout != "still here\n" {
 		t.Fatalf("stdout %q", r.stdout)
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	for name, ws := range map[string]workspace.Workspace{"work": inst.Files(), "person": inst.Me()} {
+		if got := readKey(t, ws, "before-timeout"); got != name {
+			t.Errorf("%s after timeout = %q", name, got)
+		}
+	}
+	ctx, cancel := context.WithCancel(ctx)
 	time.AfterFunc(300*time.Millisecond, cancel)
 	_, err := inst.Exec(ctx, isolate.Command{Argv: []string{"/bin/sh", "-c", "sleep 30"}, Env: s.o.Env}, isolate.Stdio{})
 	if !errors.Is(err, context.Canceled) {
@@ -406,6 +418,27 @@ const boundaryMemory = 256 << 20
 // boundaryPIDs is the boundary instance's PIDs limit.
 const boundaryPIDs = 64
 
+func (s suite) writableStorageLimits(t *testing.T) {
+	limited := s.start(t, isolate.Spec{Resources: isolate.Resources{
+		MemoryBytes: boundaryMemory, WorkBytes: 8 << 20, PersonBytes: 8 << 20,
+	}})
+	peer := s.start(t, isolate.Spec{})
+	for _, check := range []struct {
+		name, path string
+	}{
+		{"work", isolate.WorkDir},
+		{"person", isolate.MeDir},
+	} {
+		r := s.sh(limited, "dd if=/dev/zero of="+check.path+"/fill bs=1048576 count=16")
+		if r.err != nil || r.code == 0 {
+			t.Errorf("%s accepted an over-limit write: exit %d, err %v", check.name, r.code, r.err)
+		}
+		if r := s.sh(peer, "echo peer > "+check.path+"/peer"); r.err != nil || r.code != 0 {
+			t.Errorf("peer %s after the over-limit write: exit %d, err %v", check.name, r.code, r.err)
+		}
+	}
+}
+
 // deathReruns bounds how many times a boundary check runs again because its
 // instance died under it. Each rerun is in a fresh instance.
 const deathReruns = 2
@@ -413,7 +446,10 @@ const deathReruns = 2
 // boundaryInstance starts an instance for the boundary checks.
 func (s suite) boundaryInstance(t *testing.T) isolate.Instance {
 	t.Helper()
-	res := isolate.Resources{CPUMillis: 500, MemoryBytes: boundaryMemory, PIDs: boundaryPIDs, DiskBytes: 8 << 20}
+	res := isolate.Resources{
+		CPUMillis: 500, MemoryBytes: boundaryMemory, PIDs: boundaryPIDs,
+		DiskBytes: 8 << 20, WorkBytes: 8 << 20, PersonBytes: 8 << 20,
+	}
 	inst := s.start(t, isolate.Spec{Resources: res})
 	if err := inst.Project().Write(context.Background(), "base.txt", strings.NewReader("base")); err != nil {
 		t.Fatal(err)

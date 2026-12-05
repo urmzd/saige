@@ -30,7 +30,7 @@ func TestRunArgsLockTheContainerDown(t *testing.T) {
 	d := &Driver{bin: "docker", runtime: RuntimeGVisor, idle: []string{"sleep", "infinity"}}
 	args := d.runArgs("i-1", container{
 		name: "sandbox-i-1", compartment: isolate.Workload, image: "img", user: "1000:1000",
-		resources: isolate.Resources{CPUMillis: 250}, network: "none", workDir: "/work", mounts: []string{"type=bind,source=/w,target=/work"},
+		resources: isolate.Resources{CPUMillis: 250}, network: "none", workDir: "/work", mounts: []string{"type=volume,source=sandbox-i-1-work,target=/work,volume-nocopy"},
 	}, map[string]string{"team": "a"})
 	joined := " " + strings.Join(args, " ") + " "
 	for _, want := range []string{
@@ -39,11 +39,50 @@ func TestRunArgsLockTheContainerDown(t *testing.T) {
 		" --memory 536870912 ", " --memory-swap 536870912 ", " --cpus 0.250 ",
 		" --tmpfs /tmp:rw,nosuid,nodev,mode=1777,size=268435456 ", " --init ",
 		" --label sandbox.instance=i-1 ", " --label sandbox.compartment=workload ", " --label team=a ",
-		" --mount type=bind,source=/w,target=/work ", " --entrypoint sleep img infinity ",
+		" --mount type=volume,source=sandbox-i-1-work,target=/work,volume-nocopy ", " --entrypoint sleep img infinity ",
 	} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("run args lack %q:\n%s", want, joined)
 		}
+	}
+}
+
+// Writable volumes are tmpfs mounts whose independent limits are passed to
+// the daemon; the remote project volume remains ordinary and root-owned.
+func TestWritableVolumesCarryLimits(t *testing.T) {
+	dir := t.TempDir()
+	log := filepath.Join(dir, "args")
+	bin := filepath.Join(dir, "docker")
+	if err := os.WriteFile(bin, []byte("#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$LOG\"\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	d := &Driver{bin: bin, env: []string{"LOG=" + log}}
+	i := &instance{d: d, id: "i-1", remote: true}
+	mounts, err := i.createVolumes(t.Context(), isolate.Resources{WorkBytes: 7, PersonBytes: 11})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(mounts, " "); got != "type=volume,source=sandbox-i-1-work,target=/work,volume-nocopy type=volume,source=sandbox-i-1-me,target=/me,volume-nocopy type=volume,source=sandbox-i-1-project,target=/project,volume-nocopy" {
+		t.Fatalf("mounts = %q", got)
+	}
+	raw, err := os.ReadFile(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSpace(string(raw)), "\n")
+	if len(lines) != 3 {
+		t.Fatalf("volume creates = %q", lines)
+	}
+	for index, want := range []string{
+		"--opt type=tmpfs --opt device=tmpfs --opt o=nosuid,nodev,mode=0777,size=7 --label sandbox.instance=i-1 sandbox-i-1-work",
+		"--opt type=tmpfs --opt device=tmpfs --opt o=nosuid,nodev,mode=0777,size=11 --label sandbox.instance=i-1 sandbox-i-1-me",
+	} {
+		if !strings.Contains(lines[index], want) {
+			t.Errorf("create %d = %q, want %q", index, lines[index], want)
+		}
+	}
+	if strings.Contains(lines[2], "--opt") || !strings.HasSuffix(lines[2], "sandbox-i-1-project") {
+		t.Errorf("project create = %q", lines[2])
 	}
 }
 

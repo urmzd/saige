@@ -41,21 +41,38 @@ func (d *Driver) startRemote(ctx context.Context, spec isolate.Spec, egressID st
 	return inst, nil
 }
 
-// createVolumes creates a remote instance's work, project and person
-// volumes and returns their --mount values. The project volume is mounted
-// read and write so the host can fill it as root; the workload's user
-// cannot write it, because root owns it.
-func (i *instance) createVolumes(ctx context.Context) ([]string, error) {
+// createVolumes creates size-limited tmpfs volumes for work and person data
+// and returns their --mount values. A remote instance also gets an ordinary
+// project volume: only the host's root exec can write it, while the workload
+// remains a non-root reader.
+func (i *instance) createVolumes(ctx context.Context, resources isolate.Resources) ([]string, error) {
+	resources = resources.WithDefaults()
 	var mounts []string
-	for _, v := range []struct{ name, target string }{
-		{"work", isolate.WorkDir}, {"project", isolate.ProjectDir}, {"me", isolate.MeDir},
-	} {
+	type volume struct {
+		name, target string
+		limit        int64
+	}
+	volumes := []volume{
+		{"work", isolate.WorkDir, resources.WorkBytes},
+		{"me", isolate.MeDir, resources.PersonBytes},
+	}
+	if i.remote {
+		volumes = append(volumes, volume{"project", isolate.ProjectDir, 0})
+	}
+	for _, v := range volumes {
 		name := namePrefix + i.id + "-" + v.name
-		if _, err := i.d.cli(ctx, nil, "volume", "create", "--driver", "local", "--label", InstanceLabel+"="+i.id, name); err != nil {
+		args := []string{"volume", "create", "--driver", "local"}
+		if v.limit > 0 {
+			args = append(args,
+				"--opt", "type=tmpfs", "--opt", "device=tmpfs",
+				"--opt", "o=nosuid,nodev,mode=0777,size="+strconv.FormatInt(v.limit, 10))
+		}
+		args = append(args, "--label", InstanceLabel+"="+i.id, name)
+		if _, err := i.d.cli(ctx, nil, args...); err != nil {
 			return nil, fmt.Errorf("%w: docker: %s volume: %w", isolate.ErrStart, v.name, err)
 		}
 		i.volumes = append(i.volumes, name)
-		mounts = append(mounts, "type=volume,source="+name+",target="+v.target)
+		mounts = append(mounts, "type=volume,source="+name+",target="+v.target+",volume-nocopy")
 	}
 	return mounts, nil
 }
@@ -82,11 +99,11 @@ const (
 	maxListBytes = 16 << 20
 )
 
-// execFiles is one of a remote instance's directories, reached through its
-// workload container: each call is one docker exec of a shell script in
-// dir, as the instance's user, or as root for the project volume. The host
-// never opens the files, so a link the workload plants is followed, if at
-// all, inside the sandbox.
+// execFiles is an instance directory reached through its workload container:
+// each call is one docker exec of a shell script in dir, as the instance's
+// user, or as root for a remote project volume. The host never opens the
+// files, so a link the workload plants is followed, if at all, inside the
+// sandbox.
 type execFiles struct {
 	i    *instance
 	dir  string
