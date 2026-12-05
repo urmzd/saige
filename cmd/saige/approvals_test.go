@@ -48,10 +48,10 @@ func TestApprovalsCommands(t *testing.T) {
 	if code, _ := runCLI(t, "approvals", "deny", c, "--dir", dir); code != exitInvalid {
 		t.Fatal("a token decided twice")
 	}
-	if err, out := runApprovalsWithInput("yes\n", "approve", d, "--dir", dir); err != nil || !strings.Contains(out, "Approve this exact call") {
+	if out, err := runApprovalsWithInput("yes\n", "approve", d, "--dir", dir); err != nil || !strings.Contains(out, "Approve this exact call") {
 		t.Fatalf("interactive approve: %v %s", err, out)
 	}
-	if err, _ := runApprovalsWithInput("", "approve", unconfirmed, "--dir", dir); err == nil {
+	if _, err := runApprovalsWithInput("", "approve", unconfirmed, "--dir", dir); err == nil {
 		t.Fatal("end of input approved a held call")
 	}
 	if e, _ := store.Get(unconfirmed); e.Decision != nil {
@@ -62,7 +62,7 @@ func TestApprovalsCommands(t *testing.T) {
 	}
 }
 
-func runApprovalsWithInput(input string, args ...string) (error, string) {
+func runApprovalsWithInput(input string, args ...string) (string, error) {
 	var out strings.Builder
 	cmd := newApprovalsCmd()
 	cmd.SetIn(strings.NewReader(input))
@@ -70,5 +70,5 @@ func runApprovalsWithInput(input string, args ...string) (error, string) {
 	cmd.SetErr(&out)
 	cmd.SetArgs(args)
 	err := cmd.Execute()
-	return err, out.String()
+	return out.String(), err
 }
