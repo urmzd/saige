@@ -288,6 +288,33 @@ func TestApprovalGate(t *testing.T) {
 	}
 }
 
+func TestHostGateAppliesToSubAgentApproval(t *testing.T) {
+	env := toolEnv(t)
+	env.Tools = types.NewToolRegistry(&agenttest.MockTool{Def: types.ToolDef{Name: "publish", Capability: types.ToolCapabilityWrite}})
+	env.ToolGate = types.CapabilityGate(types.CapabilityPolicy{
+		types.ToolCapabilityRead:        types.GateAllow,
+		types.ToolCapabilityWrite:       types.GateDeny,
+		types.ToolCapabilityDestructive: types.GateDeny,
+		types.ToolCapabilityUnknown:     types.GateDeny,
+	})
+	b := bind(t, resolve(t, "lead",
+		file("lead", "subagents: [worker]\n", "lead"),
+		file("worker", "tools:\n  registry: [publish]\napproval:\n  allow: [publish]\n  capabilities:\n    write: allow\n", "worker")), env)
+
+	worker := b.Config.SubAgents[0]
+	cfg := b.Config
+	for _, option := range worker.Options {
+		option(&cfg)
+	}
+	publish, _ := worker.Tools.Get("publish")
+	if got := cfg.ToolGate.Check(context.Background(), publish.Definition(), nil).Outcome; got != types.GateDeny {
+		t.Fatalf("definition approval overrode host gate: %v", got)
+	}
+	if got := cfg.ToolGate.Check(context.Background(), types.ToolDef{Name: "lookup", Capability: types.ToolCapabilityRead}, nil).Outcome; got != types.GateAllow {
+		t.Fatalf("host gate denied a read: %v", got)
+	}
+}
+
 // TestApprovalRun runs an agent whose model calls execute_code: an allowed
 // command runs without a prompt and a denied one is refused, so an allow
 // rule really replaces the marker.

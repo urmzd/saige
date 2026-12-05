@@ -22,6 +22,8 @@ type definitionFlags struct {
 	agentFlags
 	// dir holds the definitions; root confines their harness tools.
 	dir, root string
+	// readOnly is the host policy; definitions cannot override it.
+	readOnly bool
 	// set names the flags given on the command line, so a definition's
 	// own values apply unless one overrides them.
 	set map[string]bool
@@ -58,7 +60,15 @@ func newDefinitionTool(ctx context.Context, f definitionFlags, packs *agenttypes
 	if err != nil {
 		return agentTool{}, false, fmt.Errorf("--agent %s: %w", f.ref, err)
 	}
+	if f.readOnly {
+		if err := rejectMutatingHarness(res); err != nil {
+			return agentTool{}, false, err
+		}
+	}
 	env := bind.Env{Catalog: cat, PresetOptions: preset.Options{}, Harness: tools.HarnessOptions{Root: f.root}, Skills: sk}
+	if f.readOnly {
+		env.ToolGate = readOnlyToolGate()
+	}
 	if len(packs.Definitions()) > 0 {
 		env.Tools = packs
 	}
@@ -105,6 +115,38 @@ func newDefinitionTool(ctx context.Context, f definitionFlags, packs *agenttypes
 		return agentTool{}, false, fmt.Errorf("agent tool %q collides with a pack tool; set --agent-tool", at.name)
 	}
 	return at, true, nil
+}
+
+// rejectMutatingHarness makes an incompatible definition fail at startup
+// instead of silently changing the toolset it declares. The host gate below
+// remains necessary for write-capable registry tools and scratch_write.
+func rejectMutatingHarness(res *definition.Resolved) error {
+	if res.Tools != nil {
+		for _, group := range res.Tools.Harness {
+			if group == string(tools.GroupWrite) || group == string(tools.GroupExec) {
+				return fmt.Errorf("--read-only: agent %s requests mutating harness group %q", res.Name, group)
+			}
+		}
+	}
+	for _, sub := range res.Subagents {
+		if err := rejectMutatingHarness(sub.Agent); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// readOnlyToolGate is the host's immutable last word on every definition
+// tool call. Unknown tools fail closed because their effects are not proven
+// read-only; definition approval rules cannot weaken a denial when composed.
+func readOnlyToolGate() agenttypes.ToolGate {
+	return agenttypes.GateFunc(func(_ context.Context, def agenttypes.ToolDef, _ map[string]any) agenttypes.GateDecision {
+		class := def.Capability.Effective()
+		if class == agenttypes.ToolCapabilityRead {
+			return agenttypes.Allow()
+		}
+		return agenttypes.Deny(fmt.Sprintf("tool %s is %s and denied by --read-only", def.Name, class))
+	})
 }
 
 // boundGated reports whether a bound agent may stop for an approval: a tool
