@@ -139,7 +139,11 @@ func agentSource(layers []agentLayer, extra ...definition.Source) definition.Sou
 func skillCatalog(ctx context.Context) (*skills.Catalog, error) {
 	cwd, _ := os.Getwd()
 	home, _ := os.UserHomeDir()
-	return skills.NewCatalog(ctx, skills.StandardSources(cwd, home))
+	return newSkillCatalog(ctx, cwd, home)
+}
+
+func newSkillCatalog(ctx context.Context, projectDir, homeDir string) (*skills.Catalog, error) {
+	return skills.NewCatalog(ctx, skills.StandardSources(projectDir, homeDir, skills.Untrusted()))
 }
 
 // loadAgents loads and checks every definition the flags reach, plus extra

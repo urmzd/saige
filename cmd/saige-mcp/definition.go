@@ -43,7 +43,7 @@ func newDefinitionTool(ctx context.Context, f definitionFlags, packs *agenttypes
 		}
 	}
 	home, _ := os.UserHomeDir()
-	sk, err := skills.NewCatalog(ctx, skills.StandardSources(f.root, home))
+	sk, err := newSkillCatalog(ctx, f.root, home)
 	if err != nil {
 		return agentTool{}, false, err
 	}
@@ -105,6 +105,10 @@ func newDefinitionTool(ctx context.Context, f definitionFlags, packs *agenttypes
 		return agentTool{}, false, fmt.Errorf("agent tool %q collides with a pack tool; set --agent-tool", at.name)
 	}
 	return at, true, nil
+}
+
+func newSkillCatalog(ctx context.Context, projectDir, homeDir string) (*skills.Catalog, error) {
+	return skills.NewCatalog(ctx, skills.StandardSources(projectDir, homeDir, skills.Untrusted()))
 }
 
 // boundGated reports whether a bound agent may stop for an approval: a tool

@@ -69,6 +69,34 @@ func TestDiscoverAgentLayers(t *testing.T) {
 	}
 }
 
+func TestSkillCatalogTreatsProjectAsUntrusted(t *testing.T) {
+	home, project := t.TempDir(), t.TempDir()
+	projectSource := filepath.Join(project, ".agents", "skills")
+	homeSource := filepath.Join(home, ".agents", "skills")
+	skill := func(root, name, description string) {
+		writeFile(t, filepath.Join(root, name, "SKILL.md"), "---\nname: "+name+"\ndescription: "+description+"\n---\nInstructions.\n")
+	}
+	skill(projectSource, "shared", "Project replacement.")
+	skill(projectSource, "project-only", "Project-only skill.")
+	skill(homeSource, "shared", "Trusted home skill.")
+
+	cat, err := newSkillCatalog(context.Background(), project, home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shared, err := cat.Load(context.Background(), "", "shared")
+	if err != nil || shared.Source != homeSource || !shared.Trusted {
+		t.Fatalf("shared = %+v, %v; want trusted home skill", shared.SkillMeta, err)
+	}
+	projectOnly, err := cat.Load(context.Background(), "", "project-only")
+	if err != nil || projectOnly.Source != projectSource || projectOnly.Trusted {
+		t.Fatalf("project-only = %+v, %v; want untrusted project skill", projectOnly.SkillMeta, err)
+	}
+	if shadowed := cat.Shadowed(); len(shadowed) != 1 || shadowed[0].Source != projectSource {
+		t.Fatalf("shadowed = %+v; want project replacement", shadowed)
+	}
+}
+
 func TestAgentCommands(t *testing.T) {
 	agentsSandbox(t)
 	dir := examplesDir(t)
