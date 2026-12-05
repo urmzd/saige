@@ -272,7 +272,7 @@ func inspectPageRequest(req *http.Request) (method, cursor string, ok bool) {
 	if err != nil {
 		return "", "", false
 	}
-	defer body.Close()
+	defer func() { _ = body.Close() }()
 	var message struct {
 		Method string `json:"method"`
 		Params struct {

@@ -112,7 +112,7 @@ func (i *instance) checkProjectMount(ctx context.Context) error {
 		return i.copyProjectMountProbe(ctx, probe, want)
 	}
 	if string(out) != want {
-		return errors.New("Docker project mount did not expose the host probe's content")
+		return errors.New("docker project mount did not expose the host probe's content")
 	}
 	return nil
 }
@@ -131,11 +131,11 @@ func (i *instance) copyProjectMountProbe(ctx context.Context, probe, want string
 	tr := tar.NewReader(&out.buf)
 	header, err := tr.Next()
 	if err != nil || out.over || header.Typeflag != tar.TypeReg || header.Size != int64(len(want)) {
-		return errors.New("Docker project mount did not expose the host probe")
+		return errors.New("docker project mount did not expose the host probe")
 	}
 	data, err := io.ReadAll(io.LimitReader(tr, int64(len(want))+1))
 	if err != nil || string(data) != want {
-		return errors.New("Docker project mount did not expose the host probe's content")
+		return errors.New("docker project mount did not expose the host probe's content")
 	}
 	return nil
 }
