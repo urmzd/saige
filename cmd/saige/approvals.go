@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bufio"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"os/user"
+	"strings"
 	"text/tabwriter"
 	"time"
 
@@ -69,7 +72,7 @@ func newApprovalsListCmd(open func() (*approvals.Store, error)) *cobra.Command {
 				return err
 			}
 			tw := tabwriter.NewWriter(w, 0, 4, 2, ' ', 0)
-			_, _ = fmt.Fprintln(tw, "TOKEN\tAGENT\tTOOL\tARGUMENTS\tSTATE")
+			_, _ = fmt.Fprintln(tw, "TOKEN\tAGENT\tTOOL\tARGUMENTS\tARGUMENTS SHA-256\tSTATE")
 			now := time.Now()
 			for _, e := range entries {
 				state := "pending, expires " + e.ExpiresAt.Local().Format(time.Kitchen)
@@ -81,8 +84,11 @@ func newApprovalsListCmd(open func() (*approvals.Store, error)) *cobra.Command {
 				case now.After(e.ExpiresAt):
 					state = "expired"
 				}
-				args, _ := jsonCompact(e.Arguments)
-				_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", e.Token, e.Agent, e.Tool, oneLine(args, 60), state)
+				args, err := jsonCompact(e.Arguments)
+				if err != nil {
+					return err
+				}
+				_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\n", e.Token, e.Agent, e.Tool, args, e.ArgumentsDigest, state)
 			}
 			return tw.Flush()
 		},
@@ -93,6 +99,7 @@ func newApprovalsDecideCmd(open func() (*approvals.Store, error), approve bool) 
 	var (
 		grant   string
 		message string
+		yes     bool
 	)
 	use, short := "deny TOKEN", "Deny a held call; the agent sees the refusal and the message"
 	if approve {
@@ -107,7 +114,28 @@ func newApprovalsDecideCmd(open func() (*approvals.Store, error), approve bool) 
 			if err != nil {
 				return err
 			}
-			d := approvals.Decision{Approved: approve, Message: message, Approver: approver()}
+			e, err := store.Get(args[0])
+			if err != nil {
+				return invalidInput(err)
+			}
+			if !persistentFlagVars.isJSON() {
+				if err := writeApprovalReview(cmd.OutOrStdout(), e); err != nil {
+					return err
+				}
+			}
+			if approve && !yes {
+				if persistentFlagVars.isJSON() {
+					return invalidInput(fmt.Errorf("--format=json requires --yes for approvals"))
+				}
+				confirmed, err := confirmApproval(cmd.InOrStdin(), cmd.OutOrStdout(), e.ArgumentsDigest)
+				if err != nil {
+					return err
+				}
+				if !confirmed {
+					return invalidInput(fmt.Errorf("approval not confirmed; no decision recorded"))
+				}
+			}
+			d := approvals.Decision{Approved: approve, ArgumentsDigest: e.ArgumentsDigest, Message: message, Approver: approver()}
 			if grant != "" && grant != string(types.GrantOnce) {
 				d.Grant = &types.GrantRequest{Scope: types.GrantScope(grant)}
 			}
@@ -119,7 +147,10 @@ func newApprovalsDecideCmd(open func() (*approvals.Store, error), approve bool) 
 				verdict = "approved"
 			}
 			if persistentFlagVars.isJSON() {
-				return writeJSONTo(cmd.OutOrStdout(), map[string]any{"token": args[0], "approved": approve})
+				return writeJSONTo(cmd.OutOrStdout(), map[string]any{
+					"token": e.Token, "agent": e.Agent, "tool": e.Tool, "arguments": e.Arguments,
+					"arguments_sha256": e.ArgumentsDigest, "approved": approve,
+				})
 			}
 			_, err = fmt.Fprintf(cmd.OutOrStdout(), "%s %s; the agent continues when the model resumes it\n", args[0], verdict)
 			return err
@@ -127,9 +158,44 @@ func newApprovalsDecideCmd(open func() (*approvals.Store, error), approve bool) 
 	}
 	if approve {
 		cmd.Flags().StringVar(&grant, "grant", "", "Also approve later calls of this run: once (default), tool or session; destructive tools always ask")
+		cmd.Flags().BoolVar(&yes, "yes", false, "Approve non-interactively after printing the exact pending call")
 	}
 	cmd.Flags().StringVar(&message, "message", "", "Message the agent sees with the decision")
 	return cmd
+}
+
+// writeApprovalReview prints the complete call before a person decides it.
+func writeApprovalReview(w io.Writer, e approvals.Entry) error {
+	canonical, digest, err := approvals.ReviewArguments(e.Arguments)
+	if err != nil {
+		return err
+	}
+	if digest != e.ArgumentsDigest {
+		return fmt.Errorf("%w: %s", approvals.ErrArgumentsChanged, e.Token)
+	}
+	if _, err := fmt.Fprintf(w, "Token: %s\nAgent: %s\nTool: %s\n", e.Token, e.Agent, e.Tool); err != nil {
+		return err
+	}
+	if e.Message != "" {
+		if _, err := fmt.Fprintf(w, "Reason: %s\n", e.Message); err != nil {
+			return err
+		}
+	}
+	_, err = fmt.Fprintf(w, "Arguments (complete canonical JSON):\n%s\nArguments SHA-256: %s\n", canonical, digest)
+	return err
+}
+
+// confirmApproval requires an explicit answer after the complete call and its
+// digest have been written. End of input is not approval.
+func confirmApproval(r io.Reader, w io.Writer, digest string) (bool, error) {
+	if _, err := fmt.Fprintf(w, "Approve this exact call (%s)? Type yes to continue: ", digest); err != nil {
+		return false, err
+	}
+	scanner := bufio.NewScanner(r)
+	if !scanner.Scan() {
+		return false, scanner.Err()
+	}
+	return strings.EqualFold(strings.TrimSpace(scanner.Text()), "yes"), nil
 }
 
 // approver names the person deciding: the OS user.
