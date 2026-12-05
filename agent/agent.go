@@ -669,6 +669,7 @@ func registerSubAgent(registry *types.ToolRegistry, sa SubAgentDef, parent Confi
 		parentWS: parent.Workspace,
 	}
 	if sa.Mode != SubAgentSpawn {
+		tool.def.Capability = types.ToolCapabilityRead
 		registry.Register(tool)
 		return
 	}

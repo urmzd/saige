@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -31,12 +32,13 @@ func TestStoreLifecycle(t *testing.T) {
 	if err != nil || len(list) != 1 || list[0].Tool != "write_file" || list[0].Decision != nil {
 		t.Fatalf("list = %+v %v", list, err)
 	}
+	digest := list[0].ArgumentsDigest
 
 	// A grant beyond the cap, or on a denial, is refused.
-	if err := s.Decide(p.Token, Decision{Approved: true, Grant: &types.GrantRequest{Scope: types.GrantSession}}); !errors.Is(err, types.ErrInvalidGrant) {
+	if err := s.Decide(p.Token, Decision{Approved: true, ArgumentsDigest: digest, Grant: &types.GrantRequest{Scope: types.GrantSession}}); !errors.Is(err, types.ErrInvalidGrant) {
 		t.Fatalf("grant beyond the cap: %v", err)
 	}
-	if err := s.Decide(p.Token, Decision{Grant: &types.GrantRequest{Scope: types.GrantTool}}); err == nil {
+	if err := s.Decide(p.Token, Decision{ArgumentsDigest: digest, Grant: &types.GrantRequest{Scope: types.GrantTool}}); err == nil {
 		t.Fatal("a grant on a denial was accepted")
 	}
 
@@ -47,7 +49,7 @@ func TestStoreLifecycle(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			errs <- s.Decide(p.Token, Decision{Approved: i%2 == 0, Grant: nil})
+			errs <- s.Decide(p.Token, Decision{Approved: i%2 == 0, ArgumentsDigest: digest, Grant: nil})
 		}()
 	}
 	wg.Wait()
@@ -73,6 +75,29 @@ func TestStoreLifecycle(t *testing.T) {
 	}
 	if _, err := s.Get(p.Token); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("after remove: %v", err)
+	}
+}
+
+func TestStoreBindsDecisionToCanonicalArguments(t *testing.T) {
+	s, _ := Open(t.TempDir())
+	p := Pending{Token: NewToken(), Tool: "write_file", Arguments: map[string]any{"content": strings.Repeat("safe", 80) + "; dangerous suffix"},
+		ExpiresAt: time.Now().Add(time.Hour)}
+	if err := s.Put(p); err != nil {
+		t.Fatal(err)
+	}
+	e, err := s.Get(p.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Decide(p.Token, Decision{Approved: true, ArgumentsDigest: "sha256:not-the-reviewed-call"}); !errors.Is(err, ErrArgumentsChanged) {
+		t.Fatalf("mismatched decision = %v", err)
+	}
+	e.Arguments["content"] = "changed after review"
+	if err := writeJSON(s.pendingPath(p.Token), e.Pending); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Get(p.Token); !errors.Is(err, ErrArgumentsChanged) {
+		t.Fatalf("changed pending record = %v", err)
 	}
 }
 

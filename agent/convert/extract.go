@@ -82,7 +82,7 @@ var DocumentMedia = []types.MediaType{types.MediaPDF, types.MediaHTML, types.Med
 // scanned PDF falls through to the next permitted action instead of
 // reaching the model as an empty part.
 func Documents() types.Converter {
-	return ExtractWith("documents", "1", DocumentExtractor(), DocumentMedia...)
+	return ExtractWith("documents", "2", DocumentExtractor(), DocumentMedia...)
 }
 
 // DocumentExtractor is the types.Extractor behind Documents: the RAG

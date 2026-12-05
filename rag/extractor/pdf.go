@@ -1,60 +1,73 @@
 package extractor
 
 import (
-	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
-	"github.com/dslipak/pdf"
 	"github.com/google/uuid"
 	"github.com/urmzd/saige/rag/internal/textclean"
 	"github.com/urmzd/saige/rag/types"
 )
 
+const (
+	// PDFMaxInputBytes is the largest encoded PDF the built-in extractor reads.
+	PDFMaxInputBytes = 32 << 20
+	// PDFMaxPages bounds parser and downstream section work.
+	PDFMaxPages = 1000
+	// PDFMaxPageTextBytes bounds one page's expanded text.
+	PDFMaxPageTextBytes = 1 << 20
+	// PDFMaxTextBytes bounds all expanded text retained from one PDF.
+	PDFMaxTextBytes = 8 << 20
+	// PDFMaxElapsed bounds wall-clock work in the isolated parser process.
+	PDFMaxElapsed = 10 * time.Second
+)
+
+// ErrPDFLimit reports that PDF extraction exceeded an encoded-input,
+// page-count, expanded-text, process-memory, CPU, or elapsed-work budget.
+var ErrPDFLimit = errors.New("pdf extraction limit exceeded")
+
 // PDF extracts text content from PDF documents, creating one section per page.
 type PDF struct{}
 
-// Extract parses a PDF and creates sections from each page's text content.
-func (e *PDF) Extract(_ context.Context, raw *types.RawDocument) (*types.Document, error) {
-	reader, err := pdf.NewReader(bytes.NewReader(raw.Data), int64(len(raw.Data)))
+// Extract parses a PDF in a resource-limited child process and creates
+// sections from each page's text content.
+func (e *PDF) Extract(ctx context.Context, raw *types.RawDocument) (*types.Document, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if len(raw.Data) > PDFMaxInputBytes {
+		return nil, fmt.Errorf("%w: input has %d bytes, limit %d", ErrPDFLimit, len(raw.Data), PDFMaxInputBytes)
+	}
+
+	pages, err := extractPDFIsolated(ctx, raw.Data)
 	if err != nil {
-		return nil, fmt.Errorf("parse pdf: %w", err)
+		return nil, err
+	}
+	if err := validatePDFPages(pages, defaultPDFLimits()); err != nil {
+		return nil, err
 	}
 
 	docUUID := uuid.New().String()
 	now := time.Now()
-	numPages := reader.NumPage()
 
-	sections := make([]types.Section, 0, numPages)
-	for i := 1; i <= numPages; i++ {
-		page := reader.Page(i)
-		if page.V.IsNull() {
-			continue
-		}
-		text, err := page.GetPlainText(nil)
-		if err != nil {
-			continue // skip pages that fail to extract
-		}
-		text = strings.TrimSpace(text)
-		if text == "" {
-			continue
-		}
-
+	sections := make([]types.Section, 0, len(pages))
+	for _, page := range pages {
 		secUUID := uuid.New().String()
 		varUUID := uuid.New().String()
 		sections = append(sections, types.Section{
 			UUID:         secUUID,
 			DocumentUUID: docUUID,
-			Index:        i - 1,
-			Heading:      fmt.Sprintf("Page %d", i),
+			Index:        page.Number - 1,
+			Heading:      fmt.Sprintf("Page %d", page.Number),
 			Variants: []types.ContentVariant{{
 				UUID:        varUUID,
 				SectionUUID: secUUID,
 				ContentType: types.ContentText,
 				MIMEType:    "application/pdf",
-				Text:        text,
+				Text:        strings.TrimSpace(page.Text),
 				Metadata:    raw.Metadata,
 			}},
 		})

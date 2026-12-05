@@ -59,6 +59,15 @@ func heldToken(t *testing.T, res *mcp.CallToolResult) string {
 	return token
 }
 
+func decideHeld(store *approvals.Store, token string, d approvals.Decision) error {
+	e, err := store.Get(token)
+	if err != nil {
+		return err
+	}
+	d.ArgumentsDigest = e.ArgumentsDigest
+	return store.Decide(token, d)
+}
+
 func TestHeldApprovalRoundTrip(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -92,7 +101,7 @@ func TestHeldApprovalRoundTrip(t *testing.T) {
 				t.Fatalf("early resume = %q", resultText(res))
 			}
 
-			if err := store.Decide(token, tt.decision); err != nil {
+			if err := decideHeld(store, token, tt.decision); err != nil {
 				t.Fatal(err)
 			}
 			res = callResume(t, cs, token)
@@ -126,7 +135,7 @@ func TestHeldApprovalGrantCoversLaterCalls(t *testing.T) {
 	}}
 	cs, store := heldSession(t, scriptedAgent(p, storeTool(&runs)), time.Minute)
 	token := heldToken(t, callAgent(t, cs, "store twice"))
-	if err := store.Decide(token, approvals.Decision{Approved: true, Grant: &agenttypes.GrantRequest{Scope: agenttypes.GrantTool}}); err != nil {
+	if err := decideHeld(store, token, approvals.Decision{Approved: true, Grant: &agenttypes.GrantRequest{Scope: agenttypes.GrantTool}}); err != nil {
 		t.Fatal(err)
 	}
 	if res := callResume(t, cs, token); res.IsError || resultText(res) != "done" {
@@ -150,9 +159,37 @@ func TestHeldApprovalGrantCap(t *testing.T) {
 	}
 	cs, store := heldSession(t, at, time.Minute)
 	token := heldToken(t, callAgent(t, cs, "store"))
-	err := store.Decide(token, approvals.Decision{Approved: true, Grant: &agenttypes.GrantRequest{Scope: agenttypes.GrantSession}})
+	err := decideHeld(store, token, approvals.Decision{Approved: true, Grant: &agenttypes.GrantRequest{Scope: agenttypes.GrantSession}})
 	if !errors.Is(err, agenttypes.ErrInvalidGrant) {
 		t.Fatalf("grant beyond the cap: %v", err)
+	}
+}
+
+func TestHeldApprovalShowsCompleteArgumentsAndBindsDecision(t *testing.T) {
+	var runs atomic.Int64
+	suffix := strings.Repeat("safe-prefix-", 24) + "; dangerous suffix"
+	p := &agenttest.ScriptedProvider{Responses: [][]agenttypes.Delta{
+		agenttest.ToolCallResponse("c1", "store", map[string]any{"text": suffix}),
+		agenttest.TextResponse("done"),
+	}}
+	cs, store := heldSession(t, scriptedAgent(p, storeTool(&runs)), time.Minute)
+	res := callAgent(t, cs, "store the value")
+	token := heldToken(t, res)
+	e, err := store.Get(token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(resultText(res), suffix) || !strings.Contains(resultText(res), e.ArgumentsDigest) {
+		t.Fatalf("approval result hides the complete call: %s", resultText(res))
+	}
+	if err := store.Decide(token, approvals.Decision{Approved: true, ArgumentsDigest: "sha256:not-the-reviewed-call"}); !errors.Is(err, approvals.ErrArgumentsChanged) {
+		t.Fatalf("mismatched digest decision = %v", err)
+	}
+	if err := decideHeld(store, token, approvals.Decision{Approved: true}); err != nil {
+		t.Fatal(err)
+	}
+	if res := callResume(t, cs, token); res.IsError || resultText(res) != "done" || runs.Load() != 1 {
+		t.Fatalf("bound approval did not resume the call: %q runs=%d", resultText(res), runs.Load())
 	}
 }
 

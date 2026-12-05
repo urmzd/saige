@@ -15,6 +15,8 @@ import (
 
 	agentsdk "github.com/urmzd/saige/agent"
 	"github.com/urmzd/saige/agent/agenttest"
+	"github.com/urmzd/saige/agent/definition"
+	"github.com/urmzd/saige/agent/definition/bind"
 	"github.com/urmzd/saige/agent/types"
 	"github.com/urmzd/saige/cmd/internal/agenthost"
 	"github.com/urmzd/saige/internal/must"
@@ -66,6 +68,34 @@ func TestDiscoverAgentLayers(t *testing.T) {
 	t.Setenv(envTrustProjectAgents, "1")
 	if layers = discoverAgentLayers(nil, os.Getenv); !layers[1].Trusted {
 		t.Fatalf("trusted by environment: %+v", layers)
+	}
+}
+
+func TestSkillCatalogTreatsProjectAsUntrusted(t *testing.T) {
+	home, project := t.TempDir(), t.TempDir()
+	projectSource := filepath.Join(project, ".agents", "skills")
+	homeSource := filepath.Join(home, ".agents", "skills")
+	skill := func(root, name, description string) {
+		writeFile(t, filepath.Join(root, name, "SKILL.md"), "---\nname: "+name+"\ndescription: "+description+"\n---\nInstructions.\n")
+	}
+	skill(projectSource, "shared", "Project replacement.")
+	skill(projectSource, "project-only", "Project-only skill.")
+	skill(homeSource, "shared", "Trusted home skill.")
+
+	cat, err := newSkillCatalog(context.Background(), project, home)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shared, err := cat.Load(context.Background(), "", "shared")
+	if err != nil || shared.Source != homeSource || !shared.Trusted {
+		t.Fatalf("shared = %+v, %v; want trusted home skill", shared.SkillMeta, err)
+	}
+	projectOnly, err := cat.Load(context.Background(), "", "project-only")
+	if err != nil || projectOnly.Source != projectSource || projectOnly.Trusted {
+		t.Fatalf("project-only = %+v, %v; want untrusted project skill", projectOnly.SkillMeta, err)
+	}
+	if shadowed := cat.Shadowed(); len(shadowed) != 1 || shadowed[0].Source != projectSource {
+		t.Fatalf("shadowed = %+v; want project replacement", shadowed)
 	}
 }
 
@@ -190,6 +220,66 @@ func TestBindCLIAgent(t *testing.T) {
 	if run.bound.MaxGrant != types.GrantTool || run.bound.Pin().Version != "1.2.0" {
 		t.Fatalf("bound %+v", run.bound.Pin())
 	}
+}
+
+func TestResolveAgentPin(t *testing.T) {
+	parse := func(name, version, extra, prompt string) *definition.Definition {
+		t.Helper()
+		d, err := definition.Parse([]byte(definitionFile(name, version, extra, prompt)), name+"@"+version)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	load := func(defs ...*definition.Definition) *definition.Registry {
+		t.Helper()
+		r := definition.NewRegistry(definition.StaticSource(defs...), definition.Checks{})
+		if _, err := r.Load(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+
+	worker := parse("worker", "1.0.0", "", "safe worker")
+	helper := parse("helper", "1.0.0", "subagents: [worker@1.0.0]\n", "safe helper")
+	original := load(worker, helper)
+	resolved, err := original.Resolve("helper@^1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pin := bind.Pin{Name: resolved.Name, Version: resolved.Version, Digest: resolved.Digest}
+
+	t.Run("range advancement keeps exact version", func(t *testing.T) {
+		newer := parse("helper", "1.1.0", "subagents: [worker@1.0.0]\n", "new helper")
+		h := &agentHost{reg: load(worker, helper, newer)}
+		got, err := h.resolvePin(pin)
+		if err != nil || got.Version != "1.0.0" || got.Digest != pin.Digest {
+			t.Fatalf("resolved %+v: %v", got, err)
+		}
+	})
+
+	t.Run("same version change is rejected", func(t *testing.T) {
+		changed := parse("helper", "1.0.0", "subagents: [worker@1.0.0]\n", "changed helper")
+		h := &agentHost{reg: load(worker, changed)}
+		if _, err := h.resolvePin(pin); err == nil {
+			t.Fatal("a changed same-version definition matched its old pin")
+		}
+	})
+
+	t.Run("sub-agent change is rejected", func(t *testing.T) {
+		changedWorker := parse("worker", "1.0.0", "", "changed worker")
+		h := &agentHost{reg: load(changedWorker, helper)}
+		if _, err := h.resolvePin(pin); err == nil {
+			t.Fatal("a changed sub-agent matched the old definition-tree pin")
+		}
+	})
+
+	t.Run("incomplete pin is rejected", func(t *testing.T) {
+		h := &agentHost{reg: original}
+		if _, err := h.resolvePin(bind.Pin{}); err == nil {
+			t.Fatal("an incomplete definition pin resolved")
+		}
+	})
 }
 
 func TestServeSessionAgent(t *testing.T) {

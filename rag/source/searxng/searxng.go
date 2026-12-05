@@ -82,7 +82,7 @@ func (c *Client) Search(ctx context.Context, query string) ([]Result, error) {
 		return nil, fmt.Errorf("parse searxng response: %w", err)
 	}
 
-	log.Printf("searxng returned %d results for %q", len(results), query)
+	log.Printf("searxng returned %d results", len(results))
 	return results, nil
 }
 
