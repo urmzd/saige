@@ -1,13 +1,11 @@
 <p align="center">
   <h1 align="center">saige</h1>
   <p align="center">
-    <strong>Super Artificial Intelligence Graph Environment</strong>
-    <br />
-    A Go SDK for building AI agents, giving them context and memory, and evaluating them.
+    A Go SDK for building agents with typed tools, memory, and evaluations.
     <br /><br />
-    <a href="#installation">Install</a>
+    <a href="#quick-start">Quickstart</a>
     &middot;
-    <a href="https://github.com/urmzd/saige/issues">Report Bug</a>
+    <a href="https://docs.urmzd.com/saige/">Documentation</a>
     &middot;
     <a href="https://pkg.go.dev/github.com/urmzd/saige">Go Docs</a>
   </p>
@@ -20,8 +18,16 @@
 </p>
 
 <p align="center">
-  <img src="showcase/agent-basic.png" alt="Basic agent demo" width="80%">
+  <img src="docs/assets/agent-basic.png" alt="A Saige agent calls a typed weather tool and answers with its result" width="551">
 </p>
+
+The example above runs a typed tool with fixture data. It needs no API key.
+
+| I want to | Start here |
+| --- | --- |
+| Run my first agent | [Run the offline example](https://docs.urmzd.com/saige/#run-the-example). |
+| Build with my model | [Use a model preset](docs/reference/catalog.md) and [define a typed tool](docs/guides/func-tools.md). |
+| Operate my agent | [Configure approvals](docs/guides/approval-policy.md) and [inspect a run](docs/guides/observability.md). |
 
 ## Contents
 
