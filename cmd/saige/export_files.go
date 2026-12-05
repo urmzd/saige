@@ -110,7 +110,7 @@ func (p *exportPlan) relative(path string) (string, error) {
 // time through directory handles.
 func (p *exportPlan) openRoot(create bool) (*os.Root, error) {
 	if create {
-		if err := os.MkdirAll(p.base, 0o755); err != nil { // base is selected by the caller, not repository content
+		if err := os.MkdirAll(p.base, 0o755); err != nil { //nolint:gosec // keep the caller-selected export directory readable as before
 			return nil, err
 		}
 	}
@@ -257,7 +257,7 @@ func (p *exportPlan) readIfExists(path string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer root.Close()
+	defer func() { _ = root.Close() }()
 
 	dir, name := filepath.Split(rel)
 	parent, err := openDirNoLinks(root, dir, false)
@@ -267,7 +267,7 @@ func (p *exportPlan) readIfExists(path string) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	defer parent.Close()
+	defer func() { _ = parent.Close() }()
 	raw, err := readFileNoLinks(parent, name)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
@@ -328,7 +328,7 @@ func (p *exportPlan) apply() error {
 	if err != nil {
 		return err
 	}
-	defer root.Close()
+	defer func() { _ = root.Close() }()
 
 	for _, c := range p.changes {
 		if c.action() == actionUnchanged {
