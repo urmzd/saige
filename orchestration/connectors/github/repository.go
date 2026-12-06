@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -16,11 +17,9 @@ import (
 	"github.com/urmzd/saige/orchestration/connectors/internal/httpjson"
 )
 
-// Bounds on a repository read. A repository read is one page: it orients
-// the agent, and the agent follows an item's address for the evidence.
+// Bounds on each repository page. Follow an item's address for its evidence.
 const (
-	// RepositoryItems is the most open pull requests, and the most open
-	// issues, a repository read lists, most recently updated first.
+	// RepositoryItems is the maximum number of open pull requests or issues per page.
 	RepositoryItems = 10
 	// RepositoryREADMEBytes is the most of the README a repository read
 	// returns, cut at a line where one falls in the last quarter.
@@ -36,6 +35,11 @@ type RepositoryAPI interface {
 	ReadRepository(ctx context.Context, owner, repo string) (RepositoryContext, error)
 }
 
+// RepositoryPageAPI reads later pages of a repository's open pull requests.
+type RepositoryPageAPI interface {
+	ReadRepositoryPage(ctx context.Context, owner, repo string, page int) (RepositoryContext, error)
+}
+
 // RepositoryContext is a bounded view of one repository.
 type RepositoryContext struct {
 	Repository    string `json:"repository"`
@@ -48,6 +52,7 @@ type RepositoryContext struct {
 	READMETruncated bool             `json:"readme_truncated,omitempty"`
 	PullRequests    []RepositoryItem `json:"open_pull_requests"`
 	Issues          []RepositoryItem `json:"open_issues"`
+	NextPullPage    int              `json:"next_pull_page,omitempty"`
 }
 
 // RepositoryItem is one open pull request or issue. Address is the
@@ -57,6 +62,7 @@ type RepositoryItem struct {
 	Title   string `json:"title"`
 	URL     string `json:"html_url"`
 	Address string `json:"address"`
+	Draft   *bool  `json:"draft,omitempty"`
 }
 
 func validRepositoryName(owner, repo string) error {
@@ -115,19 +121,10 @@ func (a *HTTPAPI) ReadRepository(ctx context.Context, owner, repo string) (Repos
 			out.README, out.READMETruncated = readmeHead(string(decoded))
 		}
 	}
-	var pulls []struct {
-		Number int    `json:"number"`
-		Title  string `json:"title"`
-		URL    string `json:"html_url"`
-	}
-	open := "?state=open&sort=updated&direction=desc&per_page="
-	if err := get("/pulls"+open+strconv.Itoa(RepositoryItems), &pulls); err != nil {
+	if err := a.readOpenPulls(ctx, &out, owner, repo, 1); err != nil {
 		return RepositoryContext{}, err
 	}
-	out.PullRequests = make([]RepositoryItem, 0, min(len(pulls), RepositoryItems))
-	for _, p := range pulls[:min(len(pulls), RepositoryItems)] {
-		out.PullRequests = append(out.PullRequests, RepositoryItem{Number: p.Number, Title: p.Title, URL: p.URL, Address: itemAddress(owner, repo, "pull", p.Number)})
-	}
+	open := "?state=open&sort=updated&direction=desc&per_page="
 	// The issues list includes pull requests; twice the bound leaves room
 	// to drop them and still fill the list in a repository of mostly PRs.
 	var issues []struct {
@@ -149,6 +146,41 @@ func (a *HTTPAPI) ReadRepository(ctx context.Context, owner, repo string) (Repos
 		out.Issues = append(out.Issues, RepositoryItem{Number: i.Number, Title: i.Title, URL: i.URL, Address: itemAddress(owner, repo, "issues", i.Number)})
 	}
 	return out, nil
+}
+
+// ReadRepositoryPage implements RepositoryPageAPI. Later pages only read open PRs.
+func (a *HTTPAPI) ReadRepositoryPage(ctx context.Context, owner, repo string, page int) (RepositoryContext, error) {
+	if page == 1 {
+		return a.ReadRepository(ctx, owner, repo)
+	}
+	if err := validRepositoryName(owner, repo); err != nil {
+		return RepositoryContext{}, err
+	}
+	if page < 1 {
+		return RepositoryContext{}, fmt.Errorf("github: repository page must be positive")
+	}
+	out := RepositoryContext{Repository: owner + "/" + repo}
+	if err := a.readOpenPulls(ctx, &out, owner, repo, page); err != nil {
+		return RepositoryContext{}, err
+	}
+	return out, nil
+}
+
+func (a *HTTPAPI) readOpenPulls(ctx context.Context, out *RepositoryContext, owner, repo string, page int) error {
+	var pulls []RepositoryItem
+	path := fmt.Sprintf("/repos/%s/%s/pulls?state=open&sort=updated&direction=desc&per_page=%d&page=%d", owner, repo, RepositoryItems, page)
+	if err := a.client.Do(ctx, http.MethodGet, path, nil, &pulls); err != nil {
+		return fmt.Errorf("github: list open pulls for %s/%s: %w", owner, repo, err)
+	}
+	out.PullRequests = make([]RepositoryItem, 0, min(len(pulls), RepositoryItems))
+	for _, pr := range pulls[:min(len(pulls), RepositoryItems)] {
+		pr.Address = itemAddress(owner, repo, "pull", pr.Number)
+		out.PullRequests = append(out.PullRequests, pr)
+	}
+	if len(pulls) >= RepositoryItems {
+		out.NextPullPage = page + 1
+	}
+	return nil
 }
 
 // readmeHead is the first RepositoryREADMEBytes of a README, on a rune
@@ -212,9 +244,20 @@ func (f *Fake) ReadRepository(_ context.Context, owner, repo string) (Repository
 }
 
 func copyRepository(v RepositoryContext) RepositoryContext {
-	v.PullRequests = append([]RepositoryItem(nil), v.PullRequests...)
-	v.Issues = append([]RepositoryItem(nil), v.Issues...)
+	v.PullRequests = cloneRepositoryItems(v.PullRequests)
+	v.Issues = cloneRepositoryItems(v.Issues)
 	return v
+}
+
+func cloneRepositoryItems(items []RepositoryItem) []RepositoryItem {
+	items = slices.Clone(items)
+	for i := range items {
+		if items[i].Draft != nil {
+			draft := *items[i].Draft
+			items[i].Draft = &draft
+		}
+	}
+	return items
 }
 
 // readFormsHint names the reference forms a read accepts, for an error a
