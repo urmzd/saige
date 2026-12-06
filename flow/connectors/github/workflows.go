@@ -37,6 +37,62 @@ type WorkflowPage struct {
 	NextPage int           `json:"next_page,omitempty"`
 }
 
+// WorkflowJobsAPI reads one page of jobs for an observed workflow attempt.
+type WorkflowJobsAPI interface {
+	WorkflowJobs(context.Context, Ref, WorkflowRun, int) (WorkflowJobPage, error)
+}
+
+type WorkflowJob struct {
+	ID         int64  `json:"id"`
+	RunID      int64  `json:"run_id"`
+	HeadSHA    string `json:"head_sha"`
+	Name       string `json:"name"`
+	Status     string `json:"status"`
+	Conclusion string `json:"conclusion"`
+	URL        string `json:"html_url"`
+}
+
+type WorkflowJobPage struct {
+	Workflow WorkflowRun   `json:"workflow"`
+	Jobs     []WorkflowJob `json:"jobs"`
+	NextPage int           `json:"next_page,omitempty"`
+}
+
+// WorkflowJobs pins the attempt so a rerun cannot silently change the evidence.
+func (a *HTTPAPI) WorkflowJobs(ctx context.Context, ref Ref, run WorkflowRun, page int) (WorkflowJobPage, error) {
+	if err := validReadRef(ref, page); err != nil {
+		return WorkflowJobPage{}, err
+	}
+	if run.ID <= 0 || run.Attempt <= 0 || !validSHA(run.HeadSHA) {
+		return WorkflowJobPage{}, fmt.Errorf("github: workflow jobs need a run ID, attempt and full commit SHA")
+	}
+	const pageSize = 30
+	path := fmt.Sprintf("/repos/%s/%s/actions/runs/%d/attempts/%d/jobs?per_page=%d&page=%d", ref.Owner, ref.Repo, run.ID, run.Attempt, pageSize, page)
+	var response struct {
+		Total int           `json:"total_count"`
+		Jobs  []WorkflowJob `json:"jobs"`
+	}
+	if err := a.client.Do(ctx, http.MethodGet, path, nil, &response); err != nil {
+		return WorkflowJobPage{}, fmt.Errorf("github: list workflow jobs: %w", err)
+	}
+	if len(response.Jobs) > pageSize {
+		return WorkflowJobPage{}, fmt.Errorf("github: workflow jobs response exceeded its page size")
+	}
+	for _, job := range response.Jobs {
+		if job.ID <= 0 || job.RunID != run.ID || job.HeadSHA != run.HeadSHA {
+			return WorkflowJobPage{}, fmt.Errorf("github: workflow job did not match requested run and commit")
+		}
+	}
+	result := WorkflowJobPage{Workflow: run, Jobs: response.Jobs}
+	if result.Jobs == nil {
+		result.Jobs = []WorkflowJob{}
+	}
+	if response.Total > 0 && page < (response.Total-1)/pageSize+1 {
+		result.NextPage = page + 1
+	}
+	return result, nil
+}
+
 // WorkflowRun reads a run from the bound repository.
 func (a *HTTPAPI) WorkflowRun(ctx context.Context, ref Ref, id int64) (WorkflowRun, error) {
 	if err := validReadRef(ref, 1); err != nil {
@@ -105,7 +161,7 @@ func (a *HTTPAPI) RerunWorkflow(ctx context.Context, ref Ref, id int64, sha stri
 }
 
 func (c *Connector) workflowStatusAction() connector.Action {
-	return connector.Action{Name: "github_workflow_status", Description: "Read real GitHub Actions workflow attempts and results. Supply run_id to poll a run, or omit it to list runs for a commit. A requested or in-progress workflow has not passed. Follow next_page for more results.", Schema: json.RawMessage(`{"type":"object","properties":{"address":{"type":"string","description":"Optional issue/PR reference in a granted repository."},"run_id":{"type":"integer","minimum":1},"ref":{"type":"string","description":"Full commit SHA; defaults to this run's pinned head."},"page":{"type":"integer","minimum":1}},"additionalProperties":false}`), Invoke: c.workflowStatus}
+	return connector.Action{Name: "github_workflow_status", Description: "Read real GitHub Actions workflow attempts and results. Supply run_id to poll a run, or omit it to list runs for a commit. Set jobs=true with run_id to read individual job results. Reuse the returned attempt and full SHA for subsequent pages. Follow next_page for more results.", Schema: json.RawMessage(`{"type":"object","properties":{"address":{"type":"string","description":"Optional issue/PR reference in a granted repository."},"run_id":{"type":"integer","minimum":1},"jobs":{"type":"boolean"},"attempt":{"type":"integer","minimum":1,"description":"Pin the observed attempt when listing job pages."},"ref":{"type":"string","description":"Full commit SHA; defaults to this run's pinned head."},"page":{"type":"integer","minimum":1}},"additionalProperties":false}`), Invoke: c.workflowStatus}
 }
 
 func (c *Connector) workflowStatus(ctx context.Context, target address.Address, raw json.RawMessage) (connector.Result, error) {
@@ -117,14 +173,19 @@ func (c *Connector) workflowStatus(ctx context.Context, target address.Address, 
 	var args struct {
 		Address string `json:"address"`
 		RunID   int64  `json:"run_id"`
+		Jobs    bool   `json:"jobs"`
+		Attempt int    `json:"attempt"`
 		Ref     string `json:"ref"`
 		Page    int    `json:"page"`
 	}
 	if err := decodeArguments(raw, &args); err != nil {
 		return connector.Result{}, err
 	}
-	if args.RunID < 0 || args.Page < 0 {
-		return connector.Result{}, fmt.Errorf("github: run ID and page must be positive")
+	if args.RunID < 0 || args.Page < 0 || args.Attempt < 0 {
+		return connector.Result{}, fmt.Errorf("github: run ID, page and attempt must be positive")
+	}
+	if args.Jobs && args.RunID == 0 || args.Attempt > 0 && !args.Jobs {
+		return connector.Result{}, fmt.Errorf("github: listing jobs needs a run ID; attempt applies only to job lists")
 	}
 	ctx, target, err := c.readTarget(ctx, target, args.Address)
 	if err != nil {
@@ -150,7 +211,25 @@ func (c *Connector) workflowStatus(ctx context.Context, target address.Address, 
 		if args.Ref != "" && run.HeadSHA != args.Ref {
 			return connector.Result{}, fmt.Errorf("github: workflow belongs to a different commit")
 		}
-		result = run
+		if args.Jobs {
+			jobs, ok := c.cfg.API.(WorkflowJobsAPI)
+			if !ok {
+				return connector.Result{}, fmt.Errorf("%w: GitHub workflow job reads", connector.ErrUnsupported)
+			}
+			if args.Attempt != 0 && args.Attempt != run.Attempt {
+				return connector.Result{}, fmt.Errorf("github: workflow attempt changed; restart the job listing")
+			}
+			page, err := jobs.WorkflowJobs(ctx, ref, run, max(args.Page, 1))
+			if err != nil {
+				return connector.Result{}, err
+			}
+			result = struct {
+				Notice string `json:"notice"`
+				WorkflowJobPage
+			}{untrustedNotice, page}
+		} else {
+			result = run
+		}
 	} else {
 		if args.Page == 0 {
 			args.Page = 1
