@@ -16,8 +16,8 @@ import (
 	p1 "github.com/urmzd/saige/agent/batch"
 	p2 "github.com/urmzd/saige/agent/definition"
 	p3 "github.com/urmzd/saige/agent/definition/bind"
-	p4 "github.com/urmzd/saige/agent/durable/workflow"
 	p5 "github.com/urmzd/saige/agent/durable/local"
+	p4 "github.com/urmzd/saige/agent/durable/workflow"
 	p6 "github.com/urmzd/saige/agent/mcp"
 	p7 "github.com/urmzd/saige/agent/memory"
 	p8 "github.com/urmzd/saige/agent/memory/pgstore"
@@ -43,6 +43,7 @@ import (
 	p26 "github.com/urmzd/saige/eval/online"
 	p27 "github.com/urmzd/saige/eval/pgstore"
 	p28 "github.com/urmzd/saige/eval/store"
+	p40 "github.com/urmzd/saige/netguard"
 	faddress "github.com/urmzd/saige/orchestration/address"
 	fattachment "github.com/urmzd/saige/orchestration/attachment"
 	fattachmentintake "github.com/urmzd/saige/orchestration/attachment/intake"
@@ -67,7 +68,6 @@ import (
 	fturnnative "github.com/urmzd/saige/orchestration/turn/native"
 	fturnsandbox "github.com/urmzd/saige/orchestration/turn/sandbox"
 	_ "github.com/urmzd/saige/orchestration/wirecodes"
-	p40 "github.com/urmzd/saige/netguard"
 	p29 "github.com/urmzd/saige/postgres"
 	p30 "github.com/urmzd/saige/rag/bm25retriever"
 	p31 "github.com/urmzd/saige/rag/eval"
@@ -354,6 +354,7 @@ func sentinels() []sentinel {
 		{"rag/bm25retriever", "ErrRebuildUnsupported", p30.ErrRebuildUnsupported},
 		{"rag/eval", "ErrUnknownRelevanceKey", p31.ErrUnknownRelevanceKey},
 		{"rag/extractor", "ErrNoText", p32.ErrNoText},
+		{"rag/extractor", "ErrPDFLimit", p32.ErrPDFLimit},
 		{"rag/knowledge/types", "ErrNoEmbedder", p33.ErrNoEmbedder},
 		{"rag/knowledge/types", "ErrNoExtractor", p33.ErrNoExtractor},
 		{"rag/knowledge/types", "ErrNodeNotFound", p33.ErrNodeNotFound},
