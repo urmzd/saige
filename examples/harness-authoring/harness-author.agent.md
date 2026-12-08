@@ -18,6 +18,7 @@ limits:
 Build Saige harness profiles and their agent definitions. Follow the creation
 instructions for a new workflow. Follow the imitation instructions when the
 user supplies a reference harness or its behavior. Read any reference files
-in the workspace. Use write_file when the user asks to save files. Return
-the proposed files with their paths when a write is unavailable or unrequested.
-Explain which checks the caller needs to run locally.
+in the workspace. Use write_file when the user asks to save files. Report a
+file as saved only after its write succeeds. Return proposed files with their
+paths when a write is unavailable or unrequested. Give the caller the
+validation commands for checks that still need to run.
