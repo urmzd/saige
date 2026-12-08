@@ -5,7 +5,7 @@
     <br /><br />
     <a href="#quick-start">Quickstart</a>
     &middot;
-    <a href="https://docs.urmzd.com/saige/">Documentation</a>
+    <a href="https://docs.urmzd.com/humagen-sdk/">Documentation</a>
     &middot;
     <a href="https://pkg.go.dev/github.com/urmzd/humagen-sdk">Go Docs</a>
   </p>
@@ -18,14 +18,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/agent-basic.png" alt="A Saige agent calls a typed weather tool and answers with its result" width="551">
+  <img src="docs/assets/agent-basic.png" alt="A Humagen SDK agent calls a typed weather tool and answers with its result" width="551">
 </p>
 
 The example above runs a typed tool with fixture data. It needs no API key.
 
 | I want to | Start here |
 | --- | --- |
-| Run my first agent | [Run the offline example](https://docs.urmzd.com/saige/#run-the-example). |
+| Run my first agent | [Run the offline example](https://docs.urmzd.com/humagen-sdk/#run-the-example). |
 | Build with my model | [Use a model preset](docs/reference/catalog.md) and [define a typed tool](docs/guides/func-tools.md). |
 | Operate my agent | [Configure approvals](docs/guides/approval-policy.md) and [inspect a run](docs/guides/observability.md). |
 
@@ -52,7 +52,7 @@ Build agents, supply their context and memory, and evaluate the results through 
 - **Approvals and guardrails** for tool execution and model input/output, with [approval policies](docs/architecture/orchestration-policies.md) and [guardrails](docs/guides/guardrails.md).
 - **Context and memory** through branching conversations, hybrid vector/BM25/graph retrieval, citations and approval-gated [long-term memory](docs/guides/memory.md). See [RAG](rag/README.md) and [knowledge graphs](rag/knowledge/README.md).
 - **Durable execution** with resumable local or Postgres-backed runs, response caching and [batch jobs](docs/guides/batch.md). See [durable runs](docs/architecture/durable-execution.md).
-- **Evals** with composable scorers, regression gates, comparisons, experiments and LLM judges. Run suites with `saige evals` or use the [Go API](eval/README.md).
+- **Evals** with composable scorers, regression gates, comparisons, experiments and LLM judges. Run suites with `humagen evals` or use the [Go API](eval/README.md).
 
 ## Installation
 
@@ -68,21 +68,14 @@ Basic agent calls need no database. RAG also supports an in-memory store. For pe
 
 ### CLI and MCP server
 
-Install a pre-built binary (Linux and macOS, amd64 and arm64, checksum-verified):
+Install the [Humagen CLI](https://github.com/urmzd/humagen-cli) and its MCP server:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/urmzd/humagen-sdk/main/install.sh | bash
-curl -fsSL https://raw.githubusercontent.com/urmzd/humagen-sdk/main/install.sh | BIN=saige-mcp bash
+go install github.com/urmzd/humagen-cli/cmd/humagen@latest
+go install github.com/urmzd/humagen-cli/cmd/humagen-mcp@latest
 ```
 
-Or build from source:
-
-```bash
-go install github.com/urmzd/humagen-sdk/cmd/saige@latest
-go install github.com/urmzd/humagen-sdk/cmd/saige-mcp@latest
-```
-
-Each release also attaches Windows amd64 builds and a `SHA256SUMS` file. Update an installed CLI with `saige update` (`saige update --check` only reports).
+The SDK release still includes the legacy `saige` and `saige-mcp` binaries for existing installations.
 
 ### Library
 
@@ -96,14 +89,14 @@ Ask a question from the CLI:
 
 ```bash
 export ANTHROPIC_API_KEY=...   # or OPENAI_API_KEY, or Vertex AI credentials
-saige agent run - "What is retrieval-augmented generation?"
+humagen agent run - "What is retrieval-augmented generation?"
 ```
 
 Or run fully local with Ollama:
 
 ```bash
 ollama pull qwen3.5:4b
-saige agent run - --provider ollama "What is retrieval-augmented generation?"
+humagen agent run - --provider ollama "What is retrieval-augmented generation?"
 ```
 
 Build the smallest agent in Go. From a clone, run `go run ./examples/quickstart/agent`:
@@ -182,9 +175,9 @@ See [concepts](docs/architecture/concepts.md) for the full picture.
 
 ### CLI
 
-Without flags, `saige agent run -` uses the default catalog preset and available credentials. `--provider ollama` serves `qwen3.5:4b` or any other chat model you have pulled. `saige agent run NAME --session ID` continues a saved conversation; `--trace` reports what loaded and ran on stderr. See the [CLI reference](cmd/saige/README.md) for `serve`, RAG, knowledge graph, eval and catalog commands, and [catalog presets](docs/reference/catalog.md) for model selection and failover.
+Without flags, `humagen agent run -` uses the default catalog preset and available credentials. `--provider ollama` serves `qwen3.5:4b` or any other chat model you have pulled. `humagen agent run NAME --session ID` continues a saved conversation; `--trace` reports what loaded and ran on stderr. See the [CLI reference](https://github.com/urmzd/humagen-cli/tree/main/cmd/humagen) for `serve`, RAG, knowledge graph, eval and catalog commands, and [catalog presets](docs/reference/catalog.md) for model selection and failover.
 
-To use saige from an editor harness, run `saige-mcp`. See the [MCP server setup](cmd/saige-mcp/README.md).
+To use the SDK from an editor harness, run `humagen-mcp`. See the [MCP server setup](https://github.com/urmzd/humagen-cli/tree/main/cmd/humagen-mcp).
 
 ### A typed tool
 
@@ -401,14 +394,14 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentation
 
-- [Humagen SDK documentation](https://docs.urmzd.com/saige/) · [All guides and decisions](docs/guide-index.md)
+- [Humagen SDK documentation](https://docs.urmzd.com/humagen-sdk/) · [All guides and decisions](docs/guide-index.md)
 - [Go API reference](https://pkg.go.dev/github.com/urmzd/humagen-sdk)
 - [agent](agent/README.md): adapters, deltas, tools, sub-agents, conversation tree, testing
 - [rag](rag/README.md): chunking, retrieval, reranking, HyDE, tool bindings
 - [rag/knowledge](rag/knowledge/README.md): knowledge graph backend
-- [eval](eval/README.md): scorers, gates, experiments, LLM judges, `saige evals`
-- [CLI reference](cmd/saige/README.md)
-- [MCP server](cmd/saige-mcp/README.md)
+- [eval](eval/README.md): scorers, gates, experiments, LLM judges, `humagen evals`
+- [CLI reference](https://github.com/urmzd/humagen-cli/tree/main/cmd/humagen)
+- [MCP server](https://github.com/urmzd/humagen-cli/tree/main/cmd/humagen-mcp)
 - [Harness tools](docs/guides/harness-tools.md), [fs](tools/fs/README.md), [exec](tools/exec/README.md), [fetch](tools/fetch/README.md), [research](tools/research/README.md)
 - [Examples index](examples/README.md)
 
@@ -421,15 +414,15 @@ Use [`saige-mimic-harness`](.agents/skills/saige-mimic-harness/SKILL.md) to repr
 Run the [example authoring agent](examples/harness-authoring/harness-author.agent.md) from this checkout with a configured model.
 
 ```bash
-saige agent run harness-author --agents-dir examples/harness-authoring \
+humagen agent run harness-author --agents-dir examples/harness-authoring \
   "Create a read-only harness that summarizes changelogs in the workspace."
-saige agent run harness-author --agents-dir examples/harness-authoring \
+humagen agent run harness-author --agents-dir examples/harness-authoring \
   "Recreate the harness behavior shown in reference.trace.jsonl."
 ```
 
 For another project, copy the skill directories into its `.agents/skills/` and name them in its agent definition.
 To let the example agent write files, use an isolated workspace, request saves explicitly, and pass `--approve allow --workspace DIR`.
-Validate the output with [`saige profile validate`](docs/guides/agent-definitions.md#harness-profiles).
+Validate the output with [`humagen profile validate`](docs/guides/agent-definitions.md#harness-profiles).
 
 ## License
 

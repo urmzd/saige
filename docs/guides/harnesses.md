@@ -1,10 +1,10 @@
-# Running saige agents in other harnesses
+# Running Humagen agents in other harnesses
 
-An agent you define with saige (see [agent definitions](agent-definitions.md)) can run inside other programs:
+An agent you define with the Humagen SDK (see [agent definitions](agent-definitions.md)) can run inside other programs:
 
-- **Coding harnesses** such as Claude Code, Codex, Gemini CLI, opencode and the Cursor agent reach it as an MCP tool. `saige export` writes their configuration; `saige launch` starts them with it.
-- **Editors** that host Agent Client Protocol (ACP) agents, such as Zed, JetBrains AI Assistant and the Neovim and Emacs ACP clients, run it as their agent with `saige acp`.
-- **Your own client** talks to it over HTTP with `saige serve`.
+- **Coding harnesses** such as Claude Code, Codex, Gemini CLI, opencode and the Cursor agent reach it as an MCP tool. `humagen export` writes their configuration; `humagen launch` starts them with it.
+- **Editors** that host Agent Client Protocol (ACP) agents, such as Zed, JetBrains AI Assistant and the Neovim and Emacs ACP clients, run it as their agent with `humagen acp`.
+- **Your own client** talks to it over HTTP with `humagen serve`.
 
 All three hosts share one session layer: each session binds the definition when it starts, keeps that pinned version, checks approval grants against the definition's `approval.grant`, and releases its MCP connections when it ends.
 
@@ -12,44 +12,44 @@ All three hosts share one session layer: each session binds the definition when 
 
 ```bash
 # Claude Code, without changing any configuration
-saige launch claude --agent reviewer -- -p "review the last commit"
+humagen launch claude --agent reviewer -- -p "review the last commit"
 
 # Write project configuration for a harness, then use it as usual
-saige export codex --agent reviewer --dry-run   # show what would change
-saige export codex --agent reviewer
+humagen export codex --agent reviewer --dry-run   # show what would change
+humagen export codex --agent reviewer
 
 # An ACP agent for an editor
-saige acp --agent reviewer
+humagen acp --agent reviewer
 ```
 
 `--agent` takes a definition name (or `NAME@RANGE`) found in `~/.config/saige/agents`, the project's `.saige/agents`, or `--agents-dir`. Export refuses an untrusted project definition: trust it with `SAIGE_TRUST_PROJECT_AGENTS=1` or name its directory with `--agents-dir`.
 
 ## What works where
 
-"Verified" means the path was run end to end with the harness installed: the harness called the saige agent tool and returned its answer. "Unverified" means it follows the harness's documentation but was not run.
+"Verified" means the path was run end to end with the harness installed: the harness called the humagen agent tool and returned its answer. "Unverified" means it follows the harness's documentation but was not run.
 
-| Harness | `saige launch` | `saige export` writes | Approvals inside the agent | Status |
+| Harness | `humagen launch` | `humagen export` writes | Approvals inside the agent | Status |
 |---|---|---|---|---|
 | Claude Code | `--mcp-config`, `--agents`, a temporary `--plugin-dir` for skills; no files written | `.mcp.json`, `.claude/skills/`, `.claude/agents/NAME.md` | MCP elicitation | Verified (launch and export, `claude -p`) |
 | Codex CLI | `-c mcp_servers.saige-NAME.*` overrides; skills to `.agents/skills/` | `.codex/config.toml`, `.agents/skills/`, `.codex/agents/NAME.toml` | Elicitation when `approval_policy` allows `mcp_elicitations`, held approvals otherwise | Verified (launch, `codex exec`) |
 | opencode | `OPENCODE_CONFIG_CONTENT` with the server and the agent; skills to `.agents/skills/` | `opencode.json`, `.agents/skills/`, `.opencode/agents/NAME.md` | Held approvals (no elicitation) | Verified (export, `opencode run`, and a held approval approved and resumed through `opencode serve`) |
 | Gemini CLI | writes `.gemini/settings.json`; skills to `.agents/skills/` | `.gemini/settings.json`, `.agents/skills/`, `.gemini/agents/NAME.md` | Unverified (held approvals if the client has no elicitation) | Unverified |
 | Cursor agent CLI | writes `.cursor/mcp.json`; skills to `.agents/skills/` | `.cursor/mcp.json`, `.agents/skills/`, `.cursor/agents/NAME.md` | MCP elicitation (per Cursor's docs) | Unverified |
-| ACP editors (Zed, JetBrains, Neovim, Emacs) | `saige acp --agent NAME` | none | `session/request_permission` | Conformance-tested against the ACP Go SDK client and live against a real model; not run inside an editor |
+| ACP editors (Zed, JetBrains, Neovim, Emacs) | `humagen acp --agent NAME` | none | `session/request_permission` | Conformance-tested against the ACP Go SDK client and live against a real model; not run inside an editor |
 
-`saige export skills --agent NAME` writes only the skills, to `.agents/skills/`, `.claude/skills/` and `.kiro/skills/`, which together cover every harness above and Kiro. [`saige import`](#saige-import) goes the other way: Claude Code and Codex skills and Cursor rules into `.agents/skills/`.
+`humagen export skills --agent NAME` writes only the skills, to `.agents/skills/`, `.claude/skills/` and `.kiro/skills/`, which together cover every harness above and Kiro. [`humagen import`](#saige-import) goes the other way: Claude Code and Codex skills and Cursor rules into `.agents/skills/`.
 
-## saige export
+## humagen export { #saige-export }
 
 ```bash
-saige export HARNESS --agent NAME [--dir .] [--dry-run] [--diff] [--user] [--force] [--mcp-command saige-mcp]
+humagen export HARNESS --agent NAME [--dir .] [--dry-run] [--diff] [--user] [--force] [--mcp-command humagen-mcp]
 ```
 
 Export writes three things.
 
-1. **An MCP server entry** named `saige-NAME` that runs `saige-mcp --agents-dir DIR --agent NAME --root PROJECT --tools none`. The harness gets one tool, named after the agent, that hands a task to the saige agent. `--tools none` is dropped when the definition names registry tools, so their packs load. Paths are absolute. `--mcp-command` sets the binary, for example a path outside `PATH`. Codex starts MCP servers with a small environment, so its entry forwards the provider credentials with `env_vars`.
-2. **The definition's skills**, with only the six agentskills.io frontmatter fields: `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools`. Other keys are dropped, since some consumers reject unknown keys. The metadata gains `generated-by: saige export`, so a later export replaces its own copy but never a skill someone else wrote there (`--force` overrides). A skill that already lives in the target directory is left alone. Resource files are copied, and scripts stay executable.
-3. **The definition in the harness's own agent format**: the prompt is the body, and the description, tools, model and turn limit map where the format has a field. Each field the format cannot hold (dials, memory, guardrails, compaction, budget, sub-agents, registry tools, approval rules, a model from another vendor) is printed as a note. The saige agent behind the MCP tool still has all of them.
+1. **An MCP server entry** named `saige-NAME` that runs `humagen-mcp --agents-dir DIR --agent NAME --root PROJECT --tools none`. The harness gets one tool, named after the agent, that hands a task to the humagen agent. `--tools none` is dropped when the definition names registry tools, so their packs load. Paths are absolute. `--mcp-command` sets the binary, for example a path outside `PATH`. Codex starts MCP servers with a small environment, so its entry forwards the provider credentials with `env_vars`.
+2. **The definition's skills**, with only the six agentskills.io frontmatter fields: `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools`. Other keys are dropped, since some consumers reject unknown keys. The metadata gains `generated-by: humagen export`, so a later export replaces its own copy but never a skill someone else wrote there (`--force` overrides). A skill that already lives in the target directory is left alone. Resource files are copied, and scripts stay executable.
+3. **The definition in the harness's own agent format**: the prompt is the body, and the description, tools, model and turn limit map where the format has a field. Each field the format cannot hold (dials, memory, guardrails, compaction, budget, sub-agents, registry tools, approval rules, a model from another vendor) is printed as a note. The humagen agent behind the MCP tool still has all of them.
 
 | Definition field | Claude Code | Codex | opencode | Gemini CLI | Cursor |
 |---|---|---|---|---|---|
@@ -65,17 +65,17 @@ Existing files are merged, never replaced. A JSON file keeps its other keys, the
 
 Notes per harness:
 
-- **Claude Code** asks before it uses a project's `.mcp.json` servers in an interactive session. In print mode, pass `--mcp-config .mcp.json` or use `saige launch claude`.
-- **Codex** reads a project's `.codex/config.toml` only once you trust the project. `saige launch codex` needs no trust, since it passes the server with `-c`.
+- **Claude Code** asks before it uses a project's `.mcp.json` servers in an interactive session. In print mode, pass `--mcp-config .mcp.json` or use `humagen launch claude`.
+- **Codex** reads a project's `.codex/config.toml` only once you trust the project. `humagen launch codex` needs no trust, since it passes the server with `-c`.
 - **opencode** searches for `opencode.json` up to the git root. A `.jsonc` file with comments cannot be merged; add the entry by hand or rename the file.
 
-## saige import
+## humagen import { #saige-import }
 
 ```bash
-saige import [claude] [codex] [cursor] [--dir .] [--dry-run] [--diff] [--user] [--force]
+humagen import [claude] [codex] [cursor] [--dir .] [--dry-run] [--diff] [--user] [--force]
 ```
 
-Import is the inverse of `saige export skills`: it converts skills and rules written for other tools into `.agents/skills/NAME/SKILL.md`. With no format it reads all three.
+Import is the inverse of `humagen export skills`: it converts skills and rules written for other tools into `.agents/skills/NAME/SKILL.md`. With no format it reads all three.
 
 | Format | Reads | Becomes |
 | --- | --- | --- |
@@ -85,34 +85,34 @@ Import is the inverse of `saige export skills`: it converts skills and rules wri
 
 A Cursor rule's description gains when Cursor applies it, and its `globs` and `alwaysApply` are kept in the skill's metadata (`cursor-globs`, `cursor-always-apply`, `cursor-rule`). Only the agentskills.io frontmatter fields are written, so keys another harness added, such as Claude Code's `disable-model-invocation`, are dropped. The originals stay in place.
 
-When two formats define the same name, the first in the order above wins and the other is reported. A package that does not validate is skipped and reported. Import marks what it writes with `generated-by: saige import`, so running it again changes nothing until a source changes. A skill already in `.agents/skills` that import did not write is kept, with a note, unless you pass `--force`. A `.claude/skills` that links to `.agents/skills` is left alone.
+When two formats define the same name, the first in the order above wins and the other is reported. A package that does not validate is skipped and reported. Import marks what it writes with `generated-by: humagen import`, so running it again changes nothing until a source changes. A skill already in `.agents/skills` that import did not write is kept, with a note, unless you pass `--force`. A `.claude/skills` that links to `.agents/skills` is left alone.
 
 `--dry-run` prints each file as `would create` or `would update` with its diff and writes nothing. `--user` reads `~/.claude/skills` and `$CODEX_HOME/skills` (default `~/.codex/skills`) into `~/.agents/skills`. Cursor keeps user rules in its settings, so `cursor` reads nothing with `--user`.
 
 saige also reads `.claude/skills`, Cursor rules and `~/.claude/skills` directly, so import is for making the canonical layout the one source, not a prerequisite for using them.
 
-## saige launch
+## humagen launch { #saige-launch }
 
 ```bash
-saige launch HARNESS --agent NAME [--dir .] [--dry-run] [--bin PATH] [--mcp-command saige-mcp] [-- HARNESS-ARGS...]
+humagen launch HARNESS --agent NAME [--dir .] [--dry-run] [--bin PATH] [--mcp-command humagen-mcp] [-- HARNESS-ARGS...]
 ```
 
-Launch starts the harness with the saige agent available and passes everything after `--` to it. It configures the harness through flags or the environment where the harness supports that, and writes project files only for what the harness reads from files alone. It prints every file it writes, with the diff, before starting the harness. It never writes user-level configuration. The harness's exit status becomes saige's.
+Launch starts the harness with the humagen agent available and passes everything after `--` to it. It configures the harness through flags or the environment where the harness supports that, and writes project files only for what the harness reads from files alone. It prints every file it writes, with the diff, before starting the harness. It never writes user-level configuration. The harness's exit status becomes saige's.
 
 ```bash
-saige launch claude --agent reviewer -- -p "review the last commit" --allowedTools mcp__saige-reviewer__reviewer
-saige launch codex --agent reviewer -- exec "review the last commit"
-saige launch opencode --agent reviewer -- run "review the last commit"
-saige launch gemini --agent reviewer --dry-run
+humagen launch claude --agent reviewer -- -p "review the last commit" --allowedTools mcp__saige-reviewer__reviewer
+humagen launch codex --agent reviewer -- exec "review the last commit"
+humagen launch opencode --agent reviewer -- run "review the last commit"
+humagen launch gemini --agent reviewer --dry-run
 ```
 
-## saige acp
+## humagen acp { #saige-acp }
 
 ```bash
-saige acp --agent NAME [--agents-dir DIR] [--workspace DIR] [--sessions-dir DIR] [--approval-timeout 10m]
+humagen acp --agent NAME [--agents-dir DIR] [--workspace DIR] [--sessions-dir DIR] [--approval-timeout 10m]
 ```
 
-`saige acp` speaks ACP protocol version 1 as newline-delimited JSON-RPC on stdin and stdout. Logs go to stderr. Configure your editor to start it, for example in Zed's `agent_servers`:
+`humagen acp` speaks ACP protocol version 1 as newline-delimited JSON-RPC on stdin and stdout. Logs go to stderr. Configure your editor to start it, for example in Zed's `agent_servers`:
 
 ```json
 {
@@ -136,28 +136,28 @@ saige uses its own harness tools for files and commands, not the client's `fs` a
 
 ## Approvals in harnesses without elicitation
 
-When a saige agent behind `saige-mcp` wants to run a tool that needs approval, saige-mcp normally asks you through MCP elicitation. opencode and Zed's MCP client have no elicitation, so with the default `--approval elicit` saige-mcp **holds** the call instead:
+When a humagen agent behind `humagen-mcp` wants to run a tool that needs approval, humagen-mcp normally asks you through MCP elicitation. opencode and Zed's MCP client have no elicitation, so with the default `--approval elicit` humagen-mcp **holds** the call instead:
 
 1. The agent's run pauses before the tool. The agent tool returns an approval-required result (text and structured content) that names the tool, its arguments, a token, the two commands to decide it, and the resume tool. The text tells the model not to decide and to ask you.
 2. You decide in a terminal:
 
    ```bash
-   saige approvals list
-   saige approvals approve apr_3590715aa3f6b9340ec82e421c09188f [--grant tool]
-   saige approvals deny apr_3590715aa3f6b9340ec82e421c09188f --message "use the staging bucket"
+   humagen approvals list
+   humagen approvals approve apr_3590715aa3f6b9340ec82e421c09188f [--grant tool]
+   humagen approvals deny apr_3590715aa3f6b9340ec82e421c09188f --message "use the staging bucket"
    ```
 
 3. The model calls `NAME_resume` with the token. The run continues with your decision, to its answer or to the next approval. A resume before you decide waits up to `--approval-wait` (30 seconds), then reports the approval still pending.
 
 A grant (`--grant tool` or `session`) covers later calls of the same agent run, within the definition's `approval.grant`. A held call nobody decides within `--approval-timeout` (15 minutes) ends its run. Held approvals are files in `$SAIGE_APPROVALS_DIR`, or `~/.local/state/saige/approvals`, readable only by you. A decision is recorded once, so a second decision on the same token fails.
 
-The held run lives in the saige-mcp process. It survives only while the harness keeps that process running: an interactive opencode session, or `opencode serve` with `opencode run --attach`. A plain `opencode run` starts a new MCP server each time, so a resume in a later run reports the token as unknown. A model with a shell tool could run `saige approvals` itself. Your harness's own shell permission prompt is what stops that, so keep it on for commands you have not allowed.
+The held run lives in the humagen-mcp process. It survives only while the harness keeps that process running: an interactive opencode session, or `opencode serve` with `opencode run --attach`. A plain `opencode run` starts a new MCP server each time, so a resume in a later run reports the token as unknown. A model with a shell tool could run `humagen approvals` itself. Your harness's own shell permission prompt is what stops that, so keep it on for commands you have not allowed.
 
 `--approval host` and `--approval deny` behave as before: host refuses calls the agent makes, because the client's prompt covered only the agent tool, and deny refuses every marked call.
 
 ## Shared sessions
 
-`saige serve`, `saige acp` and saige-mcp's agent tool use one session layer (`cmd/internal/agenthost`). A session:
+`humagen serve`, `humagen acp` and humagen-mcp's agent tool use one session layer (`cmd/internal/agenthost`). A session:
 
 - owns one agent and its conversation, and runs one turn at a time;
 - binds the definition when it starts and keeps the pinned version, even when the definitions reload;

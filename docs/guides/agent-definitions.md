@@ -1,6 +1,6 @@
 # Agent definitions
 
-An agent definition is a portable, versioned description of one agent: a Markdown file whose YAML frontmatter says what the agent is and whose body is its system prompt. The CLI, `saige serve` and `saige-mcp` load definitions the same way, and so can your own host through the Go packages.
+An agent definition is a portable, versioned description of one agent: a Markdown file whose YAML frontmatter says what the agent is and whose body is its system prompt. The CLI, `humagen serve` and `humagen-mcp` load definitions the same way, and so can your own host through the Go packages.
 
 Four concerns stay separate:
 
@@ -44,7 +44,7 @@ instead of guessing, and name the files you relied on.
 Run it:
 
 ```bash
-saige agent run --agents-dir examples/agents --agent assistant "What module path does go.mod declare?"
+humagen agent run --agents-dir examples/agents --agent assistant "What module path does go.mod declare?"
 ```
 
 A definition with a sub-agent and approval rules:
@@ -95,7 +95,7 @@ commands you ran.
 
 ## File format
 
-The file starts with a `---` line, then YAML frontmatter, then a closing `---` line. Everything after it is the system prompt. `saige agent schema` prints the JSON Schema of the frontmatter (also checked in as `agent/definition/definition.schema.json`) for editors.
+The file starts with a `---` line, then YAML frontmatter, then a closing `---` line. Everything after it is the system prompt. `humagen agent schema` prints the JSON Schema of the frontmatter (also checked in as `agent/definition/definition.schema.json`) for editors.
 
 Decoding is strict, as for the [model catalog](../reference/catalog.md): an unknown key (with a suggestion for a likely typo), a duplicate key, a value of the wrong kind, `null`, and YAML anchors, aliases, tags and merge keys are errors. Every error names the file, the line and the field path, such as `reviewer.agent.md: line 12: skills[1].mode: "lazzy" is not one of lazy, eager, pinned, search, trigger; did you mean "lazy"?`.
 
@@ -125,7 +125,7 @@ The digest is `sha256:` over the file with line endings normalized, so a checkou
 | --- | --- |
 | `lazy` (default) | Listed in the system prompt; the model loads it with `load` |
 | `eager` | Its instructions are in the system prompt, from the snapshot taken at bind time |
-| `pinned` | `eager` for one exact snapshot: the skill's hash must equal `hash`, or binding fails. `saige agent show` prints the hash |
+| `pinned` | `eager` for one exact snapshot: the skill's hash must equal `hash`, or binding fails. `humagen agent show` prints the hash |
 | `search` | Left out of the prompt; the model finds it with `discover` and loads it with `load` |
 | `trigger` | Listed like `lazy`, and its instructions are put in front of any user message that matches one of `triggers` (Go regular expressions) |
 
@@ -217,7 +217,7 @@ invalid agent definition lead@1.0.0: subagents[0].ref: no version of helper matc
 invalid agent definition a@1.0.0: subagents: sub-agent cycle: a@1.0.0 -> b@1.0.0 -> a@1.0.0
 ```
 
-A resolution is pinned. Its `Digest` covers the definition and every sub-agent it resolved to, and a reload never changes a `Resolved` already handed out, so a running agent keeps the definition it started with. `Registry.Pinned(digest)` finds the same resolution again. `bind.Bound.Pin()` returns the name, version and digest to record with a run; `saige serve --agent` returns it as `agent` when a session is created.
+A resolution is pinned. Its `Digest` covers the definition and every sub-agent it resolved to, and a reload never changes a `Resolved` already handed out, so a running agent keeps the definition it started with. `Registry.Pinned(digest)` finds the same resolution again. `bind.Bound.Pin()` returns the name, version and digest to record with a run; `humagen serve --agent` returns it as `agent` when a session is created.
 
 `Registry.Watch` reloads when the source is a `Watcher` (Postgres with a notifier) and every `WatchOptions.Interval` otherwise.
 
@@ -259,8 +259,8 @@ Everything a definition names by reference must be in the `Env`. A missing prese
 A profile binds one or more agent definitions to explicit entry points and a shared execution environment. Save each profile as `<profile>.saige.yml`. The filename supplies its name. An explicit `name` must match it.
 
 ```bash
-saige profile validate --agents-dir examples/agents examples/agents/review.saige.yml
-saige profile run --agents-dir examples/agents examples/agents/review.saige.yml review "Describe the agent definitions here"
+humagen profile validate --agents-dir examples/agents examples/agents/review.saige.yml
+humagen profile run --agents-dir examples/agents examples/agents/review.saige.yml review "Describe the agent definitions here"
 ```
 
 ![Terminal output from validating the review profile](../assets/profile-validate-after.png)
@@ -292,17 +292,17 @@ Select the entry point by name when running a profile. Omit `links` for a single
 Directories are searched lowest precedence first: `~/.config/saige/agents`, the project's `.saige/agents` (untrusted unless `SAIGE_TRUST_PROJECT_AGENTS=1`, or named with `--agents-dir`), then each `--agents-dir`.
 
 ```bash
-saige agent list                                  # every definition, highest version first
-saige agent show repo-steward@^1                  # source, digests, sub-agents, skill hashes, the file
-saige agent validate [PATH...]                    # offline checks; exits 2 when anything is invalid
-saige agent schema                                # JSON Schema of the frontmatter
+humagen agent list                                  # every definition, highest version first
+humagen agent show repo-steward@^1                  # source, digests, sub-agents, skill hashes, the file
+humagen agent validate [PATH...]                    # offline checks; exits 2 when anything is invalid
+humagen agent schema                                # JSON Schema of the frontmatter
 
-saige agent run --agent assistant "question"            # also serve
-saige agent run --agent repo-steward --model claude-haiku-5-5 --provider anthropic "question"
-saige serve --agent repo-steward --workspace . --agents-reload 10s
-saige agent run --agent researcher --mcp-config .mcp.json "question"
+humagen agent run --agent assistant "question"            # also serve
+humagen agent run --agent repo-steward --model claude-haiku-5-5 --provider anthropic "question"
+humagen serve --agent repo-steward --workspace . --agents-reload 10s
+humagen agent run --agent researcher --mcp-config .mcp.json "question"
 ```
 
-With `--agent`, the harness tools work under `--workspace` with the CLI's sandbox flags, `registry` tools come from `--rag-db` and `--kg-db`, MCP servers from `--mcp-config`, and skills from `.agents/skills`, `.claude/skills`, Cursor rules (`.cursor/rules/*.mdc` and `.cursorrules`), `~/.agents/skills` and `~/.claude/skills`. `--preset`, `--model` and `--provider` override the definition's model; `--tools` and `--system` cannot be combined with `--agent`. The CLI provides no memory store, so a definition with a `memory` block runs only in a host that provides one. `saige serve --agent` binds a fresh agent for each session from the definition the registry resolves when the session starts; `--agents-reload` lets new sessions see edits while running sessions keep their pin.
+With `--agent`, the harness tools work under `--workspace` with the CLI's sandbox flags, `registry` tools come from `--rag-db` and `--kg-db`, MCP servers from `--mcp-config`, and skills from `.agents/skills`, `.claude/skills`, Cursor rules (`.cursor/rules/*.mdc` and `.cursorrules`), `~/.agents/skills` and `~/.claude/skills`. `--preset`, `--model` and `--provider` override the definition's model; `--tools` and `--system` cannot be combined with `--agent`. The CLI provides no memory store, so a definition with a `memory` block runs only in a host that provides one. `humagen serve --agent` binds a fresh agent for each session from the definition the registry resolves when the session starts; `--agents-reload` lets new sessions see edits while running sessions keep their pin.
 
-`saige-mcp --agents-dir DIR --agent NAME` publishes the definition as the agent tool, named after the definition unless `--agent-tool` says otherwise. Its harness tools work under `--root`, and its `registry` tools are the packs the server exposes. A name the directory does not hold falls back to a preset or `provider/model`, as before. Each call binds the pinned resolution afresh, so calls share no scratch workspace or budget.
+`humagen-mcp --agents-dir DIR --agent NAME` publishes the definition as the agent tool, named after the definition unless `--agent-tool` says otherwise. Its harness tools work under `--root`, and its `registry` tools are the packs the server exposes. A name the directory does not hold falls back to a preset or `provider/model`, as before. Each call binds the pinned resolution afresh, so calls share no scratch workspace or budget.
