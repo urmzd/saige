@@ -13,6 +13,7 @@ import (
 	"github.com/charmbracelet/glamour"
 	"github.com/charmbracelet/glamour/styles"
 	"github.com/charmbracelet/lipgloss"
+	terminalANSI "github.com/charmbracelet/x/ansi"
 	"github.com/urmzd/saige/agent/types"
 )
 
@@ -33,6 +34,7 @@ const (
 	activityMedia                        // media the model produced
 	activityCitation                     // a citation, shown as a footnote
 	activityRefusal                      // the model declined (accumulates)
+	activityCommand                      // local command output
 )
 
 // toolStatus is the lifecycle of one tool call.
@@ -432,7 +434,7 @@ func (a *activity) finish() {
 
 // renderMarkdown caches the markdown rendering of every final text entry at
 // width. It runs in Update, never in View, so a frame never builds a renderer.
-func (a *activity) renderMarkdown(width int) {
+func (a *activity) renderMarkdown(width int, style string) {
 	for i := range a.entries {
 		e := &a.entries[i]
 		if e.kind != activityText || !e.final || e.content == nil {
@@ -441,7 +443,7 @@ func (a *activity) renderMarkdown(width int) {
 		if e.rendered != "" && e.renderedWidth == width {
 			continue
 		}
-		e.rendered = renderMarkdownWidth(e.content.String(), width)
+		e.rendered = renderMarkdownStyled(e.content.String(), width, style)
 		e.renderedWidth = width
 	}
 }
@@ -474,6 +476,7 @@ type logRenderer struct {
 	// animate fades new entries in, judged at now.
 	animate bool
 	now     time.Time
+	width   int
 }
 
 func (lr logRenderer) renderLog() string {
@@ -517,6 +520,8 @@ func (lr logRenderer) shows(e activityEntry) bool {
 		return t.ShowUsage && e.usage != nil
 	case activityNotice:
 		return t.ShowRouting
+	case activityCommand:
+		return e.text != ""
 	}
 	return true
 }
@@ -577,6 +582,8 @@ func (lr logRenderer) renderEntry(b *strings.Builder, e activityEntry) {
 		}
 	case activityError:
 		fmt.Fprintf(b, "  %s\n", statusError.Render(iconError+" Error: "+e.text))
+	case activityCommand:
+		fmt.Fprintln(b, terminalANSI.Hardwrap(plainCommandOutput(e.text), max(lr.width, 20), true))
 	case activityStopped:
 		fmt.Fprintf(b, "  %s\n", stoppedStyle.Render(iconStopped+" "+e.text))
 	}
@@ -775,13 +782,18 @@ func headLines(s string, n int) []string {
 
 // ── Markdown ────────────────────────────────────────────────────────
 
-// markdownRenderers caches one glamour renderer per wrap width. Building a
+type markdownFormat struct {
+	width int
+	style string
+}
+
+// markdownRenderers caches one glamour renderer per wrap width and style. Building a
 // renderer loads and parses a style sheet, which is too slow to repeat for
 // every frame.
 var markdownRenderers = struct {
 	sync.Mutex
-	byWidth map[int]*glamour.TermRenderer
-}{byWidth: make(map[int]*glamour.TermRenderer)}
+	byFormat map[markdownFormat]*glamour.TermRenderer
+}{byFormat: make(map[markdownFormat]*glamour.TermRenderer)}
 
 // markdownStyle picks the glamour style once per process. Detecting the
 // terminal background queries the terminal, which must not happen while a
@@ -800,19 +812,24 @@ var markdownStyle = sync.OnceValue(func() string {
 // renderMarkdownWidth renders md for a terminal of the given width. It falls
 // back to the raw text when rendering fails.
 func renderMarkdownWidth(md string, width int) string {
-	if width < 20 {
-		width = 20
+	return renderMarkdownStyled(md, width, markdownStyle())
+}
+
+func renderMarkdownStyled(md string, width int, style string) string {
+	if style == "" {
+		style = markdownStyle()
 	}
+	format := markdownFormat{width: max(width, 20), style: style}
 	markdownRenderers.Lock()
 	defer markdownRenderers.Unlock()
-	r, ok := markdownRenderers.byWidth[width]
+	r, ok := markdownRenderers.byFormat[format]
 	if !ok {
 		var err error
-		r, err = glamour.NewTermRenderer(glamour.WithStandardStyle(markdownStyle()), glamour.WithWordWrap(width))
+		r, err = glamour.NewTermRenderer(glamour.WithStandardStyle(style), glamour.WithWordWrap(format.width))
 		if err != nil {
 			return md
 		}
-		markdownRenderers.byWidth[width] = r
+		markdownRenderers.byFormat[format] = r
 	}
 	out, err := r.Render(md)
 	if err != nil {
