@@ -1,6 +1,6 @@
 # All guides and decisions
 
-For a first run, follow [Run your first tool call](README.md). For package-level references, see the [repository documentation](https://github.com/urmzd/saige/blob/main/README.md#documentation).
+For a first run, follow [Run your first tool call](README.md). For package-level references, see the [repository documentation](https://github.com/urmzd/humagen-sdk/blob/main/README.md#documentation).
 
 ## Start here
 

@@ -1,4 +1,4 @@
-# saige: Super Artificial Intelligence Graph Environment
+# Humagen SDK
 
 > A Go SDK and CLI for building AI agents, giving them context and memory, and evaluating them.
 

@@ -1,5 +1,5 @@
 <p align="center">
-  <h1 align="center">saige</h1>
+  <h1 align="center">Humagen SDK</h1>
   <p align="center">
     A Go SDK for building agents with typed tools, memory, and evaluations.
     <br /><br />
@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/urmzd/saige/actions/workflows/ci.yml"><img src="https://github.com/urmzd/saige/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/urmzd/humagen-sdk/actions/workflows/ci.yml"><img src="https://github.com/urmzd/humagen-sdk/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://pkg.go.dev/github.com/urmzd/saige"><img src="https://pkg.go.dev/badge/github.com/urmzd/saige.svg" alt="Go Reference"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="License"></a>
 </p>
@@ -71,8 +71,8 @@ Basic agent calls need no database. RAG also supports an in-memory store. For pe
 Install a pre-built binary (Linux and macOS, amd64 and arm64, checksum-verified):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/urmzd/saige/main/install.sh | bash
-curl -fsSL https://raw.githubusercontent.com/urmzd/saige/main/install.sh | BIN=saige-mcp bash
+curl -fsSL https://raw.githubusercontent.com/urmzd/humagen-sdk/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/urmzd/humagen-sdk/main/install.sh | BIN=saige-mcp bash
 ```
 
 Or build from source:
@@ -390,8 +390,8 @@ func main() {
 ## Development
 
 ```bash
-git clone https://github.com/urmzd/saige.git
-cd saige
+git clone https://github.com/urmzd/humagen-sdk.git
+cd humagen-sdk
 just check          # lint, vet and test
 just test-postgres  # tests against Postgres
 fsrc run README.md  # re-embed examples into this README (CI fails on drift)
@@ -401,7 +401,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentation
 
-- [Saige documentation](https://docs.urmzd.com/saige/) · [All guides and decisions](docs/guide-index.md)
+- [Humagen SDK documentation](https://docs.urmzd.com/saige/) · [All guides and decisions](docs/guide-index.md)
 - [Go API reference](https://pkg.go.dev/github.com/urmzd/saige)
 - [agent](agent/README.md): adapters, deltas, tools, sub-agents, conversation tree, testing
 - [rag](rag/README.md): chunking, retrieval, reranking, HyDE, tool bindings
