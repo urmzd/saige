@@ -148,7 +148,7 @@ func (l *loop) until(desc string, cond func(runnerModel) bool) {
 				}
 			case tea.QuitMsg:
 				l.quit = true
-			case deltaMsg, streamDoneMsg, submitResultMsg:
+			case deltaMsg, streamDoneMsg, submitResultMsg, agentOpened, commandOutput, commandDone:
 				l.send(msg)
 			}
 		case <-deadline:
@@ -173,7 +173,7 @@ func (l *loop) untilSignal(desc string, ch <-chan struct{}) {
 				}
 			case tea.QuitMsg:
 				l.quit = true
-			case deltaMsg, streamDoneMsg, submitResultMsg:
+			case deltaMsg, streamDoneMsg, submitResultMsg, agentOpened, commandOutput, commandDone:
 				l.send(msg)
 			}
 		case <-deadline:

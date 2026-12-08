@@ -14,7 +14,7 @@ Install Go 1.26.11 or newer. Clone the repository and run the offline example.
 
 ```sh
 git clone https://github.com/urmzd/humagen-sdk.git
-cd saige
+cd humagen-sdk
 go run ./examples/quickstart/offline
 ```
 

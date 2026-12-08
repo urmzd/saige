@@ -68,6 +68,7 @@ func newRootCmd(ctx context.Context) *cobra.Command {
 		// run prints them once.
 		SilenceUsage:  true,
 		SilenceErrors: true,
+		RunE:          runWorkbench,
 	}
 
 	addPersistentFlags(rootCmd)

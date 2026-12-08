@@ -8,9 +8,17 @@ go install github.com/urmzd/humagen-sdk/cmd/saige@latest
 
 Or use the [install script](../../README.md#installation) for a pre-built binary. Update in place with `saige update`, or check without installing via `saige update --check`. Updates are verified against the release's `SHA256SUMS`.
 
+## Terminal workbench
+
+Run `saige` from a terminal to open a multi-turn session. Type `/` to browse commands and skills. Use the arrow keys to select an item, Tab to fill it in, and Enter to submit. Type `/evals run --` to find flags, or `/help evals run` to read the command usage.
+
+Try `/evals` for the workflow, then `/evals validate PATH` to run the validator locally. Use `/evals ask <request>` to ask the assistant about the workflow, or describe the task in plain language. The assistant can inspect command help and recommend a command for you to run. Saige only opens a model connection when you send a prompt.
+
+Use `/quit` to leave the workbench and Esc to cancel an active command. Run script and protocol commands from the shell as before. The workbench session stays in memory. Use `saige agent run --session ID` for saved conversations.
+
 ## Agent runs and sessions
 
-Each invocation streams one turn and exits. There is no CLI TUI. Pass a definition name, or `-` to use the configured model directly:
+Each `saige agent run` invocation streams one turn and exits. Pass a definition name, or `-` to use the configured model directly:
 
 ```bash
 saige agent run - "What is retrieval-augmented generation?"
