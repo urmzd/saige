@@ -180,6 +180,8 @@ func (r *Runner) runVerbose(ctx context.Context, agent *agentsdk.Agent) error {
 // ── Interactive mode ─────────────────────────────────────────────────
 
 func (r *Runner) runInteractive(ctx context.Context, agent *agentsdk.Agent) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	m := newRunnerModel(agent, ctx, r.Template).withMotion(MotionEnabled(r.NoAnimation))
 	m.openAgent = r.OpenAgent
 	m.commands = r.Commands
@@ -450,6 +452,11 @@ func (m runnerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case submitResultMsg:
 		return m.handleSubmitResult(msg)
 	case agentOpened:
+		if err := msg.ctx.Err(); err != nil {
+			msg.err = err
+		} else if msg.err == nil && msg.agent == nil {
+			msg.err = errors.New("agent opener returned no agent")
+		}
 		m.endCommand(msg.err)
 		if msg.err != nil {
 			m.refresh()

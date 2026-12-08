@@ -82,3 +82,23 @@ func TestWorkbenchOpensAgentForFirstPrompt(t *testing.T) {
 		t.Fatalf("initialized agent %d times", len(calls))
 	}
 }
+
+func TestWorkbenchIgnoresAgentOpenedAfterCancel(t *testing.T) {
+	assistant, err := agent.New(agent.Config{
+		Name: "saige", Provider: &agenttest.ScriptedProvider{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	l := newLoop(t, nil)
+	l.m.openAgent = func(context.Context) (*agent.Agent, error) { return assistant, nil }
+	l.m.textInput.SetValue("cancel this turn")
+	model, open := l.m.submit(agent.SubmitQueue)
+	l.m = model.(runnerModel)
+	result := open()
+	l.key(tea.KeyEsc)
+	l.send(result)
+	if l.m.running() || l.m.agent != nil || !strings.Contains(l.m.logView(), "Cancelled") {
+		t.Fatalf("opening a cancelled turn changed the session: %s", l.m.logView())
+	}
+}

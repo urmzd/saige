@@ -38,6 +38,7 @@ type CommandAction struct {
 }
 
 type agentOpened struct {
+	ctx   context.Context
 	agent *agentsdk.Agent
 	text  string
 	err   error
@@ -118,10 +119,7 @@ func (m runnerModel) startAgent(text string) (tea.Model, tea.Cmd) {
 	m.refresh()
 	return m, func() tea.Msg {
 		a, err := m.openAgent(ctx)
-		if err == nil {
-			err = ctx.Err()
-		}
-		return agentOpened{agent: a, text: text, err: err}
+		return agentOpened{ctx: ctx, agent: a, text: text, err: err}
 	}
 }
 
