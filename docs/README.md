@@ -1,8 +1,8 @@
-# Build agents with Saige
+# Build agents with the Humagen SDK
 
 <img class="saige-mascot" src="assets/saige-mascot.webp" alt="Saige’s graphite robot mascot with a moss-green frame" width="560" height="560">
 
-Saige is a Go SDK for building agents with typed tools, memory, and evaluations.
+The Humagen SDK lets you build agents in Go with typed tools, memory, and evaluations.
 
 Start with one tool call. A local emulator runs the example without an API key.
 
@@ -28,13 +28,13 @@ The tool returns fixture weather for Lisbon. The emulator reads the tool result 
 2. **Run one turn.** The emulator requests `weather` with a city. The agent calls the function and returns the result to the emulator.
 3. **Read the answer.** `agent.CollectText` drains the stream and returns the final text.
 
-[Read the offline example](https://github.com/urmzd/saige/blob/main/examples/quickstart/offline/main.go) · [Define a typed tool](guides/func-tools.md)
+[Read the offline example](https://github.com/urmzd/humagen-sdk/blob/main/examples/quickstart/offline/main.go) · [Define a typed tool](guides/func-tools.md)
 
 ## Choose a guide
 
 | I want to | Start here |
 | --- | --- |
-| Build an agent with my model | [Run the model-backed example](https://github.com/urmzd/saige/blob/main/examples/quickstart/tool/main.go) and [configure a model preset](reference/catalog.md). |
+| Build an agent with my model | [Run the model-backed example](https://github.com/urmzd/humagen-sdk/blob/main/examples/quickstart/tool/main.go) and [configure a model preset](reference/catalog.md). |
 | Run agents with other tools | [Define an agent](guides/agent-definitions.md) and [run it in another harness](guides/harnesses.md). |
 | Check and operate agents | [Inspect a run](guides/observability.md) and [set approval rules](guides/approval-policy.md). |
 
