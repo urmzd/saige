@@ -12,7 +12,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/urmzd/saige/orchestration/connectors/github"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/github"
 )
 
 const treeSHA = "0123456789abcdef0123456789abcdef01234567"

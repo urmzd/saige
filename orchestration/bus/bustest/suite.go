@@ -21,8 +21,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/bus"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/bus"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 const (

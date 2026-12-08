@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connector"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connector"
 )
 
 // WorkflowAPI reads actual CI results and reruns an existing immutable run.

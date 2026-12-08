@@ -5,7 +5,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Prompt cache modes accepted by the catalog's prompt_cache object and by

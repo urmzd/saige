@@ -7,7 +7,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // ScriptedProvider replays predefined delta sequences, one per Stream call.

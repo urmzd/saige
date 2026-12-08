@@ -3,8 +3,8 @@ package cron_test
 import (
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/internal/rendertest"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/rendertest"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // A tick renders through the event catalog as its request text, schedule

@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/sandbox/isolate"
-	"github.com/urmzd/saige/sandbox/isolate/isolatetest"
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate/isolatetest"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 )
 
 // testImage has a shell, busybox tools and python3. Override it with

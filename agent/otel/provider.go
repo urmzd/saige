@@ -12,8 +12,8 @@ import (
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/urmzd/saige/agent/provider/wrapper"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/wrapper"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // TracedProvider wraps a Provider and emits OTel spans for Stream calls.

@@ -8,8 +8,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/urmzd/saige/orchestration/attachment"
-	"github.com/urmzd/saige/orchestration/attachment/intake"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment/intake"
 )
 
 // FileHost is the only host Slack serves file downloads from

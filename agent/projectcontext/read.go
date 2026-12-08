@@ -10,7 +10,7 @@ import (
 
 	"github.com/bmatcuk/doublestar/v4"
 
-	"github.com/urmzd/saige/agent/skills"
+	"github.com/urmzd/humagen-sdk/agent/skills"
 )
 
 // scopeOf is the scope of a file that speaks for dir.

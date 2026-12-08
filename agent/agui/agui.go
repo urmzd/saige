@@ -18,7 +18,7 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // EventType is an AG-UI event type.

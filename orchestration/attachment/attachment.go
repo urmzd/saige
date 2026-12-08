@@ -44,7 +44,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/urmzd/saige/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
 )
 
 // ErrInvalid reports a malformed attachment. Callers match with errors.Is.

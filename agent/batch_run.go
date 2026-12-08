@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/urmzd/saige/agent/batch"
-	"github.com/urmzd/saige/agent/convert"
-	"github.com/urmzd/saige/agent/provider/wrapper"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/batch"
+	"github.com/urmzd/humagen-sdk/agent/convert"
+	"github.com/urmzd/humagen-sdk/agent/provider/wrapper"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // BatchConfig configures RunBatch and AIFunction.Batch.

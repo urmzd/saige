@@ -10,12 +10,12 @@ import (
 	"sync"
 	"time"
 
-	saige "github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/provider/wrapper"
-	saigetypes "github.com/urmzd/saige/agent/types"
+	saige "github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/provider/wrapper"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
 
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/turn"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/turn"
 )
 
 // Parking a turn on a person.

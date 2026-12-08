@@ -10,7 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/orchestration/bus"
+	"github.com/urmzd/humagen-sdk/orchestration/bus"
 )
 
 type heard struct {

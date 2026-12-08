@@ -9,13 +9,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/urmzd/saige/agent/provider/ollama"
-	"github.com/urmzd/saige/postgres"
-	"github.com/urmzd/saige/rag"
-	"github.com/urmzd/saige/rag/embedderregistry"
-	"github.com/urmzd/saige/rag/extractor"
-	"github.com/urmzd/saige/rag/pgstore"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/ollama"
+	"github.com/urmzd/humagen-sdk/postgres"
+	"github.com/urmzd/humagen-sdk/rag"
+	"github.com/urmzd/humagen-sdk/rag/embedderregistry"
+	"github.com/urmzd/humagen-sdk/rag/extractor"
+	"github.com/urmzd/humagen-sdk/rag/pgstore"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 const dsn = "postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable"

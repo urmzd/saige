@@ -10,8 +10,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // captureServer records each request body and answers with a minimal

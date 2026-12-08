@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/github"
-	"github.com/urmzd/saige/orchestration/connectors/mention"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/github"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/mention"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // withIDs gives the sender and the issue or pull request's author numeric IDs.
@@ -25,7 +25,7 @@ const reviewComment = `{
   "pull_request": {
     "number": 77, "title": "Coalesce sink edits", "body": "", "state": "open",
     "user": {"login": "urmzd", "type": "User"},
-    "html_url": "https://github.com/urmzd/saige/pull/77",
+    "html_url": "https://github.com/urmzd/humagen-sdk/pull/77",
     "base": {"ref": "main"}, "head": {"ref": "coalesce-edits", "sha": "deadbeef"}
   },
   "comment": {"id": 9, "body": "@docs-bot why?", "user": {"login": "urmzd", "type": "User"}, "created_at": "2026-07-21T10:00:00Z"},

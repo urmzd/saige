@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/provider/preset"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/provider/preset"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func main() {

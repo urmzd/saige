@@ -32,8 +32,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	pgvector "github.com/pgvector/pgvector-go"
 
-	"github.com/urmzd/saige/agent/memory"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/memory"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Defaults for Config fields left at zero.

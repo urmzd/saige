@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // TreeFormatVersion is the serialized tree format this package writes.

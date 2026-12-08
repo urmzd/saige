@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/mention"
-	"github.com/urmzd/saige/orchestration/connectors/slack"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/mention"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/slack"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // withText is appMention with its text replaced by raw wire text.

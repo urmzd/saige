@@ -4,9 +4,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/internal/rendertest"
-	"github.com/urmzd/saige/orchestration/connectors/slack"
-	fevent "github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/rendertest"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/slack"
+	fevent "github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // A mention and a slash command render through the event catalog as their

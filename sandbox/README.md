@@ -1,6 +1,6 @@
 # sandbox
 
-Part of [saige](../README.md). Import path: `github.com/urmzd/saige/sandbox`.
+Part of [saige](../README.md). Import path: `github.com/urmzd/humagen-sdk/sandbox`.
 
 sandbox is a library first. Compose it in code: a workspace, a tool
 registry, a node factory and a control plane, with an access policy per
@@ -26,7 +26,7 @@ deployment. It starts no server and reads no configuration.
 The sandbox packages import nothing outside the Go standard library:
 
 ```sh
-go get github.com/urmzd/saige
+go get github.com/urmzd/humagen-sdk
 ```
 
 ## Quick Start
@@ -53,13 +53,13 @@ import (
 	"os"
 	"sort"
 
-	"github.com/urmzd/saige/sandbox/controlplane"
-	"github.com/urmzd/saige/sandbox/metrics"
-	"github.com/urmzd/saige/sandbox/node/inproc"
-	"github.com/urmzd/saige/sandbox/sandbox"
-	"github.com/urmzd/saige/sandbox/task"
-	"github.com/urmzd/saige/sandbox/tool"
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/controlplane"
+	"github.com/urmzd/humagen-sdk/sandbox/metrics"
+	"github.com/urmzd/humagen-sdk/sandbox/node/inproc"
+	"github.com/urmzd/humagen-sdk/sandbox/sandbox"
+	"github.com/urmzd/humagen-sdk/sandbox/task"
+	"github.com/urmzd/humagen-sdk/sandbox/tool"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 )
 
 func main() {

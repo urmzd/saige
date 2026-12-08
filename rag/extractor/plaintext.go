@@ -8,8 +8,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	"github.com/urmzd/saige/rag/internal/textclean"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/internal/textclean"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // PlainText extracts text documents by splitting on paragraph boundaries.

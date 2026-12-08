@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/urmzd/saige/rag/types"
-	"github.com/urmzd/saige/rag/vectorretriever"
+	"github.com/urmzd/humagen-sdk/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/vectorretriever"
 )
 
 type mockEmbedderRegistry struct {

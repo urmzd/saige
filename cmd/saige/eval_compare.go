@@ -14,8 +14,8 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/store"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/store"
 )
 
 // exitInconclusive is the exit status of an eval command that could not

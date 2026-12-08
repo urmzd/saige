@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/urmzd/saige/orchestration/session"
+	"github.com/urmzd/humagen-sdk/orchestration/session"
 )
 
 func suite(t *testing.T, s session.Store) {

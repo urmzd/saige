@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/agenttest"
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // stepCall scripts one provider call: before is streamed at once, then the

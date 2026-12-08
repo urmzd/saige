@@ -62,8 +62,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/sandbox/isolate"
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 )
 
 // flagWorkdir is the docker flag that sets a command's working directory.

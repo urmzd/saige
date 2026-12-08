@@ -7,12 +7,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connectors"
-	"github.com/urmzd/saige/orchestration/connectors/internal/inbound"
-	"github.com/urmzd/saige/orchestration/connectors/mention"
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/signature"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/inbound"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/mention"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/signature"
 )
 
 // CommandsPath is the path suffix that receives slash command invocations. It

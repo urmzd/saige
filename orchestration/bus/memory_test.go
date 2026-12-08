@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/bus"
-	"github.com/urmzd/saige/orchestration/bus/bustest"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/bus"
+	"github.com/urmzd/humagen-sdk/orchestration/bus/bustest"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 func newMemory(_ *testing.T, cfg bustest.Config) bus.Bus {

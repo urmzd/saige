@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/urmzd/saige/rag/internal/pipeline"
-	knowledgetypes "github.com/urmzd/saige/rag/knowledge/types"
-	"github.com/urmzd/saige/rag/memstore"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/internal/pipeline"
+	knowledgetypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/rag/memstore"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // docDeletingGraph is a mockGraph that also deletes by document.

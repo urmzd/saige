@@ -7,7 +7,7 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/urmzd/saige/agent/projectcontext"
+	"github.com/urmzd/humagen-sdk/agent/projectcontext"
 )
 
 func TestProjectionMasksConfigurationAndProducesReadOnlyFiles(t *testing.T) {

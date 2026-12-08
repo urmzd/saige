@@ -3,7 +3,7 @@ package agent
 import (
 	"context"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // RunScope names the owner and conversation a tool policy or tool call

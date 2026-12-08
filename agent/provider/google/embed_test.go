@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // embedTransport answers embedContent requests with a fixed status and body,

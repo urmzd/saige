@@ -10,7 +10,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // DefaultK is the Reciprocal Rank Fusion constant used when neither the

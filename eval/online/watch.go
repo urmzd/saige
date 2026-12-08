@@ -8,9 +8,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/store"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/store"
 )
 
 // Announce publishes ref on channel (DefaultChannel when empty), telling a

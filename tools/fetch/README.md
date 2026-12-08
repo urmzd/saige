@@ -3,7 +3,7 @@
 A `fetch` tool that retrieves an http or https URL and returns its text, through an HTTP client that refuses private, local, and cloud metadata addresses.
 
 ```go
-import "github.com/urmzd/saige/tools/fetch"
+import "github.com/urmzd/humagen-sdk/tools/fetch"
 
 tool := fetch.NewTool()                                 // private addresses blocked
 local := fetch.NewTool(fetch.AllowPrivateNetworks())   // reach the local network; metadata stays blocked

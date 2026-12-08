@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go"
-	"github.com/urmzd/saige/agent/batch"
-	"github.com/urmzd/saige/agent/provider/internal/streamcheck"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/batch"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/streamcheck"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Message Batches limits, from the API documentation.

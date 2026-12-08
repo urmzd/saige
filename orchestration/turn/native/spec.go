@@ -6,9 +6,9 @@ import (
 	"errors"
 	"fmt"
 
-	saigetypes "github.com/urmzd/saige/agent/types"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
 
-	"github.com/urmzd/saige/orchestration/turn"
+	"github.com/urmzd/humagen-sdk/orchestration/turn"
 )
 
 // ErrInvalid reports a revision this package cannot build an agent from.

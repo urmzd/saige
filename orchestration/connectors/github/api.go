@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/urmzd/saige/orchestration/connectors/internal/httpjson"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/httpjson"
 )
 
 // ErrReadRedirected reports a read by reference that GitHub answered with a

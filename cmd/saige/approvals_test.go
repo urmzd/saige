@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/cmd/internal/approvals"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/cmd/internal/approvals"
 )
 
 func TestApprovalsCommands(t *testing.T) {

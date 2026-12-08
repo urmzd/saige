@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/slack"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/slack"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // retrieved returns citation events for three passages, as a turn that

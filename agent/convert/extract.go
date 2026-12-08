@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/rag/extractor"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/rag/extractor"
 )
 
 // extract runs a types.Extractor: a document (or any media type it is

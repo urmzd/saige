@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/rag/bm25retriever"
-	"github.com/urmzd/saige/rag/memstore"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/bm25retriever"
+	"github.com/urmzd/humagen-sdk/rag/memstore"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 func TestBM25IndexIsIdempotent(t *testing.T) {

@@ -3,7 +3,7 @@ package runtime
 import (
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // The relay a delegation runs is the same at every level, so a call made two

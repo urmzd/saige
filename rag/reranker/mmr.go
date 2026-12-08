@@ -6,7 +6,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // MMRConfig holds MMR reranker parameters.

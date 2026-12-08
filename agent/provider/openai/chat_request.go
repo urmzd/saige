@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/openai/openai-go/v3"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // toOpenAIMessages maps a conversation to Chat Completions messages. Parts

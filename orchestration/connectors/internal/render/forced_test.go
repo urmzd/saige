@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/internal/render"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/render"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // A run whose answer was forced at a step limit is done, and its view says

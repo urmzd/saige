@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	topeval "github.com/urmzd/saige/eval"
+	topeval "github.com/urmzd/humagen-sdk/eval"
 )
 
 // Trajectory scorers check the tool calls recorded under

@@ -9,12 +9,12 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/urmzd/saige/agent/agenttest"
-	drun "github.com/urmzd/saige/durable/run"
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/runtime"
-	"github.com/urmzd/saige/orchestration/turn"
-	"github.com/urmzd/saige/orchestration/turn/native"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	drun "github.com/urmzd/humagen-sdk/durable/run"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/runtime"
+	"github.com/urmzd/humagen-sdk/orchestration/turn"
+	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
 
 type outcomeRecordFault struct {

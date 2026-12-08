@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/urmzd/saige/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
 )
 
 // CommitChecksAPI reads every check reported on one commit, so a host can

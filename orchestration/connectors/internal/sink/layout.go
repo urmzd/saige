@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/urmzd/saige/orchestration/connectors/internal/render"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/render"
 )
 
 // Markup is a surface's alphabet: the handful of things every one of these

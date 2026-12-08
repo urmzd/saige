@@ -6,7 +6,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // JSONOutput renders all output as JSON. Suitable for pipes and scripts.

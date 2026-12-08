@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	agenttypes "github.com/urmzd/saige/agent/types"
-	kgtypes "github.com/urmzd/saige/rag/knowledge/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	kgtypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // stubGraph is a no-op kgtypes.Graph for asserting tool assembly.

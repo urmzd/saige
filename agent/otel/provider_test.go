@@ -10,8 +10,8 @@ import (
 
 	"go.opentelemetry.io/otel/codes"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // fakeProvider streams a fixed delta sequence, optionally after a delay

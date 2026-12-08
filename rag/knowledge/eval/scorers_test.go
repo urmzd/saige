@@ -6,8 +6,8 @@ import (
 	"math"
 	"testing"
 
-	topeval "github.com/urmzd/saige/eval"
-	kgtypes "github.com/urmzd/saige/rag/knowledge/types"
+	topeval "github.com/urmzd/humagen-sdk/eval"
+	kgtypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 func assertClose(t *testing.T, name string, got, want, eps float64) {

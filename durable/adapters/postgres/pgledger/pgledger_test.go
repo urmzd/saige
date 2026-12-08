@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/durable/ledger"
+	"github.com/urmzd/humagen-sdk/durable/ledger"
 )
 
 // lazyPool returns a pool that parses but never connects: pgxpool dials

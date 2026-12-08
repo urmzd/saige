@@ -10,7 +10,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // expiredReplyKey is the idempotency key recorded when an interrupt expires

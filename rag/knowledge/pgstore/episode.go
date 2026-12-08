@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/urmzd/saige/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // CreateEpisode creates an episode and links it to entities via mentions.

@@ -13,7 +13,7 @@ Start with one tool call. A local emulator runs the example without an API key.
 Install Go 1.26.11 or newer. Clone the repository and run the offline example.
 
 ```sh
-git clone https://github.com/urmzd/saige.git
+git clone https://github.com/urmzd/humagen-sdk.git
 cd saige
 go run ./examples/quickstart/offline
 ```

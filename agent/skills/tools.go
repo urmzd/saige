@@ -13,9 +13,9 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/selector"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/selector"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Names of the skill tools.

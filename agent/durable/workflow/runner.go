@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"sync"
 
-	dt "github.com/urmzd/saige/durable"
+	dt "github.com/urmzd/humagen-sdk/durable"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Record names. A step's records sit under keys workflow derives from these

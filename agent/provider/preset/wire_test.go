@@ -10,8 +10,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/agent/provider/preset"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/preset"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // capture answers every request with a permanent 400 and keeps its body by

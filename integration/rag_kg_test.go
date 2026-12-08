@@ -11,15 +11,15 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/internal/must"
-	"github.com/urmzd/saige/rag"
-	"github.com/urmzd/saige/rag/embedderregistry"
-	"github.com/urmzd/saige/rag/extractor"
-	"github.com/urmzd/saige/rag/knowledge"
-	kgpgstore "github.com/urmzd/saige/rag/knowledge/pgstore"
-	knowledgetypes "github.com/urmzd/saige/rag/knowledge/types"
-	ragpgstore "github.com/urmzd/saige/rag/pgstore"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
+	"github.com/urmzd/humagen-sdk/rag"
+	"github.com/urmzd/humagen-sdk/rag/embedderregistry"
+	"github.com/urmzd/humagen-sdk/rag/extractor"
+	"github.com/urmzd/humagen-sdk/rag/knowledge"
+	kgpgstore "github.com/urmzd/humagen-sdk/rag/knowledge/pgstore"
+	knowledgetypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
+	ragpgstore "github.com/urmzd/humagen-sdk/rag/pgstore"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // kgFakeExtractor is a deterministic knowledge extractor so no LLM is needed.

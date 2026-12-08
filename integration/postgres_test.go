@@ -8,18 +8,18 @@ import (
 
 	"github.com/google/uuid"
 
-	agentsdk "github.com/urmzd/saige/agent"
-	agentpgstore "github.com/urmzd/saige/agent/pgstore"
-	"github.com/urmzd/saige/agent/provider/ollama"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
-	"github.com/urmzd/saige/rag"
-	"github.com/urmzd/saige/rag/embedderregistry"
-	"github.com/urmzd/saige/rag/extractor"
-	"github.com/urmzd/saige/rag/knowledge"
-	knowledgetypes "github.com/urmzd/saige/rag/knowledge/types"
-	ragpgstore "github.com/urmzd/saige/rag/pgstore"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	agentsdk "github.com/urmzd/humagen-sdk/agent"
+	agentpgstore "github.com/urmzd/humagen-sdk/agent/pgstore"
+	"github.com/urmzd/humagen-sdk/agent/provider/ollama"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
+	"github.com/urmzd/humagen-sdk/rag"
+	"github.com/urmzd/humagen-sdk/rag/embedderregistry"
+	"github.com/urmzd/humagen-sdk/rag/extractor"
+	"github.com/urmzd/humagen-sdk/rag/knowledge"
+	knowledgetypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
+	ragpgstore "github.com/urmzd/humagen-sdk/rag/pgstore"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // TestAgentPersistencePostgres runs a live agent turn with a Postgres-backed

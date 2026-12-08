@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/urmzd/saige/rag/knowledge/types"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/types"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // Span names an observed graph opens.

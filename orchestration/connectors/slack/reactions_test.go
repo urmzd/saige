@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connectors"
-	"github.com/urmzd/saige/orchestration/connectors/slack"
-	"github.com/urmzd/saige/orchestration/deliverystate"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/slack"
+	"github.com/urmzd/humagen-sdk/orchestration/deliverystate"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 func TestLifecycleReactionsReplaceAnnouncementsAndSurviveRestart(t *testing.T) {

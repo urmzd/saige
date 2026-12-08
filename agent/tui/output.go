@@ -4,7 +4,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // OutputHeader provides consistent identity info across all CLI commands.

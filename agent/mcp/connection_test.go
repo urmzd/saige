@@ -17,9 +17,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/registry"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/netguard"
+	"github.com/urmzd/humagen-sdk/agent/registry"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/netguard"
 )
 
 // flakyFront answers the first n requests matching a JSON-RPC method with a

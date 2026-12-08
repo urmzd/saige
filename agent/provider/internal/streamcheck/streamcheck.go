@@ -13,7 +13,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // ErrIncompleteStream reports a stream that ended without the provider's

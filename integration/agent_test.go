@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	agentsdk "github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/provider/ollama"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	agentsdk "github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/provider/ollama"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // TestAgentToolCalling runs the full agent loop against a live model: the LLM

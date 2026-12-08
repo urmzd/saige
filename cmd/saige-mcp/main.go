@@ -14,7 +14,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/urmzd/saige/cmd/internal/approvals"
+	"github.com/urmzd/humagen-sdk/cmd/internal/approvals"
 )
 
 // version is set at build time via -ldflags "-X main.version=...".

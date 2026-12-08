@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/urmzd/saige/rag/source"
+	"github.com/urmzd/humagen-sdk/rag/source"
 )
 
 func TestFilesystemFetch(t *testing.T) {

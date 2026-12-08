@@ -4,8 +4,8 @@ import (
 	"context"
 	"encoding/json"
 
-	topeval "github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/rag/types"
+	topeval "github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // Annotation keys used by RAG subjects.

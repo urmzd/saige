@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/urmzd/saige/agent/provider/internal/optionscheck"
-	"github.com/urmzd/saige/agent/provider/internal/schemacheck"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/optionscheck"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/schemacheck"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Provider tries providers in order, falling back on failure.

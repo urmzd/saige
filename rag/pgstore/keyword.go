@@ -7,8 +7,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/urmzd/saige/rag/internal/textclean"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/internal/textclean"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 var (

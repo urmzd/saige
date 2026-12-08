@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/urmzd/saige/orchestration/connectors/internal/render"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/render"
 )
 
 func reviewMarker(view render.View, pinned string) string {

@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/sandbox/controlplane"
-	"github.com/urmzd/saige/sandbox/metrics"
-	"github.com/urmzd/saige/sandbox/node/inproc"
-	"github.com/urmzd/saige/sandbox/task"
-	"github.com/urmzd/saige/sandbox/tool"
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/controlplane"
+	"github.com/urmzd/humagen-sdk/sandbox/metrics"
+	"github.com/urmzd/humagen-sdk/sandbox/node/inproc"
+	"github.com/urmzd/humagen-sdk/sandbox/task"
+	"github.com/urmzd/humagen-sdk/sandbox/tool"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 )
 
 // gate is a tool that blocks every call until released, recording how many

@@ -3,7 +3,7 @@ package native_test
 import (
 	"encoding/json"
 
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // raw is a body as the JSON it is published as.

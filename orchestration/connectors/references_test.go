@@ -4,9 +4,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors"
-	"github.com/urmzd/saige/orchestration/connectors/mention"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/mention"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // The grammar and the event spell every kind alike, so a reference read on

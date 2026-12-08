@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 
 	"github.com/spf13/cobra"
-	"github.com/urmzd/saige/eval/harness"
+	"github.com/urmzd/humagen-sdk/eval/harness"
 )
 
 // errEvalInvalid is returned by saige evals validate after it printed the

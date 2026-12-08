@@ -3,8 +3,8 @@ package provider
 import (
 	"context"
 
-	"github.com/urmzd/saige/agent/provider/internal/generate"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/generate"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Generator is the single-prompt text seam used by evaluation judges, query

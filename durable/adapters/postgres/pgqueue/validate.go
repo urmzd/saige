@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/urmzd/saige/durable/adapters/postgres/internal/pgident"
-	"github.com/urmzd/saige/durable/adapters/postgres/internal/pginspect"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/internal/pgident"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/internal/pginspect"
 )
 
 // timeTypes are the column types ReadyAt and LeaseUntil may have.

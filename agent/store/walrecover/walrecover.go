@@ -9,8 +9,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Transaction is one committed WAL transaction and its ops.

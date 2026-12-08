@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func catalogProfile(id, vendor, model string, call func() (<-chan types.Delta, error), got *[]types.RequestOptions) Profile {

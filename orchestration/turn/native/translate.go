@@ -8,9 +8,9 @@ import (
 	"strings"
 	"sync"
 
-	saige "github.com/urmzd/saige/agent"
-	saigetypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/orchestration/event"
+	saige "github.com/urmzd/humagen-sdk/agent"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // Translator converts saige's typed deltas into event bodies.

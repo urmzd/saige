@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/urmzd/saige/agent/provider/ollama"
-	"github.com/urmzd/saige/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/ollama"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // extractionResponse is the JSON schema returned by the LLM.

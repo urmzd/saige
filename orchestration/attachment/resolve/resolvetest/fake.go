@@ -19,7 +19,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/attachment/resolve"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment/resolve"
 )
 
 // Transcriber is a fake resolve.Transcriber.

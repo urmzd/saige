@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/rag/memstore"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/memstore"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 func TestGetVariant(t *testing.T) {

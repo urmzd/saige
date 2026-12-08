@@ -3,10 +3,10 @@
 Composable evaluation framework that works across all saige subsystems. The core `eval` package has zero subsystem dependencies. Subsystem-specific scorers live alongside their domains: [`agent/eval`](../agent/eval/), [`rag/knowledge/eval`](../rag/knowledge/eval/), [`rag/eval`](../rag/eval/).
 
 ```go
-import "github.com/urmzd/saige/eval"
+import "github.com/urmzd/humagen-sdk/eval"
 ```
 
-Full API reference: [pkg.go.dev/github.com/urmzd/saige/eval](https://pkg.go.dev/github.com/urmzd/saige/eval)
+Full API reference: [pkg.go.dev/github.com/urmzd/humagen-sdk/eval](https://pkg.go.dev/github.com/urmzd/humagen-sdk/eval)
 
 ## Core Abstractions
 
@@ -121,7 +121,7 @@ scorers, err := eval.DefaultRegistry.BuildAll(specs)
 ## Evaluate a Single System
 
 ```go
-import "github.com/urmzd/saige/eval"
+import "github.com/urmzd/humagen-sdk/eval"
 
 observations := []eval.Observation{
     {ID: "q1", Input: json.RawMessage(`"What is Go?"`), GroundTruth: json.RawMessage(`"A programming language."`)},
@@ -344,7 +344,7 @@ The math lives in [`eval/analysis`](analysis/), a pure package over plain counts
 Instrument a delta channel to collect TTFT, TTLT, and median ITL. Capture the start time before invoking the agent, since deltas buffer while nothing drains them, and check the run's error:
 
 ```go
-import agenteval "github.com/urmzd/saige/agent/eval"
+import agenteval "github.com/urmzd/humagen-sdk/agent/eval"
 
 start := time.Now()
 stream := myAgent.Invoke(ctx, messages)
@@ -388,8 +388,8 @@ A stored evaluation is a `RunRecord` (one run: suite, lifecycle `Status`, gate `
 
 ```go
 import (
-    "github.com/urmzd/saige/eval/store"
-    "github.com/urmzd/saige/eval/store/filestore"
+    "github.com/urmzd/humagen-sdk/eval/store"
+    "github.com/urmzd/humagen-sdk/eval/store/filestore"
 )
 
 prov := eval.CaptureProvenance(ctx, ".", "gpt-6-luna") // git commit, dirty flag, models, Go version
@@ -418,8 +418,8 @@ The `store.Store` interface has three implementations: `memstore` (in memory), `
 
 ```go
 import (
-    "github.com/urmzd/saige/eval/pgstore"
-    "github.com/urmzd/saige/postgres"
+    "github.com/urmzd/humagen-sdk/eval/pgstore"
+    "github.com/urmzd/humagen-sdk/postgres"
 )
 
 pool, _ := postgres.NewPool(ctx, postgres.Config{URL: dsn})
@@ -476,10 +476,10 @@ A `Sampler` filters the records, samples a fraction of them, scores the sample, 
 
 ```go
 import (
-    "github.com/urmzd/saige/agent/provider/openai"
-    "github.com/urmzd/saige/agent/types"
-    agenteval "github.com/urmzd/saige/agent/eval"
-    "github.com/urmzd/saige/eval/online"
+    "github.com/urmzd/humagen-sdk/agent/provider/openai"
+    "github.com/urmzd/humagen-sdk/agent/types"
+    agenteval "github.com/urmzd/humagen-sdk/agent/eval"
+    "github.com/urmzd/humagen-sdk/eval/online"
 )
 
 budget := types.NewBudget(types.BudgetPolicy{Limit: types.USD(0.50), MaxRequests: 200})
@@ -594,7 +594,7 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version: stable
-      - run: go install github.com/urmzd/saige/cmd/saige@latest
+      - run: go install github.com/urmzd/humagen-sdk/cmd/saige@latest
 
       # Exit 3 means the run was lost to an outage or a rate limit: rerun it
       # once. Exit 1 is a real failure and stops here.

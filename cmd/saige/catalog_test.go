@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
 )
 
 // catalogSandbox gives a test its own HOME, project directory and catalog

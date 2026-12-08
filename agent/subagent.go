@@ -6,8 +6,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/agent/workspace"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/workspace"
 )
 
 // SubAgentDef defines a sub-agent that can be delegated to.

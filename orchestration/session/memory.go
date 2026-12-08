@@ -2,7 +2,7 @@ package session
 
 import (
 	"context"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"slices"
 	"strings"
 	"sync"

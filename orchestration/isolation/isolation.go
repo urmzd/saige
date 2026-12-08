@@ -49,7 +49,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 )
 
 // Paths inside an instance, as sandbox's isolate lays one out.

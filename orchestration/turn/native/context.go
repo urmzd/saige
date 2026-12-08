@@ -7,11 +7,11 @@ import (
 	"strings"
 	"sync"
 
-	saige "github.com/urmzd/saige/agent"
-	saigetypes "github.com/urmzd/saige/agent/types"
+	saige "github.com/urmzd/humagen-sdk/agent"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
 
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/turn"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/turn"
 )
 
 // This file is the context policy of a turn: how the request is laid out so a

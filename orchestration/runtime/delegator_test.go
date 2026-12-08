@@ -8,17 +8,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/agenttest"
-	saigetypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/sandbox/controlplane"
-	"github.com/urmzd/saige/sandbox/metrics"
-	"github.com/urmzd/saige/sandbox/node/inproc"
-	"github.com/urmzd/saige/sandbox/tool"
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/sandbox/controlplane"
+	"github.com/urmzd/humagen-sdk/sandbox/metrics"
+	"github.com/urmzd/humagen-sdk/sandbox/node/inproc"
+	"github.com/urmzd/humagen-sdk/sandbox/tool"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/runtime"
-	"github.com/urmzd/saige/orchestration/turn/native"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/runtime"
+	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
 
 // scripted gives each agent its own canned model, keyed by the agent's name,

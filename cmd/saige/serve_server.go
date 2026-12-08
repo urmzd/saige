@@ -17,11 +17,11 @@ import (
 	"sync"
 	"time"
 
-	agentsdk "github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/agui"
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/cmd/internal/agenthost"
+	agentsdk "github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/agui"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/cmd/internal/agenthost"
 )
 
 // serveOptions configures the HTTP server behind saige serve.

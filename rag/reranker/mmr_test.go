@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/urmzd/saige/rag/reranker"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/reranker"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 func TestMMRRerankerDiversity(t *testing.T) {

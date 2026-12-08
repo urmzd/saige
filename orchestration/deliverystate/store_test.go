@@ -12,7 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/urmzd/saige/orchestration/deliverystate"
+	"github.com/urmzd/humagen-sdk/orchestration/deliverystate"
 )
 
 func TestMemory(t *testing.T) { suite(t, deliverystate.NewMemory()) }

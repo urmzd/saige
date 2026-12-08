@@ -2,8 +2,8 @@ package connectors
 
 import (
 	"context"
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // FeedbackTarget identifies an answer the application actually delivered. The

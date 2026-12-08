@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/urmzd/saige/rag/fusion"
-	knowledgetypes "github.com/urmzd/saige/rag/knowledge/types"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/fusion"
+	knowledgetypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // filteredFetchFactor is how many more facts Retrieve requests from the

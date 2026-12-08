@@ -146,16 +146,16 @@ import (
 	"sync"
 	"time"
 
-	saige "github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/convert"
-	saigeotel "github.com/urmzd/saige/agent/otel"
-	saigetypes "github.com/urmzd/saige/agent/types"
+	saige "github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/convert"
+	saigeotel "github.com/urmzd/humagen-sdk/agent/otel"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
 
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/turn"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/turn"
 
-	"github.com/urmzd/saige/orchestration/attachment"
-	"github.com/urmzd/saige/orchestration/attachment/resolve"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment/resolve"
 )
 
 // DefaultMaxIter bounds the agent loop's tool-calling iterations per turn. It

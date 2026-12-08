@@ -18,12 +18,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	agentpg "github.com/urmzd/saige/agent/pgstore"
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/online"
-	"github.com/urmzd/saige/eval/store"
+	agentpg "github.com/urmzd/humagen-sdk/agent/pgstore"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/online"
+	"github.com/urmzd/humagen-sdk/eval/store"
 )
 
 func TestOnlineWindow(t *testing.T) {

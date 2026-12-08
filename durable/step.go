@@ -3,8 +3,8 @@ package durable
 import (
 	"context"
 
-	"github.com/urmzd/saige/durable/replay"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/replay"
+	"github.com/urmzd/humagen-sdk/durable/run"
 )
 
 // Step records inline non-determinism: time, random values, generated IDs,

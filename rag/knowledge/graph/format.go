@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	kgtypes "github.com/urmzd/saige/rag/knowledge/types"
+	kgtypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // ToDOT converts GraphData into Graphviz DOT format.

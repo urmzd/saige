@@ -13,9 +13,9 @@ import (
 	"testing"
 
 	"github.com/anthropics/anthropic-sdk-go/option"
-	"github.com/urmzd/saige/agent/provider/workload"
-	"github.com/urmzd/saige/agent/provider/workload/workloadtest"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/workload"
+	"github.com/urmzd/humagen-sdk/agent/provider/workload/workloadtest"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // fakeAnthropic answers the federation exchange and the Messages API. Each

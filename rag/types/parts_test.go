@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	agenttypes "github.com/urmzd/saige/agent/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func TestVariantPartRoundTrip(t *testing.T) {

@@ -44,8 +44,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/urmzd/saige/agent/registry"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/registry"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Entry is one row of the capability table: a model-name prefix and the

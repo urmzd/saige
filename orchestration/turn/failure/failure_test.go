@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	saigetypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/orchestration/turn"
-	"github.com/urmzd/saige/orchestration/turn/failure"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/orchestration/turn"
+	"github.com/urmzd/humagen-sdk/orchestration/turn/failure"
 )
 
 func provider(kind saigetypes.ErrorKind) error {

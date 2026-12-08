@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // TestBuildHostedVendor checks that a vendor the catalog serves through an

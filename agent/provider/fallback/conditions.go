@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Conditions a fallback rule may name: the classes of model error that move

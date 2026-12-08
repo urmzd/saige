@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func TestInferProvider(t *testing.T) {

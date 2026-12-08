@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Priced is implemented by a converter that calls a model, so its call is

@@ -11,7 +11,7 @@ import (
 	"image/png"
 	"slices"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // transcodable are the image formats the standard library decodes.

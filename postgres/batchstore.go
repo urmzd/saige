@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/agent/batch"
+	"github.com/urmzd/humagen-sdk/agent/batch"
 )
 
 // batchSQL creates the table behind BatchStore. RunMigrations runs it.

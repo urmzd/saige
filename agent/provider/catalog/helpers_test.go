@@ -1,6 +1,6 @@
 package catalog
 
-import "github.com/urmzd/saige/agent/types"
+import "github.com/urmzd/humagen-sdk/agent/types"
 
 // caps is a small constructor for table rows: it turns a capability list into
 // the map form and leaves Provider/Model/Family/Known for Lookup to fill.

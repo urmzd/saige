@@ -8,8 +8,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/agent/pgstore"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/pgstore"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // LabelScope is the record label PGSource sets to its tenant scope.

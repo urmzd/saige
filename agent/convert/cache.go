@@ -5,7 +5,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // DefaultCacheEntries bounds a MemoryCache made with a non-positive size.

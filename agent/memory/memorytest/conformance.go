@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/memory"
+	"github.com/urmzd/humagen-sdk/agent/memory"
 )
 
 // Scopes the suite writes to. Tenant and Other share a subject, so a store

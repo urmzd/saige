@@ -6,7 +6,7 @@ import (
 
 	pgvector "github.com/pgvector/pgvector-go"
 
-	"github.com/urmzd/saige/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // defaultSearchLimit bounds a search whose options set no limit.

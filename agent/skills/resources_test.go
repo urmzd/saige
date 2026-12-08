@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/urmzd/saige/agent/skills"
+	"github.com/urmzd/humagen-sdk/agent/skills"
 )
 
 func TestRestoreResourcesVerifiesAndCopiesBytes(t *testing.T) {

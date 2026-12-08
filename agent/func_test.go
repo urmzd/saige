@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/agent/agenttest"
-	"github.com/urmzd/saige/agent/registry"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/agent/workspace"
-	topeval "github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	"github.com/urmzd/humagen-sdk/agent/registry"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/workspace"
+	topeval "github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 type weatherIn struct {

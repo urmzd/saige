@@ -15,9 +15,9 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/durable/adapters/postgres/internal/pgident"
-	"github.com/urmzd/saige/durable/ledger"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/internal/pgident"
+	"github.com/urmzd/humagen-sdk/durable/ledger"
+	"github.com/urmzd/humagen-sdk/durable/run"
 )
 
 // Compile-time contract checks: Ledger is a ledger.Ledger and offers the

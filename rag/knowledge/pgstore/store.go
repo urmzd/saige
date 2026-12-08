@@ -3,11 +3,11 @@ package pgstore
 
 import (
 	"fmt"
-	agenttypes "github.com/urmzd/saige/agent/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
 	"log/slog"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/urmzd/saige/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 var (

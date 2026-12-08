@@ -3,7 +3,7 @@ package bind
 import (
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // The two helpers below are the only code in this package that reads or

@@ -6,8 +6,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/urmzd/saige/rag/embeddingcache"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/embeddingcache"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 type countingEmbedder struct {

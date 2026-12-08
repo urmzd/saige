@@ -1,9 +1,9 @@
 package github
 
 import (
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connectors/internal/render"
-	"github.com/urmzd/saige/orchestration/connectors/internal/sink"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/render"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/sink"
 )
 
 // Hook is the decoded webhook union. Automation callbacks receive it only

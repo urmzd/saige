@@ -16,7 +16,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	agenttypes "github.com/urmzd/saige/agent/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
 )
 
 const testToken = "test-token-0123456789abcdef"

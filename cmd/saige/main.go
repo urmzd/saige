@@ -11,7 +11,7 @@ import (
 	"syscall"
 
 	"github.com/spf13/cobra"
-	"github.com/urmzd/saige/agent/tui"
+	"github.com/urmzd/humagen-sdk/agent/tui"
 )
 
 // version is set at build time via -ldflags "-X main.version=...".

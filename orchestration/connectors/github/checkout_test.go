@@ -16,7 +16,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/github"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/github"
 )
 
 const (

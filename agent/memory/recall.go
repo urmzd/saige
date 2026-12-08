@@ -6,8 +6,8 @@ import (
 	"encoding/hex"
 	"strings"
 
-	"github.com/urmzd/saige/agent/selector/rank"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/selector/rank"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // DefaultSelectorCandidates is how many recent memories RecallBySelector

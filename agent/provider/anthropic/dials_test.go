@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // Scenario (a) and (c) on Claude: creativity is dropped on an adaptive

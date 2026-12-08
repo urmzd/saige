@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/urmzd/saige/agent/batch"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/eval/harness"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/batch"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/eval/harness"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 type nopProvider struct{}

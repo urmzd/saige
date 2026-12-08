@@ -4,9 +4,9 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connectors/internal/inbound"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/inbound"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // StopEvent is the Events API type Slack sends when a person presses stop on an

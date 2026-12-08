@@ -17,8 +17,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/tools/internal/safepath"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/tools/internal/safepath"
 )
 
 // Default limits. Each can be changed with an Option.

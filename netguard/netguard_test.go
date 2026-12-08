@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/netguard"
+	"github.com/urmzd/humagen-sdk/netguard"
 )
 
 func TestPublicOnlyClassifiesAddresses(t *testing.T) {

@@ -10,9 +10,9 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	agentsdk "github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/tui"
-	"github.com/urmzd/saige/agent/types"
+	agentsdk "github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/tui"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Approval policies for tool calls that carry an approval marker in

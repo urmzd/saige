@@ -10,15 +10,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/agenttest"
-	agenteval "github.com/urmzd/saige/agent/eval"
-	"github.com/urmzd/saige/agent/notify"
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/online"
-	"github.com/urmzd/saige/eval/store"
-	"github.com/urmzd/saige/eval/store/memstore"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	agenteval "github.com/urmzd/humagen-sdk/agent/eval"
+	"github.com/urmzd/humagen-sdk/agent/notify"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/online"
+	"github.com/urmzd/humagen-sdk/eval/store"
+	"github.com/urmzd/humagen-sdk/eval/store/memstore"
 )
 
 // turn is one recorded message of a conversation fixture.

@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // Addresses travel as URIs and come back as addresses.

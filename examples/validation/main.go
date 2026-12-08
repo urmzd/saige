@@ -24,12 +24,12 @@ import (
 	"strings"
 	"time"
 
-	agentsdk "github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/cache/memcache"
-	"github.com/urmzd/saige/agent/provider/cache"
-	"github.com/urmzd/saige/agent/provider/openai"
-	"github.com/urmzd/saige/agent/provider/retry"
-	"github.com/urmzd/saige/agent/types"
+	agentsdk "github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/cache/memcache"
+	"github.com/urmzd/humagen-sdk/agent/provider/cache"
+	"github.com/urmzd/humagen-sdk/agent/provider/openai"
+	"github.com/urmzd/humagen-sdk/agent/provider/retry"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func model() string {

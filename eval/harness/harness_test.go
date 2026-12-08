@@ -13,7 +13,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 func writeFixture(t *testing.T, path string, value string) {

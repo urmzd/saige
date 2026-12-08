@@ -3,10 +3,10 @@
 Streaming-first AI agent framework: typed delta events, parallel tool execution, sub-agent delegation, human-in-the-loop markers, conversation tree persistence, and multi-provider resilience.
 
 ```go
-import "github.com/urmzd/saige/agent"
+import "github.com/urmzd/humagen-sdk/agent"
 ```
 
-Full API reference: [pkg.go.dev/github.com/urmzd/saige/agent](https://pkg.go.dev/github.com/urmzd/saige/agent)
+Full API reference: [pkg.go.dev/github.com/urmzd/humagen-sdk/agent](https://pkg.go.dev/github.com/urmzd/humagen-sdk/agent)
 
 ## Contents
 
@@ -30,9 +30,9 @@ Full API reference: [pkg.go.dev/github.com/urmzd/saige/agent](https://pkg.go.dev
 
 ```go
 import (
-    "github.com/urmzd/saige/agent"
-    "github.com/urmzd/saige/agent/types"
-    "github.com/urmzd/saige/agent/provider/ollama"
+    "github.com/urmzd/humagen-sdk/agent"
+    "github.com/urmzd/humagen-sdk/agent/types"
+    "github.com/urmzd/humagen-sdk/agent/provider/ollama"
 )
 
 provider, err := ollama.New(ollama.Config{Host: "http://localhost:11434", Model: "qwen3.5:4b"})
@@ -322,8 +322,8 @@ neither sends nor validates it. Enable provider-run tools on the adapter with
 
 ```go
 import (
-    "github.com/urmzd/saige/agent/provider/retry"
-    "github.com/urmzd/saige/agent/provider/fallback"
+    "github.com/urmzd/humagen-sdk/agent/provider/retry"
+    "github.com/urmzd/humagen-sdk/agent/provider/fallback"
 )
 
 first, err := retry.New(primary, retry.DefaultConfig())
@@ -423,7 +423,7 @@ if err != nil {
 Three modes for streaming agent interaction:
 
 ```go
-import "github.com/urmzd/saige/agent/tui"
+import "github.com/urmzd/humagen-sdk/agent/tui"
 
 // Non-interactive (works in pipes/CI)
 result := tui.StreamVerbose(header, stream.Deltas(), os.Stdout)
@@ -445,7 +445,7 @@ writes one wire envelope per line.
 ## Testing
 
 ```go
-import "github.com/urmzd/saige/agent/agenttest"
+import "github.com/urmzd/humagen-sdk/agent/agenttest"
 
 provider := &agenttest.ScriptedProvider{
     Responses: [][]types.Delta{

@@ -19,8 +19,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/attachment"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // ErrInvalid reports a pinned definition or input a Runtime cannot run.

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func TestIngestMIME(t *testing.T) {

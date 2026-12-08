@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // The gob blobs in this directory were written by the release before typed

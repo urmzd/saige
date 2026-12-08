@@ -8,7 +8,7 @@ import (
 	"math"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 var ErrBudget = errors.New("session: budget exceeded or not granted")

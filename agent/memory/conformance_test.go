@@ -3,8 +3,8 @@ package memory_test
 import (
 	"testing"
 
-	"github.com/urmzd/saige/agent/memory"
-	"github.com/urmzd/saige/agent/memory/memorytest"
+	"github.com/urmzd/humagen-sdk/agent/memory"
+	"github.com/urmzd/humagen-sdk/agent/memory/memorytest"
 )
 
 func TestConformance(t *testing.T) {

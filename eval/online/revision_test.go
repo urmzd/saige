@@ -3,8 +3,8 @@ package online_test
 import (
 	"testing"
 
-	"github.com/urmzd/saige/agent/agenttest"
-	"github.com/urmzd/saige/eval/online"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	"github.com/urmzd/humagen-sdk/eval/online"
 )
 
 func TestOnlineGeneratorRevisionTracksSystemPrompt(t *testing.T) {

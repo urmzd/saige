@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // workspace builds a small tree under a temp root.

@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/store"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/store"
 )
 
 // Run exercises a store implementation. newStore must return an empty store

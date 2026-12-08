@@ -4,8 +4,8 @@
 
 ```go
 import (
-    "github.com/urmzd/saige/agent"
-    "github.com/urmzd/saige/tools"
+    "github.com/urmzd/humagen-sdk/agent"
+    "github.com/urmzd/humagen-sdk/tools"
 )
 
 a, err := agent.New(cfg, agent.WithHarnessTools(tools.HarnessOptions{

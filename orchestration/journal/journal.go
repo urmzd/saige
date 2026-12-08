@@ -26,8 +26,8 @@ import (
 	"slices"
 	"strconv"
 
-	saigetypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/orchestration/event"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // EncodeMessage returns the run.message.v1 body for m, a message of the agent

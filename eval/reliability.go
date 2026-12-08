@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/urmzd/saige/eval/analysis"
+	"github.com/urmzd/humagen-sdk/eval/analysis"
 )
 
 // Reliability describes repeated grading of the same fixed trace. Agreement

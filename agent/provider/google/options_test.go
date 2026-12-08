@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func TestChatStreamWithOptions(t *testing.T) {

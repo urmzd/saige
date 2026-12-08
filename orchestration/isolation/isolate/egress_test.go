@@ -13,11 +13,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/sandbox/isolate/egress"
-	"github.com/urmzd/saige/sandbox/isolate/local"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate/egress"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate/local"
 
-	"github.com/urmzd/saige/orchestration/isolation"
-	poolleaser "github.com/urmzd/saige/orchestration/isolation/isolate"
+	"github.com/urmzd/humagen-sdk/orchestration/isolation"
+	poolleaser "github.com/urmzd/humagen-sdk/orchestration/isolation/isolate"
 )
 
 // gateLeaser is a Leaser over the local driver whose instances go out

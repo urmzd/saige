@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/urmzd/saige/agent/agenttest"
-	saigetypes "github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // A continuation replays its recorded first call, then asks the provider.

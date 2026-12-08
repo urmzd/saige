@@ -4,10 +4,10 @@ import (
 	"context"
 	"slices"
 
-	saigetypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/journal"
-	turnrt "github.com/urmzd/saige/orchestration/turn"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/journal"
+	turnrt "github.com/urmzd/humagen-sdk/orchestration/turn"
 )
 
 // WithEvents sets which event types the runtime's runs publish: the legacy

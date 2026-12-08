@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"strings"
 
-	saigetypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/session"
-	"github.com/urmzd/saige/orchestration/thread"
-	"github.com/urmzd/saige/orchestration/turn/native"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/session"
+	"github.com/urmzd/humagen-sdk/orchestration/thread"
+	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
 
 var sessionToolNames = []string{"session_call", "session_listen", "session_read", "session_status", "session_link"}

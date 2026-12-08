@@ -185,10 +185,10 @@ Each update rewrites the snapshot. Large or long-running workloads need a differ
 
 ## The workflow engine
 
-`agent/durable/workflow` runs an agent as a workflow on saige's [durable engine](durable-engine.md) (`github.com/urmzd/saige/durable`).
+`agent/durable/workflow` runs an agent as a workflow on saige's [durable engine](durable-engine.md) (`github.com/urmzd/humagen-sdk/durable`).
 It keeps runs and their step records in a ledger and delivers run IDs to workers through a queue.
 `ledger.NewMemory` and `queue.NewMemory` form a complete single-process system.
-`github.com/urmzd/saige/durable/adapters/postgres` maps both onto Postgres tables the host owns, so Postgres is the only infrastructure.
+`github.com/urmzd/humagen-sdk/durable/adapters/postgres` maps both onto Postgres tables the host owns, so Postgres is the only infrastructure.
 The adapter validates the tables and never migrates them; `pgledger.RecommendedDDL` and `pgqueue.RecommendedDDL` return suggested DDL.
 
 ```go

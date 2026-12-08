@@ -26,8 +26,8 @@ package pgledger
 import (
 	"errors"
 
-	"github.com/urmzd/saige/durable/adapters/postgres/internal/pgident"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/internal/pgident"
+	"github.com/urmzd/humagen-sdk/durable/run"
 )
 
 // Scope is an optional discriminator for tables shared with non-anchor

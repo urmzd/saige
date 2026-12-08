@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	saigetypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/orchestration/event"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // Record returns the internal message the message model holds for b, one of

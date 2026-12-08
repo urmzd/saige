@@ -4,10 +4,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/github"
-	"github.com/urmzd/saige/orchestration/connectors/internal/rendertest"
-	"github.com/urmzd/saige/orchestration/connectors/mention"
-	fevent "github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/github"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/rendertest"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/mention"
+	fevent "github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 const issueOpened = `{

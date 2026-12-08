@@ -12,8 +12,8 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/urmzd/saige/sandbox/task"
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/task"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 )
 
 // Runtime is the capability surface a tool executes against. Both methods

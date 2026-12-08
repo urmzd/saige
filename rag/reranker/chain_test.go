@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/urmzd/saige/rag/reranker"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/reranker"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // appendReranker records its name on each call and reverses the hits.

@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connectors/internal/render"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/render"
 )
 
 // NativeReaction is a reaction with a stable GitHub identity for polling.

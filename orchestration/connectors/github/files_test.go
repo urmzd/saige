@@ -8,7 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/github"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/github"
 )
 
 func TestFileReadKeepsTheImmutableRefAndEscapesPathComponents(t *testing.T) {

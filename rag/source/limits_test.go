@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/rag/source"
+	"github.com/urmzd/humagen-sdk/rag/source"
 )
 
 // streamHandler writes n bytes in 64 KiB pieces without a Content-Length.

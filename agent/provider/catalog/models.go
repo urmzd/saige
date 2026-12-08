@@ -1,6 +1,6 @@
 package catalog
 
-import "github.com/urmzd/saige/agent/registry"
+import "github.com/urmzd/humagen-sdk/agent/registry"
 
 // The model table itself lives in data/default.json, embedded at build time.
 // Rows are grouped by provider and declared by family prefix, longest match

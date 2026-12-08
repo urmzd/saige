@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // openPolicy lets a plain Subprocess run, so these tests do not depend on a

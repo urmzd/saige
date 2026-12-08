@@ -3,10 +3,10 @@
 Live eval harness for multi-turn LLM corpora. Point it at any OpenAI-compatible `/chat/completions` endpoint, or at any saige provider, and it drives each script through one or more flows, writes every generated artifact to disk, and records token, latency, and reliability metrics per script. Its only dependencies outside `eval` are `agent/types` (the provider interface and error taxonomy) and `agent/provider/catalog` (model capabilities).
 
 ```go
-import "github.com/urmzd/saige/eval/harness"
+import "github.com/urmzd/humagen-sdk/eval/harness"
 ```
 
-Full API reference: [pkg.go.dev/github.com/urmzd/saige/eval/harness](https://pkg.go.dev/github.com/urmzd/saige/eval/harness)
+Full API reference: [pkg.go.dev/github.com/urmzd/humagen-sdk/eval/harness](https://pkg.go.dev/github.com/urmzd/humagen-sdk/eval/harness)
 
 ## Core Abstractions
 

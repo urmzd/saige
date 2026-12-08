@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/agent/provider/wrapper"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/wrapper"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // wire records every request body an adapter sends, and answers with reply.

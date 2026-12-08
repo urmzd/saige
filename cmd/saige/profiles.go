@@ -11,12 +11,12 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/urmzd/saige/agent/definition"
-	"github.com/urmzd/saige/agent/definition/bind"
-	"github.com/urmzd/saige/agent/mcp"
-	"github.com/urmzd/saige/agent/tui"
-	"github.com/urmzd/saige/tools"
-	"github.com/urmzd/saige/tools/exec"
+	"github.com/urmzd/humagen-sdk/agent/definition"
+	"github.com/urmzd/humagen-sdk/agent/definition/bind"
+	"github.com/urmzd/humagen-sdk/agent/mcp"
+	"github.com/urmzd/humagen-sdk/agent/tui"
+	"github.com/urmzd/humagen-sdk/tools"
+	"github.com/urmzd/humagen-sdk/tools/exec"
 )
 
 func newProfileCmd(ctx context.Context) *cobra.Command {

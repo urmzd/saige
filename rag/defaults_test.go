@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/rag"
-	"github.com/urmzd/saige/rag/memstore"
-	"github.com/urmzd/saige/rag/reranker"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag"
+	"github.com/urmzd/humagen-sdk/rag/memstore"
+	"github.com/urmzd/humagen-sdk/rag/reranker"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // constEmbedder embeds every variant as the same vector.

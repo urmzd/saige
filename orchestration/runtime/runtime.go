@@ -129,19 +129,19 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/durable"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable"
+	"github.com/urmzd/humagen-sdk/durable/run"
 
-	"github.com/urmzd/saige/orchestration/definition"
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/event/legacy"
-	"github.com/urmzd/saige/orchestration/session"
-	"github.com/urmzd/saige/orchestration/thread"
-	turnrt "github.com/urmzd/saige/orchestration/turn"
-	"github.com/urmzd/saige/orchestration/turn/failure"
-	"github.com/urmzd/saige/orchestration/turn/native"
+	"github.com/urmzd/humagen-sdk/orchestration/definition"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/event/legacy"
+	"github.com/urmzd/humagen-sdk/orchestration/session"
+	"github.com/urmzd/humagen-sdk/orchestration/thread"
+	turnrt "github.com/urmzd/humagen-sdk/orchestration/turn"
+	"github.com/urmzd/humagen-sdk/orchestration/turn/failure"
+	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 
-	"github.com/urmzd/saige/orchestration/attachment"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment"
 )
 
 // Activity names. They are the correlation contract with the ledger: records

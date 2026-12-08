@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // errStopWalk ends a directory walk early once enough results are found.

@@ -1,6 +1,6 @@
 # orchestration
 
-Part of [saige](../README.md). Import path: `github.com/urmzd/saige/orchestration`.
+Part of [saige](../README.md). Import path: `github.com/urmzd/humagen-sdk/orchestration`.
 
 orchestration is the event layer and the durable turn on top of saige's agent loop.
 Every event, from every surface and every run, is one typed envelope published

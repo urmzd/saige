@@ -8,10 +8,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/sandbox/metrics"
-	"github.com/urmzd/saige/sandbox/node"
-	"github.com/urmzd/saige/sandbox/sandbox"
-	"github.com/urmzd/saige/sandbox/task"
+	"github.com/urmzd/humagen-sdk/sandbox/metrics"
+	"github.com/urmzd/humagen-sdk/sandbox/node"
+	"github.com/urmzd/humagen-sdk/sandbox/sandbox"
+	"github.com/urmzd/humagen-sdk/sandbox/task"
 )
 
 // labelDeployment is the metrics label naming a deployment.

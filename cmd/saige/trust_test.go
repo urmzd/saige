@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
 )
 
 func TestUntrustedLayerAllowlist(t *testing.T) {

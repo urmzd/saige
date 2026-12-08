@@ -6,8 +6,8 @@ import (
 	"math"
 	"time"
 
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/store"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/store"
 )
 
 // DefaultSuite is the suite name a [Runner] records its runs under when

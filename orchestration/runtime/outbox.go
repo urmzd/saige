@@ -3,8 +3,8 @@ package runtime
 import (
 	"context"
 
-	"github.com/urmzd/saige/durable/run"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/durable/run"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // Outbox registers a run in the ledger and publishes the event that

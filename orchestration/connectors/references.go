@@ -1,8 +1,8 @@
 package connectors
 
 import (
-	"github.com/urmzd/saige/orchestration/connectors/mention"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/mention"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // References converts the references mention read into the ones an event

@@ -7,9 +7,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/agent/convert"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/convert"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // member is a profile's adapter: it reports an offering and records the

@@ -14,12 +14,12 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.opentelemetry.io/otel/trace/noop"
 
-	"github.com/urmzd/saige/rag"
-	"github.com/urmzd/saige/rag/bm25retriever"
-	"github.com/urmzd/saige/rag/memstore"
-	ragotel "github.com/urmzd/saige/rag/otel"
-	ragtypes "github.com/urmzd/saige/rag/types"
-	"github.com/urmzd/saige/rag/vectorretriever"
+	"github.com/urmzd/humagen-sdk/rag"
+	"github.com/urmzd/humagen-sdk/rag/bm25retriever"
+	"github.com/urmzd/humagen-sdk/rag/memstore"
+	ragotel "github.com/urmzd/humagen-sdk/rag/otel"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/vectorretriever"
 )
 
 type spyProvider struct {

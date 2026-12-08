@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // Auto dispatches to the appropriate extractor based on MIME type.

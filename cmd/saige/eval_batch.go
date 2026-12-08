@@ -6,9 +6,9 @@ import (
 	"os"
 	"time"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/batch"
-	"github.com/urmzd/saige/eval/harness"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/batch"
+	"github.com/urmzd/humagen-sdk/eval/harness"
 )
 
 // evalBatchWindow is how long the coalescer waits for more calls before it

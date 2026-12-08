@@ -7,7 +7,7 @@ import (
 
 	"cloud.google.com/go/auth"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 	"golang.org/x/sync/errgroup"
 	"google.golang.org/genai"
 )

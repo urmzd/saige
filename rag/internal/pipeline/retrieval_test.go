@@ -10,12 +10,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/rag/bm25retriever"
-	"github.com/urmzd/saige/rag/internal/pipeline"
-	"github.com/urmzd/saige/rag/memstore"
-	"github.com/urmzd/saige/rag/parentretriever"
-	"github.com/urmzd/saige/rag/types"
-	"github.com/urmzd/saige/rag/vectorretriever"
+	"github.com/urmzd/humagen-sdk/rag/bm25retriever"
+	"github.com/urmzd/humagen-sdk/rag/internal/pipeline"
+	"github.com/urmzd/humagen-sdk/rag/memstore"
+	"github.com/urmzd/humagen-sdk/rag/parentretriever"
+	"github.com/urmzd/humagen-sdk/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/vectorretriever"
 )
 
 // poolRetriever returns opts.Limit hits named h0, h1, ... and records the

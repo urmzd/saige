@@ -3,9 +3,9 @@ package runtime
 import (
 	"context"
 
-	"github.com/urmzd/saige/orchestration/event"
-	turnrt "github.com/urmzd/saige/orchestration/turn"
-	"github.com/urmzd/saige/orchestration/turn/native"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	turnrt "github.com/urmzd/humagen-sdk/orchestration/turn"
+	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
 
 // Execute runs one turn of req on the sandbox, as the runtime would.

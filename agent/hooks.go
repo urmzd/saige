@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // HookEvent names a point in a run where hooks are called.

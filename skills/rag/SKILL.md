@@ -28,17 +28,17 @@ saige/rag models documents as hierarchical structures (Document -> Section -> Co
 ### Install
 
 ```bash
-go get github.com/urmzd/saige
+go get github.com/urmzd/humagen-sdk
 ```
 
 ### Create a pipeline
 
 ```go
 import (
-    "github.com/urmzd/saige/rag"
-    "github.com/urmzd/saige/rag/pgstore"
-    "github.com/urmzd/saige/rag/types"
-    "github.com/urmzd/saige/postgres"
+    "github.com/urmzd/humagen-sdk/rag"
+    "github.com/urmzd/humagen-sdk/rag/pgstore"
+    "github.com/urmzd/humagen-sdk/rag/types"
+    "github.com/urmzd/humagen-sdk/postgres"
 )
 
 // Connect to PostgreSQL 18 (requires the pgvector and pg_search extensions).
@@ -115,7 +115,7 @@ Search options: `types.WithCandidatePool(k)` sets how many fused candidates reac
 ## Evaluation
 
 ```go
-import "github.com/urmzd/saige/rag/eval"
+import "github.com/urmzd/humagen-sdk/rag/eval"
 
 // Retrieval metrics (pure functions).
 precision := eval.ContextPrecision(hits, relevantUUIDs)
@@ -131,7 +131,7 @@ correctness, _ := eval.AnswerCorrectness(ctx, response, groundTruth, llm)
 ## Agent tool bindings
 
 ```go
-import "github.com/urmzd/saige/rag/tool"
+import "github.com/urmzd/humagen-sdk/rag/tool"
 
 tools := tool.NewTools(pipeline)
 // rag_search, rag_lookup, rag_update, rag_delete, rag_reconstruct

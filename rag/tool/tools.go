@@ -11,8 +11,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	agenttypes "github.com/urmzd/saige/agent/types"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // --- Parameter types for SchemaFrom ---

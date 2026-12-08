@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/definition"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/definition"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // defaultCapabilities is the capability policy of an approval block that

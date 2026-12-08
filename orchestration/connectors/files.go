@@ -3,8 +3,8 @@ package connectors
 import (
 	"log/slog"
 
-	"github.com/urmzd/saige/orchestration/attachment/intake"
-	"github.com/urmzd/saige/orchestration/blob"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment/intake"
+	"github.com/urmzd/humagen-sdk/orchestration/blob"
 )
 
 // Files is how a trigger brings in the files on the message that raised a

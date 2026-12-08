@@ -4,8 +4,8 @@ Six agent tools for web search, local file exploration, and knowledge graph CRUD
 
 ```go
 import (
-    "github.com/urmzd/saige/tools/research"
-    "github.com/urmzd/saige/rag/source/searxng"
+    "github.com/urmzd/humagen-sdk/tools/research"
+    "github.com/urmzd/humagen-sdk/rag/source/searxng"
 )
 
 researchTools := research.NewTools(searxng.New("http://localhost:8080"), graph, ".")

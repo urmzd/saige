@@ -13,11 +13,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/pgstore"
-	"github.com/urmzd/saige/eval/store"
-	"github.com/urmzd/saige/eval/store/storetest"
-	"github.com/urmzd/saige/postgres"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/pgstore"
+	"github.com/urmzd/humagen-sdk/eval/store"
+	"github.com/urmzd/humagen-sdk/eval/store/storetest"
+	"github.com/urmzd/humagen-sdk/postgres"
 )
 
 // testPool connects to SAIGE_TEST_POSTGRES_DSN and runs migrations. Tests

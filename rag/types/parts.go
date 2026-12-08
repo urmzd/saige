@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	agenttypes "github.com/urmzd/saige/agent/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // ErrVariantPart reports a part that cannot become a content variant, or a

@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/tools/internal/safepath"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/tools/internal/safepath"
 )
 
 // Language is a language execute_code runs.

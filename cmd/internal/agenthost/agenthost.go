@@ -15,10 +15,10 @@ import (
 	"sync"
 	"time"
 
-	agentsdk "github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/definition"
-	"github.com/urmzd/saige/agent/definition/bind"
-	"github.com/urmzd/saige/agent/types"
+	agentsdk "github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/definition"
+	"github.com/urmzd/humagen-sdk/agent/definition/bind"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Errors a Manager or Session returns.

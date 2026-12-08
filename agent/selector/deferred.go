@@ -9,8 +9,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // ToolSearchName is the name of the discovery tool DeferredTools provides.

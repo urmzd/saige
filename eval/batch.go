@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/urmzd/saige/agent/batch"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/batch"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // WithBatch runs the model calls of [PopulateAll], [Run] and [Compare] as

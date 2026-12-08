@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // FileSearchTool implements types.Tool for searching local file contents.

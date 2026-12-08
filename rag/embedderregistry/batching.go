@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/urmzd/saige/rag/tokenizer"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/tokenizer"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // DefaultMaxBatchItems is the per-request item cap used when

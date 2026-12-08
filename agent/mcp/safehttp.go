@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/urmzd/saige/netguard"
+	"github.com/urmzd/humagen-sdk/netguard"
 )
 
 // ErrBlockedAddress is returned when SafeHTTPClient refuses to dial an

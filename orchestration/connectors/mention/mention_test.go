@@ -3,7 +3,7 @@ package mention_test
 import (
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/mention"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/mention"
 )
 
 func TestFindReturnsTheFirstTokenTheSetAccepts(t *testing.T) {

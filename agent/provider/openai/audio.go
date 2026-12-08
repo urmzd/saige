@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/openai/openai-go/v3"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // audioOutput is the spoken answer requested with WithAudioOutput.

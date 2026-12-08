@@ -10,7 +10,7 @@ import (
 	"sort"
 	"sync"
 
-	"github.com/urmzd/saige/eval/analysis"
+	"github.com/urmzd/humagen-sdk/eval/analysis"
 )
 
 // Sampler configures repeated sampling of the non-deterministic parts of an

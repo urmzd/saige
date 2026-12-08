@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // Observed is a VariantEmbedder decorator that opens a types.SpanEmbed span

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // maxExtendsDepth bounds a template chain.

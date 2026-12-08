@@ -4,7 +4,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // evaluate scores every variant that matches q. The main clause and Must

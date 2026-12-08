@@ -9,10 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/store/memstore"
-	"github.com/urmzd/saige/agent/store/memwal"
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/store/memstore"
+	"github.com/urmzd/humagen-sdk/agent/store/memwal"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 type summaryProvider struct{}

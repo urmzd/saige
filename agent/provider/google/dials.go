@@ -1,6 +1,6 @@
 package google
 
-import "github.com/urmzd/saige/agent/types"
+import "github.com/urmzd/humagen-sdk/agent/types"
 
 // WithDials sets dials compiled on every request against the selected
 // model, below any dials the request carries (see types.ResolveDials).

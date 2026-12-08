@@ -1,9 +1,9 @@
-module github.com/urmzd/saige/bench/saige
+module github.com/urmzd/humagen-sdk/bench/saige
 
 go 1.26.11
 
 require (
-	github.com/urmzd/saige v0.0.0
+	github.com/urmzd/humagen-sdk v0.0.0
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp v1.47.0
 	go.opentelemetry.io/otel/sdk v1.47.0
@@ -44,4 +44,4 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 )
 
-replace github.com/urmzd/saige => ../..
+replace github.com/urmzd/humagen-sdk => ../..

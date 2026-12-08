@@ -39,7 +39,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 )
 
 // Paths inside an instance.

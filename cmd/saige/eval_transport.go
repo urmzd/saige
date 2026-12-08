@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/provider/retry"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/eval/harness"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/provider/retry"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/eval/harness"
 )
 
 // evalHostKeys maps an OpenAI-compatible API host to the environment

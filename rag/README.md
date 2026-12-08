@@ -3,10 +3,10 @@
 Multi-modal RAG pipelines: document ingestion with pluggable chunking, multi-retriever fusion, reranking, query transformation, and citation-aware context assembly.
 
 ```go
-import "github.com/urmzd/saige/rag"
+import "github.com/urmzd/humagen-sdk/rag"
 ```
 
-Full API reference: [pkg.go.dev/github.com/urmzd/saige/rag](https://pkg.go.dev/github.com/urmzd/saige/rag)
+Full API reference: [pkg.go.dev/github.com/urmzd/humagen-sdk/rag](https://pkg.go.dev/github.com/urmzd/humagen-sdk/rag)
 
 ## Contents
 
@@ -29,10 +29,10 @@ Full API reference: [pkg.go.dev/github.com/urmzd/saige/rag](https://pkg.go.dev/g
 
 ```go
 import (
-    "github.com/urmzd/saige/rag"
-    "github.com/urmzd/saige/rag/types"
-    "github.com/urmzd/saige/rag/pgstore"
-    "github.com/urmzd/saige/postgres"
+    "github.com/urmzd/humagen-sdk/rag"
+    "github.com/urmzd/humagen-sdk/rag/types"
+    "github.com/urmzd/humagen-sdk/rag/pgstore"
+    "github.com/urmzd/humagen-sdk/postgres"
 )
 
 pool, _ := postgres.NewPool(ctx, postgres.Config{URL: "postgres://localhost:5432/mydb"})
@@ -360,7 +360,7 @@ A search opens `rag.search` with children `rag.transform`, one `rag.retrieve` pe
 | `LLMJudge` | Generation | Pointwise scoring with custom rubric |
 
 ```go
-import "github.com/urmzd/saige/rag/eval"
+import "github.com/urmzd/humagen-sdk/rag/eval"
 
 // Retrieval metrics (pure functions, no LLM needed).
 precision := eval.ContextPrecision(hits, relevantUUIDs)
@@ -402,7 +402,7 @@ results, _ := eval.Evaluate(ctx, cases, pipeline,
 The [`rag/tool`](tool/) package exposes the pipeline as agent tools:
 
 ```go
-import ragtool "github.com/urmzd/saige/rag/tool"
+import ragtool "github.com/urmzd/humagen-sdk/rag/tool"
 
 ragTools := ragtool.NewTools(pipeline)
 // rag_search, rag_lookup, rag_update, rag_delete, rag_reconstruct
@@ -415,7 +415,7 @@ ragTools := ragtool.NewTools(pipeline)
 The [`rag/source/searxng`](source/searxng/) package provides a standalone HTTP client for SearXNG metasearch instances:
 
 ```go
-import "github.com/urmzd/saige/rag/source/searxng"
+import "github.com/urmzd/humagen-sdk/rag/source/searxng"
 
 client := searxng.New("http://localhost:8080")
 results, _ := client.Search(ctx, "retrieval augmented generation")

@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/durable/ledger"
-	"github.com/urmzd/saige/durable/ledger/ledgertest"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/ledger"
+	"github.com/urmzd/humagen-sdk/durable/ledger/ledgertest"
+	"github.com/urmzd/humagen-sdk/durable/run"
 )
 
 func TestMemoryConformance(t *testing.T) {

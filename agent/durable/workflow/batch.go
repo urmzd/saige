@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"time"
 
-	dt "github.com/urmzd/saige/durable"
+	dt "github.com/urmzd/humagen-sdk/durable"
 
-	"github.com/urmzd/saige/agent/batch"
-	"github.com/urmzd/saige/agent/internal/durablecodec"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/batch"
+	"github.com/urmzd/humagen-sdk/agent/internal/durablecodec"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // BatchEvent is the event a batch job's end is signaled on.

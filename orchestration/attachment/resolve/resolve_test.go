@@ -14,13 +14,13 @@ import (
 	"testing"
 	"time"
 
-	types "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/attachment"
-	"github.com/urmzd/saige/orchestration/attachment/intake"
-	"github.com/urmzd/saige/orchestration/attachment/resolve"
-	"github.com/urmzd/saige/orchestration/attachment/resolve/resolvetest"
-	"github.com/urmzd/saige/orchestration/blob"
+	types "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment/intake"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment/resolve"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment/resolve/resolvetest"
+	"github.com/urmzd/humagen-sdk/orchestration/blob"
 )
 
 var ctx = context.Background()

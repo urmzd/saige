@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Transcript summarizes one drained EventStream. It covers this agent's own

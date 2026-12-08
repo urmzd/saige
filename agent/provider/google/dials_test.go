@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Scenario (c) on Gemini 3: depth high is sent as thinking level HIGH, and

@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func f64(v float64) *float64 { return &v }

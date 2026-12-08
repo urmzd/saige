@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // CompressingAssembler uses an LLM to extract query-relevant sentences from each hit

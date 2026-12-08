@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/urmzd/saige/orchestration/connectors/internal/httpjson"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/httpjson"
 )
 
 // Names from Slack's Web and Events APIs that several files compare against.

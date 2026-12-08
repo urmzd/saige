@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func TestValidateImageDimensionsRejectsExpansion(t *testing.T) {

@@ -13,9 +13,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/agent/definition"
-	"github.com/urmzd/saige/agent/notify"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/definition"
+	"github.com/urmzd/humagen-sdk/agent/notify"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Channel is the notification channel the table's trigger publishes on.

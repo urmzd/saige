@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/rag/tool"
-	"github.com/urmzd/saige/rag/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/rag/tool"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 func richTool(t *testing.T, tools []agenttypes.Tool, name string) agenttypes.RichTool {

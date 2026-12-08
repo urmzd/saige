@@ -15,13 +15,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/connectors/internal/rendertest"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/rendertest"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connector"
-	"github.com/urmzd/saige/orchestration/connectors/slack"
-	"github.com/urmzd/saige/orchestration/signature"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connector"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/slack"
+	"github.com/urmzd/humagen-sdk/orchestration/signature"
 )
 
 const secret = "8f742231b10e8888abcd99yyyzzz85a5"

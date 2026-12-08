@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/urmzd/saige/durable/adapters/postgres/internal/pgident"
-	"github.com/urmzd/saige/durable/adapters/postgres/internal/pginspect"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/internal/pgident"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/internal/pginspect"
 )
 
 // envelopeTypes are the column types an envelope may have. jsonb is

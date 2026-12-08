@@ -15,7 +15,7 @@
 // specific member, such as a bound provider-side cache handle.
 package wrapper
 
-import "github.com/urmzd/saige/agent/types"
+import "github.com/urmzd/humagen-sdk/agent/types"
 
 // maxDepth bounds the walk so a decorator that returns itself cannot loop.
 const maxDepth = 64

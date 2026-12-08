@@ -16,9 +16,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/urmzd/saige/sandbox/ngac"
-	"github.com/urmzd/saige/sandbox/sandbox"
-	"github.com/urmzd/saige/sandbox/task"
+	"github.com/urmzd/humagen-sdk/sandbox/ngac"
+	"github.com/urmzd/humagen-sdk/sandbox/sandbox"
+	"github.com/urmzd/humagen-sdk/sandbox/task"
 )
 
 var (

@@ -53,9 +53,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/connector"
-	"github.com/urmzd/saige/orchestration/connectors/internal/inbound"
-	"github.com/urmzd/saige/orchestration/membership"
+	"github.com/urmzd/humagen-sdk/orchestration/connector"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/inbound"
+	"github.com/urmzd/humagen-sdk/orchestration/membership"
 )
 
 // Name is the address scheme this connector owns.

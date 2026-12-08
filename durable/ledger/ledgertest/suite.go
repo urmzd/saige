@@ -23,8 +23,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/durable/ledger"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/ledger"
+	"github.com/urmzd/humagen-sdk/durable/run"
 )
 
 // racers is the number of goroutines the concurrency subtests race against

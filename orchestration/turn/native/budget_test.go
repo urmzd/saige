@@ -5,11 +5,11 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/urmzd/saige/agent/agenttest"
-	saigeotel "github.com/urmzd/saige/agent/otel"
-	types "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/orchestration/turn"
-	"github.com/urmzd/saige/orchestration/turn/native"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	saigeotel "github.com/urmzd/humagen-sdk/agent/otel"
+	types "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/orchestration/turn"
+	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 	"go.opentelemetry.io/otel/trace"
 	"go.opentelemetry.io/otel/trace/noop"
 )

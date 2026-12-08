@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"log/slog"
 
-	agenttypes "github.com/urmzd/saige/agent/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/urmzd/saige/rag/knowledge/internal/engine"
-	"github.com/urmzd/saige/rag/knowledge/pgstore"
-	"github.com/urmzd/saige/rag/knowledge/types"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/internal/engine"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/pgstore"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/types"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // Config holds configuration for creating a Graph.

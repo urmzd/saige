@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connectors/mention"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/mention"
 )
 
 // GuideAPI maintains a PR-scoped guide separately from run-scoped answers.

@@ -9,7 +9,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // RetryPolicy repeats HTTP requests to a remote server that were rejected as

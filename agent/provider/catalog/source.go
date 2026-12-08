@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/agent/registry"
+	"github.com/urmzd/humagen-sdk/agent/registry"
 )
 
 // Source produces one catalog layer from wherever it is kept: the embedded

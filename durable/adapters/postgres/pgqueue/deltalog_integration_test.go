@@ -11,14 +11,14 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/durable"
-	"github.com/urmzd/saige/durable/adapters/postgres/pgkit"
-	"github.com/urmzd/saige/durable/adapters/postgres/pgledger"
-	"github.com/urmzd/saige/durable/adapters/postgres/pgqueue"
-	"github.com/urmzd/saige/durable/queue"
-	"github.com/urmzd/saige/durable/queue/queuetest"
-	"github.com/urmzd/saige/durable/run"
-	"github.com/urmzd/saige/durable/worker"
+	"github.com/urmzd/humagen-sdk/durable"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgkit"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgledger"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgqueue"
+	"github.com/urmzd/humagen-sdk/durable/queue"
+	"github.com/urmzd/humagen-sdk/durable/queue/queuetest"
+	"github.com/urmzd/humagen-sdk/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/worker"
 )
 
 func newDeltaQueue(t *testing.T, pool *pgxpool.Pool, m pgqueue.Mapping) *pgqueue.DeltaQueue {

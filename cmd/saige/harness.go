@@ -6,8 +6,8 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-	"github.com/urmzd/saige/tools"
-	"github.com/urmzd/saige/tools/exec"
+	"github.com/urmzd/humagen-sdk/tools"
+	"github.com/urmzd/humagen-sdk/tools/exec"
 )
 
 // Values of --tools besides a group list.
