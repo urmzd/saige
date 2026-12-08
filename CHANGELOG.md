@@ -1,5 +1,36 @@
 # Changelog
 
+<!-- sr:release 0.76.0 -->
+## 0.76.0 (2026-12-08)
+
+### Features
+
+- add interactive terminal workbench (#260) ([394c48d](https://github.com/urmzd/humagen-sdk/commit/394c48d6a390f07cb65fe2c809e34f4d98d09200))
+- add Saige harness authoring skills (#259) ([49b9db5](https://github.com/urmzd/humagen-sdk/commit/49b9db5ee9548ad1c1b2af418f3adcd1304d74ff))
+- add named harness profiles (#231) ([7715a4f](https://github.com/urmzd/humagen-sdk/commit/7715a4f09079b711b567744a5a36d624b81d63fa))
+
+### Bug Fixes
+
+- **github**: expose PR lifecycle and exact CI jobs (#251) ([38ad86f](https://github.com/urmzd/humagen-sdk/commit/38ad86f7b607f85e7ba16237692dd530ba40a711))
+- clean up lint in merged security changes ([2cd7dad](https://github.com/urmzd/humagen-sdk/commit/2cd7dad9e0f37b4351505b04d6d45f5ffe20b1e7))
+- Bound remote MCP response decoding ([a50494b](https://github.com/urmzd/humagen-sdk/commit/a50494bbede67f0702e540f0f8d85bcd79f2b11f))
+- Disable shared Docker proxy networking ([d3d0f7b](https://github.com/urmzd/humagen-sdk/commit/d3d0f7b195908c013bb2ec8bfd403378b19effbd))
+- Bound SearXNG response decoding ([874e67a](https://github.com/urmzd/humagen-sdk/commit/874e67accc697a79908dc43870af3243a3139c66))
+- Bound retained serve artifacts and replay state ([9db0117](https://github.com/urmzd/humagen-sdk/commit/9db0117003b7d7db5e6a7750501e46f3baba7dcb))
+- Deduplicate authenticated webhook deliveries ([ee5ad81](https://github.com/urmzd/humagen-sdk/commit/ee5ad8146e4ddc7bfff028f636ffdf4cff9d6fc9))
+- Restore ACP sessions from saved definition pins ([153607f](https://github.com/urmzd/humagen-sdk/commit/153607fe5134268d80ef45ece9cfe922970545a6))
+- Show complete tool arguments for approval ([2eb99f1](https://github.com/urmzd/humagen-sdk/commit/2eb99f16d01df8382328b6d70c44264695633a43))
+- Confine filesystem sync to its source root ([48b46c3](https://github.com/urmzd/humagen-sdk/commit/48b46c3e7e3faa2ad4cdd72b05c4d45127ad2605))
+- Bound PDF extraction resource use ([c100ae4](https://github.com/urmzd/humagen-sdk/commit/c100ae468df4da117c11ef8dea507748937ca261))
+- Require subscriber opt-in for sensitive event delivery ([1a72b58](https://github.com/urmzd/humagen-sdk/commit/1a72b58d076afe99791ab3f75f9822f7dda8eada))
+- Remove search query text from logs ([6e94a28](https://github.com/urmzd/humagen-sdk/commit/6e94a28ddd75da730a701a515dec4fd20b94c235))
+- Scope MCP credentials to the configured origin ([36c562b](https://github.com/urmzd/humagen-sdk/commit/36c562bc1029f4555c65f595ba05107efa6fa614))
+- Restrict egress to public addresses ([bc64503](https://github.com/urmzd/humagen-sdk/commit/bc64503c767daf6cf44cb513808ae3627a7c63b7))
+- Enforce read-only policy on definition tools ([0e263b6](https://github.com/urmzd/humagen-sdk/commit/0e263b699a34fe100c44cb9fde2928048e89bd3c))
+
+[Full Changelog](https://github.com/urmzd/humagen-sdk/compare/v0.75.1...v0.76.0)
+
+
 <!-- sr:release 0.75.0 -->
 ## 0.75.0 (2026-12-05)
 
