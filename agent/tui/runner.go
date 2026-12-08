@@ -13,6 +13,7 @@ import (
 	"github.com/charmbracelet/bubbles/spinner"
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/glamour/styles"
 	agentsdk "github.com/urmzd/saige/agent"
 	"github.com/urmzd/saige/agent/types"
 )
@@ -40,8 +41,7 @@ type Runner struct {
 	// since a full-screen TUI cannot write machine-readable output.
 	Output Output
 
-	// In and Out are the verbose-mode input and output. Nil means os.Stdin
-	// and os.Stdout. Approval prompts are written to Out and answered on In.
+	// In and Out override the terminal streams. Nil uses the mode's defaults.
 	In  io.Reader
 	Out io.Writer
 
@@ -49,6 +49,11 @@ type Runner struct {
 	// are also off when NO_COLOR or SAIGE_REDUCED_MOTION is set (see
 	// MotionEnabled).
 	NoAnimation bool
+
+	// OpenAgent initializes the agent on the first prompt when Run is passed nil.
+	// Local commands are available before the provider is initialized.
+	OpenAgent func(context.Context) (*agentsdk.Agent, error)
+	Commands  *CommandMenu
 }
 
 func (r *Runner) in() io.Reader {
@@ -80,7 +85,13 @@ func (r *Runner) Run(ctx context.Context, agent *agentsdk.Agent) error {
 		r.Output = NewStyledOutput(r.out(), os.Stderr, r.Template)
 	}
 	if _, isJSON := r.Output.(*JSONOutput); r.Verbose || isJSON {
+		if agent == nil {
+			return errors.New("line mode requires an agent")
+		}
 		return r.runVerbose(ctx, agent)
+	}
+	if agent == nil && r.OpenAgent == nil {
+		return errors.New("interactive mode requires an agent or an agent opener")
 	}
 	return r.runInteractive(ctx, agent)
 }
@@ -128,7 +139,7 @@ func (r *Runner) runVerbose(ctx context.Context, agent *agentsdk.Agent) error {
 		if input == "" {
 			continue
 		}
-		if input == "/quit" || input == "/exit" {
+		if input == quitCommand || input == exitCommand {
 			return nil
 		}
 
@@ -169,19 +180,40 @@ func (r *Runner) runVerbose(ctx context.Context, agent *agentsdk.Agent) error {
 // ── Interactive mode ─────────────────────────────────────────────────
 
 func (r *Runner) runInteractive(ctx context.Context, agent *agentsdk.Agent) error {
-	if r.Template.RenderMarkdown {
-		markdownStyle() // detect the terminal background before the program owns input
-	}
 	m := newRunnerModel(agent, ctx, r.Template).withMotion(MotionEnabled(r.NoAnimation))
+	m.openAgent = r.OpenAgent
+	m.commands = r.Commands
+	if m.commands != nil {
+		m.textInput.Placeholder = menuPlaceholder
+		m.header.User = ""
+	}
+	if r.Template.RenderMarkdown {
+		// The workbench's local commands need to appear even on terminals that
+		// do not answer a background-color query. Use the terminal's text color.
+		m.markdownStyle = styles.NoTTYStyle
+		if m.commands == nil {
+			m.markdownStyle = markdownStyle()
+		}
+	}
 	if r.Title != "" {
 		m.header.Name = r.Title
 	}
-	p := tea.NewProgram(m, tea.WithContext(ctx), tea.WithMouseCellMotion())
+	options := []tea.ProgramOption{tea.WithContext(ctx), tea.WithMouseCellMotion()}
+	if r.In != nil {
+		options = append(options, tea.WithInput(r.In))
+	}
+	if r.Out != nil {
+		options = append(options, tea.WithOutput(r.Out))
+	}
+	p := tea.NewProgram(m, options...)
 	finalModel, err := p.Run()
 	if rm, ok := finalModel.(runnerModel); ok && rm.stream != nil {
 		// The program can end without a quit key (a cancelled context or a
 		// failed terminal); never leave the run going in the background.
 		rm.stream.Cancel()
+	}
+	if rm, ok := finalModel.(runnerModel); ok && rm.cancelCommand != nil {
+		rm.cancelCommand()
 	}
 	if err != nil {
 		return err
@@ -242,22 +274,29 @@ type submitResultMsg struct {
 }
 
 type runnerModel struct {
-	header    AgentHeader
-	template  Template
-	ctx       context.Context
-	agent     *agentsdk.Agent
-	phase     runnerPhase
-	textInput textinput.Model
-	spinner   spinner.Model
-	scroll    scroller
-	stream    *agentsdk.EventStream
-	deltaCh   <-chan types.Delta
-	gen       int // generation of the stream being read
-	err       error
-	approvals []markerPending // markers awaiting an answer, oldest first
-	ready     bool            // viewport sized
-	width     int
-	height    int
+	header        AgentHeader
+	template      Template
+	markdownStyle string
+	ctx           context.Context
+	agent         *agentsdk.Agent
+	openAgent     func(context.Context) (*agentsdk.Agent, error)
+	commands      *CommandMenu
+	menuIndex     int
+	menuHidden    bool
+	command       string
+	cancelCommand context.CancelFunc
+	phase         runnerPhase
+	textInput     textinput.Model
+	spinner       spinner.Model
+	scroll        scroller
+	stream        *agentsdk.EventStream
+	deltaCh       <-chan types.Delta
+	gen           int // generation of the stream being read
+	err           error
+	approvals     []markerPending // markers awaiting an answer, oldest first
+	ready         bool            // viewport sized
+	width         int
+	height        int
 
 	act activity
 
@@ -285,6 +324,9 @@ type runnerModel struct {
 
 const (
 	idlePlaceholder    = "Type a message (/continue resumes, /quit exits)"
+	menuPlaceholder    = "Message or / for commands"
+	quitCommand        = "/quit"
+	exitCommand        = "/exit"
 	runningPlaceholder = "Enter queues, Ctrl-J steers, Esc stops"
 	stoppingNotice     = "Stopping..."
 	stoppedTag         = "stopped (/continue resumes)"
@@ -298,6 +340,7 @@ const (
 	keyFilter = "ctrl+f"
 	keyEsc    = "esc"
 	keyEnter  = "enter"
+	keyDown   = "down"
 )
 
 func newRunnerModel(agent *agentsdk.Agent, ctx context.Context, tmpl Template) runnerModel {
@@ -306,7 +349,10 @@ func newRunnerModel(agent *agentsdk.Agent, ctx context.Context, tmpl Template) r
 	ti.Focus()
 	ti.Width = 60
 
-	info := agent.Info()
+	var info agentsdk.AgentInfo
+	if agent != nil {
+		info = agent.Info()
+	}
 	header := AgentHeader{
 		Name:      info.Name,
 		Provider:  info.Provider,
@@ -403,6 +449,23 @@ func (m runnerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.finishTurn()
 	case submitResultMsg:
 		return m.handleSubmitResult(msg)
+	case agentOpened:
+		m.endCommand(msg.err)
+		if msg.err != nil {
+			m.refresh()
+			return m, nil
+		}
+		m.agent = msg.agent
+		info := m.agent.Info()
+		m.header.Provider, m.header.SubAgents = info.Provider, info.SubAgents
+		m.act.subAgents = newActivity(info.SubAgents).subAgents
+		return m.startRun(msg.text)
+	case commandOutput:
+		return m.handleCommandOutput(msg)
+	case commandDone:
+		m.endCommand(msg.err)
+		m.refresh()
+		return m, nil
 	}
 
 	var cmd tea.Cmd
@@ -422,6 +485,10 @@ func (m runnerModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	if m.filtering && key != keyCtrlC {
 		return m.handleFilterKey(msg)
+	}
+	if updated, handled := m.handleMenu(key); handled {
+		updated.refresh()
+		return updated, nil
 	}
 	if a := m.scrollKey(key); a != scrollNone {
 		return m, m.scroll.do(a)
@@ -446,7 +513,10 @@ func (m runnerModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, tea.Quit
 		}
 		m.quitArmed = true
-		if m.running() {
+		if m.cancelCommand != nil {
+			m.cancelCommand()
+			m.notice = stopQuitHint
+		} else if m.running() {
 			m.stop()
 			m.notice = stopQuitHint
 		} else {
@@ -458,6 +528,10 @@ func (m runnerModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	case keyEsc:
 		switch {
+		case m.cancelCommand != nil:
+			m.cancelCommand()
+			m.notice = stoppingNotice
+			m.refresh()
 		case m.running() && !m.stopping:
 			m.stop()
 			m.refresh()
@@ -483,6 +557,10 @@ func (m runnerModel) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	var cmd tea.Cmd
 	m.textInput, cmd = m.textInput.Update(msg)
+	if m.commands != nil {
+		m.menuIndex, m.menuHidden = 0, false
+		m.refresh()
+	}
 	return m, cmd
 }
 
@@ -501,7 +579,7 @@ func (m runnerModel) scrollKey(key string) scrollAction {
 		return scrollHalfDown
 	case "up":
 		return scrollLineUp
-	case "down":
+	case keyDown:
 		return scrollLineDown
 	case "ctrl+home":
 		return scrollTop
@@ -611,11 +689,14 @@ func (m runnerModel) submit(mode agentsdk.SubmitMode) (tea.Model, tea.Cmd) {
 	if text == "" {
 		return m, nil
 	}
+	if m.command != "" && text != quitCommand && text != exitCommand {
+		return m, nil
+	}
 	m.textInput.Reset()
 	m.notice = ""
 
 	switch text {
-	case "/quit", "/exit":
+	case quitCommand, exitCommand:
 		m.cancelStream()
 		return m, tea.Quit
 	case "/continue":
@@ -624,7 +705,15 @@ func (m runnerModel) submit(mode agentsdk.SubmitMode) (tea.Model, tea.Cmd) {
 			m.refresh()
 			return m, nil
 		}
+		if m.agent == nil {
+			m.notice = "Send a message before continuing a turn."
+			m.refresh()
+			return m, nil
+		}
 		return m.continueRun()
+	}
+	if m.commands != nil && strings.HasPrefix(text, "/") {
+		return m.submitCommand(text)
 	}
 
 	if !m.running() {
@@ -716,6 +805,9 @@ func (m *runnerModel) injectPending(i int) {
 
 // startRun records text and starts a new run with it.
 func (m runnerModel) startRun(text string) (tea.Model, tea.Cmd) {
+	if m.agent == nil {
+		return m.startAgent(text)
+	}
 	m.act.addUser(text, false)
 	stream := m.agent.Invoke(m.ctx, []types.Message{types.UserMsg(types.Text(text))})
 	return m.attach(stream)
@@ -830,6 +922,9 @@ func (m runnerModel) finishTurn() (tea.Model, tea.Cmd) {
 	m.approvals = nil
 	m.stopping, m.runFailed = false, false
 	m.textInput.Placeholder = idlePlaceholder
+	if m.commands != nil {
+		m.textInput.Placeholder = menuPlaceholder
+	}
 
 	if interrupted {
 		var texts []string
@@ -908,7 +1003,7 @@ func (m *runnerModel) refresh() {
 		width = 80
 	}
 	if m.template.RenderMarkdown {
-		m.act.renderMarkdown(max(width-2, 20))
+		m.act.renderMarkdown(max(width-2, 20), m.markdownStyle)
 	}
 	if m.ready {
 		m.scroll.resize(width, viewportHeight(m.height, m.headerView(), m.footerView()))
@@ -923,7 +1018,7 @@ func (m runnerModel) logView() string {
 
 func (m runnerModel) render(entries []activityEntry) string {
 	lr := logRenderer{entries: entries, spin: m.spin(), template: m.template,
-		expandThinking: m.expandThinking, animate: m.animate, now: m.clock()}
+		expandThinking: m.expandThinking, animate: m.animate, now: m.clock(), width: m.width}
 	return lr.renderLog()
 }
 
@@ -978,6 +1073,8 @@ func (m runnerModel) footerView() string {
 			status = stoppingNotice
 		}
 		lines = append(lines, fmt.Sprintf("  %s %s", m.spin(), thinkingStyle.Render(status)))
+	case m.command != "":
+		lines = append(lines, truncateRunes("  "+m.command+" · Esc cancels", width))
 	}
 
 	if ind := m.scroll.indicator("ctrl+end"); ind != "" {
@@ -990,6 +1087,7 @@ func (m runnerModel) footerView() string {
 		lines = append(lines, m.filterInput.View())
 	} else {
 		lines = append(lines, m.textInput.View())
+		lines = append(lines, m.menuView(width)...)
 	}
 	return strings.Join(lines, "\n")
 }
