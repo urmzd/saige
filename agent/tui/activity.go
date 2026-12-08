@@ -14,7 +14,7 @@ import (
 	"github.com/charmbracelet/glamour/styles"
 	"github.com/charmbracelet/lipgloss"
 	terminalANSI "github.com/charmbracelet/x/ansi"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // ── Activity log ────────────────────────────────────────────────────

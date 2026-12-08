@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/urmzd/saige/tools"
+	"github.com/urmzd/humagen-sdk/tools"
 )
 
 func TestHarnessFlagDefaults(t *testing.T) {

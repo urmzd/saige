@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/agent/store/memwal"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/store/memwal"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func TestNewTree(t *testing.T) {

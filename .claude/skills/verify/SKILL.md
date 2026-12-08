@@ -5,7 +5,7 @@ description: Verify changes to the saige repo at the public package boundary wit
 
 # Verifying SAIGE changes
 
-SAIGE is a library: the surface is the public API (`github.com/urmzd/saige/agent`,
+SAIGE is a library: the surface is the public API (`github.com/urmzd/humagen-sdk/agent`,
 `.../agent/tree`, `.../agent/types`, `.../agent/provider/*`). Verify by writing a
 small consumer program in the scratchpad, not by running tests.
 
@@ -20,8 +20,8 @@ This skill lives in the saige repo and applies only there. Use cloud providers o
    ```
    module verify
    go 1.25.11
-   require github.com/urmzd/saige v0.0.0
-   replace github.com/urmzd/saige => <path to this repo's root>
+   require github.com/urmzd/humagen-sdk v0.0.0
+   replace github.com/urmzd/humagen-sdk => <path to this repo's root>
    ```
 
    Then `go mod tidy && go run .` (tidy pulls deps from the parent go.sum cache).

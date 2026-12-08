@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/github"
-	"github.com/urmzd/saige/orchestration/connectors/mention"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/github"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/mention"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // A comment's logins, short references and links become references: a login

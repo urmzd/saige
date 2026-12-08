@@ -10,7 +10,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/urmzd/saige/eval/analysis"
+	"github.com/urmzd/humagen-sdk/eval/analysis"
 )
 
 // Defaults for the intervals behind a [Comparison].

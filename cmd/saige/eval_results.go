@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	_ "github.com/urmzd/saige/agent/eval" // registers the agent scorer kinds
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/store"
+	_ "github.com/urmzd/humagen-sdk/agent/eval" // registers the agent scorer kinds
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/store"
 )
 
 // newEvalRunsCmd lists stored runs in a results directory.

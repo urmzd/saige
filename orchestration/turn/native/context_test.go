@@ -11,12 +11,12 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/agent/agenttest"
-	saigetypes "github.com/urmzd/saige/agent/types"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/turn/native"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
 
 // loopProvider is a model that calls a tool for a fixed number of turns and

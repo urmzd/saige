@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/urmzd/saige/agent/memory"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/memory"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // ConversationToolName is the name of the conversation recall tool.

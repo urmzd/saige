@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // Retriever wraps an inner retriever and expands each hit with the full parent section text.

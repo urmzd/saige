@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/provider/anthropic"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/provider/anthropic"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // TestCompactionLive compacts a long conversation with a real model and asks

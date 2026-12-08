@@ -12,9 +12,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/urmzd/saige/agent/provider/internal/streamcheck"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/streamcheck"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // event renders one Responses API SSE event from its JSON body.

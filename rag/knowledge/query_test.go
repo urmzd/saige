@@ -3,7 +3,7 @@ package knowledge
 import (
 	"testing"
 
-	"github.com/urmzd/saige/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 func TestFactsToStrings(t *testing.T) {

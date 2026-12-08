@@ -17,10 +17,10 @@ import (
 	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/skills"
-	"github.com/urmzd/saige/agent/tui"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/skills"
+	"github.com/urmzd/humagen-sdk/agent/tui"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 //go:embed workbench-skills/*/SKILL.md

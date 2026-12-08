@@ -6,8 +6,8 @@ import (
 	"iter"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // batchStub is a vendor batch provider that is also the provider it

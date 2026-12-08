@@ -5,12 +5,12 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/urmzd/saige/agent/agenttest"
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/provider/router"
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/provider/router"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // dialModel is a scripted provider that declares a catalog model, so dials

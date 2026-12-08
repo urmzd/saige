@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // CreateDocument inserts a document together with all its sections and

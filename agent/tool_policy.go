@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // ToolPolicy selects the tools visible and executable in one model turn.

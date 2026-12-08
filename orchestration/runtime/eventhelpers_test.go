@@ -3,7 +3,7 @@ package runtime_test
 import (
 	"encoding/json"
 
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // decode reads an event's body into T through its JSON, so a test can read a

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/internal/render"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/render"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 func TestSnapshotsPreserveReorderingCompactionAndEveryRenderedFamily(t *testing.T) {

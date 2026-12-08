@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/rag/source"
+	"github.com/urmzd/humagen-sdk/rag/source"
 )
 
 func TestFilesystemSourceModifiedAt(t *testing.T) {

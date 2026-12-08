@@ -6,9 +6,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/session"
-	"github.com/urmzd/saige/orchestration/turn/native"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/session"
+	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
 
 // A host chooses which session verbs a turn with a session is offered. One

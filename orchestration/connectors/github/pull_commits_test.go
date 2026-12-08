@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/github"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/github"
 )
 
 // commitsServer lists n commits of acme/repo#7 in pages of 100. Every third

@@ -3,7 +3,7 @@ package embedderregistry
 import (
 	"context"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // TextEmbedder embeds strings. Every adapter's embedder implements it, for

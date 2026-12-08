@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connectors/internal/sink"
-	"github.com/urmzd/saige/orchestration/deliverystate"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/sink"
+	"github.com/urmzd/humagen-sdk/orchestration/deliverystate"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // memoSurface fails its first create after leaving a memo, and records the

@@ -7,11 +7,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/urmzd/saige/internal/must"
-	"github.com/urmzd/saige/rag"
-	"github.com/urmzd/saige/rag/pgstore"
-	"github.com/urmzd/saige/rag/source"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
+	"github.com/urmzd/humagen-sdk/rag"
+	"github.com/urmzd/humagen-sdk/rag/pgstore"
+	"github.com/urmzd/humagen-sdk/rag/source"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 func TestRagSyncFlagsSource(t *testing.T) {

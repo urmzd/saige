@@ -1,11 +1,11 @@
 // Package workflow runs SAIGE agents as durable workflows on
-// github.com/urmzd/saige/durable. Each model call and tool execution becomes a
+// github.com/urmzd/humagen-sdk/durable. Each model call and tool execution becomes a
 // memoized step: a crashed or restarted worker replays the run to
 // its first unrecorded step instead of repeating (and re-billing) the work.
 //
 // The engine composes any durable ledger and queue. The in-memory pair
 // (ledger.NewMemory, queue.NewMemory) is a complete single-process system;
-// github.com/urmzd/saige/durable/adapters/postgres runs both on Postgres tables the
+// github.com/urmzd/humagen-sdk/durable/adapters/postgres runs both on Postgres tables the
 // host owns. The core agent package never imports this package: it depends
 // only on the types.StepRunner seam.
 //
@@ -29,15 +29,15 @@ import (
 	"reflect"
 	"time"
 
-	dt "github.com/urmzd/saige/durable"
-	"github.com/urmzd/saige/durable/ledger"
-	"github.com/urmzd/saige/durable/queue"
-	"github.com/urmzd/saige/durable/run"
-	"github.com/urmzd/saige/durable/worker"
+	dt "github.com/urmzd/humagen-sdk/durable"
+	"github.com/urmzd/humagen-sdk/durable/ledger"
+	"github.com/urmzd/humagen-sdk/durable/queue"
+	"github.com/urmzd/humagen-sdk/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/worker"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/internal/durablecodec"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/internal/durablecodec"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 var (

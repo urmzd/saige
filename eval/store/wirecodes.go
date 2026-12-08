@@ -1,6 +1,6 @@
 package store
 
-import agenttypes "github.com/urmzd/saige/agent/types"
+import agenttypes "github.com/urmzd/humagen-sdk/agent/types"
 
 // The wire codes of this package's sentinel errors, so errors.Is holds for
 // them after an error crosses a process boundary (see

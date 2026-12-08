@@ -3,12 +3,12 @@ package runtime
 import (
 	"context"
 	"errors"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/session"
+	"github.com/urmzd/humagen-sdk/orchestration/session"
 )
 
 func TestSessionReadRequiresTreeMembershipOrExplicitGrant(t *testing.T) {

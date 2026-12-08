@@ -17,11 +17,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/durable"
-	"github.com/urmzd/saige/durable/adapters/postgres/pgqueue"
-	"github.com/urmzd/saige/durable/ledger"
-	"github.com/urmzd/saige/durable/run"
-	"github.com/urmzd/saige/durable/worker"
+	"github.com/urmzd/humagen-sdk/durable"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgqueue"
+	"github.com/urmzd/humagen-sdk/durable/ledger"
+	"github.com/urmzd/humagen-sdk/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/worker"
 )
 
 // answerGate holds back, on every connection dialed through it, the first

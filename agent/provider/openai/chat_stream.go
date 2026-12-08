@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/openai/openai-go/v3"
-	"github.com/urmzd/saige/agent/provider/internal/streamcheck"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/streamcheck"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // finishRefusal is the finish reason reported for a model refusal.

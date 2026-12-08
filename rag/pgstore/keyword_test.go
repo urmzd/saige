@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/internal/must"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 func TestBuildKeywordSQL(t *testing.T) {

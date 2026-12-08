@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/urmzd/saige/agent/provider/internal/optionscheck"
-	"github.com/urmzd/saige/agent/provider/internal/schemacheck"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/optionscheck"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/schemacheck"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Base is the embeddable part of a decorator around one provider. It

@@ -6,7 +6,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // MarkerResolver decides a pending marker. Renderers that accept one call it

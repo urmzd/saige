@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/agent/workspace"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/workspace"
 )
 
 // SubAgentResult is a detached record of one delegation. Trace uses tree.Print's

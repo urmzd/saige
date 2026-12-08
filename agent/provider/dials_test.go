@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/provider/openai"
-	"github.com/urmzd/saige/agent/provider/wrapper"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/provider/openai"
+	"github.com/urmzd/humagen-sdk/agent/provider/wrapper"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Scenario (d): a model that takes tools on Chat Completions only without

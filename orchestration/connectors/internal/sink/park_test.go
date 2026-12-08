@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/internal/render"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/render"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // A run waiting on a person reads as waiting, in words: the question, what

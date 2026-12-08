@@ -3,7 +3,7 @@ package tree
 import (
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func TestCompactCount(t *testing.T) {

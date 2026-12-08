@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
-	drun "github.com/urmzd/saige/durable/run"
-	"github.com/urmzd/saige/orchestration/attachment"
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/runtime"
-	"github.com/urmzd/saige/orchestration/turn"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	drun "github.com/urmzd/humagen-sdk/durable/run"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/runtime"
+	"github.com/urmzd/humagen-sdk/orchestration/turn"
 )
 
 type ingressOutboxFunc func(context.Context, event.Envelope, drun.Run) error

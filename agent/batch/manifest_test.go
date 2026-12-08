@@ -3,7 +3,7 @@ package batch
 import (
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func TestManifestAndWireIDs(t *testing.T) {

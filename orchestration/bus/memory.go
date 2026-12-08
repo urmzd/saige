@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // Memory is a complete single-process bus: it is what the zero-infrastructure

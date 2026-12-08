@@ -7,13 +7,13 @@ import (
 	"slices"
 	"strings"
 
-	saigetypes "github.com/urmzd/saige/agent/types"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
 
-	"github.com/urmzd/saige/agent/agenttest"
-	"github.com/urmzd/saige/agent/provider/anthropic"
-	"github.com/urmzd/saige/agent/provider/fallback"
-	"github.com/urmzd/saige/agent/provider/openai"
-	"github.com/urmzd/saige/agent/provider/retry"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	"github.com/urmzd/humagen-sdk/agent/provider/anthropic"
+	"github.com/urmzd/humagen-sdk/agent/provider/fallback"
+	"github.com/urmzd/humagen-sdk/agent/provider/openai"
+	"github.com/urmzd/humagen-sdk/agent/provider/retry"
 )
 
 // Provider names a spec may ask for. The set is open: a deployment adds its

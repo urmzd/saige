@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 var (

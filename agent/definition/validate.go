@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Harness groups a definition may name.

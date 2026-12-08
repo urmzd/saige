@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/sandbox/sandbox"
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/sandbox"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 )
 
 func newWorkspace(t *testing.T) workspace.Workspace {

@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // SubmitMode chooses how a message sent during an active run joins it.

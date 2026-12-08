@@ -11,11 +11,11 @@ import (
 	"github.com/openai/openai-go/v3/option"
 	"github.com/openai/openai-go/v3/packages/ssestream"
 	"github.com/openai/openai-go/v3/shared"
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/provider/internal/generate"
-	"github.com/urmzd/saige/agent/provider/internal/streamcheck"
-	"github.com/urmzd/saige/agent/provider/workload"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/generate"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/streamcheck"
+	"github.com/urmzd/humagen-sdk/agent/provider/workload"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // providerName identifies this adapter in errors, the catalog and metrics.

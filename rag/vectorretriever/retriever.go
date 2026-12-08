@@ -5,7 +5,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // VectorRetriever embeds a query and delegates to store.SearchByEmbedding.

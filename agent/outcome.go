@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // maxOutcomeSwitches bounds the model switches one Structured call makes, so

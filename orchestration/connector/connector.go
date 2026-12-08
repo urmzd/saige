@@ -31,8 +31,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // Errors returned by connectors and by the registry.

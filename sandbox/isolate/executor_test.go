@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/sandbox/isolate"
-	"github.com/urmzd/saige/sandbox/isolate/local"
-	"github.com/urmzd/saige/sandbox/runner"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate/local"
+	"github.com/urmzd/humagen-sdk/sandbox/runner"
 )
 
 func TestExecutorRunsShellInALease(t *testing.T) {

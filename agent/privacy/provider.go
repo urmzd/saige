@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/urmzd/saige/agent/provider/wrapper"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/wrapper"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Provider is a decorator that tokenizes every request before it leaves the

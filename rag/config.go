@@ -6,19 +6,19 @@ import (
 	"fmt"
 	"log/slog"
 
-	agenttypes "github.com/urmzd/saige/agent/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
 
-	"github.com/urmzd/saige/rag/bm25retriever"
-	"github.com/urmzd/saige/rag/chunker"
-	"github.com/urmzd/saige/rag/contextassembler"
-	"github.com/urmzd/saige/rag/graphretriever"
-	"github.com/urmzd/saige/rag/hyde"
-	"github.com/urmzd/saige/rag/internal/pipeline"
-	knowledgetypes "github.com/urmzd/saige/rag/knowledge/types"
-	"github.com/urmzd/saige/rag/parentretriever"
-	"github.com/urmzd/saige/rag/reranker"
-	ragtypes "github.com/urmzd/saige/rag/types"
-	"github.com/urmzd/saige/rag/vectorretriever"
+	"github.com/urmzd/humagen-sdk/rag/bm25retriever"
+	"github.com/urmzd/humagen-sdk/rag/chunker"
+	"github.com/urmzd/humagen-sdk/rag/contextassembler"
+	"github.com/urmzd/humagen-sdk/rag/graphretriever"
+	"github.com/urmzd/humagen-sdk/rag/hyde"
+	"github.com/urmzd/humagen-sdk/rag/internal/pipeline"
+	knowledgetypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/rag/parentretriever"
+	"github.com/urmzd/humagen-sdk/rag/reranker"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/vectorretriever"
 )
 
 // Config holds configuration for creating a Pipeline.

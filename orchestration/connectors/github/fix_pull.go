@@ -9,8 +9,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connector"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connector"
 )
 
 // FixPullAPI creates a separate reviewable change, never writing a source or

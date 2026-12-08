@@ -12,9 +12,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connector"
-	"github.com/urmzd/saige/orchestration/connectors/internal/httpjson"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connector"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/httpjson"
 )
 
 // Bounds on each repository page. Follow an item's address for its evidence.

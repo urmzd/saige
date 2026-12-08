@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func BenchmarkAddChild(b *testing.B) {

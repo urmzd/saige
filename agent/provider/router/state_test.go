@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/provider/retry"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/provider/retry"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // scripted answers each call from fail: a nil error streams "ok" from the

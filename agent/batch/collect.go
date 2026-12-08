@@ -1,6 +1,6 @@
 package batch
 
-import "github.com/urmzd/saige/agent/types"
+import "github.com/urmzd/humagen-sdk/agent/types"
 
 // Collect drains a provider stream into a batch result: the part deltas
 // become the assistant message, usage deltas are merged, and the first error

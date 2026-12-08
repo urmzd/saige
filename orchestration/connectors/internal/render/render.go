@@ -52,8 +52,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // DefaultWindow is how many sequence numbers above the mark a document

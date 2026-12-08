@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/sandbox/task"
-	"github.com/urmzd/saige/sandbox/tool"
+	"github.com/urmzd/humagen-sdk/sandbox/task"
+	"github.com/urmzd/humagen-sdk/sandbox/tool"
 )
 
 // DefaultMaxLogBytes caps the logs a Shell tool returns when

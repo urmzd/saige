@@ -7,9 +7,9 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/urmzd/saige/agent/types"
-	kgtypes "github.com/urmzd/saige/rag/knowledge/types"
-	"github.com/urmzd/saige/rag/source/searxng"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	kgtypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/rag/source/searxng"
 )
 
 type searchResultJSON struct {

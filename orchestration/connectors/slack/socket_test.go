@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/urmzd/saige/orchestration/connectors/slack"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/slack"
 )
 
 // fakeSocketSlack is Slack's side of Socket Mode: apps.connections.open

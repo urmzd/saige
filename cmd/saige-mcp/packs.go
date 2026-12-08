@@ -7,12 +7,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	saigemcp "github.com/urmzd/saige/agent/mcp"
-	agenttypes "github.com/urmzd/saige/agent/types"
-	kgtool "github.com/urmzd/saige/rag/knowledge/tool"
-	kgtypes "github.com/urmzd/saige/rag/knowledge/types"
-	"github.com/urmzd/saige/rag/source/searxng"
-	"github.com/urmzd/saige/tools/research"
+	saigemcp "github.com/urmzd/humagen-sdk/agent/mcp"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	kgtool "github.com/urmzd/humagen-sdk/rag/knowledge/tool"
+	kgtypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/rag/source/searxng"
+	"github.com/urmzd/humagen-sdk/tools/research"
 )
 
 // Tool packs.

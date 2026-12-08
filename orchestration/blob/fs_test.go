@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/blob"
-	"github.com/urmzd/saige/orchestration/blob/blobtest"
+	"github.com/urmzd/humagen-sdk/orchestration/blob"
+	"github.com/urmzd/humagen-sdk/orchestration/blob/blobtest"
 )
 
 func newFS(t *testing.T) (*blob.FS, string) {

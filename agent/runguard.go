@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // ErrRunActive means another run is already active on the requested branch

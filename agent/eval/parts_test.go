@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
-	topeval "github.com/urmzd/saige/eval"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	topeval "github.com/urmzd/humagen-sdk/eval"
 )
 
 func partFeed(deltas ...types.Delta) <-chan types.Delta {

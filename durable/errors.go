@@ -3,7 +3,7 @@ package durable
 import (
 	"fmt"
 
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/run"
 )
 
 // NonRetryable marks an error terminal: the failure is recorded (memoized)

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/urmzd/saige/sandbox/isolate"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate"
 )
 
 func fakeInspect(t *testing.T, operation string, answer string) *Driver {

@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/discovery"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/discovery"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func defs(names ...string) []types.ToolDef {

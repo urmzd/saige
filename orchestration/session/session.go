@@ -16,7 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/thread"
+	"github.com/urmzd/humagen-sdk/orchestration/thread"
 )
 
 var (

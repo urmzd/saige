@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // ExperimentSetup is the declarative setup captured before subjects run.

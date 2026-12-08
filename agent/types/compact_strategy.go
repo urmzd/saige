@@ -8,7 +8,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/urmzd/saige/agent/selector/rank"
+	"github.com/urmzd/humagen-sdk/agent/selector/rank"
 )
 
 // CompactEntry is one message of a history under compaction, with where it

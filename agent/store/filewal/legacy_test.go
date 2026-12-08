@@ -8,11 +8,11 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/urmzd/saige/agent/store/filewal"
-	"github.com/urmzd/saige/agent/store/memstore"
-	"github.com/urmzd/saige/agent/store/walrecover"
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/store/filewal"
+	"github.com/urmzd/humagen-sdk/agent/store/memstore"
+	"github.com/urmzd/humagen-sdk/agent/store/walrecover"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // TestLegacyWALMigrate recovers a log the release before typed parts

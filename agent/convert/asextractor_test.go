@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/rag/extractor"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/rag/extractor"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 func TestAsExtractorServesTheRAGRegistry(t *testing.T) {

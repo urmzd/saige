@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // CodeUnknownEndpoint reports a reference to an endpoint the catalog does

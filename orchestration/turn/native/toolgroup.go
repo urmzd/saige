@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	saigetypes "github.com/urmzd/saige/agent/types"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // MCPGroupPrefix marks an entry of Spec.Tools as a tool group: "mcp:urmzd"

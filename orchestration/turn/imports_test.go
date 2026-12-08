@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	module = "github.com/urmzd/saige/orchestration"
-	saige  = "github.com/urmzd/saige"
+	module = "github.com/urmzd/humagen-sdk/orchestration"
+	saige  = "github.com/urmzd/humagen-sdk"
 )
 
 // typeSeam is the part of saige's agent side that every orchestration package may

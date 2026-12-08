@@ -3,7 +3,7 @@
 Agent execution, persistent sessions, knowledge operations, and live evals from the terminal.
 
 ```bash
-go install github.com/urmzd/saige/cmd/saige@latest
+go install github.com/urmzd/humagen-sdk/cmd/saige@latest
 ```
 
 Or use the [install script](../../README.md#installation) for a pre-built binary. Update in place with `saige update`, or check without installing via `saige update --check`. Updates are verified against the release's `SHA256SUMS`.

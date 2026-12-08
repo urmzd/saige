@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func creativity(c types.Creativity) *types.Creativity { return &c }

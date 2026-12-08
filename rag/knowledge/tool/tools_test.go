@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"testing"
 
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/rag/knowledge/tool"
-	kgtypes "github.com/urmzd/saige/rag/knowledge/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/tool"
+	kgtypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // stubGraph is a no-op kgtypes.Graph for asserting tool assembly.

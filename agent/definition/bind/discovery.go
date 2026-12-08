@@ -9,9 +9,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/definition"
-	"github.com/urmzd/saige/agent/discovery"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/definition"
+	"github.com/urmzd/humagen-sdk/agent/discovery"
 )
 
 // bindDiscovery adds discover and load to an agent that holds tools back

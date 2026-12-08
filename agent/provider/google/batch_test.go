@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/batch"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/batch"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 func redirectTo(t *testing.T, srv *httptest.Server) *http.Client {

@@ -14,10 +14,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	pgxvector "github.com/pgvector/pgvector-go/pgx"
 
-	"github.com/urmzd/saige/internal/must"
-	"github.com/urmzd/saige/rag/extractor"
-	"github.com/urmzd/saige/rag/internal/pipeline"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
+	"github.com/urmzd/humagen-sdk/rag/extractor"
+	"github.com/urmzd/humagen-sdk/rag/internal/pipeline"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // indexOnlyPool opens a second pool on the test database whose sessions

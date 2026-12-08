@@ -10,11 +10,11 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/agenttest"
-	"github.com/urmzd/saige/agent/provider/ollama"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	"github.com/urmzd/humagen-sdk/agent/provider/ollama"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // TestAgentToolChoiceThroughOllama checks that a tool choice set on the agent

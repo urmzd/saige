@@ -15,10 +15,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/harness"
-	"github.com/urmzd/saige/eval/store"
-	"github.com/urmzd/saige/eval/store/filestore"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/harness"
+	"github.com/urmzd/humagen-sdk/eval/store"
+	"github.com/urmzd/humagen-sdk/eval/store/filestore"
 )
 
 func TestEvalRunRecordsToStore(t *testing.T) {

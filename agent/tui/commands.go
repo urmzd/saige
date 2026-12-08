@@ -12,7 +12,7 @@ import (
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
 	terminalANSI "github.com/charmbracelet/x/ansi"
-	agentsdk "github.com/urmzd/saige/agent"
+	agentsdk "github.com/urmzd/humagen-sdk/agent"
 )
 
 // CommandMenu suggests and resolves explicit slash input locally.

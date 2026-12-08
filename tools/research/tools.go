@@ -3,9 +3,9 @@
 package research
 
 import (
-	agenttypes "github.com/urmzd/saige/agent/types"
-	kgtypes "github.com/urmzd/saige/rag/knowledge/types"
-	"github.com/urmzd/saige/rag/source/searxng"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	kgtypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/rag/source/searxng"
 )
 
 // Argument names shared by the research tools.

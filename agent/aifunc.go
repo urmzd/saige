@@ -11,7 +11,7 @@ import (
 	"strings"
 	"text/template"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // AIConfig configures an AIFunc.

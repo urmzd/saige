@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/durable"
-	"github.com/urmzd/saige/durable/ledger"
-	"github.com/urmzd/saige/durable/queue"
-	"github.com/urmzd/saige/durable/run"
-	"github.com/urmzd/saige/durable/worker"
+	"github.com/urmzd/humagen-sdk/durable"
+	"github.com/urmzd/humagen-sdk/durable/ledger"
+	"github.com/urmzd/humagen-sdk/durable/queue"
+	"github.com/urmzd/humagen-sdk/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/worker"
 )
 
 // Regression: review finding — parked runs must never burn retry budget.

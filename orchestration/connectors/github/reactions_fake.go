@@ -3,7 +3,7 @@ package github
 import (
 	"context"
 	"fmt"
-	"github.com/urmzd/saige/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
 	"slices"
 )
 

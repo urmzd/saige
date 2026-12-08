@@ -11,8 +11,8 @@ import (
 
 	"github.com/openai/openai-go/v3/auth"
 	"github.com/openai/openai-go/v3/option"
-	"github.com/urmzd/saige/agent/provider/workload"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/workload"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // DefaultBaseURL is OpenAI's own API address.

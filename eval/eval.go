@@ -30,7 +30,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // AnnotationSubjectError is the annotation key [PopulateAll] sets, as a JSON

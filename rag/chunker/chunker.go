@@ -8,8 +8,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	"github.com/urmzd/saige/rag/tokenizer"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/tokenizer"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // Config holds recursive chunker parameters.

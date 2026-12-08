@@ -9,7 +9,7 @@ import (
 
 	pgvector "github.com/pgvector/pgvector-go"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // searchProjectionSQL is the column list and joins shared by vector and

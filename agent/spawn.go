@@ -8,9 +8,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/agent/workspace"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/workspace"
 )
 
 // SubAgentMode selects how a parent runs a sub-agent.

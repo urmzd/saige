@@ -12,14 +12,14 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	agentsdk "github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/definition"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/cmd/internal/agenthost"
-	"github.com/urmzd/saige/tools"
-	"github.com/urmzd/saige/tools/exec"
-	"github.com/urmzd/saige/tools/fetch"
-	"github.com/urmzd/saige/tools/fs"
+	agentsdk "github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/definition"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/cmd/internal/agenthost"
+	"github.com/urmzd/humagen-sdk/tools"
+	"github.com/urmzd/humagen-sdk/tools/exec"
+	"github.com/urmzd/humagen-sdk/tools/fetch"
+	"github.com/urmzd/humagen-sdk/tools/fs"
 )
 
 func newServeCmd(ctx context.Context) *cobra.Command {

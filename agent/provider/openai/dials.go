@@ -1,6 +1,6 @@
 package openai
 
-import "github.com/urmzd/saige/agent/types"
+import "github.com/urmzd/humagen-sdk/agent/types"
 
 var (
 	_ types.DialSurfaceReporter = (*Adapter)(nil)

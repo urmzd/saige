@@ -14,12 +14,12 @@ import (
 	"github.com/spf13/cobra"
 	"go.yaml.in/yaml/v3"
 
-	"github.com/urmzd/saige/agent/definition"
-	"github.com/urmzd/saige/agent/provider"
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/skills"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/tools"
+	"github.com/urmzd/humagen-sdk/agent/definition"
+	"github.com/urmzd/humagen-sdk/agent/provider"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/skills"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/tools"
 )
 
 // Harnesses saige exports to and launches.

@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // JSON Schema keywords ParseInputSchema reads.

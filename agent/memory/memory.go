@@ -23,8 +23,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/agent/privacy"
-	"github.com/urmzd/saige/agent/selector/rank"
+	"github.com/urmzd/humagen-sdk/agent/privacy"
+	"github.com/urmzd/humagen-sdk/agent/selector/rank"
 )
 
 var (

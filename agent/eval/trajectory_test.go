@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	topeval "github.com/urmzd/saige/eval"
+	topeval "github.com/urmzd/humagen-sdk/eval"
 )
 
 func trajectoryObs(t *testing.T, calls ...ToolCallRecord) topeval.Observation {

@@ -5,8 +5,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/urmzd/saige/agent/provider/wrapper"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/wrapper"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Route locks. A lock keeps the session on the profile that served the

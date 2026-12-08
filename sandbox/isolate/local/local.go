@@ -28,9 +28,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/sandbox/internal/procgroup"
-	"github.com/urmzd/saige/sandbox/isolate"
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/internal/procgroup"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 )
 
 // killGrace is how long a timed-out command's processes have between

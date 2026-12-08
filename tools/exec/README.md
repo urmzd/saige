@@ -3,7 +3,7 @@
 A `bash` tool and an `execute_code` tool that run commands behind a `Sandbox`, under a command, environment, and network policy, and always behind an approval marker.
 
 ```go
-import "github.com/urmzd/saige/tools/exec"
+import "github.com/urmzd/humagen-sdk/tools/exec"
 
 sb, err := exec.NewSubprocess(exec.NoNetwork())                 // sandbox-exec on macOS, unshare on Linux
 bash, err := exec.NewBashTool(sb, "/path/to/workspace", exec.DefaultPolicy())

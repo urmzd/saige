@@ -3,9 +3,9 @@ package memstore_test
 import (
 	"testing"
 
-	"github.com/urmzd/saige/eval/store"
-	"github.com/urmzd/saige/eval/store/memstore"
-	"github.com/urmzd/saige/eval/store/storetest"
+	"github.com/urmzd/humagen-sdk/eval/store"
+	"github.com/urmzd/humagen-sdk/eval/store/memstore"
+	"github.com/urmzd/humagen-sdk/eval/store/storetest"
 )
 
 func TestConformance(t *testing.T) {

@@ -3,7 +3,7 @@ package embedderregistry
 import (
 	"context"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // PurposeRouter is a VariantEmbedder that sends search queries to one

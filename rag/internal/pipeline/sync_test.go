@@ -10,10 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/rag/internal/pipeline"
-	"github.com/urmzd/saige/rag/memstore"
-	"github.com/urmzd/saige/rag/source"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/internal/pipeline"
+	"github.com/urmzd/humagen-sdk/rag/memstore"
+	"github.com/urmzd/humagen-sdk/rag/source"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // listSource returns a fixed listing.

@@ -8,9 +8,9 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/agenttest"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func TestLocalCommandRunsWithoutOpeningAgent(t *testing.T) {

@@ -6,11 +6,11 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/definition"
-	"github.com/urmzd/saige/agent/discovery"
-	"github.com/urmzd/saige/agent/skills"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/definition"
+	"github.com/urmzd/humagen-sdk/agent/discovery"
+	"github.com/urmzd/humagen-sdk/agent/skills"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // bindSkills binds the definition's skills by mode:

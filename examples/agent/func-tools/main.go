@@ -15,9 +15,9 @@ import (
 	"os"
 	"strings"
 
-	agentsdk "github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/provider/openai"
-	"github.com/urmzd/saige/agent/types"
+	agentsdk "github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/provider/openai"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Inventory is the host dependency the tools share.

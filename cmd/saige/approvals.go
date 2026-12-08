@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/cmd/internal/approvals"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/cmd/internal/approvals"
 )
 
 func newApprovalsCmd() *cobra.Command {

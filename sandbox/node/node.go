@@ -7,8 +7,8 @@ package node
 import (
 	"context"
 
-	"github.com/urmzd/saige/sandbox/sandbox"
-	"github.com/urmzd/saige/sandbox/task"
+	"github.com/urmzd/humagen-sdk/sandbox/sandbox"
+	"github.com/urmzd/humagen-sdk/sandbox/task"
 )
 
 // Health is a node's reported condition.

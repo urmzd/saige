@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // SchemaVersion is the major version of the catalog file format this package

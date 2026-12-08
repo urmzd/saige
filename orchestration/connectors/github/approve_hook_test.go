@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connector"
-	"github.com/urmzd/saige/orchestration/deliverystate"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connector"
+	"github.com/urmzd/humagen-sdk/orchestration/deliverystate"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // approvalCase is an open pull request whose host plans an approval in Review.

@@ -3,7 +3,7 @@ package openai
 import (
 	"context"
 	"fmt"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/internal/must"
 	"net/http"
 	"net/http/httptest"
 	"strings"

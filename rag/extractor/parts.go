@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/rag/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // One extractor registry serves both sides of the SDK. Auto turns raw bytes

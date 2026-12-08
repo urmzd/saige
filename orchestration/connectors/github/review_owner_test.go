@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/internal/render"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/render"
 )
 
 // Recovery takes a review as the app's own only when the app's bot account

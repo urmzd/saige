@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/durable/replay"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/replay"
+	"github.com/urmzd/humagen-sdk/durable/run"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // attempt opens one workflow attempt of run id by hand, the way a worker

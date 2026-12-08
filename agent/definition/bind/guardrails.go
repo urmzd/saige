@@ -3,11 +3,11 @@ package bind
 import (
 	"fmt"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/definition"
-	"github.com/urmzd/saige/agent/guardrail"
-	"github.com/urmzd/saige/agent/privacy"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/definition"
+	"github.com/urmzd/humagen-sdk/agent/guardrail"
+	"github.com/urmzd/humagen-sdk/agent/privacy"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // bindGuardrails builds the named built-in guardrails. A classifier runs

@@ -1,8 +1,8 @@
 package provider
 
 import (
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // withDials resolves cfg's dial layers and checks them against the model

@@ -7,13 +7,13 @@
     &middot;
     <a href="https://docs.urmzd.com/saige/">Documentation</a>
     &middot;
-    <a href="https://pkg.go.dev/github.com/urmzd/saige">Go Docs</a>
+    <a href="https://pkg.go.dev/github.com/urmzd/humagen-sdk">Go Docs</a>
   </p>
 </p>
 
 <p align="center">
   <a href="https://github.com/urmzd/humagen-sdk/actions/workflows/ci.yml"><img src="https://github.com/urmzd/humagen-sdk/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://pkg.go.dev/github.com/urmzd/saige"><img src="https://pkg.go.dev/badge/github.com/urmzd/saige.svg" alt="Go Reference"></a>
+  <a href="https://pkg.go.dev/github.com/urmzd/humagen-sdk"><img src="https://pkg.go.dev/badge/github.com/urmzd/humagen-sdk.svg" alt="Go Reference"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="License"></a>
 </p>
 
@@ -78,8 +78,8 @@ curl -fsSL https://raw.githubusercontent.com/urmzd/humagen-sdk/main/install.sh |
 Or build from source:
 
 ```bash
-go install github.com/urmzd/saige/cmd/saige@latest
-go install github.com/urmzd/saige/cmd/saige-mcp@latest
+go install github.com/urmzd/humagen-sdk/cmd/saige@latest
+go install github.com/urmzd/humagen-sdk/cmd/saige-mcp@latest
 ```
 
 Each release also attaches Windows amd64 builds and a `SHA256SUMS` file. Update an installed CLI with `saige update` (`saige update --check` only reports).
@@ -87,7 +87,7 @@ Each release also attaches Windows amd64 builds and a `SHA256SUMS` file. Update 
 ### Library
 
 ```bash
-go get github.com/urmzd/saige
+go get github.com/urmzd/humagen-sdk
 ```
 
 ## Quick Start
@@ -121,9 +121,9 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/provider/preset"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/provider/preset"
 )
 
 func main() {
@@ -201,10 +201,10 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/provider/preset"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/provider/preset"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 type WeatherIn struct {
@@ -253,10 +253,10 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/provider/preset"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/provider/preset"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 type Triage struct {
@@ -330,13 +330,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/urmzd/saige/agent/provider/ollama"
-	"github.com/urmzd/saige/postgres"
-	"github.com/urmzd/saige/rag"
-	"github.com/urmzd/saige/rag/embedderregistry"
-	"github.com/urmzd/saige/rag/extractor"
-	"github.com/urmzd/saige/rag/pgstore"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/ollama"
+	"github.com/urmzd/humagen-sdk/postgres"
+	"github.com/urmzd/humagen-sdk/rag"
+	"github.com/urmzd/humagen-sdk/rag/embedderregistry"
+	"github.com/urmzd/humagen-sdk/rag/extractor"
+	"github.com/urmzd/humagen-sdk/rag/pgstore"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 const dsn = "postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable"
@@ -402,7 +402,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Documentation
 
 - [Humagen SDK documentation](https://docs.urmzd.com/saige/) · [All guides and decisions](docs/guide-index.md)
-- [Go API reference](https://pkg.go.dev/github.com/urmzd/saige)
+- [Go API reference](https://pkg.go.dev/github.com/urmzd/humagen-sdk)
 - [agent](agent/README.md): adapters, deltas, tools, sub-agents, conversation tree, testing
 - [rag](rag/README.md): chunking, retrieval, reranking, HyDE, tool bindings
 - [rag/knowledge](rag/knowledge/README.md): knowledge graph backend

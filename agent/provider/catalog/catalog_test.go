@@ -3,8 +3,8 @@ package catalog
 import (
 	"testing"
 
-	"github.com/urmzd/saige/agent/registry"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/registry"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func TestLookupMatchesLongestPrefix(t *testing.T) {

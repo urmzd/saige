@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/agent/provider"
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/provider/preset"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/provider/preset"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // serve runs one request and returns the serving entry's model, or the

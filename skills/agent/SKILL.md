@@ -15,10 +15,10 @@ A catalog preset builds the adapters. `default` serves the cheapest model of eac
 
 ```go
 import (
-    "github.com/urmzd/saige/agent"
-    "github.com/urmzd/saige/agent/provider/catalog"
-    "github.com/urmzd/saige/agent/provider/preset"
-    "github.com/urmzd/saige/agent/types"
+    "github.com/urmzd/humagen-sdk/agent"
+    "github.com/urmzd/humagen-sdk/agent/provider/catalog"
+    "github.com/urmzd/humagen-sdk/agent/provider/preset"
+    "github.com/urmzd/humagen-sdk/agent/types"
 )
 
 bundle, err := preset.Build(ctx, catalog.Default(), "default", nil, preset.Options{})
@@ -50,7 +50,7 @@ if err := stream.Wait(); err != nil {
 Every constructor takes a `Config` and options and returns an error. Types that own resources (bundles, routers, MCP pools, stores) close with `Close(ctx)`; `types.CloseProvider(ctx, p)` closes a provider stack that owns any.
 
 ```go
-import "github.com/urmzd/saige/agent/provider/ollama"
+import "github.com/urmzd/humagen-sdk/agent/provider/ollama"
 
 adapter, err := ollama.New(ollama.Config{Host: "http://localhost:11434", Model: "qwen3.5:4b"})
 if err != nil {

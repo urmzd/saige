@@ -10,7 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/urmzd/saige/agent/skills"
+	"github.com/urmzd/humagen-sdk/agent/skills"
 )
 
 // Formats saige import reads.

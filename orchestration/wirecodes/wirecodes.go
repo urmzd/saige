@@ -6,37 +6,37 @@
 // saige's types. Import this package for its side effect wherever orchestration
 // errors reach an agent's errors or a client:
 //
-//	import _ "github.com/urmzd/saige/orchestration/wirecodes"
+//	import _ "github.com/urmzd/humagen-sdk/orchestration/wirecodes"
 //
 // Codes are part of the wire contract: a change is a breaking change for
 // every process that exchanges errors.
 package wirecodes
 
 import (
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/attachment"
-	attachmentintake "github.com/urmzd/saige/orchestration/attachment/intake"
-	attachmentresolve "github.com/urmzd/saige/orchestration/attachment/resolve"
-	"github.com/urmzd/saige/orchestration/blob"
-	"github.com/urmzd/saige/orchestration/bus"
-	"github.com/urmzd/saige/orchestration/connector"
-	"github.com/urmzd/saige/orchestration/connectors/cron"
-	"github.com/urmzd/saige/orchestration/connectors/github"
-	"github.com/urmzd/saige/orchestration/credential"
-	"github.com/urmzd/saige/orchestration/definition"
-	"github.com/urmzd/saige/orchestration/egress"
-	"github.com/urmzd/saige/orchestration/event"
-	eventlegacy "github.com/urmzd/saige/orchestration/event/legacy"
-	"github.com/urmzd/saige/orchestration/isolation"
-	"github.com/urmzd/saige/orchestration/membership"
-	"github.com/urmzd/saige/orchestration/runtime"
-	"github.com/urmzd/saige/orchestration/session"
-	"github.com/urmzd/saige/orchestration/signature"
-	"github.com/urmzd/saige/orchestration/thread"
-	"github.com/urmzd/saige/orchestration/turn"
-	turnnative "github.com/urmzd/saige/orchestration/turn/native"
-	turnsandbox "github.com/urmzd/saige/orchestration/turn/sandbox"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment"
+	attachmentintake "github.com/urmzd/humagen-sdk/orchestration/attachment/intake"
+	attachmentresolve "github.com/urmzd/humagen-sdk/orchestration/attachment/resolve"
+	"github.com/urmzd/humagen-sdk/orchestration/blob"
+	"github.com/urmzd/humagen-sdk/orchestration/bus"
+	"github.com/urmzd/humagen-sdk/orchestration/connector"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/cron"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/github"
+	"github.com/urmzd/humagen-sdk/orchestration/credential"
+	"github.com/urmzd/humagen-sdk/orchestration/definition"
+	"github.com/urmzd/humagen-sdk/orchestration/egress"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	eventlegacy "github.com/urmzd/humagen-sdk/orchestration/event/legacy"
+	"github.com/urmzd/humagen-sdk/orchestration/isolation"
+	"github.com/urmzd/humagen-sdk/orchestration/membership"
+	"github.com/urmzd/humagen-sdk/orchestration/runtime"
+	"github.com/urmzd/humagen-sdk/orchestration/session"
+	"github.com/urmzd/humagen-sdk/orchestration/signature"
+	"github.com/urmzd/humagen-sdk/orchestration/thread"
+	"github.com/urmzd/humagen-sdk/orchestration/turn"
+	turnnative "github.com/urmzd/humagen-sdk/orchestration/turn/native"
+	turnsandbox "github.com/urmzd/humagen-sdk/orchestration/turn/sandbox"
 )
 
 func init() {

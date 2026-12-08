@@ -11,10 +11,10 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/durable/adapters/postgres/internal/pgident"
-	"github.com/urmzd/saige/durable/adapters/postgres/pgkit"
-	"github.com/urmzd/saige/durable/queue"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/internal/pgident"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgkit"
+	"github.com/urmzd/humagen-sdk/durable/queue"
+	"github.com/urmzd/humagen-sdk/durable/run"
 )
 
 // deltaReadBatch is how many rows a Watch pulls per catch-up query.

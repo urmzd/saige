@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"iter"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Batch is the conversion decorator of a batch provider. Submit plans every

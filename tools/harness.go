@@ -28,11 +28,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/agent/workspace"
-	"github.com/urmzd/saige/tools/exec"
-	"github.com/urmzd/saige/tools/fetch"
-	"github.com/urmzd/saige/tools/fs"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/workspace"
+	"github.com/urmzd/humagen-sdk/tools/exec"
+	"github.com/urmzd/humagen-sdk/tools/fetch"
+	"github.com/urmzd/humagen-sdk/tools/fs"
 )
 
 // Group is a set of harness tools enabled together.

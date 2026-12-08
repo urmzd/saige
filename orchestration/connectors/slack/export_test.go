@@ -1,6 +1,6 @@
 package slack
 
-import "github.com/urmzd/saige/orchestration/attachment/intake"
+import "github.com/urmzd/humagen-sdk/orchestration/attachment/intake"
 
 // UseFetcher swaps the connector's file fetcher, so a test can serve files
 // from loopback. The host and credential policies it would have used are

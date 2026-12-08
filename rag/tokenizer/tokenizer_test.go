@@ -3,7 +3,7 @@ package tokenizer_test
 import (
 	"testing"
 
-	"github.com/urmzd/saige/rag/tokenizer"
+	"github.com/urmzd/humagen-sdk/rag/tokenizer"
 )
 
 func TestNewEncoding(t *testing.T) {

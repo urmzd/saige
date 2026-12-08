@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/internal/must"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // TestStoreScopeTimeAndSources covers scope isolation, the effective time

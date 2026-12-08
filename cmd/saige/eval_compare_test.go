@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/store"
-	"github.com/urmzd/saige/eval/store/filestore"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/store"
+	"github.com/urmzd/humagen-sdk/eval/store/filestore"
 )
 
 var updateGolden = flag.Bool("update", false, "rewrite golden files")

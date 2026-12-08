@@ -13,12 +13,12 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/attachment/intake"
-	"github.com/urmzd/saige/orchestration/blob"
-	"github.com/urmzd/saige/orchestration/connectors"
-	"github.com/urmzd/saige/orchestration/connectors/github"
-	"github.com/urmzd/saige/orchestration/connectors/mention"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment/intake"
+	"github.com/urmzd/humagen-sdk/orchestration/blob"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/github"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/mention"
 )
 
 const (

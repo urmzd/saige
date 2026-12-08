@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func TestMessageRoundTrip(t *testing.T) {

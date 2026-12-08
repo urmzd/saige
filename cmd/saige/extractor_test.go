@@ -7,11 +7,11 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/urmzd/saige/agent/agenttest"
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/rag"
-	"github.com/urmzd/saige/rag/embedderregistry"
-	"github.com/urmzd/saige/rag/knowledge"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/rag"
+	"github.com/urmzd/humagen-sdk/rag/embedderregistry"
+	"github.com/urmzd/humagen-sdk/rag/knowledge"
 )
 
 func TestParseExtraction(t *testing.T) {

@@ -16,12 +16,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/agent/memory"
-	"github.com/urmzd/saige/agent/memory/memorytest"
-	agentpg "github.com/urmzd/saige/agent/pgstore"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
-	"github.com/urmzd/saige/postgres"
+	"github.com/urmzd/humagen-sdk/agent/memory"
+	"github.com/urmzd/humagen-sdk/agent/memory/memorytest"
+	agentpg "github.com/urmzd/humagen-sdk/agent/pgstore"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
+	"github.com/urmzd/humagen-sdk/postgres"
 )
 
 const embDim = 768

@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"strings"
 
-	sdef "github.com/urmzd/saige/agent/definition"
+	sdef "github.com/urmzd/humagen-sdk/agent/definition"
 
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/turn"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/turn"
 )
 
 // Providers every flow knows. A deployment adds its own (Checks.Providers).

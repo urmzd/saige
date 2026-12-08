@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/urmzd/saige/durable"
-	"github.com/urmzd/saige/durable/run"
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/session"
-	"github.com/urmzd/saige/orchestration/thread"
+	"github.com/urmzd/humagen-sdk/durable"
+	"github.com/urmzd/humagen-sdk/durable/run"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/session"
+	"github.com/urmzd/humagen-sdk/orchestration/thread"
 )
 
 const sessionListenPrefix = "orchestration.session.listen."

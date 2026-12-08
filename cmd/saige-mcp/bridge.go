@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	saigemcp "github.com/urmzd/saige/agent/mcp"
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/cmd/internal/approvals"
+	saigemcp "github.com/urmzd/humagen-sdk/agent/mcp"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/cmd/internal/approvals"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )

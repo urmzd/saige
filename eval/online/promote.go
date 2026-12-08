@@ -9,8 +9,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/urmzd/saige/agent/privacy"
-	"github.com/urmzd/saige/eval"
+	"github.com/urmzd/humagen-sdk/agent/privacy"
+	"github.com/urmzd/humagen-sdk/eval"
 )
 
 // Annotations a promoted case carries.

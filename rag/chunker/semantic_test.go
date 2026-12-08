@@ -5,8 +5,8 @@ import (
 	"math"
 	"testing"
 
-	"github.com/urmzd/saige/rag/chunker"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/chunker"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // mockEmbedder returns predictable embeddings: alternating similar/dissimilar.

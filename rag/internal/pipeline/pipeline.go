@@ -23,10 +23,10 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/urmzd/saige/rag/fusion"
-	"github.com/urmzd/saige/rag/internal/textclean"
-	knowledgetypes "github.com/urmzd/saige/rag/knowledge/types"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/fusion"
+	"github.com/urmzd/humagen-sdk/rag/internal/textclean"
+	knowledgetypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // Config holds the pipeline's dependencies.

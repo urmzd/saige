@@ -14,10 +14,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/durable/adapters/postgres/pgledger"
-	"github.com/urmzd/saige/durable/ledger"
-	"github.com/urmzd/saige/durable/ledger/ledgertest"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgledger"
+	"github.com/urmzd/humagen-sdk/durable/ledger"
+	"github.com/urmzd/humagen-sdk/durable/ledger/ledgertest"
+	"github.com/urmzd/humagen-sdk/durable/run"
 )
 
 // The integration harness owns all DDL: it applies pgledger.RecommendedDDL

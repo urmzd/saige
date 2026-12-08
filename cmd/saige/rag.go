@@ -11,12 +11,12 @@ import (
 	"sync"
 
 	"github.com/spf13/cobra"
-	"github.com/urmzd/saige/agent/convert"
-	"github.com/urmzd/saige/agent/tui"
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/rag"
-	"github.com/urmzd/saige/rag/extractor"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/agent/convert"
+	"github.com/urmzd/humagen-sdk/agent/tui"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/rag"
+	"github.com/urmzd/humagen-sdk/rag/extractor"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // ingestMIME is the MIME type of a file to ingest, from its extension:

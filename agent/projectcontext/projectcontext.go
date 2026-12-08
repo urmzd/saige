@@ -34,7 +34,7 @@ import (
 	"io/fs"
 	"sort"
 
-	"github.com/urmzd/saige/agent/skills"
+	"github.com/urmzd/humagen-sdk/agent/skills"
 )
 
 // Format is the convention a file follows.

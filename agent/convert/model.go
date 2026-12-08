@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Default prompts of the model converters. They are part of each

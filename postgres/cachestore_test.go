@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/cache/memcache"
-	"github.com/urmzd/saige/agent/notify"
-	"github.com/urmzd/saige/agent/provider/cache"
-	"github.com/urmzd/saige/agent/toolcache"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/cache/memcache"
+	"github.com/urmzd/humagen-sdk/agent/notify"
+	"github.com/urmzd/humagen-sdk/agent/provider/cache"
+	"github.com/urmzd/humagen-sdk/agent/toolcache"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func TestCacheStoreTTL(t *testing.T) {

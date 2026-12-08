@@ -11,7 +11,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // DefaultBuffer is the per-subscriber channel capacity Hub uses when none is

@@ -3,8 +3,8 @@ package blob_test
 import (
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/blob"
-	"github.com/urmzd/saige/orchestration/blob/blobtest"
+	"github.com/urmzd/humagen-sdk/orchestration/blob"
+	"github.com/urmzd/humagen-sdk/orchestration/blob/blobtest"
 )
 
 func TestMemorySatisfiesTheStoreContract(t *testing.T) {

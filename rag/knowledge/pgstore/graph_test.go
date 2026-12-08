@@ -14,9 +14,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	pgxvector "github.com/pgvector/pgvector-go/pgx"
 
-	"github.com/urmzd/saige/internal/must"
-	"github.com/urmzd/saige/rag/knowledge/internal/engine"
-	"github.com/urmzd/saige/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/internal/engine"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // scriptedExtractor returns a fixed extraction per episode body.

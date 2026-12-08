@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // MaxIterPolicy chooses what a run does when it reaches a step limit with

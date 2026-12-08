@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Layer names where an effective option came from, lowest precedence first.

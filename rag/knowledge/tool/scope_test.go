@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/rag/knowledge/tool"
-	kgtypes "github.com/urmzd/saige/rag/knowledge/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/tool"
+	kgtypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // recordingGraph records the options and inputs the tools pass.

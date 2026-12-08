@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/urmzd/saige/agent/registry"
+	"github.com/urmzd/humagen-sdk/agent/registry"
 )
 
 // ConfigOption customizes LoadConfig.

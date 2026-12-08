@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/agent/workspace"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/workspace"
 )
 
 // externalize stores the media bytes of msg in the agent's workspace before

@@ -9,8 +9,8 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connectors/internal/httpjson"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/httpjson"
 )
 
 // CanWrite asks GitHub for effective repository permission, rather than trusting

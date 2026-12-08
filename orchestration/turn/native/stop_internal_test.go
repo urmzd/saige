@@ -4,8 +4,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	saige "github.com/urmzd/saige/agent"
-	saigetypes "github.com/urmzd/saige/agent/types"
+	saige "github.com/urmzd/humagen-sdk/agent"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // saige refuses to wrap up some streams (a remote one, a replayed one, one

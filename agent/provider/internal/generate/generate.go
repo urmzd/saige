@@ -6,7 +6,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Result is the text of a single-turn response with its merged usage.

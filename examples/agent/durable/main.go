@@ -28,14 +28,14 @@ import (
 	"path/filepath"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/urmzd/saige/durable/adapters/postgres/pgledger"
-	"github.com/urmzd/saige/durable/adapters/postgres/pgqueue"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgledger"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgqueue"
 
-	agentsdk "github.com/urmzd/saige/agent"
-	workflow "github.com/urmzd/saige/agent/durable/workflow"
-	"github.com/urmzd/saige/agent/durable/local"
-	"github.com/urmzd/saige/agent/provider/ollama"
-	"github.com/urmzd/saige/agent/types"
+	agentsdk "github.com/urmzd/humagen-sdk/agent"
+	workflow "github.com/urmzd/humagen-sdk/agent/durable/workflow"
+	"github.com/urmzd/humagen-sdk/agent/durable/local"
+	"github.com/urmzd/humagen-sdk/agent/provider/ollama"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // newAgent builds a fresh agent, tree and budget. Both engines call it again

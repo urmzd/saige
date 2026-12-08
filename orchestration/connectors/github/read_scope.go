@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connector"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connector"
 )
 
 // ReadError is the refusal of a cross-source read: a read of a repository

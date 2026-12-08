@@ -6,8 +6,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
-	topeval "github.com/urmzd/saige/eval"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	topeval "github.com/urmzd/humagen-sdk/eval"
 )
 
 // AgentRun is everything an agent eval needs from one drained delta stream.

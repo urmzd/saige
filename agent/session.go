@@ -6,8 +6,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Session represents a serializable agent conversation state.

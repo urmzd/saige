@@ -38,10 +38,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/agent/provider/internal/optionscheck"
-	"github.com/urmzd/saige/agent/provider/internal/schemacheck"
-	"github.com/urmzd/saige/agent/provider/wrapper"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/optionscheck"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/schemacheck"
+	"github.com/urmzd/humagen-sdk/agent/provider/wrapper"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Buckets is the resolution of an assignment: a key hashes to one of this

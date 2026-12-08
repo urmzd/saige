@@ -7,13 +7,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/durable/ledger"
-	"github.com/urmzd/saige/durable/queue"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/ledger"
+	"github.com/urmzd/humagen-sdk/durable/queue"
+	"github.com/urmzd/humagen-sdk/durable/run"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/durable/internal/legacyrun"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/durable/internal/legacyrun"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 const legacyDir = "../../internal/testdata/legacy/durable/"

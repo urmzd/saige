@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/urmzd/saige/rag/chunker"
-	"github.com/urmzd/saige/rag/memstore"
-	"github.com/urmzd/saige/rag/parentretriever"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/chunker"
+	"github.com/urmzd/humagen-sdk/rag/memstore"
+	"github.com/urmzd/humagen-sdk/rag/parentretriever"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 type mockRetriever struct {

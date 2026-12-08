@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/notify"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/notify"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func TestAwaitWithoutNotifier(t *testing.T) {

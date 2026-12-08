@@ -16,9 +16,9 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 
-	"github.com/urmzd/saige/orchestration/isolation"
+	"github.com/urmzd/humagen-sdk/orchestration/isolation"
 )
 
 // Leaser starts host-process instances under Dir (a temporary directory

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // dialRecord is one compiled (model, dials) pair in the dials golden file.

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	ragtypes "github.com/urmzd/saige/rag/types"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // SyncSource reconciles src with the store by source URI; see

@@ -10,7 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/urmzd/saige/agent/skills"
+	"github.com/urmzd/humagen-sdk/agent/skills"
 )
 
 // ProjectionFormat identifies the program that reads generated guidance.

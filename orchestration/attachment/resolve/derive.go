@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	types "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/orchestration/attachment"
-	"github.com/urmzd/saige/orchestration/blob"
+	types "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment"
+	"github.com/urmzd/humagen-sdk/orchestration/blob"
 )
 
 // Input is one file as an Ingestor sees it.

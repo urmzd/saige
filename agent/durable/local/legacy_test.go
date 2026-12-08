@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/durable/internal/legacyrun"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/durable/internal/legacyrun"
 )
 
 // TestLegacyJournalResumes resumes a run the release before typed parts

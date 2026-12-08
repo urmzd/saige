@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/rag/contextassembler"
-	"github.com/urmzd/saige/rag/internal/pipeline"
-	"github.com/urmzd/saige/rag/memstore"
-	"github.com/urmzd/saige/rag/reranker"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/contextassembler"
+	"github.com/urmzd/humagen-sdk/rag/internal/pipeline"
+	"github.com/urmzd/humagen-sdk/rag/memstore"
+	"github.com/urmzd/humagen-sdk/rag/reranker"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 type failingReranker struct{}

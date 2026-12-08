@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 )
 
 func TestLocalRoundTrip(t *testing.T) {

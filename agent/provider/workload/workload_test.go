@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/provider/workload"
-	"github.com/urmzd/saige/agent/provider/workload/workloadtest"
+	"github.com/urmzd/humagen-sdk/agent/provider/workload"
+	"github.com/urmzd/humagen-sdk/agent/provider/workload/workloadtest"
 )
 
 func TestGCPSourceAsksForTheAudienceWithEmail(t *testing.T) {

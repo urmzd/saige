@@ -10,11 +10,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/agent/workspace"
-	"github.com/urmzd/saige/internal/must"
-	"github.com/urmzd/saige/tools"
-	"github.com/urmzd/saige/tools/exec"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/workspace"
+	"github.com/urmzd/humagen-sdk/internal/must"
+	"github.com/urmzd/humagen-sdk/tools"
+	"github.com/urmzd/humagen-sdk/tools/exec"
 )
 
 // harnessAgent builds an agent with every harness group over root. Code

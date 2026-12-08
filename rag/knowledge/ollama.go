@@ -1,9 +1,9 @@
 package knowledge
 
 import (
-	"github.com/urmzd/saige/agent/provider/ollama"
-	"github.com/urmzd/saige/rag/knowledge/internal/extraction"
-	"github.com/urmzd/saige/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/ollama"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/internal/extraction"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // NewOllamaExtractor creates an Extractor backed by an Ollama client.

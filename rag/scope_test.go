@@ -5,11 +5,11 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/urmzd/saige/rag"
-	"github.com/urmzd/saige/rag/fusion"
-	knowledgetypes "github.com/urmzd/saige/rag/knowledge/types"
-	"github.com/urmzd/saige/rag/memstore"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag"
+	"github.com/urmzd/humagen-sdk/rag/fusion"
+	knowledgetypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/rag/memstore"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // groupGraph records the group of every ingested episode.

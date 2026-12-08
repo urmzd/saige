@@ -18,9 +18,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/internal/durablecodec"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/internal/durablecodec"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 const (

@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/run"
 )
 
 // Memory is a complete single-process Ledger: every contract on the interface

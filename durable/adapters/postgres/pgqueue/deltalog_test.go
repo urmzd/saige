@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/durable/adapters/postgres/pgkit"
-	"github.com/urmzd/saige/durable/queue"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgkit"
+	"github.com/urmzd/humagen-sdk/durable/queue"
 )
 
 func TestNewDeltaQueueValidatesDeltaMapping(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // unsupportedError matches types.ErrInvalidModelConfig.

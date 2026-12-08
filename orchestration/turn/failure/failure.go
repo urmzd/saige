@@ -15,8 +15,8 @@ import (
 	"context"
 	"errors"
 
-	saigetypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/orchestration/turn"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/orchestration/turn"
 )
 
 // repeating lists the failures a retry of the same input ends in again.

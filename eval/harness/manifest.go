@@ -8,9 +8,9 @@ import (
 	"regexp"
 	"slices"
 
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/eval"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/eval"
 )
 
 // ManifestFile is the conventional file name of a suite [Manifest].

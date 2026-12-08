@@ -15,7 +15,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/urmzd/saige/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
 )
 
 // Parse strictly decodes one definition file: YAML frontmatter between a

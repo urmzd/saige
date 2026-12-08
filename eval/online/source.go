@@ -8,10 +8,10 @@ import (
 	"strings"
 	"time"
 
-	agenteval "github.com/urmzd/saige/agent/eval"
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/eval"
+	agenteval "github.com/urmzd/humagen-sdk/agent/eval"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/eval"
 )
 
 // Source yields finished runs.

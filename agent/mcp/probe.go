@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/netguard"
+	"github.com/urmzd/humagen-sdk/netguard"
 )
 
 // ProbeKind classifies a probe outcome.

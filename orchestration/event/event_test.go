@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 var update = flag.Bool("update", false, "rewrite testdata from the samples")

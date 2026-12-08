@@ -7,7 +7,7 @@ import (
 	"io"
 	"sync"
 
-	"github.com/urmzd/saige/sandbox/runner"
+	"github.com/urmzd/humagen-sdk/sandbox/runner"
 )
 
 // Executor runs runner requests in one Instance, so runner.Shell and other

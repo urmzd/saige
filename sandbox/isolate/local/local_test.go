@@ -5,8 +5,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/urmzd/saige/sandbox/isolate/isolatetest"
-	"github.com/urmzd/saige/sandbox/isolate/local"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate/isolatetest"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate/local"
 )
 
 func TestConformance(t *testing.T) {

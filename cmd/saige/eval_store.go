@@ -6,9 +6,9 @@ import (
 	"os"
 	"strings"
 
-	"github.com/urmzd/saige/eval/pgstore"
-	"github.com/urmzd/saige/eval/store"
-	"github.com/urmzd/saige/eval/store/filestore"
+	"github.com/urmzd/humagen-sdk/eval/pgstore"
+	"github.com/urmzd/humagen-sdk/eval/store"
+	"github.com/urmzd/humagen-sdk/eval/store/filestore"
 )
 
 // isPostgresStore reports whether a --store value is a PostgreSQL URL rather

@@ -12,8 +12,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/rag/knowledge/internal/fuzzy"
-	"github.com/urmzd/saige/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/internal/fuzzy"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 const (

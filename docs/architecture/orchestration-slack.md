@@ -1,6 +1,6 @@
 # Slack connector
 
-`github.com/urmzd/saige/orchestration/connectors/slack` owns signature verification, mention and slash-command translation,
+`github.com/urmzd/humagen-sdk/orchestration/connectors/slack` owns signature verification, mention and slash-command translation,
 threaded message delivery, reaction APIs, and the optional `AgentAPI` methods
 for session status and command registration. Ordinary messaging clients need
 only implement `API`; agent-session features are a separate capability.

@@ -8,8 +8,8 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connector"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connector"
 )
 
 // ContextAPI reads the conversation the agent is authorized to answer on.

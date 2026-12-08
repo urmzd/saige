@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
-	agenttypes "github.com/urmzd/saige/agent/types"
-	kgtypes "github.com/urmzd/saige/rag/knowledge/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	kgtypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // providerExtractor implements kgtypes.Extractor on top of any chat provider,

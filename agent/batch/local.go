@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Local is a types.BatchProvider that runs each request through an ordinary

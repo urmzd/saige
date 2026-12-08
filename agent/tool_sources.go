@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // toolSourcesHeader leads the text the model sees for a tool result that

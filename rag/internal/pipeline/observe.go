@@ -3,7 +3,7 @@ package pipeline
 import (
 	"errors"
 
-	ragtypes "github.com/urmzd/saige/rag/types"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // endSpan records err on span, if any, and ends it.

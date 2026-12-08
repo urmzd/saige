@@ -9,13 +9,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/connectors/internal/rendertest"
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/membership"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/rendertest"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/membership"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connector"
-	"github.com/urmzd/saige/orchestration/connectors/cron"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connector"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/cron"
 )
 
 // ── Expression parsing ──────────────────────────────────────────────

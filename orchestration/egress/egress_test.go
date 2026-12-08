@@ -14,13 +14,13 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/bus"
-	"github.com/urmzd/saige/orchestration/connector"
-	"github.com/urmzd/saige/orchestration/connectors/github"
-	"github.com/urmzd/saige/orchestration/connectors/slack"
-	"github.com/urmzd/saige/orchestration/egress"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/bus"
+	"github.com/urmzd/humagen-sdk/orchestration/connector"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/github"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/slack"
+	"github.com/urmzd/humagen-sdk/orchestration/egress"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 const tenant = "acme"
@@ -35,7 +35,7 @@ func run(channel string) []event.Envelope {
 		event.TypeToolCall + `|{"id":"c1","name":"search","phase":"executing"}`,
 		event.TypeToolDone + `|{"id":"c1","name":"search","result":"3 hits"}`,
 		event.TypeText + `|{"text":"because the handle was lost [1]."}`,
-		event.TypeCitation + `|{"label":"[1]","source":{"document_title":"sink.go","source_uri":"https://github.com/urmzd/saige/orchestration/blob/main/sink.go"}}`,
+		event.TypeCitation + `|{"label":"[1]","source":{"document_title":"sink.go","source_uri":"https://github.com/urmzd/humagen-sdk/orchestration/blob/main/sink.go"}}`,
 		event.TypeCompleted + `|{"attempt":1,"text":"The retry path posts twice because the handle was lost [1]."}`,
 	}
 	out := make([]event.Envelope, len(bodies))

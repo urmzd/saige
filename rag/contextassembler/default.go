@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/urmzd/saige/rag/tokenizer"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/tokenizer"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // DefaultAssembler builds context with numbered citations from exact source text.

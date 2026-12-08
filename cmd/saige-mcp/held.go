@@ -10,10 +10,10 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	agentsdk "github.com/urmzd/saige/agent"
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/cmd/internal/agenthost"
-	"github.com/urmzd/saige/cmd/internal/approvals"
+	agentsdk "github.com/urmzd/humagen-sdk/agent"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/cmd/internal/agenthost"
+	"github.com/urmzd/humagen-sdk/cmd/internal/approvals"
 )
 
 // resumeSuffix names the resume tool after the agent tool.

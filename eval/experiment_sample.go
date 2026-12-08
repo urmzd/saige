@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/urmzd/saige/eval/analysis"
+	"github.com/urmzd/humagen-sdk/eval/analysis"
 )
 
 // ExperimentSamples retains independently executed evaluations of fixed outputs.

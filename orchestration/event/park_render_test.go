@@ -3,7 +3,7 @@ package event_test
 import (
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // A park on several questions renders every one, and a resume every answer,

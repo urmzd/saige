@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/store/memstore"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/store/memstore"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // outageServer answers chat requests, refusing those whose last message

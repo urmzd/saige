@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	sdef "github.com/urmzd/saige/agent/definition"
+	sdef "github.com/urmzd/humagen-sdk/agent/definition"
 )
 
 // AgentSpec is the JSON shape agents were stored in before saige

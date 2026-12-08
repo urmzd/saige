@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Coalescer is a types.Provider that gathers concurrent calls into batches.

@@ -3,7 +3,7 @@ package cache
 import (
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func TestNullabilityChangesToolAndResponseCacheKeys(t *testing.T) {

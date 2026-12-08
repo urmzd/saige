@@ -9,7 +9,7 @@ import (
 	"sync"
 	"text/template"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // Config holds HyDE transformer parameters.

@@ -7,7 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/urmzd/saige/orchestration/attachment"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment"
 )
 
 // The text forms below are what a model reads. They are fixed strings built

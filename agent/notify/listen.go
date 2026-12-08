@@ -4,7 +4,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Listen subscribes to channel and calls fn for each notification in a

@@ -10,8 +10,8 @@ import (
 	"slices"
 	"strings"
 
-	sdef "github.com/urmzd/saige/agent/definition"
-	"github.com/urmzd/saige/durable"
+	sdef "github.com/urmzd/humagen-sdk/agent/definition"
+	"github.com/urmzd/humagen-sdk/durable"
 )
 
 // PinDomain is the hash domain of a Pin.

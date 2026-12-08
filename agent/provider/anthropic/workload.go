@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go/option"
-	"github.com/urmzd/saige/agent/provider/workload"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/workload"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // federationOptions are the SDK options that authenticate with id, the

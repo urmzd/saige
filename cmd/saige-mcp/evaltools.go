@@ -7,8 +7,8 @@ import (
 	"errors"
 	"fmt"
 
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/eval"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/eval"
 )
 
 // maxEvalCases bounds one eval call, so a client cannot hand the server an

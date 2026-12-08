@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/urmzd/saige/durable/ledger"
-	"github.com/urmzd/saige/durable/queue"
-	"github.com/urmzd/saige/durable/replay"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/ledger"
+	"github.com/urmzd/humagen-sdk/durable/queue"
+	"github.com/urmzd/humagen-sdk/durable/replay"
+	"github.com/urmzd/humagen-sdk/durable/run"
 )
 
 func acceptRun(t *testing.T, lgr ledger.Ledger, id string) {

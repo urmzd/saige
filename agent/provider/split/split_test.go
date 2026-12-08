@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/provider/router"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/router"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // arm is a scripted provider. script returns the deltas for call n.

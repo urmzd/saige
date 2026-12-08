@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"log/slog"
 
-	saigetypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/journal"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/journal"
 )
 
 // messages publishes a turn in saige's message model: each delta as a

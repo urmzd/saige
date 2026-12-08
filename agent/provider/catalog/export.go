@@ -5,7 +5,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Export snapshots what Lookup resolves now, including rows added with

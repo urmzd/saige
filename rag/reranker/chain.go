@@ -3,7 +3,7 @@ package reranker
 import (
 	"context"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // Chain runs rerankers in order, each over the previous one's output. The

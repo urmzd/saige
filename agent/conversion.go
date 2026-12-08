@@ -4,9 +4,9 @@ import (
 	"context"
 	"slices"
 
-	"github.com/urmzd/saige/agent/convert"
-	"github.com/urmzd/saige/agent/provider/wrapper"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/convert"
+	"github.com/urmzd/humagen-sdk/agent/provider/wrapper"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // conversionPolicy folds the extractors into the policy: one extract

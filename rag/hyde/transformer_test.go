@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/urmzd/saige/rag/hyde"
+	"github.com/urmzd/humagen-sdk/rag/hyde"
 )
 
 type mockLLM struct {

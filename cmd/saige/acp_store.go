@@ -15,10 +15,10 @@ import (
 
 	"github.com/coder/acp-go-sdk"
 
-	"github.com/urmzd/saige/agent/definition/bind"
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/cmd/internal/agenthost"
+	"github.com/urmzd/humagen-sdk/agent/definition/bind"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/cmd/internal/agenthost"
 )
 
 // acpSessionIDRE matches the IDs saige acp gives sessions, so a stored

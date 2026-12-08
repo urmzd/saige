@@ -9,9 +9,9 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/urmzd/saige/rag/embedderregistry"
-	"github.com/urmzd/saige/rag/tokenizer"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/embedderregistry"
+	"github.com/urmzd/humagen-sdk/rag/tokenizer"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // shapeEmbedder returns a fixed, possibly malformed, result.

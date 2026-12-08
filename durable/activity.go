@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/urmzd/saige/durable/replay"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/replay"
+	"github.com/urmzd/humagen-sdk/durable/run"
 )
 
 // ActivityFn is a durable function handle. Declare once at package level —

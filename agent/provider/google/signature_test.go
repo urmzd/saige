@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // TestFunctionCallSignatureRoundTrip checks that the thought signature Gemini

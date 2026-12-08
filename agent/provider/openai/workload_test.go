@@ -16,9 +16,9 @@ import (
 	"testing"
 
 	"github.com/openai/openai-go/v3/option"
-	"github.com/urmzd/saige/agent/provider/workload"
-	"github.com/urmzd/saige/agent/provider/workload/workloadtest"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/workload"
+	"github.com/urmzd/humagen-sdk/agent/provider/workload/workloadtest"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // fakeOpenAI answers OpenAI's token exchange and Chat Completions. Each

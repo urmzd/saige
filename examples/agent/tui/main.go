@@ -19,10 +19,10 @@ import (
 	"os/signal"
 
 	tea "github.com/charmbracelet/bubbletea"
-	agentsdk "github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/provider/ollama"
-	"github.com/urmzd/saige/agent/tui"
-	"github.com/urmzd/saige/agent/types"
+	agentsdk "github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/provider/ollama"
+	"github.com/urmzd/humagen-sdk/agent/tui"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func main() {

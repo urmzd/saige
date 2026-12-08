@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/urmzd/saige/orchestration/event"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // Retriever grounds a turn in a corpus.

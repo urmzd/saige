@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // ClarificationToolName is the name of the tool ClarificationTool returns.

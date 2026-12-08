@@ -10,7 +10,7 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // Config holds BM25 parameters.

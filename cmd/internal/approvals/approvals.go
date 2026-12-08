@@ -24,8 +24,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/agent/definition"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/definition"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // EnvDir overrides the store directory.

@@ -1,6 +1,6 @@
 package turn
 
-import "github.com/urmzd/saige/orchestration/event"
+import "github.com/urmzd/humagen-sdk/orchestration/event"
 
 // RepositoryContext carries repository files selected by the host for a turn.
 // The host pins its digest before accepting a run and checks it on each

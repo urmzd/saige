@@ -1,6 +1,6 @@
 # durable
 
-Part of [saige](../README.md). Import path: `github.com/urmzd/saige/durable`. saige's own durable agent runs (`agent/durable/workflow`) are built on it; see [durable execution](../docs/architecture/durable-execution.md).
+Part of [saige](../README.md). Import path: `github.com/urmzd/humagen-sdk/durable`. saige's own durable agent runs (`agent/durable/workflow`) are built on it; see [durable execution](../docs/architecture/durable-execution.md).
 
 > **Beta.** durable is pre-1.0 and under active development. Interfaces are stabilizing but may change between minor versions, and the Postgres adapter is young. Crash recovery and graceful shutdown are correct today: a cancelled worker persists in-flight outcomes and hands interrupted runs back without burning retry budget. Workflow bodies are single-goroutine in v1; distributed activities, forking and child runs, and durable timers are on the roadmap.
 
@@ -28,7 +28,7 @@ Part of [saige](../README.md). Import path: `github.com/urmzd/saige/durable`. sa
 ## Installation
 
 ```sh
-go get github.com/urmzd/saige
+go get github.com/urmzd/humagen-sdk
 ```
 
 The Postgres adapters (`durable/adapters/postgres/pgledger`, `pgqueue`, `pgkit`) are packages in the same module; Go only links the ones you import.

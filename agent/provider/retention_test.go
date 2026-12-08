@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // A model that keeps prompt caches for 24 hours only rejects in_memory

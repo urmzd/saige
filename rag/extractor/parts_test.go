@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/rag/extractor"
-	"github.com/urmzd/saige/rag/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/rag/extractor"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 func TestAutoAsPartExtractor(t *testing.T) {

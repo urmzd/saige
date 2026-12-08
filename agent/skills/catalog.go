@@ -6,7 +6,7 @@ import (
 	"slices"
 	"sort"
 
-	"github.com/urmzd/saige/agent/selector"
+	"github.com/urmzd/humagen-sdk/agent/selector"
 )
 
 // SkillCatalog is the read side the skill tools use. owner is the agent

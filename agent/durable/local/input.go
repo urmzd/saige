@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // InputSegment is one batch of messages appended to a run's input log after

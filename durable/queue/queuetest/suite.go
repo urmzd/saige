@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/durable/queue"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/queue"
+	"github.com/urmzd/humagen-sdk/durable/run"
 )
 
 const (

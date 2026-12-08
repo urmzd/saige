@@ -3,9 +3,9 @@ package memstore_test
 import (
 	"testing"
 
-	"github.com/urmzd/saige/agent/store/memstore"
-	"github.com/urmzd/saige/agent/store/storetest"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/store/memstore"
+	"github.com/urmzd/humagen-sdk/agent/store/storetest"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // TestConformance runs the shared Store suite. A memstore holds one

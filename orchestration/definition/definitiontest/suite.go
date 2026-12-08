@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/definition"
+	"github.com/urmzd/humagen-sdk/orchestration/definition"
 )
 
 // Content returns a valid .agent.md file for name at version with prompt.

@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/rag/contextassembler"
-	"github.com/urmzd/saige/rag/tokenizer"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/contextassembler"
+	"github.com/urmzd/humagen-sdk/rag/tokenizer"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 func TestDefaultAssemblerDropsRepeatedText(t *testing.T) {

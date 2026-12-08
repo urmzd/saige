@@ -3,7 +3,7 @@ package journal
 import (
 	"encoding/json"
 
-	saigetypes "github.com/urmzd/saige/agent/types"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Assembler folds the steps of one agent's turn into messages: assistant
