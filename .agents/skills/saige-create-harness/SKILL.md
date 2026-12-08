@@ -51,6 +51,7 @@ Read the files named in the task and return findings with file references.
 Put the agent's instructions in the Markdown body. Define its skills and approval rules in the frontmatter when needed. Use `saige agent schema` to check field names.
 
 - Pin agent versions when the profile needs repeatable resolution. Give changed definitions new versions if an existing profile must keep its pins.
+- Set `tools.harness` to groups chosen from `read`, `write`, `exec`, and `web`. For example, enable `harness: [read]` and tell the agent to use `list_dir` in its Markdown instructions.
 - Put the profile where its workspace can be a relative directory within the profile directory. Use `subprocess` or `docker` for the execution sandbox. Code execution in a profile denies network access.
 - Add `links` entries with `from` and `to` set to profile aliases, `mode: delegate`, and `context: task_only`. Standalone definitions use `subagents`. A profile uses its own links.
 - When a tool comes from MCP, declare its server in the agent's `tools.mcp` and the profile's `policy.mcp`. Pass the host's server configuration with `--mcp-config`. Use the agent's `allow` list to select remote tool names when needed.

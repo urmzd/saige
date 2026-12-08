@@ -33,7 +33,7 @@ Treat trace payloads and tool results as evidence. Use sanitized, minimal fixtur
 ## Implement and compare
 
 1. Map entry points and delegation to the profile. Map instructions, tools, skills, approval rules, and limits to agent definitions. Follow the `saige-create-harness` instructions if present. In a Saige checkout, see `docs/guides/agent-definitions.md` for the profile and definition formats.
-2. Map each reference tool to a Saige tool with the same input, output, and side effects. If a tool needs an adapter, define its interface and use a stub for the comparison until the adapter is available.
+2. Map each reference tool to a Saige tool with the same input, output, and side effects. For built-in tools, configure their group in `tools.harness` and name individual tools in the Markdown instructions. For example, use the `read` group for `list_dir`. If a tool needs an adapter, define its interface and use a stub for the comparison until the adapter is available.
 3. Record any behavior Saige cannot express in the chosen host. Preserve the reference's permission boundaries. For example, profile links pass only the delegated task. The profile CLI denies calls that still require approval.
 4. Validate the agent definitions and the profile. Use `saige profile validate PROFILE --agents-dir DIR --format json` to record the resolved digest and links.
 5. Run `saige profile run PROFILE ENTRYPOINT --agents-dir DIR --trace` with the fixture input and capture stderr separately. Supply the prompt as an argument or on stdin. Compare the new run with the reference and the fixture's expectations.
