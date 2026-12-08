@@ -416,6 +416,21 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 This repo's conventions are available as portable agent skills in [`skills/`](skills/).
 
+Use [`saige-create-harness`](.agents/skills/saige-create-harness/SKILL.md) to build a profile from a brief or specification.
+Use [`saige-mimic-harness`](.agents/skills/saige-mimic-harness/SKILL.md) to reproduce behavior from traces, source, configuration, or examples.
+Run the [example authoring agent](examples/harness-authoring/harness-author.agent.md) from this checkout with a configured model.
+
+```bash
+saige agent run harness-author --agents-dir examples/harness-authoring \
+  "Create a read-only harness that summarizes changelogs in the workspace."
+saige agent run harness-author --agents-dir examples/harness-authoring \
+  "Recreate the harness behavior shown in reference.trace.jsonl."
+```
+
+For another project, copy the skill directories into its `.agents/skills/` and name them in its agent definition.
+To let the example agent write files, use an isolated workspace, request saves explicitly, and pass `--approve allow --workspace DIR`.
+Validate the output with [`saige profile validate`](docs/guides/agent-definitions.md#harness-profiles).
+
 ## License
 
 Apache 2.0. See [LICENSE](LICENSE).
