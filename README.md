@@ -5,7 +5,7 @@
     <br /><br />
     <a href="#quick-start">Quickstart</a>
     &middot;
-    <a href="https://docs.urmzd.com/saige/">Documentation</a>
+    <a href="https://docs.urmzd.com/humagen-sdk/">Documentation</a>
     &middot;
     <a href="https://pkg.go.dev/github.com/urmzd/humagen-sdk">Go Docs</a>
   </p>
@@ -18,14 +18,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/agent-basic.png" alt="A Saige agent calls a typed weather tool and answers with its result" width="551">
+  <img src="docs/assets/agent-basic.png" alt="A Humagen SDK agent calls a typed weather tool and answers with its result" width="551">
 </p>
 
 The example above runs a typed tool with fixture data. It needs no API key.
 
 | I want to | Start here |
 | --- | --- |
-| Run my first agent | [Run the offline example](https://docs.urmzd.com/saige/#run-the-example). |
+| Run my first agent | [Run the offline example](https://docs.urmzd.com/humagen-sdk/#run-the-example). |
 | Build with my model | [Use a model preset](docs/reference/catalog.md) and [define a typed tool](docs/guides/func-tools.md). |
 | Operate my agent | [Configure approvals](docs/guides/approval-policy.md) and [inspect a run](docs/guides/observability.md). |
 
@@ -66,23 +66,16 @@ Build agents, supply their context and memory, and evaluate the results through 
 
 Basic agent calls need no database. RAG also supports an in-memory store. For persistent deployments, one Postgres can hold vectors, BM25 indexes, conversation trees and durable runs. See [deployment](docs/guides/deployment.md).
 
-### CLI and MCP server
+### SDK compatibility commands
 
-Install a pre-built binary (Linux and macOS, amd64 and arm64, checksum-verified):
+Install the checksum-verified SDK binaries for Linux or macOS:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/urmzd/humagen-sdk/main/install.sh | bash
 curl -fsSL https://raw.githubusercontent.com/urmzd/humagen-sdk/main/install.sh | BIN=saige-mcp bash
 ```
 
-Or build from source:
-
-```bash
-go install github.com/urmzd/humagen-sdk/cmd/saige@latest
-go install github.com/urmzd/humagen-sdk/cmd/saige-mcp@latest
-```
-
-Each release also attaches Windows amd64 builds and a `SHA256SUMS` file. Update an installed CLI with `saige update` (`saige update --check` only reports).
+SDK releases also include Windows amd64 builds. Run `saige update` to update an existing installation.
 
 ### Library
 
@@ -184,7 +177,7 @@ See [concepts](docs/architecture/concepts.md) for the full picture.
 
 Without flags, `saige agent run -` uses the default catalog preset and available credentials. `--provider ollama` serves `qwen3.5:4b` or any other chat model you have pulled. `saige agent run NAME --session ID` continues a saved conversation; `--trace` reports what loaded and ran on stderr. See the [CLI reference](cmd/saige/README.md) for `serve`, RAG, knowledge graph, eval and catalog commands, and [catalog presets](docs/reference/catalog.md) for model selection and failover.
 
-To use saige from an editor harness, run `saige-mcp`. See the [MCP server setup](cmd/saige-mcp/README.md).
+To use the SDK from an editor harness, run `saige-mcp`. See the [MCP server setup](cmd/saige-mcp/README.md).
 
 ### A typed tool
 
@@ -401,7 +394,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentation
 
-- [Humagen SDK documentation](https://docs.urmzd.com/saige/) · [All guides and decisions](docs/guide-index.md)
+- [Humagen SDK documentation](https://docs.urmzd.com/humagen-sdk/) · [All guides and decisions](docs/guide-index.md)
 - [Go API reference](https://pkg.go.dev/github.com/urmzd/humagen-sdk)
 - [agent](agent/README.md): adapters, deltas, tools, sub-agents, conversation tree, testing
 - [rag](rag/README.md): chunking, retrieval, reranking, HyDE, tool bindings

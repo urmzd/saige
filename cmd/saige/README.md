@@ -1,4 +1,4 @@
-# saige CLI
+# Legacy saige CLI
 
 Agent execution, persistent sessions, knowledge operations, and live evals from the terminal.
 

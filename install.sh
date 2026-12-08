@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install the latest saige release.
+# Install a legacy CLI binary from the latest Humagen SDK release.
 #
 #   curl -fsSL https://raw.githubusercontent.com/urmzd/humagen-sdk/main/install.sh | bash
 #

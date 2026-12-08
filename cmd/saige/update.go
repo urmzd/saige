@@ -19,8 +19,8 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// releaseAPI is the GitHub endpoint for the latest saige release.
-const releaseAPI = "https://api.github.com/repos/urmzd/saige/releases/latest"
+// releaseAPI is the GitHub endpoint for SDK releases, which include the legacy CLI.
+const releaseAPI = "https://api.github.com/repos/urmzd/humagen-sdk/releases/latest"
 
 // checksumAsset is the release asset listing "<sha256>  <asset name>" lines.
 const checksumAsset = "SHA256SUMS"

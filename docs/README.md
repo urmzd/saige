@@ -1,6 +1,6 @@
 # Build agents with the Humagen SDK
 
-<img class="saige-mascot" src="assets/saige-mascot.webp" alt="Saige’s graphite robot mascot with a moss-green frame" width="560" height="560">
+<img class="saige-mascot" src="assets/saige-mascot.webp" alt="The Humagen SDK’s graphite robot mascot with a moss-green frame" width="560" height="560">
 
 The Humagen SDK lets you build agents in Go with typed tools, memory, and evaluations.
 

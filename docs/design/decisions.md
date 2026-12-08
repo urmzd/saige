@@ -1,4 +1,4 @@
-# Saige design decisions
+# Humagen SDK design decisions
 
 | Date | Variant | Source | State |
 | --- | --- | --- | --- |
