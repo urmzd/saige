@@ -1,5 +1,19 @@
 # Changelog
 
+<!-- sr:release 0.77.0 -->
+## 0.77.0 (2026-12-08)
+
+### Breaking
+
+- migrate imports to the Humagen SDK module (#262) ([ecb0e4a](https://github.com/urmzd/humagen-sdk/commit/ecb0e4ae8553135968293e399cd842314e33c746))
+
+### Misc
+
+- present Saige as the Humagen SDK (#261) ([4cfcd99](https://github.com/urmzd/humagen-sdk/commit/4cfcd99f915c988b05211ff17457ffcbf28d03af))
+
+[Full Changelog](https://github.com/urmzd/humagen-sdk/compare/v0.76.0...v0.77.0)
+
+
 <!-- sr:release 0.75.0 -->
 ## 0.75.0 (2026-12-05)
 
