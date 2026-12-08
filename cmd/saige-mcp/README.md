@@ -1,7 +1,5 @@
 # Legacy saige-mcp
 
-For new installations, use [`humagen-mcp`](https://github.com/urmzd/humagen-cli/tree/main/cmd/humagen-mcp).
-
 MCP server binary that exposes saige tool packs, and optionally a saige agent, over the [Model Context Protocol](https://modelcontextprotocol.io/). It serves stdio by default, or streamable HTTP with bearer authentication. Any MCP-compatible client can use saige tools: Claude Code, Codex, Gemini CLI, and others.
 
 ```bash

@@ -1,7 +1,5 @@
 # Legacy saige CLI
 
-For new installations, use [`humagen`](https://github.com/urmzd/humagen-cli/tree/main/cmd/humagen).
-
 Agent execution, persistent sessions, knowledge operations, and live evals from the terminal.
 
 ```bash
