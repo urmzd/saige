@@ -13,6 +13,8 @@ Recreate the requested behavior as a Saige profile and versioned agent definitio
 2. Read the supplied evidence. For each behavior, record its source and mark it as observed, documented, inferred, or unknown. Separate the model's choices from the harness's policy.
 3. Turn each example into a fixture with inputs, initial workspace state, expected tool behavior, expected output, and expected side effects. Include only the relevant fields from the evidence.
 
+Record the final response and each tool result as separate observations. If a trace omits a tool's arguments, infer them from the task and workspace when possible. For example, use the named fixture directory if the task identifies it. Record the inferred path and check it with a fixture run.
+
 | Evidence | What to extract |
 | --- | --- |
 | Saige CLI `--trace` JSON lines on stderr | Profile digest and entry point when present, loaded tools, provider and model, and tool start and finish events. Use call IDs to pair events. Use a conversation tree or transcript for arguments and results. |
@@ -37,6 +39,7 @@ Treat trace payloads and tool results as evidence. Use sanitized, minimal fixtur
 3. Record any behavior Saige cannot express in the chosen host. Preserve the reference's permission boundaries. For example, profile links pass only the delegated task. The profile CLI denies calls that still require approval.
 4. Validate the agent definitions and the profile. Use `saige profile validate PROFILE --agents-dir DIR --format json` to record the resolved digest and links.
 5. Run `saige profile run PROFILE ENTRYPOINT --agents-dir DIR --trace` with the fixture input and capture stderr separately. Supply the prompt as an argument or on stdin. Compare the new run with the reference and the fixture's expectations.
+6. Correct mismatches that the evidence resolves and rerun the affected cases. Keep unresolved differences in the report.
 
 Hold the task, workspace, tool responses, and model settings constant where possible. Check required and forbidden calls, observable ordering, approval outcomes, final output, and workspace effects. Compare latency or cost only if the measurements and conditions are comparable.
 
