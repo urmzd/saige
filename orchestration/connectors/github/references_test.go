@@ -22,7 +22,7 @@ func TestACommentReadsPeoplePlacesAndLinksBesideItsAgents(t *testing.T) {
 		Links:  mention.Links{SlackTeams: map[string]string{"acme": "T01ABCDEF"}},
 	})
 	body := "@orchestration @docs-bot ask @ada about #7 and urmzd/saige#14, " +
-		"lines https://github.com/urmzd/humagen-sdk/pull/9/files#r5 from " +
+		"lines https://github.com/urmzd/saige/pull/9/files#r5 from " +
 		"https://acme.slack.com/archives/C02/p1700000000000100 (not `@grace` or ada@example.com)"
 	serve(t, c, "issue_comment", "d-refs", comment(body))
 	r := request(t, receive(t, tags))
@@ -35,13 +35,13 @@ func TestACommentReadsPeoplePlacesAndLinksBesideItsAgents(t *testing.T) {
 		{Kind: event.ReferencePerson, Name: "@ada", ID: "ada"},
 		{Kind: event.ReferencePlace, Name: "#7", Address: "github://urmzd/orchestration/issues/7"},
 		{Kind: event.ReferencePlace, Name: "urmzd/saige#14", Address: "github://urmzd/saige/issues/14"},
-		{Kind: event.ReferenceLink, URL: "https://github.com/urmzd/humagen-sdk/pull/9/files#r5", Address: "github://urmzd/saige/pull/9"},
+		{Kind: event.ReferenceLink, URL: "https://github.com/urmzd/saige/pull/9/files#r5", Address: "github://urmzd/saige/pull/9"},
 		{Kind: event.ReferenceLink, URL: "https://acme.slack.com/archives/C02/p1700000000000100", Address: "slack://T01ABCDEF/C02?thread=1700000000.000100"},
 	}
 	if !reflect.DeepEqual(r.References, want) {
 		t.Errorf("References =\n%+v\nwant\n%+v", r.References, want)
 	}
-	if r.Text != "ask @ada about #7 and urmzd/saige#14, lines https://github.com/urmzd/humagen-sdk/pull/9/files#r5 from https://acme.slack.com/archives/C02/p1700000000000100 (not `@grace` or ada@example.com)" {
+	if r.Text != "ask @ada about #7 and urmzd/saige#14, lines https://github.com/urmzd/saige/pull/9/files#r5 from https://acme.slack.com/archives/C02/p1700000000000100 (not `@grace` or ada@example.com)" {
 		t.Errorf("Text = %q, want the comment without the agent and app mentions", r.Text)
 	}
 }

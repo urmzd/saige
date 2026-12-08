@@ -10,7 +10,7 @@ import (
 
 // This file reads the records releases before typed parts wrote (v0.3x).
 // Those stored messages as gob interface values, which gob names by Go
-// type: "github.com/urmzd/humagen-sdk/agent/types.TextContent" and so on. The
+// type: "github.com/urmzd/saige/agent/types.TextContent" and so on. The
 // types below are frozen copies of the structs those names meant,
 // registered under the old names, so a journal from an in-flight run
 // decodes and is upgraded to parts on replay. Keep them indefinitely and
@@ -18,7 +18,7 @@ import (
 // Nested types that did not change (citations, grants, options) are the
 // current ones.
 
-const legacyPkg = "github.com/urmzd/humagen-sdk/agent/types."
+const legacyPkg = "github.com/urmzd/saige/agent/types."
 
 func init() {
 	gob.RegisterName(legacyPkg+"SystemMessage", legacySystemMessage{})
