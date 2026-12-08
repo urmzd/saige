@@ -13,7 +13,7 @@ Recreate the requested behavior as a Saige profile and versioned agent definitio
 2. Read the supplied evidence. For each behavior, record its source and mark it as observed, documented, inferred, or unknown. Separate the model's choices from the harness's policy.
 3. Turn each example into a fixture with inputs, initial workspace state, expected tool behavior, expected output, and expected side effects. Include only the relevant fields from the evidence.
 
-Record the final response and each tool result as separate observations. If a trace omits a tool's arguments, infer them from the task and workspace when possible. For example, use the named fixture directory if the task identifies it. Record the inferred path and check it with a fixture run.
+Record the final response and each tool result as separate observations. Put required output fields, ordering, and formatting in the agent's instructions. If a trace omits a tool's arguments, infer them from the task and workspace when possible. For example, use the named fixture directory if the task identifies it. Record the inferred path and check it with a fixture run.
 
 | Evidence | What to extract |
 | --- | --- |
