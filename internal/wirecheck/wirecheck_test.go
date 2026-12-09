@@ -18,6 +18,7 @@ import (
 	p3 "github.com/urmzd/humagen-sdk/agent/definition/bind"
 	p5 "github.com/urmzd/humagen-sdk/agent/durable/local"
 	p4 "github.com/urmzd/humagen-sdk/agent/durable/workflow"
+	agenteval "github.com/urmzd/humagen-sdk/agent/eval"
 	p6 "github.com/urmzd/humagen-sdk/agent/mcp"
 	p7 "github.com/urmzd/humagen-sdk/agent/memory"
 	p8 "github.com/urmzd/humagen-sdk/agent/memory/pgstore"
@@ -140,6 +141,7 @@ func sentinels() []sentinel {
 		{"agent/durable/local", "ErrIndeterminate", p5.ErrIndeterminate},
 		{"agent/durable/local", "ErrNoNotifier", p5.ErrNoNotifier},
 		{"agent/durable/local", "ErrSignal", p5.ErrSignal},
+		{"agent/eval", "ErrToolReplayMiss", agenteval.ErrToolReplayMiss},
 		{"agent/mcp", "ErrBlockedAddress", p6.ErrBlockedAddress},
 		{"agent/mcp", "ErrUnsupportedSchema", p6.ErrUnsupportedSchema},
 		{"agent/memory", "ErrKindNotAllowed", p7.ErrKindNotAllowed},
