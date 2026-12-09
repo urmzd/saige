@@ -389,7 +389,7 @@
 
 ### Refactoring
 
-- **durable**: build the anchor engine on orchagent/durable (#137) ([c09795c](https://github.com/urmzd/saige/commit/c09795ca4fcb1692633b656039213edf58eac93a))
+- **durable**: build the anchor engine on Orchagent's durable engine (#137) ([c09795c](https://github.com/urmzd/humagen-sdk/commit/c09795ca4fcb1692633b656039213edf58eac93a))
 
 [Full Changelog](https://github.com/urmzd/saige/compare/v0.44.0...v0.45.0)
 
