@@ -9,8 +9,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/agent/privacy"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/privacy"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func backends(t *testing.T) map[string]Workspace {

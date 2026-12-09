@@ -11,11 +11,11 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/urmzd/saige/agent/agenttest"
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/cmd/internal/agenthost"
-	"github.com/urmzd/saige/cmd/internal/approvals"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/cmd/internal/agenthost"
+	"github.com/urmzd/humagen-sdk/cmd/internal/approvals"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // heldSession serves at with held approvals in a temporary store, to a

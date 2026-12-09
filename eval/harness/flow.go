@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/urmzd/saige/eval"
+	"github.com/urmzd/humagen-sdk/eval"
 )
 
 // Chat message role names.

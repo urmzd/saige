@@ -18,9 +18,9 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/urmzd/saige/durable/ledger"
-	"github.com/urmzd/saige/durable/queue"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/ledger"
+	"github.com/urmzd/humagen-sdk/durable/queue"
+	"github.com/urmzd/humagen-sdk/durable/run"
 )
 
 // Frame is the replay state of one claimed attempt. It is built once per

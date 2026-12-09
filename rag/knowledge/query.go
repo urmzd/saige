@@ -1,6 +1,6 @@
 package knowledge
 
-import "github.com/urmzd/saige/rag/knowledge/types"
+import "github.com/urmzd/humagen-sdk/rag/knowledge/types"
 
 // FactsToStrings converts facts to string representations.
 func FactsToStrings(facts []types.Fact) []string {

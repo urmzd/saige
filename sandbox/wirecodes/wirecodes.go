@@ -6,22 +6,22 @@
 // register themselves. Import this package for its side effect wherever
 // sandbox errors reach an agent's errors:
 //
-//	import _ "github.com/urmzd/saige/sandbox/wirecodes"
+//	import _ "github.com/urmzd/humagen-sdk/sandbox/wirecodes"
 //
 // Codes are part of the wire contract: a change is a breaking change for
 // every process that exchanges errors.
 package wirecodes
 
 import (
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/sandbox/controlplane"
-	"github.com/urmzd/saige/sandbox/isolate"
-	"github.com/urmzd/saige/sandbox/isolate/docker"
-	"github.com/urmzd/saige/sandbox/isolate/egress"
-	"github.com/urmzd/saige/sandbox/ngac"
-	"github.com/urmzd/saige/sandbox/runner"
-	"github.com/urmzd/saige/sandbox/sandbox"
-	"github.com/urmzd/saige/sandbox/workspace"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/sandbox/controlplane"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate/docker"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate/egress"
+	"github.com/urmzd/humagen-sdk/sandbox/ngac"
+	"github.com/urmzd/humagen-sdk/sandbox/runner"
+	"github.com/urmzd/humagen-sdk/sandbox/sandbox"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 )
 
 func init() {

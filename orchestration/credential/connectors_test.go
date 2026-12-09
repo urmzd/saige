@@ -6,9 +6,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/github"
-	"github.com/urmzd/saige/orchestration/connectors/slack"
-	"github.com/urmzd/saige/orchestration/credential"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/github"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/slack"
+	"github.com/urmzd/humagen-sdk/orchestration/credential"
 )
 
 // Both connectors' real API clients, built with no static token, send the

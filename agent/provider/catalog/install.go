@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"sort"
 
-	"github.com/urmzd/saige/agent/registry"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/registry"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // InstallReport lists what an Install changed, by "provider/prefix" key.

@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	pgvector "github.com/pgvector/pgvector-go"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // execer abstracts pgxpool.Pool and pgx.Tx for shared insert helpers.

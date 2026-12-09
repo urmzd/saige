@@ -14,8 +14,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/attachment"
-	"github.com/urmzd/saige/orchestration/blob"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment"
+	"github.com/urmzd/humagen-sdk/orchestration/blob"
 )
 
 // Errors a Fetcher returns. Callers match with errors.Is.

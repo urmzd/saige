@@ -1,7 +1,7 @@
 package agent
 
 import (
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // StreamAggregator accumulates deltas into a complete Message.

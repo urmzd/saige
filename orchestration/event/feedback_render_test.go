@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 func TestCommitEvidenceRendersWithoutHumanRating(t *testing.T) {

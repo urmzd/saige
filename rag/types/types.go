@@ -8,7 +8,7 @@ import (
 	"maps"
 	"time"
 
-	agenttypes "github.com/urmzd/saige/agent/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // --- Errors ---

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/urmzd/saige/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // BuildExtractionPrompt creates an ontology-aware extraction prompt.

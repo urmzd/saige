@@ -7,8 +7,8 @@ import (
 	"errors"
 	"fmt"
 
-	agenttypes "github.com/urmzd/saige/agent/types"
-	kgtypes "github.com/urmzd/saige/rag/knowledge/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	kgtypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // MaxSearchLimit caps the number of facts one kg_search call returns,

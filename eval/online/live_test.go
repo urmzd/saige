@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/provider/openai"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/online"
-	"github.com/urmzd/saige/eval/store"
-	"github.com/urmzd/saige/eval/store/memstore"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/provider/openai"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/online"
+	"github.com/urmzd/humagen-sdk/eval/store"
+	"github.com/urmzd/humagen-sdk/eval/store/memstore"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // TestLiveJudgeOnRecordedConversation scores the recorded support

@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/sandbox/isolate"
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 )
 
 // userOr returns user, or the default when it is empty. A remote daemon's

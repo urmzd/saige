@@ -8,7 +8,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // sniffBytes is how much of a file is checked for NUL bytes before it is

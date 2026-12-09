@@ -9,12 +9,12 @@ import (
 
 	"github.com/anthropics/anthropic-sdk-go"
 	"github.com/anthropics/anthropic-sdk-go/option"
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/provider/internal/generate"
-	"github.com/urmzd/saige/agent/provider/internal/schemacheck"
-	"github.com/urmzd/saige/agent/provider/internal/streamcheck"
-	"github.com/urmzd/saige/agent/provider/workload"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/generate"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/schemacheck"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/streamcheck"
+	"github.com/urmzd/humagen-sdk/agent/provider/workload"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // blockServerToolUse is the content block type of a server-side tool call.

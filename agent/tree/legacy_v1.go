@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // This file reads the version 1 node message format, which releases before

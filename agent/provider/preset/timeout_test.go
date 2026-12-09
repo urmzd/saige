@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/provider/internal/wrappertest"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/wrappertest"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 type hanging struct{}

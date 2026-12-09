@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/rag/source"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/source"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // writeTree creates files (slash-separated paths relative to dir) with

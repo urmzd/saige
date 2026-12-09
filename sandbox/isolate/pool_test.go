@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 )
 
 // fakeDriver starts fakeInstances and keeps count of what is alive.

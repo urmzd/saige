@@ -1,31 +1,31 @@
 <p align="center">
-  <h1 align="center">saige</h1>
+  <h1 align="center">Humagen SDK</h1>
   <p align="center">
     A Go SDK for building agents with typed tools, memory, and evaluations.
     <br /><br />
     <a href="#quick-start">Quickstart</a>
     &middot;
-    <a href="https://docs.urmzd.com/saige/">Documentation</a>
+    <a href="https://docs.urmzd.com/humagen-sdk/">Documentation</a>
     &middot;
-    <a href="https://pkg.go.dev/github.com/urmzd/saige">Go Docs</a>
+    <a href="https://pkg.go.dev/github.com/urmzd/humagen-sdk">Go Docs</a>
   </p>
 </p>
 
 <p align="center">
-  <a href="https://github.com/urmzd/saige/actions/workflows/ci.yml"><img src="https://github.com/urmzd/saige/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://pkg.go.dev/github.com/urmzd/saige"><img src="https://pkg.go.dev/badge/github.com/urmzd/saige.svg" alt="Go Reference"></a>
+  <a href="https://github.com/urmzd/humagen-sdk/actions/workflows/ci.yml"><img src="https://github.com/urmzd/humagen-sdk/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://pkg.go.dev/github.com/urmzd/humagen-sdk"><img src="https://pkg.go.dev/badge/github.com/urmzd/humagen-sdk.svg" alt="Go Reference"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" alt="License"></a>
 </p>
 
 <p align="center">
-  <img src="docs/assets/agent-basic.png" alt="A Saige agent calls a typed weather tool and answers with its result" width="551">
+  <img src="docs/assets/agent-basic.png" alt="A Humagen SDK agent calls a typed weather tool and answers with its result" width="551">
 </p>
 
 The example above runs a typed tool with fixture data. It needs no API key.
 
 | I want to | Start here |
 | --- | --- |
-| Run my first agent | [Run the offline example](https://docs.urmzd.com/saige/#run-the-example). |
+| Run my first agent | [Run the offline example](https://docs.urmzd.com/humagen-sdk/#run-the-example). |
 | Build with my model | [Use a model preset](docs/reference/catalog.md) and [define a typed tool](docs/guides/func-tools.md). |
 | Operate my agent | [Configure approvals](docs/guides/approval-policy.md) and [inspect a run](docs/guides/observability.md). |
 
@@ -66,28 +66,21 @@ Build agents, supply their context and memory, and evaluate the results through 
 
 Basic agent calls need no database. RAG also supports an in-memory store. For persistent deployments, one Postgres can hold vectors, BM25 indexes, conversation trees and durable runs. See [deployment](docs/guides/deployment.md).
 
-### CLI and MCP server
+### SDK compatibility commands
 
-Install a pre-built binary (Linux and macOS, amd64 and arm64, checksum-verified):
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/urmzd/saige/main/install.sh | bash
-curl -fsSL https://raw.githubusercontent.com/urmzd/saige/main/install.sh | BIN=saige-mcp bash
-```
-
-Or build from source:
+Install the checksum-verified SDK binaries for Linux or macOS:
 
 ```bash
-go install github.com/urmzd/saige/cmd/saige@latest
-go install github.com/urmzd/saige/cmd/saige-mcp@latest
+curl -fsSL https://raw.githubusercontent.com/urmzd/humagen-sdk/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/urmzd/humagen-sdk/main/install.sh | BIN=saige-mcp bash
 ```
 
-Each release also attaches Windows amd64 builds and a `SHA256SUMS` file. Update an installed CLI with `saige update` (`saige update --check` only reports).
+SDK releases also include Windows amd64 builds. Run `saige update` to update an existing installation.
 
 ### Library
 
 ```bash
-go get github.com/urmzd/saige
+go get github.com/urmzd/humagen-sdk
 ```
 
 ## Quick Start
@@ -121,9 +114,9 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/provider/preset"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/provider/preset"
 )
 
 func main() {
@@ -184,7 +177,7 @@ See [concepts](docs/architecture/concepts.md) for the full picture.
 
 Without flags, `saige agent run -` uses the default catalog preset and available credentials. `--provider ollama` serves `qwen3.5:4b` or any other chat model you have pulled. `saige agent run NAME --session ID` continues a saved conversation; `--trace` reports what loaded and ran on stderr. See the [CLI reference](cmd/saige/README.md) for `serve`, RAG, knowledge graph, eval and catalog commands, and [catalog presets](docs/reference/catalog.md) for model selection and failover.
 
-To use saige from an editor harness, run `saige-mcp`. See the [MCP server setup](cmd/saige-mcp/README.md).
+To use the SDK from an editor harness, run `saige-mcp`. See the [MCP server setup](cmd/saige-mcp/README.md).
 
 ### A typed tool
 
@@ -201,10 +194,10 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/provider/preset"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/provider/preset"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 type WeatherIn struct {
@@ -253,10 +246,10 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/provider/preset"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/provider/preset"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 type Triage struct {
@@ -330,13 +323,13 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/urmzd/saige/agent/provider/ollama"
-	"github.com/urmzd/saige/postgres"
-	"github.com/urmzd/saige/rag"
-	"github.com/urmzd/saige/rag/embedderregistry"
-	"github.com/urmzd/saige/rag/extractor"
-	"github.com/urmzd/saige/rag/pgstore"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/ollama"
+	"github.com/urmzd/humagen-sdk/postgres"
+	"github.com/urmzd/humagen-sdk/rag"
+	"github.com/urmzd/humagen-sdk/rag/embedderregistry"
+	"github.com/urmzd/humagen-sdk/rag/extractor"
+	"github.com/urmzd/humagen-sdk/rag/pgstore"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 const dsn = "postgres://postgres:postgres@localhost:5432/postgres?sslmode=disable"
@@ -390,8 +383,8 @@ func main() {
 ## Development
 
 ```bash
-git clone https://github.com/urmzd/saige.git
-cd saige
+git clone https://github.com/urmzd/humagen-sdk.git
+cd humagen-sdk
 just check          # lint, vet and test
 just test-postgres  # tests against Postgres
 fsrc run README.md  # re-embed examples into this README (CI fails on drift)
@@ -401,8 +394,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentation
 
-- [Saige documentation](https://docs.urmzd.com/saige/) · [All guides and decisions](docs/guide-index.md)
-- [Go API reference](https://pkg.go.dev/github.com/urmzd/saige)
+- [Humagen SDK documentation](https://docs.urmzd.com/humagen-sdk/) · [All guides and decisions](docs/guide-index.md)
+- [Go API reference](https://pkg.go.dev/github.com/urmzd/humagen-sdk)
 - [agent](agent/README.md): adapters, deltas, tools, sub-agents, conversation tree, testing
 - [rag](rag/README.md): chunking, retrieval, reranking, HyDE, tool bindings
 - [rag/knowledge](rag/knowledge/README.md): knowledge graph backend
@@ -415,6 +408,21 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Agent Skill
 
 This repo's conventions are available as portable agent skills in [`skills/`](skills/).
+
+Use [`saige-create-harness`](.agents/skills/saige-create-harness/SKILL.md) to build a profile from a brief or specification.
+Use [`saige-mimic-harness`](.agents/skills/saige-mimic-harness/SKILL.md) to reproduce behavior from traces, source, configuration, or examples.
+Run the [example authoring agent](examples/harness-authoring/harness-author.agent.md) from this checkout with a configured model.
+
+```bash
+saige agent run harness-author --agents-dir examples/harness-authoring \
+  "Create a read-only harness that summarizes changelogs in the workspace."
+saige agent run harness-author --agents-dir examples/harness-authoring \
+  "Recreate the harness behavior shown in reference.trace.jsonl."
+```
+
+For another project, copy the skill directories into its `.agents/skills/` and name them in its agent definition.
+To let the example agent write files, use an isolated workspace, request saves explicitly, and pass `--approve allow --workspace DIR`.
+Validate the output with [`saige profile validate`](docs/guides/agent-definitions.md#harness-profiles).
 
 ## License
 

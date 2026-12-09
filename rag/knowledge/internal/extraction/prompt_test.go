@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 func TestBuildExtractionPrompt_NoOntology(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 type grepTool struct{ cfg *config }

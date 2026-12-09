@@ -12,10 +12,10 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/attachment/intake"
-	"github.com/urmzd/saige/orchestration/connectors"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment/intake"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // HandoffGrace bounds how long an event that carries files waits to be

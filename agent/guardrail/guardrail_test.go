@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/agenttest"
-	"github.com/urmzd/saige/agent/guardrail"
-	"github.com/urmzd/saige/agent/privacy"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	"github.com/urmzd/humagen-sdk/agent/guardrail"
+	"github.com/urmzd/humagen-sdk/agent/privacy"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 func check(t *testing.T, g agent.Guardrail, text string) agent.GuardrailVerdict {

@@ -12,12 +12,12 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/urmzd/saige/durable/adapters/postgres/pgledger"
-	"github.com/urmzd/saige/durable/adapters/postgres/pgqueue"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgledger"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgqueue"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // postgresEngine returns an engine on a fresh database of the server named by

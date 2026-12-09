@@ -11,9 +11,9 @@ import (
 	"regexp"
 	"time"
 
-	agentsdk "github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/tui"
-	"github.com/urmzd/saige/agent/types"
+	agentsdk "github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/tui"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 const (

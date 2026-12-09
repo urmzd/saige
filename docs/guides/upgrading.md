@@ -1,5 +1,16 @@
 # Upgrading to this release
 
+## Go module path
+
+The Humagen SDK now declares `github.com/urmzd/humagen-sdk` as its Go module path.
+Replace `github.com/urmzd/saige` with `github.com/urmzd/humagen-sdk` in Go imports
+and any `replace` directives. Remove the old requirement from `go.mod`, then
+run `go get github.com/urmzd/humagen-sdk@latest` and `go mod tidy`.
+
+Update all dependencies that exchange SDK types with your code. The Go compiler
+treats types from the two import paths as separate types. Projects that still
+use the old path can pin an SDK release from before the rename.
+
 ## Fallback after a model configuration rejection
 
 Default fallback and routing policies try the next model when a model's local
@@ -608,4 +619,4 @@ The CLI no longer starts an interactive TUI. The SDK `agent/tui` package remains
 | `saige kg search/ingest` | `saige knowledge search/ingest --backend kg` |
 | `saige kg graph/node` | `saige knowledge graph export/neighbors` |
 
-The old root commands are removed. `agent run` defaults to minimal streaming output and no ad hoc tools; pass `--tools readonly` for file access, or `--approve allow` to authorize approval-marked tools. `--trace` reports definition loading, session restoration and execution on stderr. Session files are independent of ACP/server sessions. See the [CLI reference](https://github.com/urmzd/saige/blob/main/cmd/saige/README.md#agent-runs-and-sessions).
+The old root commands are removed. `agent run` defaults to minimal streaming output and no ad hoc tools; pass `--tools readonly` for file access, or `--approve allow` to authorize approval-marked tools. `--trace` reports definition loading, session restoration and execution on stderr. Session files are independent of ACP/server sessions. See the [CLI reference](https://github.com/urmzd/humagen-sdk/blob/main/cmd/saige/README.md#agent-runs-and-sessions).

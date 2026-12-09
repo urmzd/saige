@@ -5,7 +5,7 @@ import (
 	"math"
 	"slices"
 
-	"github.com/urmzd/saige/eval/analysis"
+	"github.com/urmzd/humagen-sdk/eval/analysis"
 )
 
 // Group is one cell of a grouped view: the label values that define it and

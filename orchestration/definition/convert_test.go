@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/definition"
+	"github.com/urmzd/humagen-sdk/orchestration/definition"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")

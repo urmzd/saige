@@ -3,7 +3,7 @@ package anthropic
 import (
 	"math"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 var _ types.OptionsProvider = (*Adapter)(nil)

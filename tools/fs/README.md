@@ -3,7 +3,7 @@
 Workspace file tools for agents: `read`, `list`, `glob`, `grep`, and, when enabled, `write` and `edit`. Every path is confined to one workspace root.
 
 ```go
-import "github.com/urmzd/saige/tools/fs"
+import "github.com/urmzd/humagen-sdk/tools/fs"
 
 readOnly, err := fs.NewTools("/path/to/workspace")                   // read, list, glob, grep
 all, err := fs.NewTools("/path/to/workspace", fs.AllowWrites())      // adds write, edit

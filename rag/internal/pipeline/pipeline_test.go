@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/rag/bm25retriever"
-	"github.com/urmzd/saige/rag/internal/pipeline"
-	knowledgetypes "github.com/urmzd/saige/rag/knowledge/types"
-	"github.com/urmzd/saige/rag/memstore"
-	"github.com/urmzd/saige/rag/types"
-	"github.com/urmzd/saige/rag/vectorretriever"
+	"github.com/urmzd/humagen-sdk/rag/bm25retriever"
+	"github.com/urmzd/humagen-sdk/rag/internal/pipeline"
+	knowledgetypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/rag/memstore"
+	"github.com/urmzd/humagen-sdk/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/vectorretriever"
 )
 
 type simpleExtractor struct{}

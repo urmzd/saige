@@ -24,11 +24,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/urmzd/saige/sandbox/isolate"
-	"github.com/urmzd/saige/sandbox/isolate/egress"
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate/egress"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 
-	"github.com/urmzd/saige/orchestration/isolation"
+	"github.com/urmzd/humagen-sdk/orchestration/isolation"
 )
 
 // Config is what every instance a Leaser leases is started with.

@@ -8,10 +8,10 @@ import (
 	"sync"
 
 	"github.com/bmatcuk/doublestar/v4"
-	saige "github.com/urmzd/saige/agent"
-	types "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/turn"
+	saige "github.com/urmzd/humagen-sdk/agent"
+	types "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/turn"
 )
 
 type scopedLoad struct {

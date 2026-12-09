@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/membership"
+	"github.com/urmzd/humagen-sdk/orchestration/membership"
 )
 
 // Run runs the contract against stores made by newStore, one per subtest.

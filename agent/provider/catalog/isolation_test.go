@@ -4,7 +4,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func TestPrefixInferenceIsNotAnExactDeclaration(t *testing.T) {

@@ -6,9 +6,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/urmzd/saige/rag/bm25retriever"
-	"github.com/urmzd/saige/rag/memstore"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/bm25retriever"
+	"github.com/urmzd/humagen-sdk/rag/memstore"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // queryFixture indexes one single-variant document per text, with variant

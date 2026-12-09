@@ -7,8 +7,8 @@ import (
 	"math/rand/v2"
 	"time"
 
-	"github.com/urmzd/saige/agent/provider/wrapper"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/wrapper"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Config controls retry behavior.

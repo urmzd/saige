@@ -8,9 +8,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	pgvector "github.com/pgvector/pgvector-go"
-	"github.com/urmzd/saige/internal/must"
-	"github.com/urmzd/saige/postgres"
-	"github.com/urmzd/saige/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
+	"github.com/urmzd/humagen-sdk/postgres"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // testPool connects to the database named by SAIGE_TEST_POSTGRES_DSN, runs

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Install the latest saige release.
+# Install a legacy CLI binary from the latest Humagen SDK release.
 #
-#   curl -fsSL https://raw.githubusercontent.com/urmzd/saige/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/urmzd/humagen-sdk/main/install.sh | bash
 #
 # Environment:
 #   BIN          binary to install: saige (default) or saige-mcp
@@ -9,7 +9,7 @@
 #   DRY_RUN=1    print the asset that would be installed, then exit
 set -euo pipefail
 
-REPO="urmzd/saige"
+REPO="urmzd/humagen-sdk"
 BIN="${BIN:-saige}"
 INSTALL_DIR="${INSTALL_DIR:-$HOME/.local/bin}"
 

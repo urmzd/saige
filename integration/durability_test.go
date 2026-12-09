@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	agentsdk "github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/agenttest"
-	agentpgstore "github.com/urmzd/saige/agent/pgstore"
-	"github.com/urmzd/saige/agent/store/filewal"
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	agentsdk "github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	agentpgstore "github.com/urmzd/humagen-sdk/agent/pgstore"
+	"github.com/urmzd/humagen-sdk/agent/store/filewal"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // TestAgentDurabilityRoundTrip proves the durability layers compose end to

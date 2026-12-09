@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/agent/workspace"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/workspace"
 )
 
 // RunContext is what a Func tool receives besides its typed input: the call's

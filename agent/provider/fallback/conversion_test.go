@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/urmzd/saige/agent/convert"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/convert"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // offered reports an offering and answers with its name.

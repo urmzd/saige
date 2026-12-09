@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // mediaInfo is what the transcript shows of a media part. The terminal never

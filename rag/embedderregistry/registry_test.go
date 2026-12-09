@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/urmzd/saige/rag/embedderregistry"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/embedderregistry"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 type stubEmbedder struct {

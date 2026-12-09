@@ -14,12 +14,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/convert"
-	"github.com/urmzd/saige/agent/provider"
-	"github.com/urmzd/saige/agent/provider/router"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/convert"
+	"github.com/urmzd/humagen-sdk/agent/provider"
+	"github.com/urmzd/humagen-sdk/agent/provider/router"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // The live checks run only with SAIGE_LIVE=1 and the credentials each one

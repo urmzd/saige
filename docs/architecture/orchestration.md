@@ -1,12 +1,12 @@
 # Orchestration: events and the durable turn
 
-> **v0 alpha, pre-1.0.** `github.com/urmzd/saige/orchestration`. This document describes the architecture as built and
+> **v0 alpha, pre-1.0.** `github.com/urmzd/humagen-sdk/orchestration`. This document describes the architecture as built and
 > tested. Interfaces may change between minor versions. Where something is
 > designed but not yet finished, it is called out in
 > [Limitations](#limitations) rather than described as though it exists.
 
 orchestration is an agent library and a low-latency pub/sub bus. Store an agent as a
-saige definition, make it a member of a channel, publish an event on that
+Humagen SDK definition, make it a member of a channel, publish an event on that
 channel, and the run's events stream to anyone subscribed and are delivered
 wherever the channel leads.
 
@@ -22,11 +22,11 @@ delivery, durability, stopping, compaction, usage and parking.
 
 ## What each layer owns
 
-orchestration composes the rest of saige and adds events, channels, delivery and the durable turn.
+orchestration composes the SDK and adds events, channels, delivery and the durable turn.
 
 | Concern | Owner |
 |---------|-------|
-| The agent loop, typed deltas, RAG, citations, versioned agent definitions | saige's `agent/` and `rag/` |
+| The agent loop, typed deltas, RAG, citations, versioned agent definitions | the SDK's `agent/` and `rag/` |
 | Durability, replay, exactly-once effects, per-run journal | [`durable/`](durable-engine.md) |
 | Sandboxed execution nodes, NGAC access control | [`sandbox/`](sandbox.md) |
 | The event union and its catalog, the channel bus, membership, delivery | orchestration |
@@ -34,7 +34,7 @@ orchestration composes the rest of saige and adds events, channels, delivery and
 | Ingress and egress adapters, and native actions | orchestration |
 
 The division is strict. durable owns whether work survives a crash; sandbox
-owns what a tool is allowed to touch; saige owns what the model does and what
+owns what a tool is allowed to touch; the SDK owns what the model does and what
 an agent is. orchestration owns addressing, distribution, and the control plane, and
 delegates the rest.
 
@@ -180,10 +180,10 @@ edited out of order shows the wrong final text.
 
 ## Definitions are pinned per run
 
-Agents are saige definitions (`.agent.md`) plus a orchestration `Policy` sidecar, kept
+Agents are Humagen SDK definitions (`.agent.md`) plus an orchestration `Policy` sidecar, kept
 per tenant in an insert-only `definition.Source`. A version, once written,
 never changes. At accept time a run resolves the highest version and writes a
-`definition.Pin` into its durable input: the name, the exact version, saige's
+`definition.Pin` into its durable input: the name, the exact version, the SDK's
 resolved digest, the exact version of every sub-agent and the policy hash.
 
 This is a correctness requirement, not bookkeeping. durable replays a workflow
@@ -215,9 +215,9 @@ type Runtime interface {
 It runs one turn of a pinned definition for the event in `Input.Trigger` and
 emits catalog bodies. The host stamps run identity (channel, sequence, tenant,
 version) on each body; the Runtime never sees it. `orchestration/turn/native` is the
-default and wraps saige. `orchestration/turn/sandbox` wraps any Runtime and runs each
-turn as a sandbox task under the pinned policy, so isolation does not depend
-on which Runtime is inside. Pass your own with `orchestration.WithTurnRuntime`.
+default and runs the SDK's agent loop. `orchestration/turn/sandbox` wraps any
+Runtime and runs each turn as a sandbox task under the pinned policy.
+Isolation applies to every Runtime. Pass your own with `orchestration.WithTurnRuntime`.
 
 ## Durability
 
@@ -266,7 +266,7 @@ Runtime.Stop
   -> control.stop.v1               then published on the run's stop channel (fast path)
      -> the executing attempt      reads the ledger before its turn, listens on the bus
                                    during it, and polls the ledger as a backstop
-        -> saige stream.Stop       the model call and running tools are cancelled
+        -> agent stream.Stop       the model call and running tools are cancelled
            -> run.stopped.v1       terminal: the reason, who asked, the partial answer
 ```
 
@@ -284,7 +284,7 @@ caller's tenant and has not ended:
   completed.
 
 "Stopped" means cut short. A turn that returned its whole answer completed,
-even if a request was on its way, and the agent loop is the judge: saige
+even if a request was on its way, and the agent loop is the judge: the SDK
 reports a turn it wrapped up, and does not report one that finished first.
 Exactly one outcome is ever recorded, and the journal entry, the terminal
 event, the ledger and `Result` are all built from it, so they always agree. A
@@ -369,7 +369,7 @@ The marker is a constant and the reason is not written there, because the
 journal is replayed byte for byte to every later run in the thread. The reason
 and who asked travel on `run.stopped.v1`, on the run's output, and on
 `Runtime.Status` (`stopped`, with `StopReason` and `StoppedBy`). A request
-with no reason is given saige's default, "Stopped on request", once, so every
+with no reason is given the SDK's default, "Stopped on request", once, so every
 path reports the same words. Sinks render a stopped run as stopped: the shared
 layout says so in the header and under the partial answer, and a GitHub check
 concludes `cancelled`.
@@ -426,7 +426,7 @@ Runtime.Compact
            -> run.context.compacted.v1  trigger "requested", who asked, tokens before and after
 ```
 
-The compaction is saige's, with the strategy, the cut and the anti-thrash
+The compaction is the SDK's, with the strategy, the cut and the anti-thrash
 rule a budget uses; a request is never held back by that rule. Requests made
 before the next model call fold into one. A request is live only: it is not
 recorded in the ledger, and one made while the run is queued, parked, between
@@ -439,7 +439,7 @@ published for every compaction, budgeted ones included, and is opt-in like
 ## Usage
 
 Every run reports what it spent: tokens, the prompt cache's share, cost where
-it can be known, and how full the context was. The figures are saige's;
+it can be known, and how full the context was. The figures are the SDK's;
 orchestration forwards them, keys them, and adds them up without counting anything
 twice.
 
@@ -447,7 +447,7 @@ twice.
 
 | Where | What |
 |---|---|
-| `run.usage.v1` | One model call, published the moment saige reports it: `accounting_id`, `saige_accounting_id` when saige gave one, the `agent` whose model made it, its delegation `depth`, `model`, `requests`, `prompt_tokens` (all input), `cached_prompt_tokens`, `cache_write_tokens`, `completion_tokens`, `cost`, `context_window` |
+| `run.usage.v1` | One model call, published the moment the SDK reports it: `accounting_id`, `saige_accounting_id` when the SDK gave one, the `agent` whose model made it, its delegation `depth`, `model`, `requests`, `prompt_tokens` (all input), `cached_prompt_tokens`, `cache_write_tokens`, `completion_tokens`, `cost`, `context_window` |
 | `run.usage.child.v1` | A child run a host carried out for a delegation, once it ended: its run id, agent and whole total, read from the ledger |
 | `run.completed.v1`, `run.stopped.v1` | The run's total as `usage` |
 | `runtime.Output.Usage` | The same total, in the ledger with the rest of the output, so it survives a restart |
@@ -476,25 +476,25 @@ lets callers publish must refuse the family.
 
 ### Cost and money
 
-Cost comes from saige's price catalog and nowhere else. saige's adapters
+Cost comes from the SDK's price catalog and nowhere else. The SDK's adapters
 resolve a model's rate card from the catalog (`ModelCapabilities.Pricing`,
 with its `AsOf` date and currency), and orchestration prices each call with
-`Pricing.Cost` over saige's billing tiers (`UsageFromDelta`). A model with no
+`Pricing.Cost` over the SDK's billing tiers (`UsageFromDelta`). A model with no
 rate card, a modality the card does not price, or a call whose provider
 reported no tokens gets no cost: its tokens are counted, the call is counted in
-`unpriced_calls`, and nothing is guessed. A call saige answered from its
+`unpriced_calls`, and nothing is guessed. A call the SDK answered from its
 response cache sent nothing to a provider and is reported with no tokens and
 no cost.
 
 Money is `event.Cost{Micros, Currency, AsOf}`: integer millionths of an ISO
-currency, saige's `types.Cost`. One US dollar is 1,000,000 micros with currency
+currency, the SDK's `types.Cost`. One US dollar is 1,000,000 micros with currency
 `USD`, the int64 micro-USD convention a host enforcing spend limits uses. Each
-call's cost is rounded to the micro once, by saige, and a total is the integer
+call's cost is rounded to the micro once, by the SDK, and a total is the integer
 sum of its calls.
 
 Money is never converted and never dropped. A total's `cost` is in the
 currency of the first priced call it counted; calls priced in any other
-currency are summed in `other_costs`, one entry per currency. saige's catalog
+currency are summed in `other_costs`, one entry per currency. The SDK's catalog
 prices everything in USD, so `other_costs` is empty unless a deployment
 supplies rate cards of its own. A host holding a USD limit reads `cost` when
 its currency is `USD` and treats anything in `other_costs` as spend it cannot
@@ -513,7 +513,7 @@ runtime's limit. A value below 0 or above `native.MaxStepLimit` (1000) fails
 By default a turn at its limit with work pending fails with
 `ErrMaxIterations`, which is not retried (see below).
 `native.WithForceFinal(prompt)` asks for an answer instead. The model is
-called once more with tools withheld and `prompt` (saige's
+called once more with tools withheld and `prompt` (the SDK's
 `DefaultForceFinalPrompt` when empty), and its reply is the answer. It
 applies to the iteration limit only. A turn whose tool calls kept failing
 (`ErrToolErrorLimit`) or repeated (`ErrRepeatedToolCalls`) fails as before,
@@ -522,7 +522,7 @@ because a summary of failed work would read as finished work. A spec with
 
 The forced turn still fails with `ErrMaxIterations` when the reply holds no
 text (it is empty, or reasoning alone), when it does not match the spec's
-`Output` schema in saige's tool or prompt output mode, or when the output
+`Output` schema in the SDK's tool or prompt output mode, or when the output
 limit cuts it short before it answers.
 
 A forced answer may describe unfinished work, so it is marked everywhere it
@@ -576,13 +576,13 @@ and a delivery can repeat any event. The rule:
   which it learns from the outcome, so a replay claims the same ones.
 - **A replay counts nothing.** The agent activity is memoized, so a replay
   reads the recorded total and calls no model.
-- **A stopped turn is counted.** saige settles the call a stop cut short and
+- **A stopped turn is counted.** The SDK settles the call a stop cut short and
   reports its usage when the provider had reported any, and the stopped
   outcome carries the total like a completed one.
 - **Each report has a key.** `accounting_id` is always orchestration's,
   `<run>/a<attempt>[/<agent>.<sub>]/<n>`, which no other call of any attempt or
-  any delegation can share. saige's own `AccountingID` is carried as
-  `saige_accounting_id` and never counted by, because saige keeps it stable
+  any delegation can share. The SDK's own `AccountingID` is carried as
+  `saige_accounting_id` and never counted by, because the SDK keeps it stable
   across a durable replay of its own. A child run is keyed `run:<child run
   id>`. `event.Tally` counts each key once, so a consumer summing the stream
   at least once gets the same total the run records.
@@ -630,12 +630,12 @@ host shows the question and answers it, and the run resumes with the answer.
 
 | Question | Raised by | The answer |
 |---|---|---|
-| `approval` | A call to a tool the definition lists in `approval.ask`, or any tool the host's catalog wrapped with a saige marker (`types.MarkedTool`) | `approve` (optionally with edited arguments) or `deny` (optionally with a note the model is shown) |
+| `approval` | A call to a tool the definition lists in `approval.ask`, or any tool the host's catalog wrapped with an SDK marker (`types.MarkedTool`) | `approve` (optionally with edited arguments) or `deny` (optionally with a note the model is shown) |
 | `choice` | The built-in `ask_person` tool with `options` | One of the options |
 | `reply` | `ask_person` without `options` | Free text |
 | `hold` | The host, through `Runtime.Hold`, not the agent (see [Holding a run for the host](#holding-a-run-for-the-host)) | `approve`, and the run goes on, or `deny`, and it is stopped |
 
-The first three are saige's own vocabulary. An approval is saige's marker: saige stops
+The first three are the SDK's own vocabulary. An approval is the SDK's marker: the SDK stops
 at the call and asks. `ask_person` is a tool the agent calls when its
 definition grants it; its result is the answer. A definition may name the person or role it
 wants an answer from (`asked_of`, a hint for routing, never an
@@ -683,7 +683,7 @@ needs a person and has no answer, none of them runs: an unmarked call next to
 the question would otherwise take effect before the person decided, and again
 when the batch is continued. The turn ends at that message
 (`native.Result.Parked`) with the question, the message itself, and the
-conversation up to it exactly as saige holds it. What the turn had said so
+conversation up to it exactly as the SDK holds it. What the turn had said so
 far is published and kept.
 
 ### Durable and deterministic
@@ -716,7 +716,7 @@ caller's tenant: a question of another tenant's run is reported exactly like
 one that does not exist. Who answered comes from the host, taken from the
 caller's credential, as for an event or a stop (see "Who may answer" below). An answer is checked against its question before it is recorded:
 a decision is `approve` or `deny` and only an approval carries arguments,
-which must satisfy the tool's schema (saige's validator); a choice must be one
+which must satisfy the tool's schema (the SDK's validator); a choice must be one
 of the options; a reply must have text. Answer wakes the run through the queue
 (`runtime.WithWaker`); without it, or if that enqueue is lost, the janitor's
 poll wakes it.
@@ -726,7 +726,7 @@ A tool can decide per call whether it needs approval by implementing
 name and arguments and returns the prompt, the `asked_of` hint, and
 optionally the approvers and self-approval for that one call. A delegation
 tool uses it to apply the callee's policy, asking only for the callees that
-require it. saige is told through a tool gate, so the call stops and asks
+require it. The SDK is told through a tool gate, so the call stops and asks
 exactly as a marked tool does: it runs only once approved, a denial or an
 expiry reaches the model as a refusal, and a turn that cannot park refuses
 it. A tool also listed in `approval.ask` is asked about once, with the per-call
@@ -772,7 +772,7 @@ The continuation rebuilds what the parked turn sent from what is pinned and
 recorded: the thread's history up to the pinned sequence, the request exactly
 as it was sent (retrieved passages included, never retrieved again), then the
 messages the turn had added, then the parked message. Its first model call is
-not sent: it is answered with the recorded message, so saige executes that
+not sent: it is answered with the recorded message, so the SDK executes that
 batch itself, with the answer, through its normal tool path (markers, hooks,
 the schema check of edited arguments), and the model's next request is byte
 for byte what an uninterrupted turn would have sent. The provider's prompt
@@ -891,13 +891,13 @@ seams
   orchestration/connector      Trigger / Sink / Subscriber / Actor faces, registry of sinks
   orchestration/membership     which agents are members of which channels, and what wakes them
   orchestration/deliverystate  a sink's message handle and rendering across replicas
-  orchestration/definition     saige definitions, Policy, insert-only Source, Resolver and pins
+  orchestration/definition     Humagen SDK definitions, Policy, insert-only Source, Resolver and pins
   orchestration/session        an agent's continuing conversation; orchestration/thread, its journal
   orchestration/isolation      the seam to an isolated instance; isolate (on sandbox/isolate)
   orchestration/turn           the Runtime interface, Pinned, Input and Result
 
 composition
-  orchestration/turn/native    the default Runtime, on saige's agent loop; tools, citations, usage, parking
+  orchestration/turn/native    the default Runtime, on the SDK's agent loop; tools, citations, usage, parking
   orchestration/turn/sandbox   any Runtime inside sandbox/, under the pinned policy
   orchestration/runtime        the durable turn: accept, pin, stop, usage, parking
   orchestration/egress         delivery to sinks by channel and type prefix
@@ -911,7 +911,7 @@ configuration from the environment (model providers still read their vendor's ke
 `ANTHROPIC_API_KEY`, when an agent is built). Each backend family has a
 conformance suite (`bustest`, `definitiontest`, `membershiptest`, `threadtest`, `blobtest`)
 every implementation passes. Only `orchestration/turn/native` and `orchestration/definition`
-reach saige's agent loop and providers; the rest import its types alone, and
+reach the SDK's agent loop and providers; the rest import its types alone, and
 `orchestration/turn/imports_test.go` keeps it that way.
 
 ## No transport
@@ -958,7 +958,7 @@ Verified against the code, and honest.
 - **Citations come from retrieval and from tools, not from the model.**
   Retrieved passages are extracted from RAG `AssembledContext` blocks and
   emitted as `run.delta.citation.v1` events before the agent starts. Sources a
-  tool attributes its result to (saige's `CitationDelta`) follow, labelled
+  tool attributes its result to (the SDK's `CitationDelta`) follow, labelled
   with the citing agent's own markers; one that repeats a citation already
   published under the same marker and source is dropped. Citations a model
   produces itself (provider-native search) are not translated.
@@ -991,7 +991,7 @@ Verified against the code, and honest.
   (group, tenant), so one member at a time reads a tenant's events and the
   next resumes from the cursor. After a crash the events since the last commit
   are delivered again, and nothing older than the bus's retention is.
-- **Definitions are saige's.** orchestration refuses the definition fields it cannot
+- **The SDK owns definitions.** orchestration refuses the definition fields it cannot
   honor (dials, skills, memory, guardrails, compaction, harness tools, MCP allow
   lists) rather than ignoring them. See [orchestration-events.md](orchestration-events.md#7-definitions).
 - **A stop is reliable only with the ledger.** `runtime.WithStopLedger` must
@@ -1000,7 +1000,7 @@ Verified against the code, and honest.
   request". With an in-memory ledger, only the process that accepted a run can
   stop it, which is also the only process that can read it with `Runtime.Status`.
 - **A crash between the wrap-up and its record loses the partial text from the
-  thread.** If a worker dies after saige stopped the turn but before the
+  thread.** If a worker dies after the SDK stopped the turn but before the
   stopped outcome was recorded, the next attempt finds the request in the
   ledger and stops before calling the model, with no text. The thread then
   holds only the marker, while the surface already showed what the first
@@ -1052,16 +1052,16 @@ Verified against the code, and honest.
 - **Rolling up a delegated run needs the ledger and the Sandbox.**
   `ReportChildUsage` reads the child from the run ledger, so a runtime without
   `WithStopLedger`, or a turn runtime other than `Sandbox`, refuses every report.
-- **A call a turn never finishes may not be counted.** saige reports a call's
+- **A call a turn never finishes may not be counted.** The SDK reports a call's
   usage when the call completes, or when a stop wraps it up. A call cancelled
   outright (a worker shutting down, a stop whose grace period ran out, a
   sub-task aborted with its parent) reports what its provider had sent, which
   may be nothing.
-- **Cost is only as good as saige's catalog.** Rates are recorded on a date
+- **Cost is only as good as the SDK's catalog.** Rates are recorded on a date
   (`as_of`) and do not know about contract pricing, regions or batch calls, so
   a cost is an estimate of the list price, not an invoice. There is no
   conversion between currencies.
-- **The context window is saige's declaration.** It is the model's input
+- **The context window is the SDK's declaration.** It is the model's input
   limit from the catalog, 0 when the catalog does not declare one, and the
   prompt size is the provider's count for the latest call. Nothing estimates a
   prompt before it is sent.
@@ -1099,7 +1099,7 @@ Verified against the code, and honest.
   compacted. Records are kept as long as the run's other records.
 - **A question's tool arguments are re-read from JSON.** On the continuation
   the parked call's arguments come back from the record with numbers as
-  `json.Number`, as saige's durable engine reads them; a tool that type-asserts
+  `json.Number`, as the SDK's durable engine reads them; a tool that type-asserts
   `float64` sees the difference.
 - **A stop cannot be made for a run before it is accepted.** Nothing is
   recorded or published for a run the ledger does not hold yet; ask again once

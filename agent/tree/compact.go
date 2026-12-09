@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // CompactOpts configures tree-aware compaction.

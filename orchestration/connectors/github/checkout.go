@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/connectors/internal/httpjson"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/httpjson"
 )
 
 // A checkout is one commit of a repository written as plain files into a

@@ -7,8 +7,8 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
-	"github.com/urmzd/saige/agent/tui"
-	kgtypes "github.com/urmzd/saige/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/agent/tui"
+	kgtypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // openKnowledgeGraph connects to the knowledge graph database (--db, then

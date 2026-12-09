@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/urmzd/saige/rag/extractor"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/extractor"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 func TestPlainTextExtractor(t *testing.T) {

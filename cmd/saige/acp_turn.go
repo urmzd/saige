@@ -16,10 +16,10 @@ import (
 
 	"github.com/coder/acp-go-sdk"
 
-	agentsdk "github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/cmd/internal/agenthost"
-	"github.com/urmzd/saige/tools"
+	agentsdk "github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/cmd/internal/agenthost"
+	"github.com/urmzd/humagen-sdk/tools"
 )
 
 // Prompt runs one turn. It streams the run's text, thinking and tool calls

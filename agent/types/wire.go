@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/agent/selector/rank"
+	"github.com/urmzd/humagen-sdk/agent/selector/rank"
 )
 
 // WireVersion is the envelope version this package writes. Readers accept

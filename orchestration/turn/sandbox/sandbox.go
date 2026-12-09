@@ -26,14 +26,14 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/urmzd/saige/sandbox/controlplane"
-	psandbox "github.com/urmzd/saige/sandbox/sandbox"
-	"github.com/urmzd/saige/sandbox/task"
-	"github.com/urmzd/saige/sandbox/tool"
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/controlplane"
+	psandbox "github.com/urmzd/humagen-sdk/sandbox/sandbox"
+	"github.com/urmzd/humagen-sdk/sandbox/task"
+	"github.com/urmzd/humagen-sdk/sandbox/tool"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/turn"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/turn"
 )
 
 // Defaults.

@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/urmzd/saige/orchestration/connector"
+	"github.com/urmzd/humagen-sdk/orchestration/connector"
 )
 
 // ReviewDismissAPI reads one pull request review and dismisses it. It is

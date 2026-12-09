@@ -3,7 +3,7 @@ package convert
 import (
 	"context"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Runtime is what the caller of a provider supplies to the conversions an

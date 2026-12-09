@@ -8,8 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/store"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/store"
 )
 
 // Queries beyond store.Store. Each answers a question the generic interface

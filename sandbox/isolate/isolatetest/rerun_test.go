@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/urmzd/saige/sandbox/isolate"
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 )
 
 // answer is what a scripted instance's Exec returns.

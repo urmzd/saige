@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	saigetypes "github.com/urmzd/saige/agent/types"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 
-	"github.com/urmzd/saige/orchestration/turn/native"
+	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
 
 // threadRun runs one turn of a thread and returns every model request it made

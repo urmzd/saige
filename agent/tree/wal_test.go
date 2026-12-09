@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/urmzd/saige/agent/store/memwal"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/store/memwal"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // lastTxOps returns the ops of the most recently committed WAL transaction,

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/urmzd/saige/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // GetGraph returns all active relations with their entities for visualization.

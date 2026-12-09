@@ -7,11 +7,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/agent/store/memstore"
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/agent/workspace"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/store/memstore"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/workspace"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 func pngOffering() types.Offering {

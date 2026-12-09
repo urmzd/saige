@@ -3,7 +3,7 @@ package notify
 import (
 	"context"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Memory is an in-process types.Notifier. Every subscriber of a channel

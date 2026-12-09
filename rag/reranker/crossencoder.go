@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // QueryDocPair represents a query-document pair for cross-encoder scoring.

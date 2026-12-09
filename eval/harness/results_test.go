@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/store"
-	"github.com/urmzd/saige/eval/store/memstore"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/store"
+	"github.com/urmzd/humagen-sdk/eval/store/memstore"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 func TestScriptObservations(t *testing.T) {

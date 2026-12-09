@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/definition"
+	"github.com/urmzd/humagen-sdk/orchestration/definition"
 )
 
 func TestPolicyZeroGrantsNothing(t *testing.T) {

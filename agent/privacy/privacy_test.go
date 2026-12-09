@@ -8,8 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 func labels(t *testing.T, d Detector, text string) []string {

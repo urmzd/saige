@@ -9,7 +9,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")

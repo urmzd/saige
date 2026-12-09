@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // UntrustedFields is the allowlist an untrusted definition (a project file

@@ -3,8 +3,8 @@ package queue_test
 import (
 	"testing"
 
-	"github.com/urmzd/saige/durable/queue"
-	"github.com/urmzd/saige/durable/queue/queuetest"
+	"github.com/urmzd/humagen-sdk/durable/queue"
+	"github.com/urmzd/humagen-sdk/durable/queue/queuetest"
 )
 
 func TestMemoryQueue(t *testing.T) {

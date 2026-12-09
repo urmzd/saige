@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/provider/retry"
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/retry"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 func TestRetryingDelay(t *testing.T) {

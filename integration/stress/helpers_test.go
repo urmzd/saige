@@ -16,7 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/postgres"
+	"github.com/urmzd/humagen-sdk/postgres"
 )
 
 // envInt reads a positive integer from name, or returns def.

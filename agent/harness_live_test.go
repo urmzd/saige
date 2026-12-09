@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/provider/anthropic"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
-	"github.com/urmzd/saige/tools"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/provider/anthropic"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
+	"github.com/urmzd/humagen-sdk/tools"
 )
 
 // TestHarnessToolsLive has a real model read a file and run a script to

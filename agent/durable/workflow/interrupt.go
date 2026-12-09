@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
-	dt "github.com/urmzd/saige/durable"
-	"github.com/urmzd/saige/durable/run"
+	dt "github.com/urmzd/humagen-sdk/durable"
+	"github.com/urmzd/humagen-sdk/durable/run"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 const (

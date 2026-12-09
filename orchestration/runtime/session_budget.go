@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/urmzd/saige/durable"
-	"github.com/urmzd/saige/orchestration/definition"
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/session"
-	turnrt "github.com/urmzd/saige/orchestration/turn"
+	"github.com/urmzd/humagen-sdk/durable"
+	"github.com/urmzd/humagen-sdk/orchestration/definition"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/session"
+	turnrt "github.com/urmzd/humagen-sdk/orchestration/turn"
 )
 
 func allowance(b definition.Budget) session.Budget {

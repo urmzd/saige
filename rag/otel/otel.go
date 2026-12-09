@@ -22,7 +22,7 @@ import (
 	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/trace"
 
-	ragtypes "github.com/urmzd/saige/rag/types"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // Config configures the adapter.

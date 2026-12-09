@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // AsExtractor runs a converter as a types.Extractor, outside any request:

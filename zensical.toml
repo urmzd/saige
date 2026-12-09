@@ -1,9 +1,9 @@
 [project]
-site_name = "Saige"
+site_name = "Humagen SDK"
 site_description = "Build, operate and evaluate agents in Go."
-site_url = "https://docs.urmzd.com/saige/"
-repo_url = "https://github.com/urmzd/saige"
-repo_name = "urmzd/saige"
+site_url = "https://docs.urmzd.com/humagen-sdk/"
+repo_url = "https://github.com/urmzd/humagen-sdk"
+repo_name = "urmzd/humagen-sdk"
 extra_css = ["/brand/zensical.css", "assets/saige-quickstart.css"]
 nav = [
   { "Start here" = "README.md" },

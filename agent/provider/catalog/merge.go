@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Merge layers overlays onto base, lowest first, and validates the result

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")

@@ -6,9 +6,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/urmzd/saige/internal/must"
-	"github.com/urmzd/saige/rag/bm25retriever"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
+	"github.com/urmzd/humagen-sdk/rag/bm25retriever"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 func TestGetVariantRecordAndListDocuments(t *testing.T) {

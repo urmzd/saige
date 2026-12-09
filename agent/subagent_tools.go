@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/urmzd/saige/agent/selector/rank"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/selector/rank"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Names of the tools that manage sub-agent handles. They are registered once

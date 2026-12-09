@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // An evaluation can fail to measure. When the subject or a scorer could not

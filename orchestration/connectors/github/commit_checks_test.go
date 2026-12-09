@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/github"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/github"
 )
 
 type checkApp struct {

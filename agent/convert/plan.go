@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Plan is what one attempt does with the parts of a request so the offering

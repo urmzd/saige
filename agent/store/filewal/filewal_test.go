@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/store/filewal"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/store/filewal"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func newWAL(t *testing.T) (*filewal.WAL, string) {

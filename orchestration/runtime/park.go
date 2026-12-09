@@ -11,15 +11,15 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/durable"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable"
+	"github.com/urmzd/humagen-sdk/durable/run"
 
-	saigetypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/orchestration/attachment"
-	"github.com/urmzd/saige/orchestration/definition"
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/session"
-	"github.com/urmzd/saige/orchestration/turn/native"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment"
+	"github.com/urmzd/humagen-sdk/orchestration/definition"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/session"
+	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
 
 // Parking a run on a person.

@@ -2,8 +2,8 @@ package eval
 
 import (
 	"encoding/json"
-	"github.com/urmzd/saige/agent/provider/wrapper"
-	topeval "github.com/urmzd/saige/eval"
+	"github.com/urmzd/humagen-sdk/agent/provider/wrapper"
+	topeval "github.com/urmzd/humagen-sdk/eval"
 )
 
 // Revision identifies the judge's model, reported provider configuration,

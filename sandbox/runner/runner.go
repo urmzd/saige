@@ -19,7 +19,7 @@ import (
 	"os/exec"
 	"time"
 
-	"github.com/urmzd/saige/sandbox/internal/procgroup"
+	"github.com/urmzd/humagen-sdk/sandbox/internal/procgroup"
 )
 
 // killGrace is how long the processes of a timed-out or cancelled local run

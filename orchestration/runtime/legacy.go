@@ -6,10 +6,10 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/urmzd/saige/durable"
+	"github.com/urmzd/humagen-sdk/durable"
 
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/event/legacy"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/event/legacy"
 )
 
 // errBeforeUnion is why a run recorded before the event union ends failed.

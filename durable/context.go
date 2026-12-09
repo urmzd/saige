@@ -3,7 +3,7 @@ package durable
 import (
 	"context"
 
-	"github.com/urmzd/saige/durable/replay"
+	"github.com/urmzd/humagen-sdk/durable/replay"
 )
 
 // RunInfo identifies the run a context is executing under.

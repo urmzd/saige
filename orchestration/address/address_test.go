@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
 )
 
 func TestParseRoundTrip(t *testing.T) {

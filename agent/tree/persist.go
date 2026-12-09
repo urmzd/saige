@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // TxOpSetActive records the active-branch pointer. SetActive and Compact

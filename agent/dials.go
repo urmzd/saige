@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/urmzd/saige/agent/provider/wrapper"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/wrapper"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // WithDials sets the agent's model-neutral generation intents. They are sent

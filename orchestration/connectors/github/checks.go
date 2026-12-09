@@ -8,9 +8,9 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connectors/internal/render"
-	"github.com/urmzd/saige/orchestration/connectors/internal/sink"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/render"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/sink"
 )
 
 // CheckAPI owns one check per agent run on the pinned commit.

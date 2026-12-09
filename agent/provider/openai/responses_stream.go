@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/openai/openai-go/v3/responses"
-	"github.com/urmzd/saige/agent/provider/internal/streamcheck"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/streamcheck"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Responses API stream event and item types the adapter reads.

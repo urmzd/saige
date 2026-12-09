@@ -7,9 +7,9 @@ import (
 	"math"
 	"testing"
 
-	topeval "github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/rag/eval"
-	"github.com/urmzd/saige/rag/types"
+	topeval "github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/rag/eval"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // --- Mocks ---

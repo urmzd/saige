@@ -6,10 +6,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/durable/ledger"
-	drun "github.com/urmzd/saige/durable/run"
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/runtime"
+	"github.com/urmzd/humagen-sdk/durable/ledger"
+	drun "github.com/urmzd/humagen-sdk/durable/run"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/runtime"
 )
 
 // outbox stands in for a transactional outbox: it keeps the accepted event

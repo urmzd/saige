@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Endpoint auth types.

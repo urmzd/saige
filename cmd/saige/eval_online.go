@@ -16,12 +16,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/urmzd/saige/agent/convert"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/online"
-	"github.com/urmzd/saige/eval/store"
-	"github.com/urmzd/saige/postgres"
+	"github.com/urmzd/humagen-sdk/agent/convert"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/online"
+	"github.com/urmzd/humagen-sdk/eval/store"
+	"github.com/urmzd/humagen-sdk/postgres"
 )
 
 // evalOnlineFlags holds the flags of saige evals online.

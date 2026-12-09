@@ -11,10 +11,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/urmzd/saige/agent/pgstore"
-	"github.com/urmzd/saige/agent/store/filewal"
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/pgstore"
+	"github.com/urmzd/humagen-sdk/agent/store/filewal"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func newTreeCmd(ctx context.Context) *cobra.Command {

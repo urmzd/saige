@@ -10,10 +10,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/urmzd/saige/durable"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable"
+	"github.com/urmzd/humagen-sdk/durable/run"
 
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // # Usage

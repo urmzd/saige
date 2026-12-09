@@ -23,8 +23,8 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/urmzd/saige/sandbox/ngac"
-	"github.com/urmzd/saige/sandbox/workspace"
+	"github.com/urmzd/humagen-sdk/sandbox/ngac"
+	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 )
 
 // Operations checked by the sandbox. Associations in the policy graph grant

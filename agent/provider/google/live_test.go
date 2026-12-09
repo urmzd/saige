@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/provider/internal/streamcheck"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/streamcheck"
+	"github.com/urmzd/humagen-sdk/agent/types"
 	"google.golang.org/genai"
 )
 

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	kgtypes "github.com/urmzd/saige/rag/knowledge/types"
+	kgtypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // Graph is the part of a knowledge graph KGStore uses. A

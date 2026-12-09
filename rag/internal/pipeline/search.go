@@ -11,10 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/rag/contextassembler"
-	"github.com/urmzd/saige/rag/fusion"
-	"github.com/urmzd/saige/rag/reranker"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/contextassembler"
+	"github.com/urmzd/humagen-sdk/rag/fusion"
+	"github.com/urmzd/humagen-sdk/rag/reranker"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // ln2 is the natural logarithm of 2, used for half-life exponential decay.

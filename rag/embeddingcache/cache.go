@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // Option configures a Cache.

@@ -7,11 +7,11 @@ import (
 	"fmt"
 	"testing"
 
-	topeval "github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/rag"
-	"github.com/urmzd/saige/rag/eval"
-	"github.com/urmzd/saige/rag/memstore"
-	"github.com/urmzd/saige/rag/types"
+	topeval "github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/rag"
+	"github.com/urmzd/humagen-sdk/rag/eval"
+	"github.com/urmzd/humagen-sdk/rag/memstore"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 func provHits(pairs ...[2]string) []types.SearchHit {

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // A 429 whose body carries no RetryInfo still reports the delay its

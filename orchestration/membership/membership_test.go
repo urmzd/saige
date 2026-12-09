@@ -11,9 +11,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/membership"
-	"github.com/urmzd/saige/orchestration/membership/membershiptest"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/membership"
+	"github.com/urmzd/humagen-sdk/orchestration/membership/membershiptest"
 )
 
 const postgresEnv = "SAIGE_TEST_POSTGRES_DSN"

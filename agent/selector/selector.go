@@ -13,7 +13,7 @@
 package selector
 
 import (
-	"github.com/urmzd/saige/agent/selector/rank"
+	"github.com/urmzd/humagen-sdk/agent/selector/rank"
 )
 
 // ErrEmptyQuery is returned when a query has no searchable terms.

@@ -9,7 +9,7 @@ import (
 	"io"
 	"sort"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // KeyVersion is the version of the key derivation. It is hashed into every

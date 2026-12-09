@@ -16,10 +16,10 @@ import (
 	"log/slog"
 	"os"
 
-	"github.com/urmzd/saige/agent/provider/ollama"
-	"github.com/urmzd/saige/postgres"
-	"github.com/urmzd/saige/rag/knowledge"
-	"github.com/urmzd/saige/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/ollama"
+	"github.com/urmzd/humagen-sdk/postgres"
+	"github.com/urmzd/humagen-sdk/rag/knowledge"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 func main() {

@@ -21,11 +21,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/rag"
-	"github.com/urmzd/saige/rag/eval"
-	"github.com/urmzd/saige/rag/memstore"
-	"github.com/urmzd/saige/rag/tool"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag"
+	"github.com/urmzd/humagen-sdk/rag/eval"
+	"github.com/urmzd/humagen-sdk/rag/memstore"
+	"github.com/urmzd/humagen-sdk/rag/tool"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // --- arXiv API types ---

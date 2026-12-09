@@ -6,7 +6,7 @@ import (
 	"io"
 	"sort"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Print writes one JSON document with the flattened nodes in content.

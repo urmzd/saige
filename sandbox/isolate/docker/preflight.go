@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/sandbox/isolate"
+	"github.com/urmzd/humagen-sdk/sandbox/isolate"
 )
 
 const preflightTimeout = 15 * time.Second

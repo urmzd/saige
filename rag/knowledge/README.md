@@ -3,19 +3,19 @@
 Build and query knowledge graphs with LLM-powered entity extraction, fuzzy deduplication, temporal relation tracking, and hybrid search.
 
 ```go
-import "github.com/urmzd/saige/rag/knowledge"
+import "github.com/urmzd/humagen-sdk/rag/knowledge"
 ```
 
-Full API reference: [pkg.go.dev/github.com/urmzd/saige/rag/knowledge](https://pkg.go.dev/github.com/urmzd/saige/rag/knowledge)
+Full API reference: [pkg.go.dev/github.com/urmzd/humagen-sdk/rag/knowledge](https://pkg.go.dev/github.com/urmzd/humagen-sdk/rag/knowledge)
 
 ## Quick Start
 
 ```go
 import (
-    "github.com/urmzd/saige/rag/knowledge"
-    "github.com/urmzd/saige/rag/knowledge/types"
-    "github.com/urmzd/saige/postgres"
-    "github.com/urmzd/saige/agent/provider/ollama"
+    "github.com/urmzd/humagen-sdk/rag/knowledge"
+    "github.com/urmzd/humagen-sdk/rag/knowledge/types"
+    "github.com/urmzd/humagen-sdk/postgres"
+    "github.com/urmzd/humagen-sdk/agent/provider/ollama"
 )
 
 // Connect to PostgreSQL (requires pgvector extension).
@@ -130,7 +130,7 @@ The Postgres store runs one query per hop and returns each edge once. It stops a
 The [`rag/knowledge/graph`](graph/) package provides DOT and text formatters for visualization:
 
 ```go
-import "github.com/urmzd/saige/rag/knowledge/graph"
+import "github.com/urmzd/humagen-sdk/rag/knowledge/graph"
 
 dot := graph.ToDOT(graphData)   // Graphviz DOT
 text := graph.ToText(graphData) // human/AI-readable summary
@@ -141,7 +141,7 @@ text := graph.ToText(graphData) // human/AI-readable summary
 The [`rag/knowledge/tool`](tool/) package exposes the graph as agent tools:
 
 ```go
-import kgtool "github.com/urmzd/saige/rag/knowledge/tool"
+import kgtool "github.com/urmzd/humagen-sdk/rag/knowledge/tool"
 
 kgTools := kgtool.NewTools(graph, kgtool.WithGroupID(tenantID))
 // kg_search, kg_ingest

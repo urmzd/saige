@@ -3,7 +3,7 @@ package ngac_test
 import (
 	"testing"
 
-	"github.com/urmzd/saige/sandbox/ngac"
+	"github.com/urmzd/humagen-sdk/sandbox/ngac"
 )
 
 // buildSpec compiles a spec or fails the test.

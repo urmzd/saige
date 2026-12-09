@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/batch"
-	"github.com/urmzd/saige/agent/batch/batchtest"
+	"github.com/urmzd/humagen-sdk/agent/batch"
+	"github.com/urmzd/humagen-sdk/agent/batch/batchtest"
 )
 
 func batchDatabase(t *testing.T) *BatchStore {

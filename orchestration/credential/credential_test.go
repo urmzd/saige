@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/credential"
+	"github.com/urmzd/humagen-sdk/orchestration/credential"
 )
 
 func TestClientSendsTheSourcesCurrentTokenOnEveryRequest(t *testing.T) {

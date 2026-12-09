@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/thread"
-	"github.com/urmzd/saige/orchestration/thread/threadtest"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/thread"
+	"github.com/urmzd/humagen-sdk/orchestration/thread/threadtest"
 )
 
 // The Store contract, against every backend this package has: Memory always,

@@ -9,9 +9,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/urmzd/saige/agent/convert"
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/convert"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // maxOverflowRetries bounds how many times one turn is compacted and retried

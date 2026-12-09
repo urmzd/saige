@@ -14,10 +14,10 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/urmzd/saige/agent/cache/memcache"
-	"github.com/urmzd/saige/agent/provider/cache"
-	"github.com/urmzd/saige/agent/provider/ollama"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/cache/memcache"
+	"github.com/urmzd/humagen-sdk/agent/provider/cache"
+	"github.com/urmzd/humagen-sdk/agent/provider/ollama"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func main() {

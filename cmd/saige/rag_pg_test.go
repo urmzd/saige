@@ -9,14 +9,14 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
-	"github.com/urmzd/saige/rag"
-	"github.com/urmzd/saige/rag/embedderregistry"
-	"github.com/urmzd/saige/rag/extractor"
-	"github.com/urmzd/saige/rag/pgstore"
-	ragtool "github.com/urmzd/saige/rag/tool"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
+	"github.com/urmzd/humagen-sdk/rag"
+	"github.com/urmzd/humagen-sdk/rag/embedderregistry"
+	"github.com/urmzd/humagen-sdk/rag/extractor"
+	"github.com/urmzd/humagen-sdk/rag/pgstore"
+	ragtool "github.com/urmzd/humagen-sdk/rag/tool"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // hashEmbedder is a deterministic bag-of-words embedder sized for the default

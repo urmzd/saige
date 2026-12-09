@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/deliverystate"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/deliverystate"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // ReviewThreadAPI proves current resolution state and comment membership. The

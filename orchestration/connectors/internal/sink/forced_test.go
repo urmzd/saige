@@ -3,8 +3,8 @@ package sink_test
 import (
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/connectors/internal/render"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/render"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // A forced answer says in the body that the agent stopped at its step

@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // claudeRate is a Claude model's list price in USD per million tokens: input,

@@ -15,9 +15,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/privacy"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/privacy"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Detect returns a guardrail that finds sensitive spans with d. With redact

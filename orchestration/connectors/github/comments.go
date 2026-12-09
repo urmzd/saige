@@ -11,9 +11,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connector"
-	"github.com/urmzd/saige/orchestration/connectors/internal/httpjson"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connector"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/httpjson"
 )
 
 // LatestCommentsAPI is the optional capability to read an issue's or pull

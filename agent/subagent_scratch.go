@@ -3,8 +3,8 @@ package agent
 import (
 	"context"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/agent/workspace"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/workspace"
 )
 
 // SubAgentScratch configures a sub-agent's private scratch workspace.

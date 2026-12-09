@@ -13,8 +13,8 @@ import (
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/harness"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/harness"
 )
 
 // resolveStoreSpec returns the manifest's store: a PostgreSQL URL as given,

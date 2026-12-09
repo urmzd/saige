@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/runtime"
-	"github.com/urmzd/saige/orchestration/session"
+	"github.com/urmzd/humagen-sdk/orchestration/runtime"
+	"github.com/urmzd/humagen-sdk/orchestration/session"
 )
 
 func TestHostChildAdmissionRecordsOnlyVerifiedLedgerAncestry(t *testing.T) {

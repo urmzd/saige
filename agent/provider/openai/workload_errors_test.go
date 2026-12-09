@@ -11,13 +11,13 @@ import (
 	"time"
 
 	"github.com/openai/openai-go/v3/packages/ssestream"
-	"github.com/urmzd/saige/agent/provider/fallback"
-	"github.com/urmzd/saige/agent/provider/retry"
-	"github.com/urmzd/saige/agent/provider/workload/workloadtest"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
-	"github.com/urmzd/saige/rag/embedderregistry"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/fallback"
+	"github.com/urmzd/humagen-sdk/agent/provider/retry"
+	"github.com/urmzd/humagen-sdk/agent/provider/workload/workloadtest"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
+	"github.com/urmzd/humagen-sdk/rag/embedderregistry"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // stream sends one request through p and returns the error that ended it.

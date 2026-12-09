@@ -13,9 +13,9 @@ Build and query knowledge graphs using `saige/knowledge`.
 
 ```go
 import (
-    "github.com/urmzd/saige/rag/knowledge"
-    "github.com/urmzd/saige/postgres"
-    "github.com/urmzd/saige/agent/provider/ollama"
+    "github.com/urmzd/humagen-sdk/rag/knowledge"
+    "github.com/urmzd/humagen-sdk/postgres"
+    "github.com/urmzd/humagen-sdk/agent/provider/ollama"
 )
 
 // Connect to PostgreSQL (requires pgvector extension).
@@ -64,7 +64,7 @@ The ontology is passed to the extractor, which is asked to use its types. Extrac
 ## Agent Tool Bindings
 
 ```go
-import "github.com/urmzd/saige/rag/knowledge/tool"
+import "github.com/urmzd/humagen-sdk/rag/knowledge/tool"
 
 tools := tool.NewTools(graph, tool.WithGroupID(tenantID))
 // kg_search, kg_ingest, both bound to one graph group the model cannot change

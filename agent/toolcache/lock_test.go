@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // slowCache delays every Get, standing in for a remote cache, and can fail

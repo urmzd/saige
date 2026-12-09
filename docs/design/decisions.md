@@ -1,12 +1,18 @@
-# Saige design decisions
+# Humagen SDK design decisions
 
 | Date | Variant | Source | State |
 | --- | --- | --- | --- |
-| 2026-12-04 | Quickstart and field robot | [Docs](../README.md), [mascot](../assets/saige-mascot.webp), [offline example](https://github.com/urmzd/saige/tree/main/examples/quickstart/offline) | Pending review |
+| 2026-12-04 | Quickstart and field robot | [Docs](../README.md), [mascot](../assets/saige-mascot.webp), [offline example](https://github.com/urmzd/humagen-sdk/tree/main/examples/quickstart/offline) | Pending review |
+| 2026-12-08 | Humagen SDK public name | [Docs](../README.md) | Proposed |
+| 2026-12-08 | Terminal workbench | [Command menu](../../agent/tui/commands.go), [wide tape](../../showcase/terminal-workbench-wide.tape), [narrow tape](../../showcase/terminal-workbench-narrow.tape) | Chosen |
 
 Use the shared portfolio typography and green accent. Show a reproducible workflow with its outcome. Put common tasks next to the quickstart so readers can find the right guide. Style the field robot as a small documentation illustration. Use the existing mark in site navigation.
 
 Regenerate the terminal capture from the repository root with `sh showcase/record-tool-call.sh`.
+
+Open the workbench on bare `saige` in a terminal. Follow the Antigravity pattern for slash discovery and keep command-line flags available for scripts. Each skill describes a workflow. The operator runs direct commands from the session or shell.
+
+To replay the terminal captures, set `SAIGE_WORKBENCH_BEFORE` and `SAIGE_WORKBENCH_AFTER` to the baseline and current binaries. Set `SAIGE_WORKBENCH_FIXTURE` to a temporary directory. Use the current binary to run `evals init` in its `eval-preview` subdirectory. Run each tape with VHS from the repository root.
 
 ## Mascot prompt
 

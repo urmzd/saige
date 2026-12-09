@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/rag/knowledge/graph"
-	kgtypes "github.com/urmzd/saige/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/rag/knowledge/graph"
+	kgtypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
 )
 
 // GetGraphTool implements types.Tool for knowledge graph visualization.

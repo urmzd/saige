@@ -2,8 +2,8 @@ package github
 
 import (
 	"fmt"
-	"github.com/urmzd/saige/orchestration/address"
-	"github.com/urmzd/saige/orchestration/connector"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/connector"
 	"net/url"
 	"strings"
 )

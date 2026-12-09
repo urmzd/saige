@@ -6,10 +6,10 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/definition"
-	"github.com/urmzd/saige/agent/memory"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/definition"
+	"github.com/urmzd/humagen-sdk/agent/memory"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // bindMemory connects the definition to a store the host provides. Recall

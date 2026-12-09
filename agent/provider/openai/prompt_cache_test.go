@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/openai/openai-go/v3"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 func TestPromptCacheOptions(t *testing.T) {

@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/rag/graphretriever"
-	knowledgetypes "github.com/urmzd/saige/rag/knowledge/types"
-	"github.com/urmzd/saige/rag/memstore"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/graphretriever"
+	knowledgetypes "github.com/urmzd/humagen-sdk/rag/knowledge/types"
+	"github.com/urmzd/humagen-sdk/rag/memstore"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // plainStore hides the optional record lookups of the store it wraps, so the

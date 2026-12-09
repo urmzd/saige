@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
-	topeval "github.com/urmzd/saige/eval"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	topeval "github.com/urmzd/humagen-sdk/eval"
 )
 
 // Part scorers read the final turn's parts recorded under

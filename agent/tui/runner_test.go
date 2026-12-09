@@ -12,10 +12,10 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	agentsdk "github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/agenttest"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	agentsdk "github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 func bufioScanner(s string) *bufio.Scanner { return bufio.NewScanner(strings.NewReader(s)) }
@@ -148,7 +148,7 @@ func (l *loop) until(desc string, cond func(runnerModel) bool) {
 				}
 			case tea.QuitMsg:
 				l.quit = true
-			case deltaMsg, streamDoneMsg, submitResultMsg:
+			case deltaMsg, streamDoneMsg, submitResultMsg, agentOpened, commandOutput, commandDone:
 				l.send(msg)
 			}
 		case <-deadline:
@@ -173,7 +173,7 @@ func (l *loop) untilSignal(desc string, ch <-chan struct{}) {
 				}
 			case tea.QuitMsg:
 				l.quit = true
-			case deltaMsg, streamDoneMsg, submitResultMsg:
+			case deltaMsg, streamDoneMsg, submitResultMsg, agentOpened, commandOutput, commandDone:
 				l.send(msg)
 			}
 		case <-deadline:

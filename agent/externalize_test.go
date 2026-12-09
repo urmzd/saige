@@ -5,10 +5,10 @@ import (
 	"context"
 	"testing"
 
-	"github.com/urmzd/saige/agent/tree"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/agent/workspace"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/workspace"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // TestCommitExternalizesMedia checks that media bytes committed to the tree

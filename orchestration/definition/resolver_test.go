@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/run"
 
-	"github.com/urmzd/saige/orchestration/definition"
-	"github.com/urmzd/saige/orchestration/definition/definitiontest"
+	"github.com/urmzd/humagen-sdk/orchestration/definition"
+	"github.com/urmzd/humagen-sdk/orchestration/definition/definitiontest"
 )
 
 // tampered is a Source whose Get returns other content for one version: the

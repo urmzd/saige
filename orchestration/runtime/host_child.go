@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/urmzd/saige/durable/run"
-	"github.com/urmzd/saige/orchestration/event"
+	"github.com/urmzd/humagen-sdk/durable/run"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // AcceptOwnChild records the lineage of a child already admitted by the host's

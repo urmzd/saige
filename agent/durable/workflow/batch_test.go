@@ -6,12 +6,12 @@ import (
 	"testing"
 	"time"
 
-	dt "github.com/urmzd/saige/durable"
+	dt "github.com/urmzd/humagen-sdk/durable"
 
-	"github.com/urmzd/saige/agent/agenttest"
-	"github.com/urmzd/saige/agent/batch"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	"github.com/urmzd/humagen-sdk/agent/batch"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // gatedModel answers once release is closed, standing in for a vendor

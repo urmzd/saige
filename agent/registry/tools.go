@@ -3,7 +3,7 @@ package registry
 import (
 	"fmt"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // ToolSet is a revisioned registry of tools.

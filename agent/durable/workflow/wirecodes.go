@@ -1,8 +1,8 @@
 package workflow
 
 import (
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/durable/run"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/durable/run"
 )
 
 // The wire codes of this package's sentinel errors, so errors.Is holds for

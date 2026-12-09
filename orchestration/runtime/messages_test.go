@@ -11,17 +11,17 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/urmzd/saige/agent/agenttest"
-	saigetypes "github.com/urmzd/saige/agent/types"
-	dqueue "github.com/urmzd/saige/durable/queue"
-	drun "github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	dqueue "github.com/urmzd/humagen-sdk/durable/queue"
+	drun "github.com/urmzd/humagen-sdk/durable/run"
 
-	"github.com/urmzd/saige/orchestration/bus"
-	"github.com/urmzd/saige/orchestration/event"
-	runjournal "github.com/urmzd/saige/orchestration/journal"
-	"github.com/urmzd/saige/orchestration/runtime"
-	"github.com/urmzd/saige/orchestration/turn"
-	"github.com/urmzd/saige/orchestration/turn/native"
+	"github.com/urmzd/humagen-sdk/orchestration/bus"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	runjournal "github.com/urmzd/humagen-sdk/orchestration/journal"
+	"github.com/urmzd/humagen-sdk/orchestration/runtime"
+	"github.com/urmzd/humagen-sdk/orchestration/turn"
+	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
 
 // ── fixtures ────────────────────────────────────────────────────────

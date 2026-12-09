@@ -12,10 +12,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/provider"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/online"
+	"github.com/urmzd/humagen-sdk/agent/provider"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/online"
 )
 
 // TestLiveJudgeSeesAnImageInput judges a dataset case whose input is an

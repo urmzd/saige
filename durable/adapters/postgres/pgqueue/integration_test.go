@@ -14,9 +14,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/durable/adapters/postgres/pgqueue"
-	"github.com/urmzd/saige/durable/queue"
-	"github.com/urmzd/saige/durable/queue/queuetest"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgqueue"
+	"github.com/urmzd/humagen-sdk/durable/queue"
+	"github.com/urmzd/humagen-sdk/durable/queue/queuetest"
 )
 
 // The integration harness owns all DDL: it applies pgqueue.RecommendedDDL

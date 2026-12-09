@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // ErrSchemaInvalid means a structured answer still failed to parse or

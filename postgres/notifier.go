@@ -15,8 +15,8 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/agent/notify"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/notify"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // MaxNotifyPayload is the PostgreSQL NOTIFY payload limit: a payload must be

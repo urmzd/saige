@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/urmzd/saige/agent/agenttest"
-	agenteval "github.com/urmzd/saige/agent/eval"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/eval/online"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	agenteval "github.com/urmzd/humagen-sdk/agent/eval"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/eval/online"
 )
 
 // mediaConversation is a run whose question carries an image, served with

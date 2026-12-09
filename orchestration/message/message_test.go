@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/event"
-	"github.com/urmzd/saige/orchestration/message"
+	"github.com/urmzd/humagen-sdk/orchestration/event"
+	"github.com/urmzd/humagen-sdk/orchestration/message"
 )
 
 var update = flag.Bool("update", false, "rewrite the goldens in testdata")

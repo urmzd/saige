@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // StyledOutput renders output with lipgloss styling and template control.

@@ -1,6 +1,6 @@
 # Sandbox
 
-`github.com/urmzd/saige/sandbox` is the library for where an agent's turn runs. A program composes it in code to run tools on bounded pools of execution nodes, over one shared workspace, and to trust that every tool is confined to the workspace areas it was granted. It is not a service: nothing in it listens on a port or reads configuration. This document describes the beta architecture; interfaces are stabilizing but pre-1.0.
+`github.com/urmzd/humagen-sdk/sandbox` is the library for where an agent's turn runs. A program composes it in code to run tools on bounded pools of execution nodes, over one shared workspace, and to trust that every tool is confined to the workspace areas it was granted. It is not a service: nothing in it listens on a port or reads configuration. This document describes the beta architecture; interfaces are stabilizing but pre-1.0.
 
 ## Design Goals
 
@@ -174,7 +174,7 @@ A Prometheus or OpenTelemetry recorder replaces the in-memory one without any ca
 ## Validated Paths
 
 - `go test -race ./sandbox/...` runs the `isolatetest` suite against `isolate/local` and, where a Docker daemon is reachable, `isolate/docker` (runc; `SANDBOX_DOCKER_TEST_RUNTIME=runsc` runs it under gVisor, as CI does). It covers sandbox confinement (traversal, list-leak), workspace confinement (symlink escapes through linked directories and files), NGAC semantics (attribute inheritance, multi-policy-class conjunction, prohibition override), the pools (bounded concurrency, FIFO backlog, `ErrFull`, drain on scale-down, retention, `Close`) and policy-gated spawning.
-- [`examples/sandbox`](https://github.com/urmzd/saige/tree/main/examples/sandbox) composes a control plane, deploys a service with a policy, and shows a write outside the tool's area denied.
+- [`examples/sandbox`](https://github.com/urmzd/humagen-sdk/tree/main/examples/sandbox) composes a control plane, deploys a service with a policy, and shows a write outside the tool's area denied.
 
 ## Roadmap
 

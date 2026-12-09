@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // txState tracks the state of an in-flight transaction.

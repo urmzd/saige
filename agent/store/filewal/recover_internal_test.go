@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/urmzd/saige/agent/store/memstore"
-	"github.com/urmzd/saige/agent/store/walrecover"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/store/memstore"
+	"github.com/urmzd/humagen-sdk/agent/store/walrecover"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // writeLog writes n committed branch-tip transactions straight to a log file,

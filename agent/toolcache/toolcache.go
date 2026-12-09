@@ -24,7 +24,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Entry is a cached tool result plus the metadata staleness decisions need.

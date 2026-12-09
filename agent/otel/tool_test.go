@@ -10,8 +10,8 @@ import (
 
 	"go.opentelemetry.io/otel/codes"
 
-	"github.com/urmzd/saige/agent"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // plainTool is a tool with no optional interfaces.

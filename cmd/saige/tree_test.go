@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/urmzd/saige/agent/tree"
+	"github.com/urmzd/humagen-sdk/agent/tree"
 )
 
 const legacyTestdata = "../../agent/internal/testdata/legacy/"

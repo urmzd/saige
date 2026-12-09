@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/tools"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/tools"
 )
 
 // WithHarnessTools adds the curated harness toolset from tools.Harness:

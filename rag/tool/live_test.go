@@ -7,17 +7,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent"
-	agenteval "github.com/urmzd/saige/agent/eval"
-	"github.com/urmzd/saige/agent/provider"
-	agenttypes "github.com/urmzd/saige/agent/types"
-	topeval "github.com/urmzd/saige/eval"
-	"github.com/urmzd/saige/internal/must"
-	"github.com/urmzd/saige/rag"
-	"github.com/urmzd/saige/rag/extractor"
-	"github.com/urmzd/saige/rag/memstore"
-	"github.com/urmzd/saige/rag/tool"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/agent"
+	agenteval "github.com/urmzd/humagen-sdk/agent/eval"
+	"github.com/urmzd/humagen-sdk/agent/provider"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	topeval "github.com/urmzd/humagen-sdk/eval"
+	"github.com/urmzd/humagen-sdk/internal/must"
+	"github.com/urmzd/humagen-sdk/rag"
+	"github.com/urmzd/humagen-sdk/rag/extractor"
+	"github.com/urmzd/humagen-sdk/rag/memstore"
+	"github.com/urmzd/humagen-sdk/rag/tool"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // TestLiveRAGQuestionWithCitations asks gpt-6-luna a question it can only

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urmzd/saige/orchestration/attachment"
+	"github.com/urmzd/humagen-sdk/orchestration/attachment"
 )
 
 // Ingress types: what a surface publishes when something happens on it.

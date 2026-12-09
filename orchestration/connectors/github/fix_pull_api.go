@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/urmzd/saige/orchestration/connectors/internal/httpjson"
+	"github.com/urmzd/humagen-sdk/orchestration/connectors/internal/httpjson"
 )
 
 func (a *HTTPAPI) ReadDefaultBranch(ctx context.Context, ref Ref) (RepositoryBase, error) {

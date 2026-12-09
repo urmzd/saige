@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/urmzd/saige/rag/internal/textclean"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/rag/internal/textclean"
+	"github.com/urmzd/humagen-sdk/rag/types"
 	"golang.org/x/net/html"
 )
 

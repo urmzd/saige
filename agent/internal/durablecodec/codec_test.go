@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func ptr[T any](v T) *T { return &v }

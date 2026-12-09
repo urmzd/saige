@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/agenttest"
-	dqueue "github.com/urmzd/saige/durable/queue"
-	drun "github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/agent/agenttest"
+	dqueue "github.com/urmzd/humagen-sdk/durable/queue"
+	drun "github.com/urmzd/humagen-sdk/durable/run"
 
-	"github.com/urmzd/saige/orchestration/runtime"
-	"github.com/urmzd/saige/orchestration/turn/native"
+	"github.com/urmzd/humagen-sdk/orchestration/runtime"
+	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
 
 // legacyGolden is a run recorded by the release before the message model, on

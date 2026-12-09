@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/urmzd/saige/agent/store/storetest"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/store/storetest"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 // TestConformance runs the shared Store suite against PostgreSQL. Stores for

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urmzd/saige/agent/provider/ollama"
+	"github.com/urmzd/humagen-sdk/agent/provider/ollama"
 )
 
 const cliProfile = `apiVersion: saige/v1alpha1

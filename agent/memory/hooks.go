@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/urmzd/saige/agent"
+	"github.com/urmzd/humagen-sdk/agent"
 )
 
 // ExtractionHook returns a RunStop hook that calls Policy.ExtractAfterRun

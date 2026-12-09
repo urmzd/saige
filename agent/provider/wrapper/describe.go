@@ -1,6 +1,6 @@
 package wrapper
 
-import "github.com/urmzd/saige/agent/types"
+import "github.com/urmzd/humagen-sdk/agent/types"
 
 // ProviderInfo is what a provider stack reports about itself, gathered in
 // one place from its optional interfaces.

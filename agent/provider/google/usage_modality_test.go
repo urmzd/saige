@@ -3,7 +3,7 @@ package google
 import (
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 	"google.golang.org/genai"
 )
 

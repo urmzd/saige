@@ -6,10 +6,10 @@ import (
 	"math/rand/v2"
 	"time"
 
-	"github.com/urmzd/saige/agent/provider/retry"
-	"github.com/urmzd/saige/agent/provider/workload"
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/retry"
+	"github.com/urmzd/humagen-sdk/agent/provider/workload"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // Retrying is a VariantEmbedder decorator that retries transient failures

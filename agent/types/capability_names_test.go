@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Every Capability constant must appear in KnownCapabilities, or a catalog

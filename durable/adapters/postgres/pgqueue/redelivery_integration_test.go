@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/durable"
-	"github.com/urmzd/saige/durable/adapters/postgres/pgqueue"
-	"github.com/urmzd/saige/durable/ledger"
-	"github.com/urmzd/saige/durable/run"
-	"github.com/urmzd/saige/durable/worker"
+	"github.com/urmzd/humagen-sdk/durable"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgqueue"
+	"github.com/urmzd/humagen-sdk/durable/ledger"
+	"github.com/urmzd/humagen-sdk/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/worker"
 )
 
 // Regression: Postgres judges a lease on the database clock, so a lease can

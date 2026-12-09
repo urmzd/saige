@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	ragtypes "github.com/urmzd/saige/rag/types"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 func TestRagSearchOutputOmitsEmbeddings(t *testing.T) {

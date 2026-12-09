@@ -21,8 +21,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // APIVersion is the one frontmatter version this package reads. A file

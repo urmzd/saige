@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/address"
+	"github.com/urmzd/humagen-sdk/orchestration/address"
 )
 
 // A review a host's tool submits posts once, with its inline comments, and

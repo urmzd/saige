@@ -6,9 +6,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/urmzd/saige/durable"
-	"github.com/urmzd/saige/durable/run"
-	"github.com/urmzd/saige/orchestration/session"
+	"github.com/urmzd/humagen-sdk/durable"
+	"github.com/urmzd/humagen-sdk/durable/run"
+	"github.com/urmzd/humagen-sdk/orchestration/session"
 )
 
 // reconcileSessionUsage runs after a memoized model activity. Only retained

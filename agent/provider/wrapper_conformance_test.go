@@ -7,19 +7,19 @@ import (
 
 	"go.opentelemetry.io/otel/trace/noop"
 
-	"github.com/urmzd/saige/agent/cache/memcache"
-	"github.com/urmzd/saige/agent/convert"
-	"github.com/urmzd/saige/agent/otel"
-	"github.com/urmzd/saige/agent/privacy"
-	"github.com/urmzd/saige/agent/provider/cache"
-	"github.com/urmzd/saige/agent/provider/fallback"
-	"github.com/urmzd/saige/agent/provider/internal/wrappertest"
-	"github.com/urmzd/saige/agent/provider/retry"
-	"github.com/urmzd/saige/agent/provider/router"
-	"github.com/urmzd/saige/agent/provider/split"
-	"github.com/urmzd/saige/agent/provider/wrapper"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/agent/cache/memcache"
+	"github.com/urmzd/humagen-sdk/agent/convert"
+	"github.com/urmzd/humagen-sdk/agent/otel"
+	"github.com/urmzd/humagen-sdk/agent/privacy"
+	"github.com/urmzd/humagen-sdk/agent/provider/cache"
+	"github.com/urmzd/humagen-sdk/agent/provider/fallback"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/wrappertest"
+	"github.com/urmzd/humagen-sdk/agent/provider/retry"
+	"github.com/urmzd/humagen-sdk/agent/provider/router"
+	"github.com/urmzd/humagen-sdk/agent/provider/split"
+	"github.com/urmzd/humagen-sdk/agent/provider/wrapper"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 func cases(t *testing.T) []wrappertest.Case {

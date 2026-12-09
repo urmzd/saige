@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/internal/must"
 	"log"
 	"net/http"
 	"net/http/httptest"

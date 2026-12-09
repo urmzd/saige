@@ -3,7 +3,7 @@ package tree
 import (
 	"fmt"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // DiffOp describes whether a node was added or removed between two tree states.

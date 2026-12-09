@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/agent/cache/memcache"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/cache/memcache"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // eventually polls cond until it holds or the deadline passes.

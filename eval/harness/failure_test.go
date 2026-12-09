@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/urmzd/saige/internal/must"
+	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
 func writeTurns(t *testing.T, dir string, prompts ...string) {

@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 
 	"github.com/spf13/cobra"
-	"github.com/urmzd/saige/agent/tui"
-	"github.com/urmzd/saige/rag"
-	"github.com/urmzd/saige/rag/source"
-	ragtypes "github.com/urmzd/saige/rag/types"
+	"github.com/urmzd/humagen-sdk/agent/tui"
+	"github.com/urmzd/humagen-sdk/rag"
+	"github.com/urmzd/humagen-sdk/rag/source"
+	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // ragSyncFlags holds the flags of rag sync that shape the filesystem source.

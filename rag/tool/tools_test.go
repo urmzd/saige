@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"testing"
 
-	agenttypes "github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/rag/tool"
-	"github.com/urmzd/saige/rag/types"
+	agenttypes "github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/rag/tool"
+	"github.com/urmzd/humagen-sdk/rag/types"
 )
 
 // markerFor returns the approval markers for the named tool, or nil if the tool

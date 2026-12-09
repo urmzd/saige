@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/openai/openai-go/v3"
-	"github.com/urmzd/saige/agent/provider/workload"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/workload"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Embedder implements types.Embedder using the official OpenAI SDK.

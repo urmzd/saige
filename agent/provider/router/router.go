@@ -30,10 +30,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/urmzd/saige/agent/convert"
-	"github.com/urmzd/saige/agent/provider/internal/optionscheck"
-	"github.com/urmzd/saige/agent/provider/wrapper"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/convert"
+	"github.com/urmzd/humagen-sdk/agent/provider/internal/optionscheck"
+	"github.com/urmzd/humagen-sdk/agent/provider/wrapper"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // ErrSessionBusy reports a request on a routing session that is already

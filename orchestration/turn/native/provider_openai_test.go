@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/urmzd/saige/orchestration/turn/native"
+	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
 
 // compatServer is a minimal OpenAI-compatible server: it records each chat

@@ -16,9 +16,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/durable/adapters/postgres/pgkit"
-	"github.com/urmzd/saige/durable/adapters/postgres/pgledger"
-	"github.com/urmzd/saige/durable/adapters/postgres/pgqueue"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgkit"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgledger"
+	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgqueue"
 )
 
 const wait = 5 * time.Second

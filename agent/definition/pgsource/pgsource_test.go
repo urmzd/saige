@@ -13,9 +13,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/urmzd/saige/agent/definition"
-	"github.com/urmzd/saige/agent/definition/pgsource"
-	"github.com/urmzd/saige/postgres"
+	"github.com/urmzd/humagen-sdk/agent/definition"
+	"github.com/urmzd/humagen-sdk/agent/definition/pgsource"
+	"github.com/urmzd/humagen-sdk/postgres"
 )
 
 // database returns a pool on a fresh, migrated database.

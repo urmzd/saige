@@ -1,6 +1,6 @@
 # GitHub connector
 
-`github.com/urmzd/saige/orchestration/connectors/github` owns signature verification, normalized mentions and typed webhook
+`github.com/urmzd/humagen-sdk/orchestration/connectors/github` owns signature verification, normalized mentions and typed webhook
 events, API context and file reads, comments and review-thread replies,
 idempotent delivery, commit comparison, workflow API operations, and check-run
 transport.

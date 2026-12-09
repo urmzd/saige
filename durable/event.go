@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/urmzd/saige/durable/replay"
-	"github.com/urmzd/saige/durable/run"
+	"github.com/urmzd/humagen-sdk/durable/replay"
+	"github.com/urmzd/humagen-sdk/durable/run"
 )
 
 // Event is wait-as-absence: it returns the named event record's payload if

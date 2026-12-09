@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Request is what a ModelFunc sees about one call besides the messages and

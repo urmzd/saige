@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/openai/openai-go/v3"
-	"github.com/urmzd/saige/agent/provider/catalog"
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/provider/catalog"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 var _ catalog.ModelLister = (*Adapter)(nil)

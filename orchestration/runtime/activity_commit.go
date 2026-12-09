@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/urmzd/saige/durable"
+	"github.com/urmzd/humagen-sdk/durable"
 )
 
 // ActivityCommit is the durable activity that publishes a recorded turn's

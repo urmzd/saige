@@ -7,10 +7,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/urmzd/saige/agent/convert"
-	"github.com/urmzd/saige/agent/provider/wrapper"
-	"github.com/urmzd/saige/agent/types"
-	"github.com/urmzd/saige/eval"
+	"github.com/urmzd/humagen-sdk/agent/convert"
+	"github.com/urmzd/humagen-sdk/agent/provider/wrapper"
+	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/eval"
 )
 
 // BudgetedGenerator is an [eval.StructuredGenerator] whose every provider

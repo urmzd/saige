@@ -5,7 +5,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/urmzd/saige/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Violation is one breach of the part-delta protocol.
