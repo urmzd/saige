@@ -1,5 +1,20 @@
 # Changelog
 
+<!-- sr:release 0.78.0 -->
+## 0.78.0 (2026-12-09)
+
+### Features
+
+- **eval**: replay recorded tool outcomes (#264) ([0177053](https://github.com/urmzd/humagen-sdk/commit/01770536f3a6a98558b0d2f5a61423701e7a58d7))
+
+### Misc
+
+- update the SDK orchestration references (#265) ([8d397c1](https://github.com/urmzd/humagen-sdk/commit/8d397c112e3a9e22de0dac6d151a8da3b5d5bbca))
+- update the SDK guide and installer references (#263) ([b1a75f1](https://github.com/urmzd/humagen-sdk/commit/b1a75f19361ba6e24a8d95454b631ddd48d9258a))
+
+[Full Changelog](https://github.com/urmzd/humagen-sdk/compare/v0.77.0...v0.78.0)
+
+
 <!-- sr:release 0.77.0 -->
 ## 0.77.0 (2026-12-08)
 
