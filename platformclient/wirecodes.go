@@ -8,4 +8,5 @@ import agenttypes "github.com/urmzd/humagen-sdk/agent/types"
 // rename one.
 func init() {
 	agenttypes.RegisterWireSentinel("platformclient.sign_in_required", ErrSignInRequired)
+	agenttypes.RegisterWireSentinel("platformclient.not_humagen_server", ErrNotHumagenServer)
 }

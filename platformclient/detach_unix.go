@@ -3,6 +3,7 @@
 package platformclient
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -18,7 +19,7 @@ func refused(err error) bool { return errors.Is(err, syscall.ECONNREFUSED) }
 
 // processStamp is empty on Unix: the server's command line names its address,
 // which tells a reused process ID apart.
-func processStamp(int) string { return "" }
+func processStamp(int) (string, error) { return "", nil }
 
 // serverAlive reports whether pid is a running humagenctl started for addr, so
 // a reused process ID, or the server of another port, is never taken for it.
@@ -54,6 +55,10 @@ func processCommand(pid int) (string, bool, bool) {
 	return strings.TrimSpace(command), strings.HasPrefix(state, "Z"), true
 }
 
+// processGone reports whether the system has no process pid, so a record of
+// it, attributable or not, names nothing left to stop.
+func processGone(pid int) bool { return errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) }
+
 // startedFor reports whether a command line is the one EnsureLocal runs for
 // addr: humagenctl start -yes -addr addr.
 func startedFor(command, addr string) bool {
@@ -66,4 +71,10 @@ func startedFor(command, addr string) bool {
 	return strings.EqualFold(strings.TrimSuffix(strings.ToLower(base), ".exe"), serverBinary)
 }
 
-func terminate(pid int) error { return syscall.Kill(pid, syscall.SIGTERM) }
+// stopProcess asks the recorded server to stop with SIGTERM and waits for it.
+func stopProcess(ctx context.Context, r record) error {
+	if err := syscall.Kill(r.pid, syscall.SIGTERM); err != nil {
+		return err
+	}
+	return waitGone(ctx, r)
+}
