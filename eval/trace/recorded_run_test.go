@@ -450,3 +450,22 @@ func TestReplayToolsNeverAskForApproval(t *testing.T) {
 		})
 	}
 }
+
+// WithTools after WithRecordedTools replaces the replay catalog, so the
+// spec's approvals apply again to the live tools it resolves.
+func TestLiveToolsAfterARecordedCatalogStillAskForApproval(t *testing.T) {
+	live := tool("deploy", "deployed")
+	m := &agenttest.ScriptedProvider{Responses: [][]types.Delta{
+		agenttest.ToolCallResponse("r1", "deploy", map[string]any{"env": "staging"}), agenttest.TextResponse("Deployed."),
+	}}
+	recorded := native.ToolsFunc(func(string) (types.Tool, error) { return tool("deploy", "recorded"), nil })
+	engine := native.Runtime{Options: []native.Option{
+		scripted(m),
+		native.WithRecordedTools(recorded, nil),
+		native.WithTools(native.ToolsFunc(func(string) (types.Tool, error) { return live, nil })),
+	}}
+	out, err := engine.Turn(t.Context(), pinned(turn.Spec{Tools: []string{"deploy"}, Approvals: []string{"deploy"}}), turn.Input{Trigger: request("go"), Park: true}, func(context.Context, event.Body) error { return nil })
+	if err != nil || out.Parked == nil || len(live.Calls) != 0 {
+		t.Fatalf("out %+v, err %v, live calls %d; want a park before the live call", out, err, len(live.Calls))
+	}
+}

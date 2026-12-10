@@ -84,7 +84,7 @@ func Capture(run, id, input string, checks []Check, retrieval *Retrieval, events
 		// all means the journal left them out: over the event bound, or
 		// scrubbed away by the deployment.
 		if done.ArgumentsBytes > len(done.Arguments) || len(done.Arguments) == 0 {
-			return Case{}, fmt.Errorf("%w: recorded tool arguments were omitted; this run cannot replay", ErrInvalid)
+			return Case{}, fmt.Errorf("%w: the journal has no arguments for call %s (%s): they were over the event bound, scrubbed, or not valid JSON; this run cannot replay", ErrInvalid, done.ID, done.Name)
 		}
 		t.Tools = append(t.Tools, ToolResult{Name: done.Name, Arguments: bytes.Clone(done.Arguments), Result: done.Result, Error: done.Error})
 	}
