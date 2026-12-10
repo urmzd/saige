@@ -172,6 +172,21 @@ jobs:
           SANDBOX_DOCKER_TEST_REQUIRED: "1"
         run: go test -race -count=1 -v -run '^(TestConformance|TestEgressThroughTheGate)$' ./sandbox/isolate/docker/
 
+  # The platform client starts and stops a local server through Windows' own
+  # process model (creation-time stamps, console control events), which only
+  # a Windows runner compiles and exercises.
+  windows:
+    name: Platform client on Windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: go vet ./platformclient/... ./internal/wirecheck/...
+      - run: go test -count=1 ./platformclient/... ./internal/wirecheck/...
+
   # Benchmarks run on every pull request so a benchmark that no longer
   # compiles or panics fails the build. Timings on shared runners are noisy,
   # so the job reports them as an artifact and does not compare them.
