@@ -94,7 +94,7 @@ func (c *Client) EnsureLocal(ctx context.Context, opts LocalStart) (Status, erro
 	pid := cmd.Process.Pid
 	stamp, err := stampProcess(pid)
 	if err == nil {
-		err = os.WriteFile(pidPath, fmt.Appendf(nil, "%d\n%s\n%s\n%s\n", pid, logPath, stamp, c.base.Host), 0600)
+		err = writeRecord(pidPath, fmt.Appendf(nil, "%d\n%s\n%s\n%s\n", pid, logPath, stamp, c.base.Host))
 	}
 	if err != nil {
 		// Unstamped or unrecorded, the server could never be stopped: do not leave it running.
@@ -204,6 +204,37 @@ func (r record) alive() bool { return serverAlive(r.pid, r.addr, r.stamp) }
 
 // stampProcess is processStamp, which tests replace to see a failure handled.
 var stampProcess = processStamp
+
+// writeRecordData writes a record's data to its file, which tests replace to
+// see a failed write handled.
+var writeRecordData = func(f *os.File, data []byte) (int, error) { return f.Write(data) }
+
+// writeRecord replaces the record at path with data as one step: it writes a
+// file beside it, then renames that over it, so a write that fails or is cut
+// short never leaves part of a record, which no caller could take for one.
+// On any failure the file written is removed. The caller holds the port's lock.
+func writeRecord(path string, data []byte) (err error) {
+	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err != nil {
+			_ = os.Remove(f.Name())
+		}
+	}()
+	_, err = writeRecordData(f, data)
+	if err == nil {
+		err = f.Sync()
+	}
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), path)
+}
 
 // readRecord reads the record EnsureLocal wrote for port. It reports false
 // when there is none. A record it cannot take for this port's, one in another

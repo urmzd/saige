@@ -399,32 +399,69 @@ func TestEnsureLocalStartsNothingOnAPortAnotherServiceHolds(t *testing.T) {
 	}
 }
 
+// The records name this process, which runs, so none is taken for stale.
 func TestReadRecordTakesOnlyThisPortsRecords(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "server-8080.pid")
 	if _, ok, err := readRecord(path, 8080); ok || err != nil {
 		t.Fatalf("missing record: %v %v", ok, err)
 	}
+	self := os.Getpid()
 	for record, want := range map[string]string{
-		"42\n/log\nstamp\n127.0.0.1:8080\n":  "",
-		"42\n/log\n\n127.0.0.1:08080\n":      "",
-		"42\n/log\nstamp\n127.0.0.1:8081\n":  "not port 8080",
-		"42\n/log\nstamp\n127.0.0.1:80800\n": "not port 8080",
-		"42\n/log\nstamp\n":                  "not one this version wrote",
-		"42\n/log\nstamp\n\n":                "not one this version wrote",
+		"%d\n/log\nstamp\n127.0.0.1:8080\n":  "",
+		"%d\n/log\n\n127.0.0.1:08080\n":      "",
+		"%d\n/log\nstamp\n127.0.0.1:8081\n":  "not port 8080",
+		"%d\n/log\nstamp\n127.0.0.1:80800\n": "not port 8080",
+		"%d\n/log\nstamp\n":                  "not one this version wrote",
+		"%d\n/log\nstamp\n\n":                "not one this version wrote",
 		"x\n/log\nstamp\n127.0.0.1:8080\n":   "not one this version wrote",
 		"0\n/log\nstamp\n127.0.0.1:8080\n":   "not one this version wrote",
-		"42\n/log\nstamp\n127.0.0.1\n":       "not one this version wrote",
+		"-1\n/log\nstamp\n":                  "not one this version wrote",
+		"%d\n/log\nstamp\n127.0.0.1\n":       "not one this version wrote",
 	} {
+		if strings.HasPrefix(record, "%d") {
+			record = fmt.Sprintf(record, self)
+		}
 		if err := os.WriteFile(path, []byte(record), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		r, ok, err := readRecord(path, 8080)
 		switch {
-		case want == "" && (!ok || err != nil || r.pid != 42 || r.log != "/log"):
+		case want == "" && (!ok || err != nil || r.pid != self || r.log != "/log"):
 			t.Errorf("%q: %+v %v %v", record, r, ok, err)
 		case want != "" && (ok || err == nil || !strings.Contains(err.Error(), want)):
 			t.Errorf("%q: %v %v, want %q", record, ok, err, want)
 		}
+		if _, err := os.Stat(path); err != nil {
+			t.Errorf("%q was not kept: %v", record, err)
+		}
+	}
+}
+
+// A record whose write fails leaves nothing behind, neither part of the
+// record, which would block the port, nor the file it was written in, and the
+// server it was for is not left running. The next start succeeds.
+func TestARecordThatCannotBeWrittenLeavesNothingBehind(t *testing.T) {
+	c := fakeLocal(t, 0)
+	defer stopNow(t, c)
+	defer func(f func(*os.File, []byte) (int, error)) { writeRecordData = f }(writeRecordData)
+	writeRecordData = func(f *os.File, data []byte) (int, error) {
+		n, _ := f.Write(data[:len(data)/2])
+		return n, errors.New("disk full")
+	}
+	if _, err := c.EnsureLocal(t.Context(), LocalStart{Directory: t.TempDir()}); err == nil || !strings.Contains(err.Error(), "disk full") {
+		t.Fatalf("ensure: %v", err)
+	}
+	port, _ := c.localPort()
+	path := recordPath(t, port)
+	if left, _ := filepath.Glob(filepath.Join(filepath.Dir(path), "server-*.pid*")); len(left) != 0 {
+		t.Fatalf("left behind: %v", left)
+	}
+	if _, err := c.Status(t.Context()); !refused(err) {
+		t.Fatalf("the server was left running: %v", err)
+	}
+	writeRecordData = func(f *os.File, data []byte) (int, error) { return f.Write(data) }
+	if status, err := c.EnsureLocal(t.Context(), LocalStart{Directory: t.TempDir()}); err != nil || status.Status != readyStatus {
+		t.Fatalf("ensure after the failed write: %+v %v", status, err)
 	}
 }
 
