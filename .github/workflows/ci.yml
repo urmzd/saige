@@ -33,6 +33,14 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: Check SDK dependency direction
+        shell: bash
+        run: |
+          set -o pipefail
+          go list -m -f '{{.Path}}{{with .Replace}} {{.Path}}{{end}}' all |
+            awk '{ for (i = 1; i <= NF; i++) if ($i ~ /^github[.]com\/urmzd\/humagen(-cli)?(\/|$)/) {
+              print "Forbidden application dependency: " $i > "/dev/stderr"; exit 1
+            } }'
       - run: go vet ./...
 
   test:

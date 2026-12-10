@@ -187,7 +187,8 @@ type ToolCall struct {
 	Phase string `json:"phase"`
 	// Arguments is what the call was made with, as compact JSON. Only the
 	// executing phase carries it: nothing of the arguments is published
-	// before the model has finished the call.
+	// before the model has finished the call. A call made with no arguments
+	// carries {}, so an executing call without Arguments had them left out.
 	Arguments json.RawMessage `json:"arguments,omitempty"`
 	// ArgumentsBytes is a size in place of the arguments.
 	//

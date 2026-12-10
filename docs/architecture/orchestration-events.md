@@ -111,8 +111,11 @@ so far: once each time they pass another `event.ToolArgumentsStep` (1 KiB),
 so a call with short arguments is not repeated and a long one publishes about
 one event per KiB. A repeat never carries `arguments`: nothing of them is
 published before the call is complete. Then one event has phase `executing`
-and the arguments. A reader keeps one call per `id` and reads each event as
-that call's latest state.
+and the arguments. A call the model made with no arguments carries
+`"arguments":{}` there, on `run.delta.tool.done.v1`, and in the typed
+tool execution arguments; a call with no `arguments` at all had them left
+out (over the event bound, or scrubbed). A reader keeps one call per `id` and
+reads each event as that call's latest state.
 
 ### Message model types
 
