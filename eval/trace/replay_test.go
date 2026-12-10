@@ -52,10 +52,10 @@ func TestHistoryAndForkContinueWithEditedEvidence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(state.Calls) != 2 || string(state.State["ticket"]) != "1" || len(state.Definitions) != 2 || c.Trace.Tools[1].Synthetic {
+	if len(state.Calls) != 2 || string(state.State["ticket"]) != "1" || len(state.Definitions) != 2 || c.Trace.Tools[1].Synthetic || len(branch.Trace.Tools) != 2 || len(branch.Trace.Fixtures) != 0 {
 		t.Fatal(state)
 	}
-	provider := &agenttest.ScriptedProvider{Responses: [][]types.Delta{agenttest.ToolCallResponse("next", "read", map[string]any{}), agenttest.TextResponse("finished")}}
+	provider := &agenttest.ScriptedProvider{Responses: [][]types.Delta{agenttest.TextResponse("finished")}}
 	engine, err := branch.Trace.Runtime(native.WithProvider("script", func(native.Spec) (types.Provider, error) { return provider, nil }))
 	if err != nil {
 		t.Fatal(err)
@@ -67,12 +67,12 @@ func TestHistoryAndForkContinueWithEditedEvidence(t *testing.T) {
 		t.Fatalf("%+v %v", out, err)
 	}
 	var results []string
-	for _, m := range provider.Requests()[1].Messages {
+	for _, m := range provider.Requests()[0].Messages {
 		for _, p := range types.Each[types.ToolResultPart](m) {
 			results = append(results, p.Text())
 		}
 	}
-	if len(results) != 3 || results[0] != "first" || results[1] != "edited" || results[2] != "third" {
+	if len(results) != 2 || results[0] != "first" || results[1] != "edited" {
 		t.Fatal(results)
 	}
 	c.Trace.Tools[1].Effects[0].Before = json.RawMessage(`null`)

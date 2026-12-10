@@ -11,7 +11,9 @@ import (
 // Trace contains recorded tool outcomes. Replaying it never reaches a live tool.
 // The original run reference is provenance, not authority to read another run.
 type Trace struct {
-	// Fixtures are unused outcomes available after the synthetic branch point.
+	// Fixtures are outcomes a person supplies for calls after the synthetic
+	// branch point. Fork leaves them empty: a recorded later call has no
+	// evidence on the edited branch.
 	Fixtures  []ToolResult `json:"fixtures,omitempty"`
 	Run       string       `json:"run"`
 	Tools     []ToolResult `json:"tools"`
@@ -43,6 +45,12 @@ func (t Trace) Validate() error {
 	}
 	if len(t.Fixtures) > 0 && !t.IsFork() {
 		return fmt.Errorf("%w: fixtures require a fork", ErrInvalid)
+	}
+	// An edited outcome is the branch point, so it ends the recorded calls.
+	for i, step := range slices.Concat(t.Tools, t.Fixtures) {
+		if step.Synthetic && i != len(t.Tools)-1 {
+			return fmt.Errorf("%w: only the last recorded call may carry an edited outcome", ErrInvalid)
+		}
 	}
 	for _, step := range slices.Concat(t.Tools, t.Fixtures) {
 		var args map[string]any
