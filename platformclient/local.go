@@ -51,8 +51,10 @@ func (c *Client) EnsureLocal(ctx context.Context, opts LocalStart) (Status, erro
 	if status, err := c.Status(ctx); !refused(err) {
 		return c.untilReady(ctx, status, err)
 	}
-	if pid, logPath, ok := readPID(pidPath); ok && serverAlive(pid) {
-		return c.waitReady(ctx, nil, logPath)
+	if pid, logPath, stamp, ok := readPID(pidPath); ok && serverAlive(pid, c.base.Host, stamp) {
+		watched, stop := context.WithCancel(ctx)
+		defer stop()
+		return c.waitReady(ctx, gone(watched, pid, c.base.Host, stamp), logPath)
 	}
 	binary, err := exec.LookPath(serverBinary)
 	if err != nil {
@@ -78,7 +80,11 @@ func (c *Client) EnsureLocal(ctx context.Context, opts LocalStart) (Status, erro
 	if err != nil {
 		return Status{}, err
 	}
-	if err := os.WriteFile(pidPath, fmt.Appendf(nil, "%d\n%s\n", cmd.Process.Pid, logPath), 0600); err != nil {
+	pid := cmd.Process.Pid
+	if err := os.WriteFile(pidPath, fmt.Appendf(nil, "%d\n%s\n%s\n", pid, logPath, processStamp(pid)), 0600); err != nil {
+		// Unrecorded, the server could never be stopped: do not leave it running.
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
 		return Status{}, err
 	}
 	exited := make(chan error, 1)
@@ -98,8 +104,8 @@ func (c *Client) StopLocal(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	defer func() { _ = lock.Close() }()
-	pid, _, ok := readPID(pidPath)
-	if !ok || !serverAlive(pid) {
+	pid, _, stamp, ok := readPID(pidPath)
+	if !ok || !serverAlive(pid, c.base.Host, stamp) {
 		_ = os.Remove(pidPath)
 		return false, nil
 	}
@@ -110,7 +116,7 @@ func (c *Client) StopLocal(ctx context.Context) (bool, error) {
 	defer cancel()
 	tick := time.NewTicker(100 * time.Millisecond)
 	defer tick.Stop()
-	for serverAlive(pid) {
+	for serverAlive(pid, c.base.Host, stamp) {
 		select {
 		case <-wait.Done():
 			return false, fmt.Errorf("local server (process %d) did not stop: %w", pid, wait.Err())
@@ -155,15 +161,40 @@ func lockLocal(ctx context.Context, port int) (*flock.Flock, string, error) {
 	return lock, filepath.Join(dir, fmt.Sprintf("server-%d.pid", port)), nil
 }
 
-// readPID reads the process and log path EnsureLocal recorded.
-func readPID(path string) (int, string, bool) {
+// readPID reads the process, log path and process stamp EnsureLocal recorded.
+func readPID(path string) (int, string, string, bool) {
 	data, err := os.ReadFile(path) //nolint:gosec // private cache directory and numeric port
 	if err != nil {
-		return 0, "", false
+		return 0, "", "", false
 	}
-	pidText, logPath, _ := strings.Cut(strings.TrimSpace(string(data)), "\n")
-	pid, err := strconv.Atoi(pidText)
-	return pid, logPath, err == nil && pid > 0
+	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
+	for len(lines) < 3 {
+		lines = append(lines, "")
+	}
+	pid, err := strconv.Atoi(lines[0])
+	return pid, lines[1], lines[2], err == nil && pid > 0
+}
+
+// gone reports on the returned channel when a server another caller started
+// stops running, until ctx ends, so a crash during startup is not waited out.
+func gone(ctx context.Context, pid int, addr, stamp string) <-chan error {
+	ended := make(chan error, 1)
+	go func() {
+		tick := time.NewTicker(200 * time.Millisecond)
+		defer tick.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+				if !serverAlive(pid, addr, stamp) {
+					ended <- fmt.Errorf("process %d is gone", pid)
+					return
+				}
+			}
+		}
+	}()
+	return ended
 }
 
 // untilReady returns a ready status, waits for one that is starting, and

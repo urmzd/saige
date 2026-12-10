@@ -147,6 +147,70 @@ func TestStopLocalStopsTheServerItStarted(t *testing.T) {
 	}
 }
 
+// A pid file that names another port's humagenctl, as after a crash and a
+// reused process ID, is neither stopped nor waited on.
+func TestAnotherPortsServerIsNeverTakenForThisPorts(t *testing.T) {
+	other := fakeLocal(t, 0)
+	if _, err := other.EnsureLocal(t.Context(), LocalStart{Directory: t.TempDir()}); err != nil {
+		t.Fatal(err)
+	}
+	otherPort, _ := other.localPort()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := ln.Addr().String()
+	_ = ln.Close()
+	c, err := New("http://"+addr, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = c.StopLocal(context.Background()) })
+	port, _ := c.localPort()
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	record := func(p int) string { return filepath.Join(cache, "humagen", fmt.Sprintf("server-%d.pid", p)) }
+	data, err := os.ReadFile(record(otherPort)) //nolint:gosec // a test directory
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(record(port), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if stopped, err := c.StopLocal(t.Context()); err != nil || stopped {
+		t.Fatalf("stop on this port: %v %v", stopped, err)
+	}
+	if _, err := other.Status(t.Context()); err != nil {
+		t.Fatalf("the other port's server was stopped: %v", err)
+	}
+	if err := os.WriteFile(record(port), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	defer func(d time.Duration) { startTimeout = d }(startTimeout)
+	startTimeout = 10 * time.Second
+	if status, err := c.EnsureLocal(t.Context(), LocalStart{Directory: t.TempDir()}); err != nil || status.Status != readyStatus {
+		t.Fatalf("this port was not started: %+v %v", status, err)
+	}
+}
+
+func TestStartedForMatchesOnlyTheCommandEnsureLocalRuns(t *testing.T) {
+	for command, want := range map[string]bool{
+		"/usr/local/bin/humagenctl start -yes -addr 127.0.0.1:8080":               true,
+		"/Users/a b/My Apps/humagenctl start -yes -addr 127.0.0.1:8080":           true,
+		`C:\Program Files\Humagen\humagenctl.exe start -yes -addr 127.0.0.1:8080`: true,
+		"/usr/local/bin/humagenctl start -yes -addr 127.0.0.1:8081":               false,
+		"/usr/local/bin/humagenctl start -yes -addr 127.0.0.1:80800":              false,
+		"/usr/local/bin/humagen start -yes -addr 127.0.0.1:8080":                  false,
+		"/usr/local/bin/humagenctl serve -addr 127.0.0.1:8080":                    false,
+	} {
+		if got := startedFor(command, "127.0.0.1:8080"); got != want {
+			t.Errorf("startedFor(%q) = %v, want %v", command, got, want)
+		}
+	}
+}
+
 func TestSignInAndServerErrorsAreNamed(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
