@@ -2,7 +2,6 @@ package platformclient
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -10,7 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
-	"syscall"
+	"strings"
 	"time"
 
 	"github.com/gofrs/flock"
@@ -24,36 +23,38 @@ type LocalStart struct {
 	Output     io.Writer
 }
 
+// startTimeout bounds one wait for a local server to become ready.
+var startTimeout = 30 * time.Second
+
+// serverBinary is the server executable EnsureLocal starts and StopLocal stops.
+const serverBinary = "humagenctl"
+
 // EnsureLocal connects to a local server, starting it only on connection
-// refusal. Startup is serialized per address across invocations.
+// refusal. Startup is serialized per port for this user. A server this user
+// started that is still starting is waited for, never started again.
 func (c *Client) EnsureLocal(ctx context.Context, opts LocalStart) (Status, error) {
-	host := c.base.Hostname()
-	if c.base.Scheme != "http" || !net.ParseIP(host).IsLoopback() || c.base.Port() == "" || c.base.Path != "" {
-		return Status{}, fmt.Errorf("automatic startup requires a loopback IP and explicit port")
+	port, err := c.localPort()
+	if err != nil {
+		return Status{}, err
 	}
-	port, err := strconv.Atoi(c.base.Port())
-	if err != nil || port < 1 || port > 65535 {
-		return Status{}, fmt.Errorf("invalid local port")
-	}
-	if status, err := c.Status(ctx); !errors.Is(err, syscall.ECONNREFUSED) {
-		return status, err
+	if status, err := c.Status(ctx); !refused(err) {
+		return c.untilReady(ctx, status, err)
 	}
 	if err := os.MkdirAll(opts.Directory, 0700); err != nil {
 		return Status{}, err
 	}
-	lock := flock.New(filepath.Join(opts.Directory, fmt.Sprintf("server-%d.lock", port)))
-	acquired, err := lock.TryLockContext(ctx, 100*time.Millisecond)
+	lock, pidPath, err := lockLocal(ctx, port)
 	if err != nil {
 		return Status{}, err
 	}
-	if !acquired {
-		return Status{}, fmt.Errorf("local startup lock unavailable")
-	}
 	defer func() { _ = lock.Close() }()
-	if status, err := c.Status(ctx); !errors.Is(err, syscall.ECONNREFUSED) {
-		return status, err
+	if status, err := c.Status(ctx); !refused(err) {
+		return c.untilReady(ctx, status, err)
 	}
-	binary, err := exec.LookPath("humagenctl")
+	if pid, logPath, ok := readPID(pidPath); ok && serverAlive(pid) {
+		return c.waitReady(ctx, nil, logPath)
+	}
+	binary, err := exec.LookPath(serverBinary)
 	if err != nil {
 		return Status{}, fmt.Errorf("install the Humagen server executable humagenctl to start a local workspace: %w", err)
 	}
@@ -77,24 +78,132 @@ func (c *Client) EnsureLocal(ctx context.Context, opts LocalStart) (Status, erro
 	if err != nil {
 		return Status{}, err
 	}
+	if err := os.WriteFile(pidPath, fmt.Appendf(nil, "%d\n%s\n", cmd.Process.Pid, logPath), 0600); err != nil {
+		return Status{}, err
+	}
 	exited := make(chan error, 1)
 	go func() { exited <- cmd.Wait() }()
-	wait, cancel := context.WithTimeout(ctx, 30*time.Second)
+	return c.waitReady(ctx, exited, logPath)
+}
+
+// StopLocal stops the local server this user started on the client's port.
+// It reports false when no such server is running.
+func (c *Client) StopLocal(ctx context.Context) (bool, error) {
+	port, err := c.localPort()
+	if err != nil {
+		return false, err
+	}
+	lock, pidPath, err := lockLocal(ctx, port)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = lock.Close() }()
+	pid, _, ok := readPID(pidPath)
+	if !ok || !serverAlive(pid) {
+		_ = os.Remove(pidPath)
+		return false, nil
+	}
+	if err := terminate(pid); err != nil {
+		return false, err
+	}
+	wait, cancel := context.WithTimeout(ctx, startTimeout)
+	defer cancel()
+	tick := time.NewTicker(100 * time.Millisecond)
+	defer tick.Stop()
+	for serverAlive(pid) {
+		select {
+		case <-wait.Done():
+			return false, fmt.Errorf("local server (process %d) did not stop: %w", pid, wait.Err())
+		case <-tick.C:
+		}
+	}
+	return true, os.Remove(pidPath)
+}
+
+func (c *Client) localPort() (int, error) {
+	host := c.base.Hostname()
+	if c.base.Scheme != "http" || !net.ParseIP(host).IsLoopback() || c.base.Port() == "" || c.base.Path != "" {
+		return 0, fmt.Errorf("automatic startup requires a loopback IP and explicit port")
+	}
+	port, err := strconv.Atoi(c.base.Port())
+	if err != nil || port < 1 || port > 65535 {
+		return 0, fmt.Errorf("invalid local port")
+	}
+	return port, nil
+}
+
+// lockLocal takes this user's lock for the port. The lock and the record of
+// the started process sit in the user cache directory, so every caller of
+// this user shares them whatever its own directory.
+func lockLocal(ctx context.Context, port int) (*flock.Flock, string, error) {
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return nil, "", err
+	}
+	dir = filepath.Join(dir, "humagen")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return nil, "", err
+	}
+	lock := flock.New(filepath.Join(dir, fmt.Sprintf("server-%d.lock", port)))
+	acquired, err := lock.TryLockContext(ctx, 100*time.Millisecond)
+	if err != nil {
+		return nil, "", err
+	}
+	if !acquired {
+		return nil, "", fmt.Errorf("local startup lock unavailable")
+	}
+	return lock, filepath.Join(dir, fmt.Sprintf("server-%d.pid", port)), nil
+}
+
+// readPID reads the process and log path EnsureLocal recorded.
+func readPID(path string) (int, string, bool) {
+	data, err := os.ReadFile(path) //nolint:gosec // private cache directory and numeric port
+	if err != nil {
+		return 0, "", false
+	}
+	pidText, logPath, _ := strings.Cut(strings.TrimSpace(string(data)), "\n")
+	pid, err := strconv.Atoi(pidText)
+	return pid, logPath, err == nil && pid > 0
+}
+
+// untilReady returns a ready status, waits for one that is starting, and
+// passes any other answer through.
+func (c *Client) untilReady(ctx context.Context, status Status, err error) (Status, error) {
+	if err != nil || status.Status == readyStatus {
+		return status, err
+	}
+	return c.waitReady(ctx, nil, "")
+}
+
+// waitReady polls readiness until the server is ready, the started process
+// exits, or startTimeout passes. A nil exited waits on a server started earlier.
+func (c *Client) waitReady(ctx context.Context, exited <-chan error, logPath string) (Status, error) {
+	see := ""
+	if logPath != "" {
+		see = "; see " + logPath
+	}
+	wait, cancel := context.WithTimeout(ctx, startTimeout)
 	defer cancel()
 	tick := time.NewTicker(100 * time.Millisecond)
 	defer tick.Stop()
 	for {
 		select {
 		case <-wait.Done():
-			return Status{}, fmt.Errorf("waiting for local server (%s): %w", logPath, wait.Err())
+			if ctx.Err() != nil {
+				return Status{}, ctx.Err()
+			}
+			return Status{}, fmt.Errorf("local server is not ready after %s%s", startTimeout, see)
 		case err := <-exited:
-			return Status{}, fmt.Errorf("local server exited (%v); see %s", err, logPath)
+			return Status{}, fmt.Errorf("local server exited (%v)%s", err, see)
 		case <-tick.C:
 			status, err := c.Status(wait)
+			if wait.Err() != nil {
+				continue
+			}
 			if err == nil && status.Status == readyStatus {
 				return status, nil
 			}
-			if err != nil && !errors.Is(err, syscall.ECONNREFUSED) {
+			if err != nil && !refused(err) {
 				return Status{}, err
 			}
 		}

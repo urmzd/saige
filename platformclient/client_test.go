@@ -46,7 +46,7 @@ func TestServerIdentitySettingsAndTokenScope(t *testing.T) {
 	if _, err = c.ReplaceSettings(t.Context(), []byte(`{"workspace_name":"Team"}`)); err != nil || puts != 1 {
 		t.Fatal(puts, err)
 	}
-	if got := c.Console(true); got != srv.URL+"/base/settings" {
+	if got := c.Console(true); got != srv.URL+"/base/settings/workspace" {
 		t.Fatal(got)
 	}
 	if _, err = c.EnsureLocal(context.Background(), LocalStart{}); err == nil {

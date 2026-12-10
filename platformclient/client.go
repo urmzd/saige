@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -15,6 +16,10 @@ import (
 )
 
 const readyStatus = "ready"
+
+// ErrSignInRequired reports a server behind browser sign-in, such as an
+// identity-aware proxy, that answers readiness with a redirect or a refusal.
+var ErrSignInRequired = errors.New("the server asks for browser sign-in")
 
 // Client targets one server. Credentials are sent only on authenticated API requests.
 type Client struct {
@@ -42,7 +47,7 @@ func New(address, token string) (*Client, error) {
 func (c *Client) Console(settings bool) string {
 	path := "/"
 	if settings {
-		path = "/settings"
+		path = "/settings/workspace"
 	}
 	return c.base.String() + path
 }
@@ -64,7 +69,10 @@ func (c *Client) Status(ctx context.Context) (Status, error) {
 		Status string             `json:"status"`
 		Checks *[]json.RawMessage `json:"checks"`
 	}
-	if resp.StatusCode != 200 && resp.StatusCode != 503 {
+	switch {
+	case signInRequired(resp.StatusCode):
+		return Status{}, ErrSignInRequired
+	case resp.StatusCode != 200 && resp.StatusCode != 503:
 		return Status{}, fmt.Errorf("readiness: %s", resp.Status)
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&report); err != nil || report.Checks == nil {
@@ -100,11 +108,10 @@ func (c *Client) Workspace(ctx context.Context) (string, error) {
 		return "", err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	switch resp.StatusCode {
-	case 401, 403:
+	switch {
+	case signInRequired(resp.StatusCode):
 		return "", nil
-	case 200:
-	default:
+	case resp.StatusCode != 200:
 		return "", fmt.Errorf("workspace settings: %s", resp.Status)
 	}
 	var s struct {
@@ -147,6 +154,12 @@ func (c *Client) ReplaceSettings(ctx context.Context, settings json.RawMessage) 
 func readJSON(resp *http.Response) (json.RawMessage, error) {
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		var body struct {
+			Error string `json:"error"`
+		}
+		if json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&body) == nil && body.Error != "" {
+			return nil, fmt.Errorf("server returned %s: %s", resp.Status, body.Error)
+		}
 		return nil, fmt.Errorf("server returned %s", resp.Status)
 	}
 	var value json.RawMessage
@@ -171,4 +184,9 @@ func (c *Client) RunSuite(ctx context.Context, name string) (json.RawMessage, er
 		return nil, err
 	}
 	return readJSON(resp)
+}
+
+// signInRequired reports a redirect to sign-in or a refusal for want of it.
+func signInRequired(code int) bool {
+	return (code >= 300 && code < 400) || code == http.StatusUnauthorized || code == http.StatusForbidden
 }
