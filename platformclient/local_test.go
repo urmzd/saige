@@ -7,24 +7,36 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 )
 
 // TestMain runs this test binary as a fake humagenctl when EnsureLocal
 // starts it: it says it started, waits PLATFORMCLIENT_FAKE_DELAY, then
-// answers readiness on the -addr it was given.
+// answers readiness on the -addr it was given. Asked to stop, by SIGTERM or
+// on Windows CTRL_BREAK, it says so before it exits.
 func TestMain(m *testing.M) {
 	if os.Getenv("PLATFORMCLIENT_FAKE_SERVER") != "1" {
 		os.Exit(m.Run())
 	}
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		<-stop
+		fmt.Println("stopped gracefully")
+		os.Exit(0)
+	}()
 	fmt.Println("started")
 	if d, err := time.ParseDuration(os.Getenv("PLATFORMCLIENT_FAKE_DELAY")); err == nil {
 		time.Sleep(d)
@@ -35,13 +47,16 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	_ = http.Serve(ln, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Humagen-Server", "1")
 		w.Header().Set("Humagen-Storage", "memory")
 		_, _ = io.WriteString(w, `{"status":"ready","checks":[]}`)
 	}))
 }
 
 // fakeLocal puts a fake humagenctl first on PATH, gives this test its own
-// cache directory, and returns a client for a free loopback port.
+// cache directory, and returns a client for a free loopback port. A test that
+// starts a server stops it before it returns: Windows cannot remove the
+// test's directories while the server holds its log open.
 func fakeLocal(t *testing.T, delay time.Duration) *Client {
 	t.Helper()
 	self, err := os.Executable()
@@ -53,27 +68,56 @@ func fakeLocal(t *testing.T, delay time.Duration) *Client {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(bin, serverBinary), data, 0o700); err != nil { //nolint:gosec // an executable for the test
+	name := serverBinary
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	if err := os.WriteFile(filepath.Join(bin, name), data, 0o700); err != nil { //nolint:gosec // an executable for the test
 		t.Fatal(err)
 	}
 	home := t.TempDir()
 	t.Setenv("PATH", bin)
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CACHE_HOME", filepath.Join(home, "cache"))
+	t.Setenv("LocalAppData", filepath.Join(home, "cache"))
 	t.Setenv("PLATFORMCLIENT_FAKE_SERVER", "1")
 	t.Setenv("PLATFORMCLIENT_FAKE_DELAY", delay.String())
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	addr := ln.Addr().String()
-	_ = ln.Close()
-	c, err := New("http://"+addr, "")
+	c, err := New("http://"+freeAddr(t), "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _, _ = c.StopLocal(context.Background()) })
 	return c
+}
+
+// freeAddr is a loopback address with a port nothing listens on.
+func freeAddr(t *testing.T) string {
+	t.Helper()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = ln.Close() }()
+	return ln.Addr().String()
+}
+
+// recordPath is where EnsureLocal records the server of port in this test's cache.
+func recordPath(t *testing.T, port int) string {
+	t.Helper()
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return filepath.Join(cache, "humagen", fmt.Sprintf("server-%d.pid", port))
+}
+
+// stopNow stops c's server when the test body returns, before the test's
+// directories are removed.
+func stopNow(t *testing.T, c *Client) {
+	t.Helper()
+	if _, err := c.StopLocal(context.Background()); err != nil {
+		t.Error(err)
+	}
 }
 
 // starts counts the fake servers started, across the callers' directories.
@@ -92,6 +136,7 @@ func starts(t *testing.T, dirs ...string) int {
 
 func TestCallersWithTheirOwnDirectoriesStartOneLocalServer(t *testing.T) {
 	c := fakeLocal(t, 500*time.Millisecond)
+	defer stopNow(t, c)
 	dirs := []string{t.TempDir(), t.TempDir(), t.TempDir(), t.TempDir()}
 	var wg sync.WaitGroup
 	errs := make([]error, len(dirs))
@@ -113,6 +158,7 @@ func TestCallersWithTheirOwnDirectoriesStartOneLocalServer(t *testing.T) {
 
 func TestASlowLocalServerIsWaitedForNotStartedAgain(t *testing.T) {
 	c := fakeLocal(t, 1500*time.Millisecond)
+	defer stopNow(t, c)
 	defer func(d time.Duration) { startTimeout = d }(startTimeout)
 	startTimeout = 300 * time.Millisecond
 	dir := t.TempDir()
@@ -130,9 +176,12 @@ func TestASlowLocalServerIsWaitedForNotStartedAgain(t *testing.T) {
 	}
 }
 
-func TestStopLocalStopsTheServerItStarted(t *testing.T) {
+// StopLocal asks the server to stop, SIGTERM on Unix and CTRL_BREAK on
+// Windows, rather than end it outright.
+func TestStopLocalStopsTheServerItStartedGracefully(t *testing.T) {
 	c := fakeLocal(t, 0)
-	if _, err := c.EnsureLocal(t.Context(), LocalStart{Directory: t.TempDir()}); err != nil {
+	dir := t.TempDir()
+	if _, err := c.EnsureLocal(t.Context(), LocalStart{Directory: dir}); err != nil {
 		t.Fatal(err)
 	}
 	stopped, err := c.StopLocal(t.Context())
@@ -145,38 +194,56 @@ func TestStopLocalStopsTheServerItStarted(t *testing.T) {
 	if stopped, err := c.StopLocal(t.Context()); err != nil || stopped {
 		t.Fatalf("second stop: %v %v", stopped, err)
 	}
+	logs, _ := filepath.Glob(filepath.Join(dir, "server-*.log"))
+	if len(logs) != 1 {
+		t.Fatalf("logs: %v", logs)
+	}
+	if data, _ := os.ReadFile(logs[0]); !strings.Contains(string(data), "stopped gracefully") { //nolint:gosec // a test directory
+		t.Fatalf("the server was not asked to stop; its log:\n%s", data)
+	}
 }
 
-// A pid file that names another port's humagenctl, as after a crash and a
-// reused process ID, is neither stopped nor waited on.
+// A client that names the port with leading zeros is the same server's
+// client: it finds the record and stops the server.
+func TestAZeroPaddedPortStopsTheSameServer(t *testing.T) {
+	c := fakeLocal(t, 0)
+	defer stopNow(t, c)
+	if _, err := c.EnsureLocal(t.Context(), LocalStart{Directory: t.TempDir()}); err != nil {
+		t.Fatal(err)
+	}
+	padded, err := New("http://127.0.0.1:0"+c.base.Port(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stopped, err := padded.StopLocal(t.Context()); err != nil || !stopped {
+		t.Fatalf("stop by the zero-padded port: %v %v", stopped, err)
+	}
+}
+
+// The process ID of a crashed server, reused by another port's humagenctl,
+// is neither stopped nor waited on.
 func TestAnotherPortsServerIsNeverTakenForThisPorts(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows tells a reused process ID apart by its creation time, which this test's copied record carries along")
+	}
 	other := fakeLocal(t, 0)
 	if _, err := other.EnsureLocal(t.Context(), LocalStart{Directory: t.TempDir()}); err != nil {
 		t.Fatal(err)
 	}
 	otherPort, _ := other.localPort()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	addr := ln.Addr().String()
-	_ = ln.Close()
-	c, err := New("http://"+addr, "")
+	c, err := New("http://"+freeAddr(t), "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _, _ = c.StopLocal(context.Background()) })
 	port, _ := c.localPort()
-	cache, err := os.UserCacheDir()
+	data, err := os.ReadFile(recordPath(t, otherPort))
 	if err != nil {
 		t.Fatal(err)
 	}
-	record := func(p int) string { return filepath.Join(cache, "humagen", fmt.Sprintf("server-%d.pid", p)) }
-	data, err := os.ReadFile(record(otherPort)) //nolint:gosec // a test directory
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(record(port), data, 0o600); err != nil {
+	// The other server's process, recorded as this port's.
+	reused := strings.Replace(string(data), other.base.Host, c.base.Host, 1)
+	if err := os.WriteFile(recordPath(t, port), []byte(reused), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if stopped, err := c.StopLocal(t.Context()); err != nil || stopped {
@@ -185,7 +252,7 @@ func TestAnotherPortsServerIsNeverTakenForThisPorts(t *testing.T) {
 	if _, err := other.Status(t.Context()); err != nil {
 		t.Fatalf("the other port's server was stopped: %v", err)
 	}
-	if err := os.WriteFile(record(port), data, 0o600); err != nil {
+	if err := os.WriteFile(recordPath(t, port), []byte(reused), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	defer func(d time.Duration) { startTimeout = d }(startTimeout)
@@ -195,10 +262,66 @@ func TestAnotherPortsServerIsNeverTakenForThisPorts(t *testing.T) {
 	}
 }
 
+// A record this client cannot take for its server's, one naming another port
+// or written without the address, is kept, and reported, never removed.
+func TestARecordThatIsNotThisPortsIsKept(t *testing.T) {
+	other := fakeLocal(t, 0)
+	defer stopNow(t, other)
+	if _, err := other.EnsureLocal(t.Context(), LocalStart{Directory: t.TempDir()}); err != nil {
+		t.Fatal(err)
+	}
+	otherPort, _ := other.localPort()
+	data, err := os.ReadFile(recordPath(t, otherPort))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := New("http://"+freeAddr(t), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, _ := c.localPort()
+	threeLines := strings.Join(strings.Split(string(data), "\n")[:3], "\n") + "\n"
+	for name, tc := range map[string]struct {
+		client *Client
+		path   string
+		record string
+		want   string
+		// answers is whether the client's server answers, so EnsureLocal need not read the record.
+		answers bool
+	}{
+		"another port's record":     {c, recordPath(t, port), string(data), "not port", false},
+		"a record without the addr": {other, recordPath(t, otherPort), threeLines, "not one this version wrote", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := os.WriteFile(tc.path, []byte(tc.record), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if stopped, err := tc.client.StopLocal(t.Context()); stopped || err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("stop: %v %v", stopped, err)
+			}
+			_, err := tc.client.EnsureLocal(t.Context(), LocalStart{Directory: t.TempDir()})
+			if tc.answers != (err == nil) || (err != nil && !strings.Contains(err.Error(), tc.want)) {
+				t.Fatalf("ensure: %v", err)
+			}
+			if kept, err := os.ReadFile(tc.path); err != nil || string(kept) != tc.record { //nolint:gosec // a test directory
+				t.Fatalf("record not kept: %q %v", kept, err)
+			}
+			if _, err := other.Status(t.Context()); err != nil {
+				t.Fatalf("the server was stopped: %v", err)
+			}
+		})
+	}
+	_ = os.Remove(recordPath(t, port))
+	if err := os.WriteFile(recordPath(t, otherPort), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // A client naming the same port by another loopback address neither stops
 // the server nor drops its record, so that server can still be stopped.
 func TestAnotherAddressOnTheSamePortLeavesTheServerAlone(t *testing.T) {
 	c := fakeLocal(t, 0)
+	defer stopNow(t, c)
 	if _, err := c.EnsureLocal(t.Context(), LocalStart{Directory: t.TempDir()}); err != nil {
 		t.Fatal(err)
 	}
@@ -217,19 +340,21 @@ func TestAnotherAddressOnTheSamePortLeavesTheServerAlone(t *testing.T) {
 	}
 }
 
-func TestStartedForMatchesOnlyTheCommandEnsureLocalRuns(t *testing.T) {
-	for command, want := range map[string]bool{
-		"/usr/local/bin/humagenctl start -yes -addr 127.0.0.1:8080":               true,
-		"/Users/a b/My Apps/humagenctl start -yes -addr 127.0.0.1:8080":           true,
-		`C:\Program Files\Humagen\humagenctl.exe start -yes -addr 127.0.0.1:8080`: true,
-		"/usr/local/bin/humagenctl start -yes -addr 127.0.0.1:8081":               false,
-		"/usr/local/bin/humagenctl start -yes -addr 127.0.0.1:80800":              false,
-		"/usr/local/bin/humagen start -yes -addr 127.0.0.1:8080":                  false,
-		"/usr/local/bin/humagenctl serve -addr 127.0.0.1:8080":                    false,
-	} {
-		if got := startedFor(command, "127.0.0.1:8080"); got != want {
-			t.Errorf("startedFor(%q) = %v, want %v", command, got, want)
-		}
+// A server whose process cannot be stamped could never be stopped, so it is
+// ended and its start reported as failed.
+func TestAServerThatCannotBeStampedIsNotLeftRunning(t *testing.T) {
+	c := fakeLocal(t, 0)
+	defer func(f func(int) (string, error)) { stampProcess = f }(stampProcess)
+	stampProcess = func(int) (string, error) { return "", errors.New("no creation time") }
+	if _, err := c.EnsureLocal(t.Context(), LocalStart{Directory: t.TempDir()}); err == nil || !strings.Contains(err.Error(), "no creation time") {
+		t.Fatalf("ensure: %v", err)
+	}
+	port, _ := c.localPort()
+	if _, err := os.Stat(recordPath(t, port)); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("record: %v", err)
+	}
+	if _, err := c.Status(t.Context()); !refused(err) {
+		t.Fatalf("the server was left running: %v", err)
 	}
 }
 
@@ -253,5 +378,57 @@ func TestEnsureLocalStartsNothingOnAPortAnotherServiceHolds(t *testing.T) {
 	}
 	if n := starts(t, dir); n != 0 {
 		t.Fatalf("%d servers started", n)
+	}
+}
+
+func TestReadRecordTakesOnlyThisPortsRecords(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "server-8080.pid")
+	if _, ok, err := readRecord(path, 8080); ok || err != nil {
+		t.Fatalf("missing record: %v %v", ok, err)
+	}
+	for record, want := range map[string]string{
+		"42\n/log\nstamp\n127.0.0.1:8080\n":  "",
+		"42\n/log\n\n127.0.0.1:08080\n":      "",
+		"42\n/log\nstamp\n127.0.0.1:8081\n":  "not port 8080",
+		"42\n/log\nstamp\n127.0.0.1:80800\n": "not port 8080",
+		"42\n/log\nstamp\n":                  "not one this version wrote",
+		"42\n/log\nstamp\n\n":                "not one this version wrote",
+		"x\n/log\nstamp\n127.0.0.1:8080\n":   "not one this version wrote",
+		"0\n/log\nstamp\n127.0.0.1:8080\n":   "not one this version wrote",
+		"42\n/log\nstamp\n127.0.0.1\n":       "not one this version wrote",
+	} {
+		if err := os.WriteFile(path, []byte(record), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		r, ok, err := readRecord(path, 8080)
+		switch {
+		case want == "" && (!ok || err != nil || r.pid != 42 || r.log != "/log"):
+			t.Errorf("%q: %+v %v %v", record, r, ok, err)
+		case want != "" && (ok || err == nil || !strings.Contains(err.Error(), want)):
+			t.Errorf("%q: %v %v, want %q", record, ok, err, want)
+		}
+	}
+}
+
+// On Windows a record is tied to its process by the stamp: without it, or
+// with another, the running server is not taken for the recorded one.
+func TestOnWindowsTheStampTiesARecordToItsServer(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("only Windows ties a record to its process by the stamp; Unix reads the command line")
+	}
+	c := fakeLocal(t, 0)
+	defer stopNow(t, c)
+	if _, err := c.EnsureLocal(t.Context(), LocalStart{Directory: t.TempDir()}); err != nil {
+		t.Fatal(err)
+	}
+	port, _ := c.localPort()
+	r, ok, err := readRecord(recordPath(t, port), port)
+	if !ok || err != nil || r.stamp == "" || !r.alive() {
+		t.Fatalf("record of the running server: %+v %v %v", r, ok, err)
+	}
+	for _, stamp := range []string{"", r.stamp + "1"} {
+		if other := (record{pid: r.pid, log: r.log, stamp: stamp, addr: r.addr}); other.alive() {
+			t.Errorf("a record stamped %q was taken for the server", stamp)
+		}
 	}
 }

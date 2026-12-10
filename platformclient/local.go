@@ -2,8 +2,10 @@ package platformclient
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"os"
 	"os/exec"
@@ -31,7 +33,9 @@ const serverBinary = "humagenctl"
 
 // EnsureLocal connects to a local server, starting it only on connection
 // refusal. Startup is serialized per port for this user. A server this user
-// started that is still starting is waited for, never started again.
+// started that is still starting is waited for, never started again. Another
+// service on the port is reported with ErrNotHumagenServer, and a record of
+// the port it cannot attribute is reported, never overwritten.
 func (c *Client) EnsureLocal(ctx context.Context, opts LocalStart) (Status, error) {
 	port, err := c.localPort()
 	if err != nil {
@@ -51,8 +55,12 @@ func (c *Client) EnsureLocal(ctx context.Context, opts LocalStart) (Status, erro
 	if status, err := c.Status(ctx); !refused(err) {
 		return c.untilReady(ctx, status, err)
 	}
-	if r, ok := readRecord(pidPath, c.base.Host); ok && r.alive() {
-		if r.addr != c.base.Host {
+	r, ok, err := readRecord(pidPath, port)
+	if err != nil {
+		return Status{}, err
+	}
+	if ok && r.alive() {
+		if !sameAddress(r.addr, c.base.Host) {
 			return Status{}, fmt.Errorf("port %d is held by the local server started for %s: use that address, or stop it there first", port, r.addr)
 		}
 		watched, stop := context.WithCancel(ctx)
@@ -84,11 +92,15 @@ func (c *Client) EnsureLocal(ctx context.Context, opts LocalStart) (Status, erro
 		return Status{}, err
 	}
 	pid := cmd.Process.Pid
-	if err := os.WriteFile(pidPath, fmt.Appendf(nil, "%d\n%s\n%s\n%s\n", pid, logPath, processStamp(pid), c.base.Host), 0600); err != nil {
-		// Unrecorded, the server could never be stopped: do not leave it running.
+	stamp, err := stampProcess(pid)
+	if err == nil {
+		err = os.WriteFile(pidPath, fmt.Appendf(nil, "%d\n%s\n%s\n%s\n", pid, logPath, stamp, c.base.Host), 0600)
+	}
+	if err != nil {
+		// Unstamped or unrecorded, the server could never be stopped: do not leave it running.
 		_ = cmd.Process.Kill()
 		_ = cmd.Wait()
-		return Status{}, err
+		return Status{}, fmt.Errorf("local server could not be recorded, so it was not left running: %w", err)
 	}
 	exited := make(chan error, 1)
 	go func() { exited <- cmd.Wait() }()
@@ -96,7 +108,9 @@ func (c *Client) EnsureLocal(ctx context.Context, opts LocalStart) (Status, erro
 }
 
 // StopLocal stops the local server this user started on the client's port.
-// It reports false when no such server is running.
+// It reports false when no such server is running. A record it cannot take
+// for this client's server, one in another format or for another address,
+// is kept and reported as an error.
 func (c *Client) StopLocal(ctx context.Context) (bool, error) {
 	port, err := c.localPort()
 	if err != nil {
@@ -107,12 +121,15 @@ func (c *Client) StopLocal(ctx context.Context) (bool, error) {
 		return false, err
 	}
 	defer func() { _ = lock.Close() }()
-	r, ok := readRecord(pidPath, c.base.Host)
-	if !ok || !r.alive() {
+	r, ok, err := readRecord(pidPath, port)
+	if err != nil || !ok {
+		return false, err
+	}
+	if !r.alive() {
 		_ = os.Remove(pidPath)
 		return false, nil
 	}
-	if r.addr != c.base.Host {
+	if !sameAddress(r.addr, c.base.Host) {
 		// The record belongs to that address's server: keep it so it can still be stopped.
 		return false, fmt.Errorf("the local server on port %d was started for %s: stop it with that address", port, r.addr)
 	}
@@ -139,8 +156,10 @@ func (c *Client) localPort() (int, error) {
 	if c.base.Scheme != "http" || !net.ParseIP(host).IsLoopback() || c.base.Port() == "" || c.base.Path != "" {
 		return 0, fmt.Errorf("automatic startup requires a loopback IP and explicit port")
 	}
+	// New keeps the port in canonical form, so the lock, the record and the
+	// server's -addr all name the port the same way.
 	port, err := strconv.Atoi(c.base.Port())
-	if err != nil || port < 1 || port > 65535 {
+	if err != nil {
 		return 0, fmt.Errorf("invalid local port")
 	}
 	return port, nil
@@ -179,26 +198,38 @@ type record struct {
 // alive reports whether the recorded server still runs.
 func (r record) alive() bool { return serverAlive(r.pid, r.addr, r.stamp) }
 
-// readRecord reads the record EnsureLocal wrote. Records written before the
-// address was kept are taken to be for addr; a record naming another port is
-// not this port's, whatever its process.
-func readRecord(path, addr string) (record, bool) {
+// stampProcess is processStamp, which tests replace to see a failure handled.
+var stampProcess = processStamp
+
+// readRecord reads the record EnsureLocal wrote for port. It reports false
+// when there is none. A record it cannot take for this port's, one in another
+// format or naming another port, is an error, and the record is left in place.
+func readRecord(path string, port int) (record, bool, error) {
 	data, err := os.ReadFile(path) //nolint:gosec // private cache directory and numeric port
-	if err != nil {
-		return record{}, false
+	if errors.Is(err, fs.ErrNotExist) {
+		return record{}, false, nil
 	}
-	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
-	for len(lines) < 4 {
-		lines = append(lines, "")
+	if err != nil {
+		return record{}, false, err
+	}
+	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
+	unknown := fmt.Errorf("the local server record %s is not one this version wrote, so it was kept: stop any server it names, then remove it", path)
+	if len(lines) != 4 || lines[3] == "" {
+		return record{}, false, unknown
 	}
 	pid, err := strconv.Atoi(lines[0])
-	r := record{pid: pid, log: lines[1], stamp: lines[2], addr: lines[3]}
-	if r.addr == "" {
-		r.addr = addr
+	if err != nil || pid <= 0 {
+		return record{}, false, unknown
 	}
-	_, want, _ := net.SplitHostPort(addr)
-	_, got, _ := net.SplitHostPort(r.addr)
-	return r, err == nil && pid > 0 && got == want
+	r := record{pid: pid, log: lines[1], stamp: lines[2], addr: lines[3]}
+	_, got, err := net.SplitHostPort(r.addr)
+	if err != nil {
+		return record{}, false, unknown
+	}
+	if n, err := strconv.Atoi(got); err != nil || n != port {
+		return record{}, false, fmt.Errorf("the local server record %s names %s, not port %d, so it was kept", path, r.addr, port)
+	}
+	return r, true, nil
 }
 
 // gone reports on the returned channel when a server another caller started

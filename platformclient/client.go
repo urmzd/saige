@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -33,11 +34,16 @@ type Client struct {
 	http  *http.Client
 }
 
-// New accepts an HTTPS endpoint, or plain HTTP on a loopback address.
+// New accepts an HTTPS endpoint, or plain HTTP on a loopback address. The
+// address is kept in canonical form: a lower-case host, an IP address as Go
+// prints it, and a port without leading zeros, so one server has one address.
 func New(address, token string) (*Client, error) {
 	u, err := url.Parse(address)
 	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.ForceQuery {
 		return nil, fmt.Errorf("invalid Humagen server address")
+	}
+	if u.Host, err = canonicalHost(u.Hostname(), u.Port()); err != nil {
+		return nil, err
 	}
 	if u.Scheme != "https" && (u.Scheme != "http" || !loopback(u.Hostname())) {
 		return nil, fmt.Errorf("server requires HTTPS or loopback HTTP")
@@ -45,6 +51,43 @@ func New(address, token string) (*Client, error) {
 	u.Path = strings.TrimRight(u.Path, "/")
 	u.RawPath = ""
 	return &Client{base: *u, token: token, http: &http.Client{Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
+}
+
+// canonicalHost joins a host and an optional port in canonical form.
+func canonicalHost(host, port string) (string, error) {
+	host = strings.ToLower(host)
+	if ip := net.ParseIP(host); ip != nil {
+		host = ip.String()
+	}
+	if port == "" {
+		if strings.Contains(host, ":") {
+			return "[" + host + "]", nil
+		}
+		return host, nil
+	}
+	n, err := strconv.Atoi(port)
+	if err != nil || n < 1 || n > 65535 {
+		return "", fmt.Errorf("invalid Humagen server port")
+	}
+	return net.JoinHostPort(host, strconv.Itoa(n)), nil
+}
+
+// sameAddress reports whether two host:port addresses name the same host and
+// port once both are in canonical form.
+func sameAddress(a, b string) bool {
+	canonical := func(addr string) string {
+		host, port, err := net.SplitHostPort(addr)
+		if err != nil {
+			return ""
+		}
+		c, err := canonicalHost(host, port)
+		if err != nil {
+			return ""
+		}
+		return c
+	}
+	ca := canonical(a)
+	return ca != "" && ca == canonical(b)
 }
 
 func loopback(host string) bool { return net.ParseIP(host).IsLoopback() || host == "localhost" }

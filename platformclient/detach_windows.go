@@ -2,6 +2,7 @@ package platformclient
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -27,23 +28,26 @@ const stillActive = 259
 // processStamp is pid's creation time, recorded with it so a reused process
 // ID, even of another humagenctl, is never taken for the server. Windows does
 // not expose another process's command line without reading its memory.
-func processStamp(pid int) string {
+func processStamp(pid int) (string, error) {
 	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid)) //nolint:gosec // process IDs fit in uint32
 	if err != nil {
-		return ""
+		return "", fmt.Errorf("process %d: %w", pid, err)
 	}
 	defer func() { _ = windows.CloseHandle(h) }()
 	var created, exited, kernel, user windows.Filetime
-	if windows.GetProcessTimes(h, &created, &exited, &kernel, &user) != nil {
-		return ""
+	if err := windows.GetProcessTimes(h, &created, &exited, &kernel, &user); err != nil {
+		return "", fmt.Errorf("process %d creation time: %w", pid, err)
 	}
-	return strconv.FormatInt(created.Nanoseconds(), 10)
+	return strconv.FormatInt(created.Nanoseconds(), 10), nil
 }
 
 // serverAlive reports whether pid is the running humagenctl that was
 // recorded with stamp: the creation time ties it to the port it was started for.
 func serverAlive(pid int, _ string, stamp string) bool {
-	if stamp == "" || processStamp(pid) != stamp {
+	if stamp == "" {
+		return false
+	}
+	if got, err := processStamp(pid); err != nil || got != stamp {
 		return false
 	}
 	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid)) //nolint:gosec // process IDs fit in uint32

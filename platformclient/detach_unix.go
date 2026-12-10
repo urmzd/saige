@@ -18,7 +18,7 @@ func refused(err error) bool { return errors.Is(err, syscall.ECONNREFUSED) }
 
 // processStamp is empty on Unix: the server's command line names its address,
 // which tells a reused process ID apart.
-func processStamp(int) string { return "" }
+func processStamp(int) (string, error) { return "", nil }
 
 // serverAlive reports whether pid is a running humagenctl started for addr, so
 // a reused process ID, or the server of another port, is never taken for it.

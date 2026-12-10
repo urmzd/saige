@@ -60,9 +60,49 @@ func TestServerIdentitySettingsAndTokenScope(t *testing.T) {
 }
 
 func TestClientRejectsUnsafeAddresses(t *testing.T) {
-	for _, v := range []string{"http://remote.example", "https://user:pw@remote.example", "https://remote.example/?token=secret", "file:///tmp/server"} {
+	for _, v := range []string{"http://remote.example", "https://user:pw@remote.example", "https://remote.example/?token=secret", "file:///tmp/server", "http://127.0.0.1:0", "http://127.0.0.1:65536", "https://remote.example:99999"} {
 		if _, err := New(v, ""); err == nil {
 			t.Errorf("accepted %s", v)
+		}
+	}
+}
+
+// One server has one address: the host, IP address and port are kept in
+// canonical form, which names the local server's lock, record and -addr.
+func TestNewKeepsTheAddressInCanonicalForm(t *testing.T) {
+	for address, want := range map[string]string{
+		"http://127.0.0.1:08080":          "http://127.0.0.1:8080",
+		"http://LocalHost:8080/":          "http://localhost:8080",
+		"http://[0:0::1]:0080":            "http://[::1]:80",
+		"http://[::ffff:127.0.0.1]:8080":  "http://127.0.0.1:8080",
+		"https://Remote.Example/base/":    "https://remote.example/base",
+		"https://[2001:DB8::1]/":          "https://[2001:db8::1]",
+		"https://remote.example:0443/api": "https://remote.example:443/api",
+	} {
+		c, err := New(address, "")
+		if err != nil {
+			t.Errorf("%s: %v", address, err)
+			continue
+		}
+		if got := c.base.String(); got != want {
+			t.Errorf("%s: %s, want %s", address, got, want)
+		}
+	}
+	c, err := New("http://127.0.0.1:08080", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if port, err := c.localPort(); err != nil || port != 8080 {
+		t.Fatalf("local port: %d %v", port, err)
+	}
+	for a, b := range map[string]string{"127.0.0.1:08080": "127.0.0.1:8080", "[0::1]:80": "[::1]:080", "LOCALHOST:1": "localhost:01"} {
+		if !sameAddress(a, b) {
+			t.Errorf("%s and %s are not the same address", a, b)
+		}
+	}
+	for _, pair := range [][2]string{{"127.0.0.1:8080", "127.0.0.2:8080"}, {"127.0.0.1:8080", "127.0.0.1:8081"}, {"", ""}} {
+		if sameAddress(pair[0], pair[1]) {
+			t.Errorf("%q and %q are the same address", pair[0], pair[1])
 		}
 	}
 }
