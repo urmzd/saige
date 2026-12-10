@@ -337,6 +337,7 @@ type Result struct {
 // is safe for concurrent use only insofar as its provider and tools are; each
 // turn gets its own conversation tree.
 type Runner struct {
+	recorded []saigetypes.Message
 	rev      Revision
 	provider saigetypes.Provider
 	// models are the providers behind provider, primary first: provider
@@ -401,13 +402,15 @@ func unavailableTool(name string, err error) UnavailableTool {
 type Option func(*config)
 
 type config struct {
-	providers map[string]ProviderFunc
-	resolver  ProviderResolver
-	script    [][]saigetypes.Delta
-	tools     Tools
-	groups    map[string]ToolGroup
-	retriever Retriever
-	maxIter   int
+	recorded    []saigetypes.Message
+	replayTools bool
+	providers   map[string]ProviderFunc
+	resolver    ProviderResolver
+	script      [][]saigetypes.Delta
+	tools       Tools
+	groups      map[string]ToolGroup
+	retriever   Retriever
+	maxIter     int
 	// forceFinal asks for a final answer at a step limit, with
 	// forcePrompt as the instruction; see WithForceFinal.
 	forceFinal  bool
@@ -426,6 +429,17 @@ type config struct {
 // with Saige's OpenTelemetry tracing and metrics.
 func WithTracing(cfg saigeotel.Config) Option {
 	return func(c *config) { c.tracing = &cfg }
+}
+
+// WithRecordedTools resolves all tools, including built-ins, through the given
+// replay catalog. History follows the current request on the first model call.
+func WithRecordedTools(tools Tools, history []saigetypes.Message) Option {
+	return func(c *config) {
+		c.tools = tools
+		c.strictTools = true
+		c.replayTools = true
+		c.recorded = slices.Clone(history)
+	}
 }
 
 // WithStrictTools makes a granted tool that cannot be resolved fail New with
@@ -574,6 +588,7 @@ func New(rev Revision, opts ...Option) (*Runner, error) {
 
 	return &Runner{
 		rev:         rev,
+		recorded:    cfg.recorded,
 		provider:    provider,
 		models:      models,
 		tools:       tools,
@@ -678,6 +693,9 @@ func (cfg *config) toolset(rev Revision) (*saigetypes.ToolRegistry, []Unavailabl
 	var unavailable []UnavailableTool
 	for _, name := range rev.Spec.Tools {
 		if IsToolGroup(name) {
+			if cfg.replayTools {
+				return nil, nil, fmt.Errorf("%w: replay requires explicit recorded tool names", ErrInvalid)
+			}
 			// The members are registered, never the group itself.
 			g, err := cfg.group(rev, name)
 			if err != nil {
@@ -697,7 +715,7 @@ func (cfg *config) toolset(rev Revision) (*saigetypes.ToolRegistry, []Unavailabl
 			}
 			continue
 		}
-		if name == AskPersonToolName {
+		if name == AskPersonToolName && !cfg.replayTools {
 			// Built in: its answer comes from the turn, which no catalog
 			// can know.
 			tools.Register(AskPersonTool())
@@ -1418,7 +1436,7 @@ func (r *Runner) continuation(ctx context.Context, t Turn, prompt, guidance stri
 		}
 	}
 	if t.Resume == nil {
-		return input, r.provider, nil, nil
+		return append(input, r.recorded...), r.provider, nil, nil
 	}
 	for i, raw := range t.Resume.Transcript {
 		m, err := DecodeMessage(raw)
