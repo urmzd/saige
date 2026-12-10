@@ -21,6 +21,11 @@ const readyStatus = "ready"
 // identity-aware proxy, that answers readiness with a redirect or a refusal.
 var ErrSignInRequired = errors.New("the server asks for browser sign-in")
 
+// ErrNotHumagenServer reports an address where something answers HTTP that is
+// not a Humagen server, such as another service on the port. EnsureLocal
+// returns it rather than start a server there.
+var ErrNotHumagenServer = errors.New("not a Humagen server")
+
 // Client targets one server. Credentials are sent only on authenticated API requests.
 type Client struct {
 	base  url.URL
@@ -34,14 +39,15 @@ func New(address, token string) (*Client, error) {
 	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.ForceQuery {
 		return nil, fmt.Errorf("invalid Humagen server address")
 	}
-	loopback := net.ParseIP(u.Hostname()).IsLoopback() || u.Hostname() == "localhost"
-	if u.Scheme != "https" && (u.Scheme != "http" || !loopback) {
+	if u.Scheme != "https" && (u.Scheme != "http" || !loopback(u.Hostname())) {
 		return nil, fmt.Errorf("server requires HTTPS or loopback HTTP")
 	}
 	u.Path = strings.TrimRight(u.Path, "/")
 	u.RawPath = ""
 	return &Client{base: *u, token: token, http: &http.Client{Timeout: 4 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
+
+func loopback(host string) bool { return net.ParseIP(host).IsLoopback() || host == "localhost" }
 
 // Console returns the workspace or its settings page. Browser sign-in belongs to that server.
 func (c *Client) Console(settings bool) string {
@@ -58,24 +64,39 @@ type Status struct {
 	Storage string `json:"storage,omitempty"`
 }
 
-// Status probes readiness without sending credentials.
+// Status probes readiness without sending credentials. A Humagen server
+// marks its answer with the Humagen-Server header; an answer without it is
+// accepted only in the shape of a Humagen readiness report, so servers that
+// predate the header still work. Anything else on the address is reported
+// with ErrNotHumagenServer.
 func (c *Client) Status(ctx context.Context) (Status, error) {
 	resp, err := c.get(ctx, "/readyz", false)
 	if err != nil {
 		return Status{}, err
 	}
 	defer func() { _ = resp.Body.Close() }()
+	if err := signInError(resp); err != nil {
+		return Status{}, err
+	}
+	// Readiness asks for no credential, so a refusal is the sign-in in front of it.
+	if resp.StatusCode == http.StatusForbidden {
+		return Status{}, ErrSignInRequired
+	}
+	humagen := resp.Header.Get("Humagen-Server") == "1"
+	switch {
+	case resp.StatusCode == http.StatusNotFound || (!humagen && resp.StatusCode != 200 && resp.StatusCode != 503):
+		return Status{}, c.notHumagen(resp.Status)
+	case resp.StatusCode != 200 && resp.StatusCode != 503:
+		return Status{}, fmt.Errorf("readiness: %s", withSnippet(resp))
+	}
 	var report struct {
 		Status string             `json:"status"`
 		Checks *[]json.RawMessage `json:"checks"`
 	}
-	switch {
-	case signInRequired(resp.StatusCode):
-		return Status{}, ErrSignInRequired
-	case resp.StatusCode != 200 && resp.StatusCode != 503:
-		return Status{}, fmt.Errorf("readiness: %s", resp.Status)
-	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&report); err != nil || report.Checks == nil {
+		if !humagen {
+			return Status{}, c.notHumagen(resp.Status)
+		}
 		return Status{}, fmt.Errorf("endpoint did not return a Humagen readiness report")
 	}
 	switch report.Status {
@@ -87,6 +108,15 @@ func (c *Client) Status(ctx context.Context) (Status, error) {
 		return Status{}, fmt.Errorf("inconsistent Humagen readiness status")
 	}
 	return Status{Status: report.Status, Storage: resp.Header.Get("Humagen-Storage")}, nil
+}
+
+// notHumagen names what answered: the port of a local server, else the host.
+func (c *Client) notHumagen(status string) error {
+	where := c.base.Host
+	if loopback(c.base.Hostname()) && c.base.Port() != "" {
+		where = "port " + c.base.Port()
+	}
+	return fmt.Errorf("%s answers but is %w (readiness: %s)", where, ErrNotHumagenServer, status)
 }
 
 func (c *Client) get(ctx context.Context, path string, auth bool) (*http.Response, error) {
@@ -108,11 +138,12 @@ func (c *Client) Workspace(ctx context.Context) (string, error) {
 		return "", err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	switch {
-	case signInRequired(resp.StatusCode):
-		return "", nil
-	case resp.StatusCode != 200:
-		return "", fmt.Errorf("workspace settings: %s", resp.Status)
+	if resp.StatusCode != 200 {
+		err := apiError(resp)
+		if errors.Is(err, ErrSignInRequired) || resp.StatusCode == http.StatusForbidden {
+			return "", nil
+		}
+		return "", fmt.Errorf("workspace settings: %w", err)
 	}
 	var s struct {
 		Name string `json:"workspace_name"`
@@ -122,6 +153,7 @@ func (c *Client) Workspace(ctx context.Context) (string, error) {
 }
 
 // Settings reads the complete workspace settings visible to this principal.
+// It returns ErrSignInRequired when the server sends the caller to sign in.
 func (c *Client) Settings(ctx context.Context) (json.RawMessage, error) {
 	resp, err := c.get(ctx, "/api/settings", true)
 	if err != nil {
@@ -131,6 +163,7 @@ func (c *Client) Settings(ctx context.Context) (json.RawMessage, error) {
 }
 
 // ReplaceSettings sends a complete settings document to the selected workspace.
+// It returns ErrSignInRequired when the server sends the caller to sign in.
 func (c *Client) ReplaceSettings(ctx context.Context, settings json.RawMessage) (json.RawMessage, error) {
 	var obj map[string]json.RawMessage
 	if err := json.Unmarshal(settings, &obj); err != nil || obj == nil {
@@ -154,13 +187,7 @@ func (c *Client) ReplaceSettings(ctx context.Context, settings json.RawMessage) 
 func readJSON(resp *http.Response) (json.RawMessage, error) {
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		var body struct {
-			Error string `json:"error"`
-		}
-		if json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&body) == nil && body.Error != "" {
-			return nil, fmt.Errorf("server returned %s: %s", resp.Status, body.Error)
-		}
-		return nil, fmt.Errorf("server returned %s", resp.Status)
+		return nil, apiError(resp)
 	}
 	var value json.RawMessage
 	err := json.NewDecoder(io.LimitReader(resp.Body, 8<<20)).Decode(&value)
@@ -168,6 +195,7 @@ func readJSON(resp *http.Response) (json.RawMessage, error) {
 }
 
 // RunSuite starts a saved evaluation suite on the selected server.
+// It returns ErrSignInRequired when the server sends the caller to sign in.
 func (c *Client) RunSuite(ctx context.Context, name string) (json.RawMessage, error) {
 	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, "/\\") {
 		return nil, fmt.Errorf("invalid suite name")
@@ -184,9 +212,4 @@ func (c *Client) RunSuite(ctx context.Context, name string) (json.RawMessage, er
 		return nil, err
 	}
 	return readJSON(resp)
-}
-
-// signInRequired reports a redirect to sign-in or a refusal for want of it.
-func signInRequired(code int) bool {
-	return (code >= 300 && code < 400) || code == http.StatusUnauthorized || code == http.StatusForbidden
 }

@@ -353,6 +353,7 @@ func sentinels() []sentinel {
 		{"orchestration/membership", "ErrInvalid", f4membership.ErrInvalid},
 		{"orchestration/membership", "ErrNotFound", f4membership.ErrNotFound},
 		{"netguard", "ErrBlocked", p40.ErrBlocked},
+		{"platformclient", "ErrNotHumagenServer", platformclient.ErrNotHumagenServer},
 		{"platformclient", "ErrSignInRequired", platformclient.ErrSignInRequired},
 		{"postgres", "ErrEmbeddingDimMismatch", p29.ErrEmbeddingDimMismatch},
 		{"postgres", "ErrExtensionUnavailable", p29.ErrExtensionUnavailable},

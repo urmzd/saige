@@ -233,25 +233,25 @@ func TestStartedForMatchesOnlyTheCommandEnsureLocalRuns(t *testing.T) {
 	}
 }
 
-func TestSignInAndServerErrorsAreNamed(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case "/readyz":
-			http.Redirect(w, r, "https://idp.example/login", http.StatusFound)
-		case "/api/settings":
-			w.WriteHeader(http.StatusBadRequest)
-			_, _ = io.WriteString(w, `{"error":"request body is not the expected JSON"}`)
-		}
-	}))
-	defer srv.Close()
-	c, err := New(srv.URL, "")
+// Another service on the port, such as SearXNG, is named, and no server is
+// started on it.
+func TestEnsureLocalStartsNothingOnAPortAnotherServiceHolds(t *testing.T) {
+	c := fakeLocal(t, 0)
+	srv := httptest.NewUnstartedServer(http.NotFoundHandler())
+	ln, err := net.Listen("tcp", c.base.Host)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := c.Status(t.Context()); !errors.Is(err, ErrSignInRequired) {
-		t.Fatalf("readiness behind sign-in: %v", err)
+	_ = srv.Listener.Close()
+	srv.Listener = ln
+	srv.Start()
+	defer srv.Close()
+	dir := t.TempDir()
+	_, err = c.EnsureLocal(t.Context(), LocalStart{Directory: dir})
+	if !errors.Is(err, ErrNotHumagenServer) || !strings.Contains(err.Error(), "port "+c.base.Port()+" answers but is not a Humagen server") {
+		t.Fatalf("ensure: %v", err)
 	}
-	if _, err := c.ReplaceSettings(t.Context(), []byte(`{}`)); err == nil || !strings.Contains(err.Error(), "not the expected JSON") {
-		t.Fatalf("server error: %v", err)
+	if n := starts(t, dir); n != 0 {
+		t.Fatalf("%d servers started", n)
 	}
 }
