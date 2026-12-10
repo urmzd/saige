@@ -195,6 +195,28 @@ func TestAnotherPortsServerIsNeverTakenForThisPorts(t *testing.T) {
 	}
 }
 
+// A client naming the same port by another loopback address neither stops
+// the server nor drops its record, so that server can still be stopped.
+func TestAnotherAddressOnTheSamePortLeavesTheServerAlone(t *testing.T) {
+	c := fakeLocal(t, 0)
+	if _, err := c.EnsureLocal(t.Context(), LocalStart{Directory: t.TempDir()}); err != nil {
+		t.Fatal(err)
+	}
+	other, err := New("http://127.0.0.2:"+c.base.Port(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stopped, err := other.StopLocal(t.Context()); stopped || err == nil || !strings.Contains(err.Error(), c.base.Host) {
+		t.Fatalf("stop from another address: %v %v", stopped, err)
+	}
+	if _, err := other.EnsureLocal(t.Context(), LocalStart{Directory: t.TempDir()}); err == nil || !strings.Contains(err.Error(), "held by") {
+		t.Fatalf("ensure from another address: %v", err)
+	}
+	if stopped, err := c.StopLocal(t.Context()); err != nil || !stopped {
+		t.Fatalf("the server can no longer be stopped: %v %v", stopped, err)
+	}
+}
+
 func TestStartedForMatchesOnlyTheCommandEnsureLocalRuns(t *testing.T) {
 	for command, want := range map[string]bool{
 		"/usr/local/bin/humagenctl start -yes -addr 127.0.0.1:8080":               true,

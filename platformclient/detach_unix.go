@@ -46,7 +46,7 @@ func processCommand(pid int) (string, bool, bool) {
 	if err != nil {
 		ps = "/bin/ps"
 	}
-	out, err := exec.Command(ps, "-o", "stat=", "-o", "command=", "-p", strconv.Itoa(pid)).Output() //nolint:gosec // ps from PATH and a numeric process ID
+	out, err := exec.Command(ps, "-ww", "-o", "stat=", "-o", "command=", "-p", strconv.Itoa(pid)).Output() //nolint:gosec // ps from PATH and a numeric process ID
 	if err != nil {
 		return "", false, false
 	}
