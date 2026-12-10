@@ -133,10 +133,14 @@ func (c *Client) StopLocal(ctx context.Context) (bool, error) {
 		// The record belongs to that address's server: keep it so it can still be stopped.
 		return false, fmt.Errorf("the local server on port %d was started for %s: stop it with that address", port, r.addr)
 	}
-	pid := r.pid
-	if err := terminate(pid); err != nil {
+	if err := stopProcess(ctx, r); err != nil {
 		return false, err
 	}
+	return true, os.Remove(pidPath)
+}
+
+// waitGone waits up to startTimeout for a recorded server to stop running.
+func waitGone(ctx context.Context, r record) error {
 	wait, cancel := context.WithTimeout(ctx, startTimeout)
 	defer cancel()
 	tick := time.NewTicker(100 * time.Millisecond)
@@ -144,11 +148,11 @@ func (c *Client) StopLocal(ctx context.Context) (bool, error) {
 	for r.alive() {
 		select {
 		case <-wait.Done():
-			return false, fmt.Errorf("local server (process %d) did not stop: %w", pid, wait.Err())
+			return fmt.Errorf("local server (process %d) did not stop: %w", r.pid, wait.Err())
 		case <-tick.C:
 		}
 	}
-	return true, os.Remove(pidPath)
+	return nil
 }
 
 func (c *Client) localPort() (int, error) {

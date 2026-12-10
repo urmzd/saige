@@ -3,6 +3,7 @@
 package platformclient
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -66,4 +67,10 @@ func startedFor(command, addr string) bool {
 	return strings.EqualFold(strings.TrimSuffix(strings.ToLower(base), ".exe"), serverBinary)
 }
 
-func terminate(pid int) error { return syscall.Kill(pid, syscall.SIGTERM) }
+// stopProcess asks the recorded server to stop with SIGTERM and waits for it.
+func stopProcess(ctx context.Context, r record) error {
+	if err := syscall.Kill(r.pid, syscall.SIGTERM); err != nil {
+		return err
+	}
+	return waitGone(ctx, r)
+}
