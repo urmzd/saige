@@ -92,14 +92,18 @@ func bodySnippet(contentType string, body []byte) string {
 	return ""
 }
 
-// htmlText is the title of an HTML document, or its text with elements removed.
+// htmlText is the title of an HTML document, or its text with comments and
+// elements removed. Every index it takes is into the one string it slices: a
+// case-insensitive search that lowered the document first would find indices
+// in a string of another length, as lowering changes the size of invalid
+// UTF-8 and of characters such as the Kelvin sign.
 func htmlText(doc string) string {
-	lower := strings.ToLower(doc)
-	if start := strings.Index(lower, "<title"); start >= 0 {
-		if open := strings.IndexByte(lower[start:], '>'); open >= 0 {
+	doc = strings.ToValidUTF8(doc, "\uFFFD")
+	if start := indexTag(doc, 0, "<title"); start >= 0 {
+		if open := strings.IndexByte(doc[start:], '>'); open >= 0 {
 			rest := start + open + 1
-			if end := strings.Index(lower[rest:], "</title"); end >= 0 {
-				if title := strings.TrimSpace(html.UnescapeString(doc[rest : rest+end])); title != "" {
+			if end := indexTag(doc, rest, "</title"); end >= 0 {
+				if title := strings.TrimSpace(html.UnescapeString(doc[rest:end])); title != "" {
 					return title
 				}
 			}
@@ -117,27 +121,71 @@ func htmlText(doc string) string {
 			i += next
 			continue
 		}
-		// Skip the element, and the whole of a script or style element.
-		skipTo := ">"
-		for _, tag := range []string{"script", "style"} {
-			if strings.HasPrefix(lower[i+1:], tag) {
-				skipTo = "</" + tag
-			}
-		}
-		end := strings.Index(lower[i+1:], skipTo)
-		if end < 0 {
-			break
-		}
-		i += 1 + end + len(skipTo)
-		if skipTo != ">" {
-			if gt := strings.IndexByte(lower[i:], '>'); gt >= 0 {
-				i += gt + 1
-			} else {
+		if strings.HasPrefix(doc[i:], "<!--") {
+			end := strings.Index(doc[i+len("<!--"):], "-->")
+			if end < 0 {
 				break
 			}
+			i += len("<!--") + end + len("-->")
+			continue
 		}
+		// Skip the element, and the whole of a script or style element.
+		from := i
+		for _, tag := range []string{"script", "style"} {
+			if tagAt(doc, i, "<"+tag) {
+				if from = indexTag(doc, i+1+len(tag), "</"+tag); from < 0 {
+					return html.UnescapeString(text.String())
+				}
+			}
+		}
+		gt := strings.IndexByte(doc[from:], '>')
+		if gt < 0 {
+			break
+		}
+		i = from + gt + 1
 	}
 	return html.UnescapeString(text.String())
+}
+
+// indexTag is the index in s, at or after from, of the start of tag, an
+// opening or closing tag name such as "<title" or "</title" in lower case, in
+// any ASCII case and followed by the end of the name. It is -1 when there is none.
+func indexTag(s string, from int, tag string) int {
+	for i := from; i < len(s); i++ {
+		next := strings.IndexByte(s[i:], '<')
+		if next < 0 {
+			return -1
+		}
+		i += next
+		if tagAt(s, i, tag) {
+			return i
+		}
+	}
+	return -1
+}
+
+// tagAt reports whether s holds tag, as indexTag matches it, at index i.
+func tagAt(s string, i int, tag string) bool {
+	if len(s)-i < len(tag) {
+		return false
+	}
+	for j := 0; j < len(tag); j++ {
+		c := s[i+j]
+		if 'A' <= c && c <= 'Z' {
+			c += 'a' - 'A'
+		}
+		if c != tag[j] {
+			return false
+		}
+	}
+	if end := i + len(tag); end < len(s) {
+		switch s[end] {
+		case '>', '/', ' ', '\t', '\n', '\r', '\f':
+		default:
+			return false
+		}
+	}
+	return true
 }
 
 // oneLine collapses whitespace and control characters to single spaces and

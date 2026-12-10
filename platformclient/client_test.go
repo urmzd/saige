@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 func TestServerIdentitySettingsAndTokenScope(t *testing.T) {
@@ -220,6 +221,53 @@ func TestServerErrorsQuoteABoundedLineOfTheBody(t *testing.T) {
 			}
 		})
 	}
+}
+
+// htmlPanicSeeds are HTML bodies whose lowering changes their length: a
+// Windows-1252 page, whose bytes are not UTF-8, and Kelvin signs, which lower
+// to a shorter "k".
+var htmlPanicSeeds = map[string]struct{ body, want string }{
+	"Windows-1252": {"<meta name=\"description\" content=\"Gr\xfc\xdfe f\xfcr \xe4\xf6\xfc\"><title>Fehler</title>", ": Fehler"},
+	"Kelvin signs": {strings.Repeat("\u212a", 30) + "<b>hello</b><i>world</i>", "hello world"},
+	"comment":      {"<p>a</p><!-- <p>hidden</p> -> > --><p>b</p>", ": a b"},
+	"tag names":    {"<scripts>x</scripts><styled>y</styled><SCRIPT type=x>z</Script >w", ": x y w"},
+}
+
+// HTML whose case-folded form has another length is quoted, not panicked on.
+func TestHTMLErrorBodiesOfAnyEncodingAreQuoted(t *testing.T) {
+	for name, tc := range htmlPanicSeeds {
+		t.Run(name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "text/html")
+				w.WriteHeader(http.StatusInternalServerError)
+				_, _ = io.WriteString(w, tc.body)
+			}))
+			defer srv.Close()
+			c, err := New(srv.URL, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = c.Settings(t.Context())
+			if err == nil || !strings.Contains(err.Error(), "500 Internal Server Error") || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("%v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
+// FuzzHTMLText checks that an HTML error body of any bytes gives one bounded
+// line of valid UTF-8, and never a panic.
+func FuzzHTMLText(f *testing.F) {
+	for _, tc := range htmlPanicSeeds {
+		f.Add([]byte(tc.body))
+	}
+	f.Add([]byte("<title>\xff</TITLE\xff><script"))
+	f.Fuzz(func(t *testing.T, body []byte) {
+		got := bodySnippet("text/html", body)
+		if len(got) > snippetLimit+len("…") || !utf8.ValidString(got) || strings.ContainsAny(got, "\n\r\t") {
+			t.Fatalf("not one bounded line of UTF-8 (%d bytes): %q", len(got), got)
+		}
+	})
 }
 
 // Readiness tells a Humagen server from another service on the address by
