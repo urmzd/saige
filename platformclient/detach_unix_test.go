@@ -19,3 +19,13 @@ func TestStartedForMatchesOnlyTheCommandEnsureLocalRuns(t *testing.T) {
 		}
 	}
 }
+
+// stopIsGraceful reports whether StopLocal asks the server to stop, which on
+// Unix it always does.
+func stopIsGraceful() bool { return true }
+
+// runWithoutConsole is never needed on Unix, which has no consoles.
+func runWithoutConsole(t *testing.T, _ string) {
+	t.Helper()
+	t.Skip("Unix has no consoles")
+}

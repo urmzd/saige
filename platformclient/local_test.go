@@ -175,8 +175,22 @@ func TestASlowLocalServerIsWaitedForNotStartedAgain(t *testing.T) {
 }
 
 // StopLocal asks the server to stop, SIGTERM on Unix and CTRL_BREAK on
-// Windows, rather than end it outright.
+// Windows, rather than end it outright. On Windows only a caller without a
+// console of its own asks, and one with a console terminates the server, so
+// a test process with a console checks that, then runs this test again in a
+// process without one.
 func TestStopLocalStopsTheServerItStartedGracefully(t *testing.T) {
+	graceful := stopIsGraceful()
+	if !graceful {
+		t.Run("in a process without a console", func(t *testing.T) {
+			runWithoutConsole(t, "TestStopLocalStopsTheServerItStartedGracefully")
+		})
+	}
+	if graceful {
+		t.Log("from this process StopLocal asks the server to stop")
+	} else {
+		t.Log("from this process, which has a console of its own, StopLocal terminates the server")
+	}
 	c := fakeLocal(t, 0)
 	dir := t.TempDir()
 	if _, err := c.EnsureLocal(t.Context(), LocalStart{Directory: dir}); err != nil {
@@ -196,8 +210,9 @@ func TestStopLocalStopsTheServerItStartedGracefully(t *testing.T) {
 	if len(logs) != 1 {
 		t.Fatalf("logs: %v", logs)
 	}
-	if data, _ := os.ReadFile(logs[0]); !strings.Contains(string(data), "stopped gracefully") { //nolint:gosec // a test directory
-		t.Fatalf("the server was not asked to stop; its log:\n%s", data)
+	data, _ := os.ReadFile(logs[0]) //nolint:gosec // a test directory
+	if asked := strings.Contains(string(data), "stopped gracefully"); asked != graceful {
+		t.Fatalf("the server was asked to stop: %v, want %v; its log:\n%s", asked, graceful, data)
 	}
 }
 

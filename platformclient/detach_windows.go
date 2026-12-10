@@ -18,8 +18,8 @@ import (
 
 // detach starts the server in a process group of its own, on a console of its
 // own without a window. The console keeps it running when the caller's closes,
-// and lets StopLocal send the group CTRL_BREAK, which Go programs receive as
-// os.Interrupt.
+// and lets a caller without a console of its own send the group CTRL_BREAK,
+// which Go programs receive as os.Interrupt.
 func detach(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NEW_PROCESS_GROUP | windows.CREATE_NO_WINDOW}
 }
@@ -74,10 +74,10 @@ func serverAlive(pid int, _ string, stamp string) bool {
 	return strings.EqualFold(strings.TrimSuffix(filepath.Base(windows.UTF16ToString(buf[:n])), ".exe"), serverBinary)
 }
 
-// stopProcess sends the recorded server CTRL_BREAK and waits for it to stop,
-// as Unix waits after SIGTERM. A server that cannot be sent the event, such as
-// one started without a console, or that does not stop in that time, is
-// terminated.
+// stopProcess sends the recorded server CTRL_BREAK, when this process can
+// without touching a console of its own, and waits for it to stop, as Unix
+// waits after SIGTERM. A server that is not sent the event, or that does not
+// stop in that time, is terminated.
 func stopProcess(ctx context.Context, r record) error {
 	if interrupt(r.pid) == nil {
 		err := waitGone(ctx, r)
@@ -101,59 +101,41 @@ var (
 	procFreeConsole           = kernel32.NewProc("FreeConsole")
 	procGetConsoleProcessList = kernel32.NewProc("GetConsoleProcessList")
 
-	// consoleMu serializes interrupt, which moves this process between consoles.
+	// consoleMu serializes interrupt, which attaches this process to a console.
 	consoleMu sync.Mutex
+
+	// errOwnConsole is why a server is not sent CTRL_BREAK from a process with a console.
+	errOwnConsole = errors.New("this process has a console of its own")
 )
 
 // interrupt sends CTRL_BREAK to the process group of pid, which detach made
 // pid the root of. The event reaches only processes on the sender's console,
-// so this process leaves its own console for the server's for the call, then
-// returns to its own through another process attached to it. A console no
-// other process shares would close when this one left, so then nothing is
-// sent and the caller terminates the server instead.
+// so this process attaches to the server's console for the call and frees it
+// after. It does so only when it has no console of its own. One it has is
+// never left, even for the call: Go caches the standard handles of the
+// console at startup, and output written while they named another console,
+// or after a return to the caller's failed, would be lost or fail, and the
+// caller could be left with no console at all. Such a caller terminates the
+// server instead. A server started without a console, as earlier versions
+// started it, cannot be attached to, and is terminated too.
 func interrupt(pid int) error {
 	consoleMu.Lock()
 	defer consoleMu.Unlock()
-	own, back := consolePeer()
-	if own && back == 0 {
-		return errors.New("this process alone holds its console")
+	if hasConsole() {
+		return errOwnConsole
 	}
-	if own {
-		if ok, _, err := procFreeConsole.Call(); ok == 0 {
-			return err
-		}
-	}
-	defer func() {
-		_, _, _ = procFreeConsole.Call()
-		if own {
-			_, _, _ = procAttachConsole.Call(uintptr(back))
-		}
-	}()
 	if ok, _, err := procAttachConsole.Call(uintptr(pid)); ok == 0 {
 		return err
 	}
+	defer func() { _, _, _ = procFreeConsole.Call() }()
 	return windows.GenerateConsoleCtrlEvent(windows.CTRL_BREAK_EVENT, uint32(pid)) //nolint:gosec // process IDs fit in uint32
 }
 
-// consolePeer reports whether this process has a console, and another
-// process attached to it, through which to attach to it again.
-func consolePeer() (bool, uint32) {
-	pids := make([]uint32, 16)
-	for {
-		n, _, _ := procGetConsoleProcessList.Call(uintptr(unsafe.Pointer(&pids[0])), uintptr(len(pids))) //nolint:gosec // a buffer of the length passed
-		switch {
-		case n == 0:
-			return false, 0
-		case int(n) > len(pids):
-			pids = make([]uint32, n)
-			continue
-		}
-		self := windows.GetCurrentProcessId()
-		for _, p := range pids[:n] {
-			if p != self {
-				return true, p
-			}
-		}
-		return true, 0
-	}
+// hasConsole reports whether this process is attached to a console. It asks
+// for the console's processes rather than its window, which a console
+// created without one, as detach creates the server's, does not have.
+func hasConsole() bool {
+	var pid uint32
+	n, _, _ := procGetConsoleProcessList.Call(uintptr(unsafe.Pointer(&pid)), 1) //nolint:gosec // a buffer of the length passed
+	return n != 0
 }
