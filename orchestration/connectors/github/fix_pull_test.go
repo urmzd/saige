@@ -91,8 +91,19 @@ func TestFixPullCannotWriteWorkflowsOrAdvanceDefaultAndRetriesOnePR(t *testing.T
 	}
 }
 func TestFixPullHTTPRecoversLostCommitResponseWithoutMainWrite(t *testing.T) {
+	t.Run("from-issue", func(t *testing.T) { testDraftPullRecovery(t, false) })
+	t.Run("from-session", func(t *testing.T) { testDraftPullRecovery(t, true) })
+}
+
+func testDraftPullRecovery(t *testing.T, standalone bool) {
+	t.Helper()
 	r := fixFixture()
 	ref := Ref{Owner: "acme", Repo: "repo", Number: 7}
+	if standalone {
+		ref.Number = 0
+		r.SourceKind = ""
+		r.Base.Name = "staging"
+	}
 	branch, marker := fixIdentity(ref, "run", r)
 	sha := strings.Repeat("b", 40)
 	var mu sync.Mutex
@@ -104,14 +115,14 @@ func TestFixPullHTTPRecoversLostCommitResponseWithoutMainWrite(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		path := req.URL.Path
 		switch {
-		case req.Method == "GET" && path == "/repos/acme/repo/issues/7":
+		case !standalone && req.Method == "GET" && path == "/repos/acme/repo/issues/7":
 			fmt.Fprint(w, `{"number":7}`)
 		case req.Method == "GET" && path == "/repos/acme/repo/pulls":
 			if !pull {
 				fmt.Fprint(w, "[]")
 				return
 			}
-			_ = json.NewEncoder(w).Encode([]any{map[string]any{"number": 9, "html_url": "https://github.com/acme/repo/pull/9", "body": marker, "head": map[string]any{"ref": branch, "sha": sha, "repo": map[string]string{"full_name": "acme/repo"}}, "base": map[string]string{"ref": "main"}}})
+			_ = json.NewEncoder(w).Encode([]any{map[string]any{"number": 9, "html_url": "https://github.com/acme/repo/pull/9", "body": marker, "head": map[string]any{"ref": branch, "sha": sha, "repo": map[string]string{"full_name": "acme/repo"}}, "base": map[string]string{"ref": r.Base.Name}}})
 		case req.Method == "GET" && path == "/repos/acme/repo/git/ref/heads/"+branch:
 			if !created {
 				http.Error(w, `{"message":"Not Found"}`, 404)
@@ -122,9 +133,9 @@ func TestFixPullHTTPRecoversLostCommitResponseWithoutMainWrite(t *testing.T) {
 				head = sha
 			}
 			fmt.Fprintf(w, `{"object":{"sha":%q}}`, head)
-		case req.Method == "GET" && path == "/repos/acme/repo":
+		case !standalone && req.Method == "GET" && path == "/repos/acme/repo":
 			fmt.Fprint(w, `{"default_branch":"main"}`)
-		case req.Method == "GET" && path == "/repos/acme/repo/git/ref/heads/main":
+		case req.Method == "GET" && path == "/repos/acme/repo/git/ref/heads/"+r.Base.Name:
 			fmt.Fprintf(w, `{"object":{"sha":%q}}`, r.Base.SHA)
 		case req.Method == "POST" && path == "/repos/acme/repo/git/refs":
 			var body map[string]string
@@ -161,7 +172,8 @@ func TestFixPullHTTPRecoversLostCommitResponseWithoutMainWrite(t *testing.T) {
 				Draft                   bool
 			}
 			_ = json.NewDecoder(req.Body).Decode(&body)
-			if body.Head != branch || body.Base != "main" || !body.Draft || !strings.HasSuffix(body.Title, " [humagen]") || !strings.Contains(body.Body, "Fixes https://github.com/acme/repo/issues/7") {
+			if body.Head != branch || body.Base != r.Base.Name || !body.Draft || !strings.HasSuffix(body.Title, " [humagen]") ||
+				strings.Contains(body.Body, "Fixes https://github.com/acme/repo/issues/7") == standalone {
 				t.Error(body)
 			}
 			pull = true
@@ -173,14 +185,20 @@ func TestFixPullHTTPRecoversLostCommitResponseWithoutMainWrite(t *testing.T) {
 	}))
 	defer server.Close()
 	api := NewHTTPAPIAt(server.URL, "token", server.Client())
-	if _, err := api.CreateFixPull(t.Context(), ref, "run", r); err == nil {
+	create := func() (FixPullResult, error) {
+		if standalone {
+			return api.CreateDraftPull(t.Context(), ref, "run", DraftPullRequest{Base: r.Base, Title: r.Title, Body: r.Body, Changes: r.Changes})
+		}
+		return api.CreateFixPull(t.Context(), ref, "run", r)
+	}
+	if _, err := create(); err == nil {
 		t.Fatal("lost commit response not reported")
 	}
-	result, err := api.CreateFixPull(t.Context(), ref, "run", r)
-	if err != nil || result.Number != 9 {
+	result, err := create()
+	if err != nil || result.Number != 9 || result.SHA != sha {
 		t.Fatal(result, err)
 	}
-	result, err = api.CreateFixPull(t.Context(), ref, "run", r)
+	result, err = create()
 	if err != nil || !result.Recovered {
 		t.Fatal(result, err)
 	}

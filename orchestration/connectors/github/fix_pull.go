@@ -19,6 +19,20 @@ type FixPullAPI interface {
 	ReadDefaultBranch(context.Context, Ref) (RepositoryBase, error)
 	CreateFixPull(context.Context, Ref, string, FixPullRequest) (FixPullResult, error)
 }
+
+// DraftPullAPI publishes an explicitly approved change from a pinned branch.
+type DraftPullAPI interface {
+	CreateDraftPull(context.Context, Ref, string, DraftPullRequest) (FixPullResult, error)
+}
+
+// DraftPullRequest contains the reviewed destination and commit contents.
+type DraftPullRequest struct {
+	Base    RepositoryBase
+	Title   string
+	Body    string
+	Changes ChangeRequest
+}
+
 type RepositoryBase struct {
 	Name string `json:"name"`
 	SHA  string `json:"sha"`
@@ -46,6 +60,13 @@ type FixPullResult struct {
 }
 
 func validateFixPull(r FixPullRequest) error {
+	if r.SourceKind != "issues" && r.SourceKind != "pull" {
+		return fmt.Errorf("github: fix must link a source issue or pull request")
+	}
+	return validateDraftPull(r)
+}
+
+func validateDraftPull(r FixPullRequest) error {
 	for _, link := range []string{r.Context.SessionURL, r.Context.AlertURL} {
 		if link == "" {
 			continue
@@ -63,9 +84,6 @@ func validateFixPull(r FixPullRequest) error {
 	}
 	if len(r.Body) > 40000 {
 		return fmt.Errorf("github: fix description exceeds 40000 bytes")
-	}
-	if r.SourceKind != "issues" && r.SourceKind != "pull" {
-		return fmt.Errorf("github: fix must link a source issue or pull request")
 	}
 	if err := validateChanges(r.Changes); err != nil {
 		return err
@@ -94,6 +112,9 @@ func fixTitle(r FixPullRequest) string {
 	return strings.TrimSuffix(strings.TrimSpace(r.Title), " [humagen]") + " [humagen]"
 }
 func fixBody(ref Ref, r FixPullRequest, marker string) string {
+	if r.SourceKind == "" {
+		return strings.TrimSpace(r.Body) + "\n\nCreated by Humagen.\n\n" + marker
+	}
 	link := fmt.Sprintf("https://github.com/%s/%s/%s/%d", ref.Owner, ref.Repo, r.SourceKind, ref.Number)
 	relation := "Related to "
 	if r.SourceKind == "issues" {

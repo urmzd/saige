@@ -48,6 +48,22 @@ func (a *HTTPAPI) fixBranchHead(ctx context.Context, root, name string) (string,
 	}
 	return result.Object.SHA, nil
 }
+
+// CreateDraftPull creates a draft in the named repository without a source issue.
+func (a *HTTPAPI) CreateDraftPull(ctx context.Context, ref Ref, operation string, draft DraftPullRequest) (FixPullResult, error) {
+	if err := validRepositoryName(ref.Owner, ref.Repo); err != nil {
+		return FixPullResult{}, err
+	}
+	if ref.Number != 0 || !ValidCheckoutRef(draft.Base.Name) || strings.HasPrefix(draft.Base.Name, "refs/") {
+		return FixPullResult{}, fmt.Errorf("github: draft requires a repository and a branch name")
+	}
+	r := FixPullRequest{Base: draft.Base, Title: draft.Title, Body: draft.Body, Changes: draft.Changes}
+	if err := validateDraftPull(r); err != nil {
+		return FixPullResult{}, err
+	}
+	return a.createDraftPull(ctx, ref, operation, r)
+}
+
 func (a *HTTPAPI) CreateFixPull(ctx context.Context, ref Ref, run string, r FixPullRequest) (FixPullResult, error) {
 	if err := validReadRef(ref, 1); err != nil {
 		return FixPullResult{}, err
@@ -69,7 +85,15 @@ func (a *HTTPAPI) CreateFixPull(ctx context.Context, ref Ref, run string, r FixP
 	if source.Number != ref.Number || (source.PullRequest != nil) != (r.SourceKind == "pull") {
 		return FixPullResult{}, fmt.Errorf("github: source issue or pull request does not match")
 	}
-	branch, marker := fixIdentity(ref, run, r)
+	return a.createDraftPull(ctx, ref, run, r)
+}
+
+func (a *HTTPAPI) createDraftPull(ctx context.Context, ref Ref, operation string, r FixPullRequest) (FixPullResult, error) {
+	if operation == "" {
+		return FixPullResult{}, fmt.Errorf("github: draft needs operation identity")
+	}
+	root := fmt.Sprintf("/repos/%s/%s", ref.Owner, ref.Repo)
+	branch, marker := fixIdentity(ref, operation, r)
 	if branch == r.Base.Name {
 		return FixPullResult{}, fmt.Errorf("github: fix branch cannot be the default branch")
 	}
@@ -88,12 +112,8 @@ func (a *HTTPAPI) CreateFixPull(ctx context.Context, ref Ref, run string, r FixP
 		if !errors.As(err, &response) || response.Status != http.StatusNotFound {
 			return FixPullResult{}, err
 		}
-		current, err := a.ReadDefaultBranch(ctx, ref)
-		if err != nil {
+		if err := a.checkDraftBase(ctx, ref, root, r); err != nil {
 			return FixPullResult{}, err
-		}
-		if current != r.Base {
-			return FixPullResult{}, fmt.Errorf("github: default branch changed; inspect the new revision before creating a fix")
 		}
 		err = a.client.Do(ctx, http.MethodPost, root+"/git/refs", map[string]string{"ref": "refs/heads/" + branch, "sha": r.Base.SHA}, nil)
 		if err != nil { // A concurrent retry may have created the exact branch.
@@ -127,6 +147,11 @@ func (a *HTTPAPI) CreateFixPull(ctx context.Context, ref Ref, run string, r FixP
 			return FixPullResult{}, fmt.Errorf("github: fix branch changed; refusing to overwrite it")
 		}
 	}
+	if r.SourceKind == "" {
+		if err := a.checkDraftBase(ctx, ref, root, r); err != nil {
+			return FixPullResult{}, err
+		}
+	}
 	payload := map[string]any{"title": fixTitle(r), "body": fixBody(ref, r, marker), "head": branch, "base": r.Base.Name, "draft": true}
 	var result FixPullResult
 	if err = a.client.Do(ctx, http.MethodPost, root+"/pulls", payload, &result); err != nil {
@@ -143,6 +168,27 @@ func (a *HTTPAPI) CreateFixPull(ctx context.Context, ref Ref, run string, r FixP
 	result.Branch, result.SHA = branch, head
 	return result, nil
 }
+func (a *HTTPAPI) checkDraftBase(ctx context.Context, ref Ref, root string, r FixPullRequest) error {
+	if r.SourceKind == "" {
+		current, err := a.fixBranchHead(ctx, root, r.Base.Name)
+		if err != nil {
+			return err
+		}
+		if current != r.Base.SHA {
+			return fmt.Errorf("github: destination branch changed; inspect the new revision before opening a draft")
+		}
+		return nil
+	}
+	current, err := a.ReadDefaultBranch(ctx, ref)
+	if err != nil {
+		return err
+	}
+	if current != r.Base {
+		return fmt.Errorf("github: default branch changed; inspect the new revision before creating a fix")
+	}
+	return nil
+}
+
 func (a *HTTPAPI) findFixPull(ctx context.Context, root string, ref Ref, branch, base, marker string) (FixPullResult, error) {
 	for page := 1; page <= 10; page++ {
 		var rows []struct {
