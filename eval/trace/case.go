@@ -1,9 +1,16 @@
 // Package evaltrace captures and replays recorded evaluation cases.
 package evaltrace
 
-import "errors"
+import (
+	"errors"
 
+	"github.com/urmzd/humagen-sdk/agent/types"
+)
+
+// ErrInvalid identifies malformed or inconsistent replay evidence.
 var ErrInvalid = errors.New("evals: invalid")
+
+func init() { types.RegisterWireSentinel("eval.trace.invalid", ErrInvalid) }
 
 // CheckKind is one deterministic test of an answer.
 type CheckKind string

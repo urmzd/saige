@@ -18,6 +18,7 @@ type Effect struct {
 	After  json.RawMessage `json:"after,omitempty"`
 }
 
+// Snapshot holds the recorded history and observed state at a call boundary.
 type Snapshot struct {
 	Definitions []types.ToolDef            `json:"definitions"`
 	Calls       []ToolResult               `json:"calls"`

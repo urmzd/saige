@@ -17,11 +17,15 @@ type Retrieval struct {
 	Blocks  []ContextBlock `json:"blocks"`
 	Digest  string         `json:"digest"`
 }
+
+// ContextBlock is a passage and its citation in the recorded prompt.
 type ContextBlock struct {
 	Text       string     `json:"text"`
 	Citation   string     `json:"citation"`
 	Provenance Provenance `json:"provenance"`
 }
+
+// Provenance locates a passage in the source used for retrieval.
 type Provenance struct {
 	DocumentUUID   string `json:"document_uuid,omitempty"`
 	DocumentTitle  string `json:"document_title,omitempty"`
@@ -39,6 +43,8 @@ func (r Retrieval) Seal() Retrieval {
 	r.Digest = fmt.Sprintf("%x", sha256.Sum256(raw))
 	return r
 }
+
+// Validate checks the snapshot digest, source names and size limits.
 func (r Retrieval) Validate() error {
 	raw, _ := json.Marshal(r)
 	if len(r.Sources) == 0 || len(r.Sources) > 64 || len(r.Blocks) > 64 || len(raw) > 512000 || r.Digest == "" || r.Seal().Digest != r.Digest {

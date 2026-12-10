@@ -32,6 +32,7 @@ func (r recordedRetriever) Retrieve(_ context.Context, query string) (*ragtypes.
 	return &out, nil
 }
 
+// ReplayRetrieval binds the case to its recorded sources and prompt.
 func (c Case) ReplayRetrieval(sources []native.Source) (native.Retriever, []native.Source, error) {
 	if c.Trace == nil || c.Trace.Retrieval == nil {
 		if len(sources) > 0 {

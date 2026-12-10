@@ -44,6 +44,7 @@ import (
 	p26 "github.com/urmzd/humagen-sdk/eval/online"
 	p27 "github.com/urmzd/humagen-sdk/eval/pgstore"
 	p28 "github.com/urmzd/humagen-sdk/eval/store"
+	evaltrace "github.com/urmzd/humagen-sdk/eval/trace"
 	p40 "github.com/urmzd/humagen-sdk/netguard"
 	faddress "github.com/urmzd/humagen-sdk/orchestration/address"
 	fattachment "github.com/urmzd/humagen-sdk/orchestration/attachment"
@@ -269,6 +270,7 @@ func sentinels() []sentinel {
 		{"eval/store", "ErrInvalidID", p28.ErrInvalidID},
 		{"eval/store", "ErrNotFound", p28.ErrNotFound},
 		{"eval/store", "ErrRunExists", p28.ErrRunExists},
+		{"eval/trace", "ErrInvalid", evaltrace.ErrInvalid},
 		{"orchestration/address", "ErrInvalid", faddress.ErrInvalid},
 		{"orchestration/attachment", "ErrInvalid", fattachment.ErrInvalid},
 		{"orchestration/attachment/intake", "ErrBlockedAddress", fattachmentintake.ErrBlockedAddress},

@@ -17,6 +17,8 @@ type Trace struct {
 	Tools     []ToolResult `json:"tools"`
 	Retrieval *Retrieval   `json:"retrieval,omitempty"`
 }
+
+// ToolResult records one call, its outcome and any observed state changes.
 type ToolResult struct {
 	Synthetic bool            `json:"synthetic,omitempty"`
 	Effects   []Effect        `json:"effects,omitempty"`
@@ -26,6 +28,7 @@ type ToolResult struct {
 	Error     string          `json:"error,omitempty"`
 }
 
+// Validate checks the recorded arguments, evidence limits and state continuity.
 func (t Trace) Validate() error {
 	if t.Run == "" || len(t.Tools)+len(t.Fixtures) > 100 {
 		return fmt.Errorf("%w: a trace needs a run and at most 100 tool outcomes", ErrInvalid)
@@ -66,6 +69,7 @@ func (t Trace) Validate() error {
 // outcomes for equal arguments retain their original order.
 type Replay eval.ToolReplay
 
+// NewReplay prepares the unused recordings for one evaluation.
 func NewReplay(t Trace) (*Replay, error) {
 	if err := t.Validate(); err != nil {
 		return nil, err
@@ -84,9 +88,13 @@ func NewReplay(t Trace) (*Replay, error) {
 	}
 	return (*Replay)(replay), nil
 }
+
+// Execute consumes the next outcome matching the name and arguments.
 func (r *Replay) Execute(name string, args map[string]any) (string, error) {
 	return (*eval.ToolReplay)(r).Execute(name, args)
 }
+
+// Error returns the first unmatched tool call during evaluation.
 func (r *Replay) Error() error { return (*eval.ToolReplay)(r).Err() }
 
 // IsFork reports whether the trace ends at an edited call.
