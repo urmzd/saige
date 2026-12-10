@@ -1,5 +1,23 @@
 # Changelog
 
+<!-- sr:release 0.79.0 -->
+## 0.79.0 (2026-12-10)
+
+### Features
+
+- **github**: open drafts from pinned session branches (#266) ([9804116](https://github.com/urmzd/humagen-sdk/commit/9804116227bf94d920eec8ef350d79efe5325a69))
+
+### Misc
+
+- **deps**: bump github.com/charmbracelet/lipgloss (#255) ([3f5fe96](https://github.com/urmzd/humagen-sdk/commit/3f5fe96acdde693a6a3147724e8f011ae3e0d3cb))
+- **deps**: bump github.com/charmbracelet/bubbles from 1.0.0 to 1.0.1 (#257) ([4e96976](https://github.com/urmzd/humagen-sdk/commit/4e96976535345d77c20c383a67e9203d6ca830cb))
+- **deps**: bump google.golang.org/genai from 1.79.1 to 1.80.0 (#258) ([360900a](https://github.com/urmzd/humagen-sdk/commit/360900a1790ba17f2c53f7ffebdcc75aaf9ce463))
+- **deps**: bump github.com/charmbracelet/glamour from 1.0.0 to 1.0.1 (#256) ([41b066e](https://github.com/urmzd/humagen-sdk/commit/41b066e220554783da39f08ea9a7fc34aa40e190))
+- **deps**: bump github.com/openai/openai-go/v3 from 3.108.0 to 3.111.0 (#254) ([746462f](https://github.com/urmzd/humagen-sdk/commit/746462f6d51844ae124233044029f694de561cae))
+
+[Full Changelog](https://github.com/urmzd/humagen-sdk/compare/v0.78.0...v0.79.0)
+
+
 <!-- sr:release 0.78.0 -->
 ## 0.78.0 (2026-12-09)
 
