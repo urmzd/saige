@@ -55,6 +55,10 @@ func processCommand(pid int) (string, bool, bool) {
 	return strings.TrimSpace(command), strings.HasPrefix(state, "Z"), true
 }
 
+// processGone reports whether the system has no process pid, so a record of
+// it, attributable or not, names nothing left to stop.
+func processGone(pid int) bool { return errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) }
+
 // startedFor reports whether a command line is the one EnsureLocal runs for
 // addr: humagenctl start -yes -addr addr.
 func startedFor(command, addr string) bool {

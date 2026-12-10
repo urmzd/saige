@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"runtime"
@@ -434,6 +435,62 @@ func TestReadRecordTakesOnlyThisPortsRecords(t *testing.T) {
 		if _, err := os.Stat(path); err != nil {
 			t.Errorf("%q was not kept: %v", record, err)
 		}
+	}
+}
+
+// exitedPID is the ID of a process that has exited and been reaped. It runs
+// this test binary, so call it before fakeLocal makes that a fake server.
+func exitedPID(t *testing.T) int {
+	t.Helper()
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.CommandContext(t.Context(), self, "-test.run=^$") //nolint:gosec // this test binary
+	if err := cmd.Run(); err != nil {
+		t.Fatal(err)
+	}
+	return cmd.Process.Pid
+}
+
+// On Unix, a record this version cannot attribute whose process no longer
+// exists names nothing left to stop: it is removed, and the port is started.
+// Windows, without a stamp to tie the record to its process, keeps it.
+func TestARecordOfAProcessThatIsGoneIsRemovedOnUnix(t *testing.T) {
+	gone := exitedPID(t)
+	c := fakeLocal(t, 0)
+	defer stopNow(t, c)
+	port, _ := c.localPort()
+	path := recordPath(t, port)
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	unattributable := fmt.Sprintf("%d\n/log\nstamp\n", gone)
+	if err := os.WriteFile(path, []byte(unattributable), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stopped, err := c.StopLocal(t.Context())
+	if runtime.GOOS == "windows" {
+		if stopped || err == nil || !strings.Contains(err.Error(), "not one this version wrote") {
+			t.Fatalf("stop: %v %v", stopped, err)
+		}
+		if kept, err := os.ReadFile(path); err != nil || string(kept) != unattributable { //nolint:gosec // a test directory
+			t.Fatalf("record not kept: %q %v", kept, err)
+		}
+		_ = os.Remove(path)
+		return
+	}
+	if stopped || err != nil {
+		t.Fatalf("stop: %v %v", stopped, err)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("record: %v", err)
+	}
+	if err := os.WriteFile(path, []byte(unattributable), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if status, err := c.EnsureLocal(t.Context(), LocalStart{Directory: t.TempDir()}); err != nil || status.Status != readyStatus {
+		t.Fatalf("ensure: %+v %v", status, err)
 	}
 }
 

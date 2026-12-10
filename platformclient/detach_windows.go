@@ -48,6 +48,11 @@ func processStamp(pid int) (string, error) {
 	return strconv.FormatInt(created.Nanoseconds(), 10), nil
 }
 
+// processGone is false on Windows, which reuses process IDs readily: a
+// record this version cannot attribute carries no stamp to tie it to its
+// process, so it is kept, with its message, for its owner to remove.
+func processGone(int) bool { return false }
+
 // serverAlive reports whether pid is the running humagenctl that was
 // recorded with stamp: the creation time ties it to the port it was started for.
 func serverAlive(pid int, _ string, stamp string) bool {

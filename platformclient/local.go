@@ -238,8 +238,35 @@ func writeRecord(path string, data []byte) (err error) {
 
 // readRecord reads the record EnsureLocal wrote for port. It reports false
 // when there is none. A record it cannot take for this port's, one in another
-// format or naming another port, is an error, and the record is left in place.
+// format or naming another port, is an error, and the record is left in place,
+// unless it starts with the ID of a process that the system reports no longer
+// exists, when there is nothing left to stop and it is removed. The caller
+// holds the port's lock.
 func readRecord(path string, port int) (record, bool, error) {
+	r, ok, err := parseRecord(path, port)
+	if err != nil && staleRecord(path) {
+		if rerr := os.Remove(path); rerr != nil && !errors.Is(rerr, fs.ErrNotExist) {
+			return record{}, false, rerr
+		}
+		return record{}, false, nil
+	}
+	return r, ok, err
+}
+
+// staleRecord reports whether the record at path starts with the ID of a
+// process the system reports no longer exists.
+func staleRecord(path string) bool {
+	data, err := os.ReadFile(path) //nolint:gosec // private cache directory and numeric port
+	if err != nil {
+		return false
+	}
+	first, _, _ := strings.Cut(string(data), "\n")
+	pid, err := strconv.ParseInt(first, 10, 32)
+	return err == nil && pid > 0 && processGone(int(pid))
+}
+
+// parseRecord is readRecord without the removal of a stale record.
+func parseRecord(path string, port int) (record, bool, error) {
 	data, err := os.ReadFile(path) //nolint:gosec // private cache directory and numeric port
 	if errors.Is(err, fs.ErrNotExist) {
 		return record{}, false, nil
