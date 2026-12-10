@@ -88,8 +88,9 @@ func sameValue(a, b json.RawMessage) bool {
 }
 
 // Fork keeps the prefix through call at (one-based) and replaces its outcome.
-// The original trace is untouched. Later calls and the edited call's side
-// effects have no evidence on this branch and are discarded.
+// The original trace is untouched. Later calls, fixtures and the edited
+// call's side effects have no evidence on this branch and are discarded. A
+// replay of the fork serves no outcome after the edit: a later call misses.
 func (c Case) Fork(at int, result, failure string) (Case, error) {
 	if c.Trace == nil || at < 1 {
 		return Case{}, fmt.Errorf("%w: fork requires a recorded call", ErrInvalid)
@@ -100,11 +101,6 @@ func (c Case) Fork(at int, result, failure string) (Case, error) {
 	}
 	t := *c.Trace
 	t.Fixtures = nil
-	for _, step := range slices.Concat(c.Trace.Tools[at:], c.Trace.Fixtures) {
-		step.Arguments = bytes.Clone(step.Arguments)
-		step.Effects = nil
-		t.Fixtures = append(t.Fixtures, step)
-	}
 	t.Tools = prefix.Calls
 	step := &t.Tools[at-1]
 	step.Result, step.Error, step.Synthetic, step.Effects = result, failure, true, nil

@@ -433,6 +433,9 @@ func WithTracing(cfg saigeotel.Config) Option {
 
 // WithRecordedTools resolves all tools, including built-ins, through the given
 // replay catalog. History follows the current request on the first model call.
+// The spec's Approvals do not apply: no call to a replay tool asks a person.
+// Pass only a catalog that serves recorded outcomes and changes nothing; a
+// later WithTools replaces it and restores Approvals.
 func WithRecordedTools(tools Tools, history []saigetypes.Message) Option {
 	return func(c *config) {
 		c.tools = tools
@@ -515,8 +518,15 @@ func WithScript(script ...[]saigetypes.Delta) Option {
 // announced to the model, or a build failure WithStrictTools. The model is
 // always told, because an agent silently running without the tools it was
 // defined with would answer the wrong question.
+//
+// WithTools after WithRecordedTools replaces the replay catalog, and the
+// spec's Approvals apply again to the tools it resolves.
 func WithTools(t Tools) Option {
-	return func(c *config) { c.tools = t }
+	return func(c *config) {
+		c.tools = t
+		c.replayTools = false
+		c.recorded = nil
+	}
 }
 
 // WithRetriever grounds turns in a corpus. Without one, a spec's Sources are
@@ -744,6 +754,11 @@ func (cfg *config) toolset(rev Revision) (*saigetypes.ToolRegistry, []Unavailabl
 			continue
 		}
 		tools.Register(t)
+	}
+	if cfg.replayTools {
+		// A replay tool serves a recorded outcome and changes nothing, so no
+		// person is asked about its calls.
+		return tools, unavailable, nil
 	}
 	// A tool the spec requires approval for carries a saige marker, which is
 	// what makes saige stop at its calls and ask.

@@ -617,6 +617,10 @@ func compact(raw json.RawMessage) string {
 	if err := json.Compact(&buf, raw); err != nil {
 		return string(raw)
 	}
+	// A call made with no arguments carries {}: show nothing, as for none.
+	if buf.String() == "{}" {
+		return ""
+	}
 	return buf.String()
 }
 

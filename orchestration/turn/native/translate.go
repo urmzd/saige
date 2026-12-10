@@ -424,12 +424,15 @@ func (t *Translator) close(scope string, end saigetypes.PartEnd) {
 		id = p.ID
 		r = t.render(p.Name, p.Arguments)
 	case nil:
-		if open == nil || open.args.Len() == 0 {
+		if open == nil {
 			return
 		}
+		// A call streamed with no fragments was made with no arguments.
 		var args map[string]any
-		if err := json.Unmarshal([]byte(open.args.String()), &args); err != nil {
-			return
+		if open.args.Len() > 0 {
+			if err := json.Unmarshal([]byte(open.args.String()), &args); err != nil {
+				return
+			}
 		}
 		id = open.id
 		r = t.render(open.name, args)
@@ -485,10 +488,12 @@ func (t *Translator) executed(key string) (rendered, bool) {
 
 // render turns arguments into what an event carries: compact JSON with keys
 // in sorted order, scrubbed by the deployment's ToolArguments, and left out
-// when over event.MaxToolArguments.
+// when over event.MaxToolArguments. A call made with no arguments carries the
+// empty object, so a reader can tell it from a call whose arguments were left
+// out.
 func (t *Translator) render(tool string, args map[string]any) rendered {
 	if len(args) == 0 {
-		return rendered{}
+		return rendered{json: json.RawMessage(`{}`)}
 	}
 	b, err := json.Marshal(args)
 	if err != nil {

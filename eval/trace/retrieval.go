@@ -44,6 +44,16 @@ func (r Retrieval) Seal() Retrieval {
 	return r
 }
 
+// clone returns an independent copy of r, or nil.
+func (r *Retrieval) clone() *Retrieval {
+	if r == nil {
+		return nil
+	}
+	c := *r
+	c.Sources, c.Blocks = slices.Clone(r.Sources), slices.Clone(r.Blocks)
+	return &c
+}
+
 // Validate checks the snapshot digest, source names and size limits.
 func (r Retrieval) Validate() error {
 	raw, _ := json.Marshal(r)
