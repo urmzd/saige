@@ -1,5 +1,3 @@
-//go:build !windows
-
 package platformclient
 
 import (
@@ -320,6 +318,11 @@ func TestARecordThatIsNotThisPortsIsKept(t *testing.T) {
 // A client naming the same port by another loopback address neither stops
 // the server nor drops its record, so that server can still be stopped.
 func TestAnotherAddressOnTheSamePortLeavesTheServerAlone(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.2:0")
+	if err != nil {
+		t.Skipf("127.0.0.2 is not a loopback address of this host, as on macOS by default: %v", err)
+	}
+	_ = ln.Close()
 	c := fakeLocal(t, 0)
 	defer stopNow(t, c)
 	if _, err := c.EnsureLocal(t.Context(), LocalStart{Directory: t.TempDir()}); err != nil {
