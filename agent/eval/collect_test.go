@@ -12,7 +12,10 @@ import (
 )
 
 func feed(deltas ...any) <-chan types.Delta {
-	ch := make(chan types.Delta, len(deltas))
+	// Unbuffered, so a pause comes after the collector has taken every delta
+	// before it: a collector held off the CPU on a loaded runner would
+	// otherwise read a start and its end together and time them at zero.
+	ch := make(chan types.Delta)
 	go func() {
 		defer close(ch)
 		for _, d := range deltas {
@@ -41,7 +44,7 @@ func TestCollectAgentRunToolCalls(t *testing.T) {
 		// Nested sub-agent activity must not enter the top-level trajectory.
 		types.ToolExecDelta{ToolCallID: "c1", Inner: types.PartStart{Index: 3, Kind: types.KindToolCall, ID: "inner", Name: "nested"}},
 		types.ToolExecDelta{ToolCallID: "c1", Inner: types.PartDelta{Index: 0, Text: "inner text"}},
-		3*time.Millisecond,
+		20*time.Millisecond,
 		types.ToolExecEndDelta{ToolCallID: "c2", Name: "fetch", Error: "timeout"},
 		types.ToolExecEndDelta{ToolCallID: "c1", Name: "search", Result: "found"},
 		types.PartDelta{Index: 0, Text: " Done."},
