@@ -26,6 +26,7 @@ const (
 	TypeGitHubReviewRequested      = "github.pull_request.review_requested.v1"
 	TypeGitHubPullSynchronize      = "github.pull_request.synchronize.v1"
 	TypeGitHubPullLabeled          = "github.pull_request.labeled.v1"
+	TypeGitHubPullClosed           = "github.pull_request.closed.v1"
 
 	TypeJiraCommentCreated = "jira.comment.created.v1"
 	TypeJiraIssueCreated   = "jira.issue.created.v1"
@@ -314,6 +315,16 @@ type GitHubPullLabeled struct {
 	GitHubRef
 }
 
+// GitHubPullClosed is the body of github.pull_request.closed.v1: a pull
+// request closed, merged when Merged is set. MergeCommitSHA is the commit the
+// merge made, when GitHub names one.
+type GitHubPullClosed struct {
+	Request
+	GitHubRef
+	Merged         bool   `json:"merged,omitempty"`
+	MergeCommitSHA string `json:"merge_commit_sha,omitempty"`
+}
+
 // JiraRef is the Jira issue an event is about. WebhookEvent and IssueEvent
 // are Jira's own names for what happened.
 type JiraRef struct {
@@ -378,6 +389,7 @@ func (GitHubPullReadyForReview) Type() string   { return TypeGitHubPullReadyForR
 func (GitHubReviewRequested) Type() string      { return TypeGitHubReviewRequested }
 func (GitHubPullSynchronize) Type() string      { return TypeGitHubPullSynchronize }
 func (GitHubPullLabeled) Type() string          { return TypeGitHubPullLabeled }
+func (GitHubPullClosed) Type() string           { return TypeGitHubPullClosed }
 func (JiraCommentCreated) Type() string         { return TypeJiraCommentCreated }
 func (JiraIssueCreated) Type() string           { return TypeJiraIssueCreated }
 func (JiraIssueAssigned) Type() string          { return TypeJiraIssueAssigned }
@@ -396,6 +408,7 @@ func (GitHubPullReadyForReview) isBody()   {}
 func (GitHubReviewRequested) isBody()      {}
 func (GitHubPullSynchronize) isBody()      {}
 func (GitHubPullLabeled) isBody()          {}
+func (GitHubPullClosed) isBody()           {}
 func (JiraCommentCreated) isBody()         {}
 func (JiraIssueCreated) isBody()           {}
 func (JiraIssueAssigned) isBody()          {}
@@ -488,6 +501,7 @@ var gitHubEvents = map[string][2]string{
 	TypeGitHubReviewRequested:      {"pull_request", "review_requested"},
 	TypeGitHubPullSynchronize:      {"pull_request", "synchronize"},
 	TypeGitHubPullLabeled:          {"pull_request", "labeled"},
+	TypeGitHubPullClosed:           {"pull_request", "closed"},
 }
 
 // GitHubType returns the type of a GitHub event and action, and false when
@@ -605,6 +619,7 @@ func (b GitHubPullReadyForReview) prompt() (string, map[string]string)   { retur
 func (b GitHubReviewRequested) prompt() (string, map[string]string)      { return gitHubPrompt(b) }
 func (b GitHubPullSynchronize) prompt() (string, map[string]string)      { return gitHubPrompt(b) }
 func (b GitHubPullLabeled) prompt() (string, map[string]string)          { return gitHubPrompt(b) }
+func (b GitHubPullClosed) prompt() (string, map[string]string)           { return gitHubPrompt(b) }
 
 func (b JiraCommentCreated) prompt() (string, map[string]string) {
 	m := jiraMeta(b.Request, b.JiraRef)
@@ -685,6 +700,9 @@ func WithRequest(b Body, r Request) (Body, bool) {
 	case GitHubPullLabeled:
 		v.Request = r
 		return v, true
+	case GitHubPullClosed:
+		v.Request = r
+		return v, true
 	case JiraCommentCreated:
 		v.Request = r
 		return v, true
@@ -744,11 +762,17 @@ func (b GitHubPullSynchronize) gitHub() (Request, GitHubRef, int64) {
 
 func (b GitHubPullLabeled) gitHub() (Request, GitHubRef, int64) { return b.Request, b.GitHubRef, 0 }
 
+func (b GitHubPullClosed) gitHub() (Request, GitHubRef, int64) { return b.Request, b.GitHubRef, 0 }
+
 func gitHubPrompt(b gitHubBody) (string, map[string]string) {
 	r, g, comment := b.gitHub()
 	m := gitHubMeta(r, g, b.Type(), comment)
 	if rc, ok := b.(GitHubReviewCommentCreated); ok && rc.ReviewRootID != 0 {
 		m["github_review_root_id"] = strconv.FormatInt(rc.ReviewRootID, 10)
+	}
+	if pc, ok := b.(GitHubPullClosed); ok {
+		m["github_merged"] = strconv.FormatBool(pc.Merged)
+		setNonEmpty(m, "github_merge_commit_sha", pc.MergeCommitSHA)
 	}
 	return r.message(), m
 }
@@ -781,6 +805,7 @@ func init() {
 		gitHubEntry[GitHubReviewRequested](TypeGitHubReviewRequested, func() Body { return new(GitHubReviewRequested) }),
 		gitHubEntry[GitHubPullSynchronize](TypeGitHubPullSynchronize, func() Body { return new(GitHubPullSynchronize) }),
 		gitHubEntry[GitHubPullLabeled](TypeGitHubPullLabeled, func() Body { return new(GitHubPullLabeled) }),
+		gitHubEntry[GitHubPullClosed](TypeGitHubPullClosed, func() Body { return new(GitHubPullClosed) }),
 
 		{Type: TypeJiraCommentCreated, Sensitive: true, New: func() Body { return new(JiraCommentCreated) }, Render: request[JiraCommentCreated]()},
 		{Type: TypeJiraIssueCreated, Sensitive: true, New: func() Body { return new(JiraIssueCreated) }, Render: request[JiraIssueCreated]()},

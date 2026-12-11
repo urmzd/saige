@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"sync"
 	"time"
@@ -39,6 +40,8 @@ type Memory struct {
 	tops map[string]uint64
 	// groups is each consumer group's cursor and lease, per tenant.
 	groups map[groupKey]*memLease
+	// dead is each consumer group's dead events, per tenant, by position.
+	dead map[groupKey]map[uint64]Dead
 }
 
 // groupKey names one consumer group's state on one tenant.
@@ -51,7 +54,10 @@ type memLease struct {
 	until  time.Time
 }
 
-var _ Bus = (*Memory)(nil)
+var (
+	_ Bus    = (*Memory)(nil)
+	_ Groups = (*Memory)(nil)
+)
 
 // NewMemory returns an empty in-process bus. It honours WithRetention,
 // WithBacklog, WithMaxRuns, WithMaxHops and WithLease.
@@ -67,6 +73,7 @@ func NewMemory(opts ...Option) *Memory {
 		subs:      make(map[*memStream]struct{}),
 		tops:      make(map[string]uint64),
 		groups:    make(map[groupKey]*memLease),
+		dead:      make(map[groupKey]map[uint64]Dead),
 	}
 }
 
@@ -402,4 +409,112 @@ func decodeStored(s stored) (Delivery, error) {
 		return Delivery{}, fmt.Errorf("bus: decode %s %q: %w", s.e.Type, s.e.ID, err)
 	}
 	return Delivery{Event: e, Pos: s.pos}, nil
+}
+
+// Lag implements Groups.
+func (m *Memory) Lag(ctx context.Context, group string, sub Subscription) (Lag, error) {
+	if err := validateGroup(group, sub); err != nil {
+		return Lag{}, err
+	}
+	if err := ctx.Err(); err != nil {
+		return Lag{}, err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := Lag{Group: group, Tenant: sub.Tenant, Top: m.tops[sub.Tenant], Dead: len(m.dead[groupKey{group, sub.Tenant}])}
+	if l := m.groups[groupKey{group, sub.Tenant}]; l != nil {
+		out.Cursor = l.cursor
+	}
+	if sub.matchesNothing() {
+		return out, nil
+	}
+	var waiting []stored
+	for _, r := range m.rings {
+		for _, e := range r.retained(nil) {
+			if e.pos > out.Cursor && sub.Accepts(e.e) {
+				waiting = append(waiting, e)
+			}
+		}
+	}
+	slices.SortFunc(waiting, func(a, b stored) int { return cmp.Compare(a.pos, b.pos) })
+	if len(waiting) > MaxLagScan {
+		waiting = waiting[:MaxLagScan]
+	}
+	out.Pending = len(waiting)
+	if len(waiting) > 0 {
+		out.Oldest = waiting[0].e.Time
+	}
+	return out, nil
+}
+
+// Bury implements Groups.
+func (m *Memory) Bury(ctx context.Context, d Dead) error {
+	if err := checkDead(d); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	// The event is kept as JSON, so what a reader gets is its own copy and
+	// Envelope.Private is gone, as it is on every delivery.
+	raw, err := json.Marshal(d.Event)
+	if err != nil {
+		return fmt.Errorf("bus: encode dead %s %q: %w", d.Event.Type, d.Event.ID, err)
+	}
+	d.Event = event.Envelope{}
+	if err := json.Unmarshal(raw, &d.Event); err != nil {
+		return fmt.Errorf("bus: decode dead %q: %w", d.Event.ID, err)
+	}
+	if d.At.IsZero() {
+		d.At = m.opts.now().UTC()
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	k := groupKey{d.Group, d.Tenant}
+	held := m.dead[k]
+	if held == nil {
+		held = make(map[uint64]Dead)
+		m.dead[k] = held
+	}
+	held[d.Pos] = d
+	for len(held) > MaxDead {
+		delete(held, slices.Min(slices.Collect(maps.Keys(held))))
+	}
+	return nil
+}
+
+// DeadEvents implements Groups.
+func (m *Memory) DeadEvents(ctx context.Context, group, tenant string, before uint64, limit int) ([]Dead, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []Dead
+	for pos, d := range m.dead[groupKey{group, tenant}] {
+		if before == 0 || pos < before {
+			out = append(out, d)
+		}
+	}
+	slices.SortFunc(out, func(a, b Dead) int { return cmp.Compare(b.Pos, a.Pos) })
+	if n := deadPage(limit); len(out) > n {
+		out = out[:n]
+	}
+	return out, nil
+}
+
+// Unbury implements Groups.
+func (m *Memory) Unbury(ctx context.Context, group, tenant string, pos uint64) (Dead, error) {
+	if err := ctx.Err(); err != nil {
+		return Dead{}, err
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	k := groupKey{group, tenant}
+	d, ok := m.dead[k][pos]
+	if !ok {
+		return Dead{}, ErrNotDead
+	}
+	delete(m.dead[k], pos)
+	return d, nil
 }

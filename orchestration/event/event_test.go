@@ -72,6 +72,9 @@ func samples() []event.Body {
 			json.RawMessage(`{"type":"tool_call","id":"c1","name":"deploy","arguments":{"env":"prod"}}`),
 		}},
 		event.MessageDelta{V: 2, Kind: "part.delta", Data: json.RawMessage(`{"index":0,"text":"Deployed."}`)},
+		event.SessionStarted{Session: "s1", Project: "handbook", Agent: "helper", Actor: event.Actor{ID: "ana"}, Parent: "slack://T01/C02"},
+		event.SessionSummaryDue{Session: "s1", Project: "handbook", Turn: "r1", Through: "m-12"},
+		event.AlertOpened{Alert: "a1", Kind: "incident", Severity: "warning", Rule: "failures", Project: "handbook", Session: "s1", Run: "r1", Agent: "helper"},
 	}
 	return append(bodies, ingressSamples()...)
 }

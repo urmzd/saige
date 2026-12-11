@@ -2,9 +2,10 @@
 // exercises the whole contract: channel and type prefixes, default deny,
 // control and tenant isolation, opt-in types, sequence dedupe and id dedupe,
 // the hop limit, resume, the catch-up/live seam under concurrent publish,
-// slow-consumer isolation, resource release and retention, and consumer
-// groups: one delivery per group, takeover when a member dies, and resume
-// from the committed cursor.
+// slow-consumer isolation, resource release and retention, consumer groups
+// (one delivery per group, takeover when a member dies, and resume from the
+// committed cursor) and what a backend keeps about them: lag, dead events and
+// the retrying handler (GroupRecords).
 //
 // Two properties are deliberately not asserted, because the bus does not
 // promise them: ordering between different runs or channels, and which events
@@ -486,6 +487,7 @@ func Run(t *testing.T, newBus Factory) {
 	})
 
 	t.Run("Groups", func(t *testing.T) { Groups(t, newBus) })
+	t.Run("GroupRecords", func(t *testing.T) { GroupRecords(t, newBus) })
 }
 
 // Groups holds a backend to the consumer group contract. Run calls it; a

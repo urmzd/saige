@@ -252,8 +252,8 @@ type Config struct {
 	// GitHub pull request and issue URLs need nothing here.
 	Links mention.Links
 
-	// Automation decides whether a labeled or synchronize event asks for
-	// work, and with what text. Nil is off. It runs only after signature and
+	// Automation decides whether a labeled, synchronize or closed event asks
+	// for work, and with what text. Nil is off. It runs only after signature and
 	// repository validation. It names no agent: the members of the pull
 	// request's channel decide who answers.
 	Automation func(Hook) (text string, ok bool)

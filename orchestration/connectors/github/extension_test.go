@@ -43,3 +43,40 @@ func TestBaseConnectorHasNoProductMutationToolsOrReviewInterpretation(t *testing
 		t.Fatal("missing ordinary answer")
 	}
 }
+
+// A merged pull request is published as closed, with the commit its merge
+// made, only when the host's automation asks for it, and a bot's merge
+// counts: a merge queue merges as a bot.
+func TestAClosedPullRequestIsPublishedOnlyWhenAutomationAsks(t *testing.T) {
+	merge := strings.Repeat("b", 40)
+	body := `{"action":"closed","repository":{"name":"repo","owner":{"login":"acme"}},"sender":{"login":"merge-queue[bot]","type":"Bot"},` +
+		`"pull_request":{"number":7,"title":"Fix","state":"closed","merged":true,"merge_commit_sha":"` + merge + `","head":{"ref":"fix","sha":"` + commitSHA + `"},"base":{"ref":"main"},"user":{"login":"ada","id":3}}}`
+
+	off, offTags := start(t, github.Config{Owners: []string{"acme"}})
+	off.ServeHTTP(httptest.NewRecorder(), deliver(t, "pull_request", "closed-off", body))
+	select {
+	case e := <-offTags:
+		t.Fatalf("with no automation a closed pull request published %s", e.Type)
+	default:
+	}
+
+	c, tags := start(t, github.Config{Owners: []string{"acme"}, Automation: func(h github.Hook) (string, bool) { return "merged", true }})
+	c.ServeHTTP(httptest.NewRecorder(), deliver(t, "pull_request", "closed-on", body))
+	var e event.Envelope
+	select {
+	case e = <-tags:
+	default:
+		t.Fatal("a merged pull request published nothing")
+	}
+	got, ok := e.Data.(event.GitHubPullClosed)
+	if e.Type != event.TypeGitHubPullClosed || !ok {
+		t.Fatalf("published %s %T, want %s", e.Type, e.Data, event.TypeGitHubPullClosed)
+	}
+	if !got.Merged || got.MergeCommitSHA != merge || got.Number != 7 || got.Text != "merged" {
+		t.Errorf("body %+v, want merged #7 with its merge commit", got)
+	}
+	_, context, _ := event.Prompt(got)
+	if context["github_merged"] != "true" || context["github_merge_commit_sha"] != merge {
+		t.Errorf("trigger context %v, want the merge named", context)
+	}
+}

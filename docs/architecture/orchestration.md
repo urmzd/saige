@@ -991,6 +991,12 @@ Verified against the code, and honest.
   (group, tenant), so one member at a time reads a tenant's events and the
   next resumes from the cursor. After a crash the events since the last commit
   are delivered again, and nothing older than the bus's retention is.
+  `bus.Handle` runs a handler on a group: it commits each event once the
+  handler returns, tries a failing event again after 1 second, doubling up to
+  5 minutes, and after 5 tries records it dead (`bus.Groups.Bury`) and moves
+  past it. `Groups.Lag` reports what a group has not committed of what it
+  accepts, and how old the oldest of it is; `bus.Redeliver` hands a dead
+  event to the handler again.
 - **The SDK owns definitions.** orchestration refuses the definition fields it cannot
   honor (dials, skills, memory, guardrails, compaction, harness tools, MCP allow
   lists) rather than ignoring them. See [orchestration-events.md](orchestration-events.md#7-definitions).

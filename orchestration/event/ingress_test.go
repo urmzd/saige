@@ -50,6 +50,7 @@ func ingressSamples() []event.Body {
 		event.GitHubReviewRequested{Request: req, GitHubRef: gh},
 		event.GitHubPullSynchronize{Request: req, GitHubRef: gh},
 		event.GitHubPullLabeled{Request: req, GitHubRef: gh},
+		event.GitHubPullClosed{Request: req, GitHubRef: gh, Merged: true, MergeCommitSHA: "0123456789abcdef0123456789abcdef01234567"},
 		event.JiraCommentCreated{Request: req, JiraRef: jira, CommentID: "100"},
 		event.JiraIssueCreated{Request: req, JiraRef: jira},
 		event.JiraIssueAssigned{Request: req, JiraRef: jira},

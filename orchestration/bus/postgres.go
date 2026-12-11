@@ -40,6 +40,10 @@ import (
 //
 // orchestration_consumers is each consumer group's cursor and lease, per tenant.
 //
+// orchestration_dead_events is each consumer group's dead events, per tenant
+// (Groups): at most MaxDead for each, by position. They outlive the events'
+// retention, since a person decides what becomes of them.
+//
 // A table created before positions existed gains tseq here, numbered per
 // tenant in id order, which is the order its rows committed in.
 const pgSchema = `
@@ -95,6 +99,17 @@ CREATE TABLE IF NOT EXISTS orchestration_consumers (
 	owner       text        NOT NULL DEFAULT '',
 	lease_until timestamptz NOT NULL DEFAULT '-infinity',
 	PRIMARY KEY ("group", tenant)
+);
+
+CREATE TABLE IF NOT EXISTS orchestration_dead_events (
+	"group" text        NOT NULL,
+	tenant  text        NOT NULL,
+	pos     bigint      NOT NULL,
+	body    text        NOT NULL,
+	error   text        NOT NULL,
+	tries   int         NOT NULL,
+	at      timestamptz NOT NULL DEFAULT now(),
+	PRIMARY KEY ("group", tenant, pos)
 );
 
 CREATE OR REPLACE FUNCTION orchestration_event_publish(p_tenant text, p_channel text, p_type text, p_run text, p_seq bigint, p_event_id text, p_body text, p_retention int)
@@ -185,6 +200,7 @@ type Postgres struct {
 var (
 	_ Bus         = (*Postgres)(nil)
 	_ TxPublisher = (*Postgres)(nil)
+	_ Groups      = (*Postgres)(nil)
 )
 
 // NewPostgres returns a bus on pool. It honours WithRetention, WithBacklog,

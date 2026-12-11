@@ -184,6 +184,7 @@ the routing and surface fields.
 | `github.pull_request.review_requested.v1` | A review requested from an agent's login |
 | `github.pull_request.synchronize.v1` | New commits pushed to a pull request |
 | `github.pull_request.labeled.v1` | A label added to a pull request |
+| `github.pull_request.closed.v1` | A pull request closed, with `merged` and the merge commit when it was merged |
 | `jira.comment.created.v1` | A comment on a Jira issue |
 | `jira.issue.created.v1` | A new Jira issue |
 | `jira.issue.assigned.v1` | A Jira issue assigned to an agent |
@@ -191,6 +192,19 @@ the routing and surface fields.
 
 GitHub types follow `github.<event>.<action>.v1`, using GitHub's own event
 and action names, so a new GitHub event is added without a naming debate.
+
+### System types
+
+A host announces a change to its own records with a system type, so the
+consumers that act on it start the way an ingress event starts a run. Each
+body carries ids, never what a person wrote, and none is sensitive: a
+handler reads the record from the host's store as its own reader may.
+
+| Type | Raised by |
+|------|-----------|
+| `session.started.v1` | A host making a session |
+| `session.summary_due.v1` | A session whose oldest turns were folded into an extract a summary should replace |
+| `alert.opened.v1` | An alert opening |
 
 ### References
 

@@ -1,0 +1,15 @@
+{
+  "id": "ev-1",
+  "source": "slack://T01",
+  "type": "session.summary_due.v1",
+  "subject": "C02",
+  "channel": "slack://T01/C02",
+  "time": "2026-10-28T14:03:11Z",
+  "hops": 0,
+  "data": {
+    "session": "s1",
+    "project": "handbook",
+    "turn": "r1",
+    "through": "m-12"
+  }
+}
