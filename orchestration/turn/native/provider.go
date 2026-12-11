@@ -367,7 +367,7 @@ func (c *config) modelChain(rev Revision) (sdktypes.Provider, []sdktypes.Provide
 		rule = fallback.DefaultFallbackOn
 	}
 	refs := make([]ModelRef, 0, 1+len(rev.Spec.Fallbacks))
-	refs = append(refs, ModelRef{Provider: rev.Spec.Provider, Model: rev.Spec.Model})
+	refs = append(refs, ModelRef{Provider: rev.Spec.Provider, Model: rev.Spec.Model, Effort: rev.Spec.Effort})
 	refs = append(refs, rev.Spec.Fallbacks...)
 	members := make([]sdktypes.Provider, 0, len(refs))
 	var rejected []error
@@ -381,13 +381,10 @@ func (c *config) modelChain(rev Revision) (sdktypes.Provider, []sdktypes.Provide
 			return nil, nil, fmt.Errorf("%w: agent %q version %s fallback %d names provider %q; this deployment has %v",
 				ErrInvalid, rev.Spec.Name, rev.Version, i, ref.Provider, providerNames(c.providers))
 		}
+		// Each model runs at the effort chosen for it: the primary at the
+		// spec's, a fallback at its own, or its default when none was.
 		spec := rev.Spec
-		spec.Provider, spec.Model, spec.Fallbacks, spec.FallbackOn = ref.Provider, ref.Model, nil, nil
-		if i > 0 {
-			// The effort was chosen for the primary; a fallback runs at
-			// its own default rather than fail on a value it may not take.
-			spec.Effort = ""
-		}
+		spec.Provider, spec.Model, spec.Effort, spec.Fallbacks, spec.FallbackOn = ref.Provider, ref.Model, ref.Effort, nil, nil
 		p, err := newProvider(spec)
 		if err != nil {
 			if i > 0 {
