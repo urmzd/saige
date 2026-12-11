@@ -289,6 +289,7 @@ func sentinels() []sentinel {
 		{"orchestration/bus", "ErrClosed", fbus.ErrClosed},
 		{"orchestration/bus", "ErrInvalid", fbus.ErrInvalid},
 		{"orchestration/bus", "ErrLeaseLost", fbus.ErrLeaseLost},
+		{"orchestration/bus", "ErrNotDead", fbus.ErrNotDead},
 		{"orchestration/bus", "ErrSlowConsumer", fbus.ErrSlowConsumer},
 		{"orchestration/connector", "ErrNotFound", fconnector.ErrNotFound},
 		{"orchestration/connector", "ErrUndeliverable", fconnector.ErrUndeliverable},
