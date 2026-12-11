@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/durable"
 	"github.com/urmzd/humagen-sdk/durable/ledger"
 	dqueue "github.com/urmzd/humagen-sdk/durable/queue"
@@ -47,7 +47,7 @@ func newSpecs() *specs {
 
 // specContent is the definition file every fixture agent is written as.
 func specContent(agent, version, prompt string) string {
-	return fmt.Sprintf("---\napiVersion: saige/v1\nname: %s\nversion: %s\nmodel: offline/scripted\n---\n%s\n", agent, version, prompt)
+	return fmt.Sprintf("---\napiVersion: humagen/v1\nname: %s\nversion: %s\nmodel: offline/scripted\n---\n%s\n", agent, version, prompt)
 }
 
 // revise writes the next major version of an agent and returns it.
@@ -156,7 +156,7 @@ func (s *specs) edit(agent string, mod func(*native.Spec)) native.Revision {
 }
 
 // corrupt makes a stored version read back with other content, which only a
-// broken control plane would do. It exists so a test can prove that flow
+// broken control plane would do. It exists so a test can prove that orchestration
 // notices.
 func (s *specs) corrupt(agent string, major int, prompt string) {
 	s.mu.Lock()
@@ -926,11 +926,11 @@ func TestADeterministicAgentFailureIsNotRetried(t *testing.T) {
 	t.Parallel()
 
 	for name, cause := range map[string]error{
-		"max iterations":       saigetypes.ErrMaxIterations,
-		"repeated tool calls":  saigetypes.ErrRepeatedToolCalls,
-		"invalid model config": saigetypes.ErrInvalidModelConfig,
-		"media unavailable":    saigetypes.ErrMediaUnavailable,
-		"context length":       saigetypes.ErrContextLength,
+		"max iterations":       sdktypes.ErrMaxIterations,
+		"repeated tool calls":  sdktypes.ErrRepeatedToolCalls,
+		"invalid model config": sdktypes.ErrInvalidModelConfig,
+		"media unavailable":    sdktypes.ErrMediaUnavailable,
+		"context length":       sdktypes.ErrContextLength,
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

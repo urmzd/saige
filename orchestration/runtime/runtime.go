@@ -1,12 +1,12 @@
 // Package runtime is the durable turn: where an event becomes a run.
 //
-// It is the composition root of the three libraries flow is built on, and it
-// exists because each of them owns exactly one thing and none of them owns this:
+// It is the composition root of the packages it is built on, and it exists
+// because each of them owns exactly one thing and none of them owns this:
 //
-//	durable  the run survives a crash and replays from its ledger
-//	sandbox  the turn executes inside a sandbox that enforces the agent's policy
-//	saige     the turn is an agent loop (through pkg/turn/native)
-//	pkg/bus   every event fans out live to observers and sinks
+//	durable              the run survives a crash and replays from its ledger
+//	sandbox              the turn executes inside a sandbox that enforces the agent's policy
+//	agent                the turn is an agent loop (through orchestration/turn/native)
+//	orchestration/bus    every event fans out live to observers and sinks
 //
 // # Idempotency
 //
@@ -20,7 +20,7 @@
 // # Pinning, and why it is the most important line in this package
 //
 // Accept resolves the agent's latest definition ONCE and writes its pin
-// (pkg/definition.Pin) into the run's input. Every execution of that run,
+// (orchestration/definition.Pin) into the run's input. Every execution of that run,
 // forever, verifies that pin. Nothing inside the workflow body ever asks for
 // "latest".
 //
@@ -33,7 +33,7 @@
 // somehow proceed, half a conversation would be answered by one definition and
 // half by another, and the transcript would be a lie.
 //
-// The pin carries saige's resolved digest, the exact sub-agent versions and
+// The pin carries humagen's resolved digest, the exact sub-agent versions and
 // the policy hash, so a definition whose content moved under its version
 // fails terminally instead of executing something the run never agreed to.
 //
@@ -174,7 +174,7 @@ const (
 var ErrInvalid = errors.New("runtime: invalid")
 
 // Bus is the live fan-out this package publishes to. It is the publishing half
-// of pkg/bus.Bus, narrowed to what a run needs: a run produces events and never
+// of orchestration/bus.Bus, narrowed to what a run needs: a run produces events and never
 // subscribes to them.
 type Bus interface {
 	Publish(ctx context.Context, e event.Envelope) error
@@ -345,7 +345,7 @@ type Request struct {
 	// in, so a delegated sub-task can be awaited in the right place.
 	Service string `json:"service,omitempty"`
 	// Accounting is the prefix the turn's model calls are keyed under when
-	// saige reports no key of its own (see native.Turn.Accounting). Empty
+	// humagen reports no key of its own (see native.Turn.Accounting). Empty
 	// for a durable run, which is keyed "<run>/a<attempt>"; a delegated
 	// sub-task is handed its parent's prefix extended by its own name.
 	Accounting string `json:"accounting,omitempty"`
@@ -521,7 +521,7 @@ type Runtime struct {
 type Option func(*Runtime)
 
 // WithRuntime sets what runs each turn. Without it, or with nil, a turn runs
-// the native saige runtime inside a local sandbox sandbox
+// the native humagen runtime inside a local sandbox sandbox
 // (sandbox.Sandboxed(native)). A Sandbox is the runtime a deployment with
 // connector tools, delegation and child runs uses.
 func WithRuntime(rt turnrt.Runtime) Option {
@@ -629,7 +629,7 @@ func New(client *durable.Client, defs Definitions, b Bus, opts ...Option) (*Runt
 		questionTTL: native.DefaultQuestionTTL,
 	}
 	// Stopping needs the reading half of the bus. It is discovered rather
-	// than configured, as a connector's roles are: every backend in pkg/bus
+	// than configured, as a connector's roles are: every backend in orchestration/bus
 	// has it, and a bus that does not cannot be made to by an option.
 	r.control, _ = b.(Subscriber)
 	for _, o := range opts {

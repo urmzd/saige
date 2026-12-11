@@ -65,7 +65,7 @@ func (g *factGraph) DeleteEpisodes(_ context.Context, groupID string) error {
 func TestWithGraphRegistersGraphRetriever(t *testing.T) {
 	ctx := context.Background()
 	graph := &factGraph{
-		facts: []knowledgetypes.Fact{{UUID: "f1", FactText: "saige is a Go SDK"}},
+		facts: []knowledgetypes.Fact{{UUID: "f1", FactText: "humagen is a Go SDK"}},
 	}
 
 	pipe, err := rag.New(rag.Config{},
@@ -77,14 +77,14 @@ func TestWithGraphRegistersGraphRetriever(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	result, err := pipe.Search(ctx, "saige")
+	result, err := pipe.Search(ctx, "humagen")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(result.Hits) != 1 {
 		t.Fatalf("expected 1 graph-derived hit, got %d", len(result.Hits))
 	}
-	if result.Hits[0].Variant.Text != "saige is a Go SDK" {
+	if result.Hits[0].Variant.Text != "humagen is a Go SDK" {
 		t.Errorf("expected graph fact text, got %q", result.Hits[0].Variant.Text)
 	}
 }

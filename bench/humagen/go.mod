@@ -1,4 +1,4 @@
-module github.com/urmzd/humagen-sdk/bench/saige
+module github.com/urmzd/humagen-sdk/bench/humagen
 
 go 1.26.11
 

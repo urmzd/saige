@@ -526,12 +526,13 @@
       "type": "object"
     }
   },
-  "$id": "https://raw.githubusercontent.com/urmzd/saige/main/agent/definition/definition.schema.json",
+  "$id": "https://raw.githubusercontent.com/urmzd/humagen-sdk/main/agent/definition/definition.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
     "apiVersion": {
       "enum": [
+        "humagen/v1",
         "saige/v1"
       ],
       "type": "string"

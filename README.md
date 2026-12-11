@@ -48,7 +48,7 @@ Build agents, supply their context and memory, and evaluate the results through 
 - **Streaming agents** with typed message parts, parallel tool calls, sub-agents and handoffs. Use [typed Go functions](docs/guides/func-tools.md), [MCP tools](docs/guides/mcp-client.md) or the built-in [harness tools](docs/guides/harness-tools.md).
 - **Model adapters and routing** for Anthropic, OpenAI, Google and local Ollama, with [catalog presets](docs/reference/catalog.md), retry, fallback and model-neutral [dials](docs/guides/dials.md).
 - **Versioned agent definitions** loaded from Markdown, directories, HTTPS or Postgres. Share one definition across the CLI, HTTP server, MCP and [editor harnesses](https://github.com/urmzd/humagen-cli). See [agent definitions](docs/guides/agent-definitions.md).
-- **Harness profiles** define entry points and delegation for one or more agents in a [`<profile>.saige.yml` file](docs/guides/agent-definitions.md#harness-profiles).
+- **Harness profiles** define entry points and delegation for one or more agents in a [`<profile>.humagen.yml` file](docs/guides/agent-definitions.md#harness-profiles).
 - **Approvals and guardrails** for tool execution and model input/output, with [approval policies](docs/architecture/orchestration-policies.md) and [guardrails](docs/guides/guardrails.md).
 - **Context and memory** through branching conversations, hybrid vector/BM25/graph retrieval, citations and approval-gated [long-term memory](docs/guides/memory.md). See [RAG](rag/README.md) and [knowledge graphs](rag/knowledge/README.md).
 - **Durable execution** with resumable local or Postgres-backed runs, response caching and [batch jobs](docs/guides/batch.md). See [durable runs](docs/architecture/durable-execution.md).
@@ -297,7 +297,7 @@ A dial a model cannot honor is mapped to the nearest value or dropped, and reaso
 Start Postgres 18 with pgvector and pg_search, and pull a local embedding model:
 
 ```bash
-docker run -d --name saige-postgres -p 5432:5432 -e POSTGRES_PASSWORD=postgres paradedb/paradedb:0.26.1-pg18
+docker run -d --name humagen-postgres -p 5432:5432 -e POSTGRES_PASSWORD=postgres paradedb/paradedb:0.26.1-pg18
 ollama pull nomic-embed-text
 ```
 
@@ -358,11 +358,11 @@ func main() {
 	}
 	defer pipe.Close(ctx)
 
-	doc := "saige stores vectors, BM25 indexes and conversation trees in one Postgres 18 database."
-	if _, err := pipe.Ingest(ctx, &ragtypes.RawDocument{SourceURI: "notes://saige", MIMEType: "text/plain", Data: []byte(doc)}); err != nil {
+	doc := "humagen stores vectors, BM25 indexes and conversation trees in one Postgres 18 database."
+	if _, err := pipe.Ingest(ctx, &ragtypes.RawDocument{SourceURI: "notes://humagen", MIMEType: "text/plain", Data: []byte(doc)}); err != nil {
 		log.Fatal(err)
 	}
-	res, err := pipe.Search(ctx, "Which database does saige use?", ragtypes.WithLimit(3))
+	res, err := pipe.Search(ctx, "Which database does humagen use?", ragtypes.WithLimit(3))
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -401,8 +401,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 This repo's conventions are available as portable agent skills in [`skills/`](skills/).
 
-Use [`saige-create-harness`](.agents/skills/saige-create-harness/SKILL.md) to build a profile from a brief or specification.
-Use [`saige-mimic-harness`](.agents/skills/saige-mimic-harness/SKILL.md) to reproduce behavior from traces, source, configuration, or examples.
+Use [`humagen-create-harness`](.agents/skills/humagen-create-harness/SKILL.md) to build a profile from a brief or specification.
+Use [`humagen-mimic-harness`](.agents/skills/humagen-mimic-harness/SKILL.md) to reproduce behavior from traces, source, configuration, or examples.
 Run the [example authoring agent](examples/harness-authoring/harness-author.agent.md) from this checkout with a configured model.
 
 ```bash

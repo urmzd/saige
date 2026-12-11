@@ -1,11 +1,11 @@
-// Command validation exercises SAIGE's agent-layer features against a live
+// Command validation exercises HUMAGEN's agent-layer features against a live
 // OpenAI model (gpt-6-luna by default) and writes a Markdown report so users can
 // see real, end-to-end sample runs. It is a manual validation tool, not a unit
 // test: it makes real API calls and is skipped automatically when OPENAI_API_KEY
 // is unset.
 //
 //	OPENAI_API_KEY=... go run ./examples/validation
-//	SAIGE_VALIDATION_MODEL=gpt-6-luna go run ./examples/validation
+//	HUMAGEN_VALIDATION_MODEL=gpt-6-luna go run ./examples/validation
 //
 // Output: examples/validation/results/validation-report.md
 package main
@@ -33,7 +33,7 @@ import (
 )
 
 func model() string {
-	if m := os.Getenv("SAIGE_VALIDATION_MODEL"); m != "" {
+	if m := os.Getenv("HUMAGEN_VALIDATION_MODEL"); m != "" {
 		return m
 	}
 	return "gpt-6-luna"
@@ -453,7 +453,7 @@ func buildReport(results []result) string {
 			skip++
 		}
 	}
-	b.WriteString("# SAIGE Live Validation Report\n\n")
+	b.WriteString("# HUMAGEN Live Validation Report\n\n")
 	fmt.Fprintf(&b, "Model: `%s` (OpenAI): real end-to-end runs of the agent SDK.\n\n", model())
 	fmt.Fprintf(&b, "**%d passed, %d failed, %d skipped** of %d feature checks.\n\n", pass, fail, skip, len(results))
 	b.WriteString("| Feature | Result | Detail | Time |\n|---|---|---|---|\n")

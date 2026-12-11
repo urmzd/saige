@@ -104,7 +104,7 @@ A tool-free call that the agent sends with a native response schema does not car
 
 - Each router attempt's `types.RouteDelta` carries the compiled `Options` and the `Dials` report. The agent saves the committed attempt's route on the turn as `types.RoutePart`, report included. A single adapter reports no route, so for a call with dials the agent compiles them the same way the adapter does and emits the route itself, with the report, whatever the decisions were.
 - `humagen catalog explain <preset|provider/model> --dials '{"creativity":"focused"}'` prints, for every chain entry, each dial decision with its reason and the raw options the entry would send. `--tools` compiles for a request with tools, `--surface chat|responses` picks the OpenAI API, `--strict` and `--policy name=handling` set the policy, and `--format json` prints the same as JSON.
-- Traces add `saige.dials.requested`, `saige.dials.mapped`, `saige.dials.dropped` and `saige.dials.policy` to the call span. `gen_ai.request.*` keeps reporting the effective raw options.
+- Traces add `humagen.dials.requested`, `humagen.dials.mapped`, `humagen.dials.dropped` and `humagen.dials.policy` to the call span. `gen_ai.request.*` keeps reporting the effective raw options.
 - `agent/eval.AgentRun.Routes` records each call's effective options and decisions. `eval.WithDialPolicy` runs subjects under a policy, and a comparison warns when a held dial was sent as different raw parameters on the two arms.
 
 ## Declaring dials in the catalog

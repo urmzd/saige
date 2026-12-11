@@ -25,10 +25,15 @@ import (
 	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
-// APIVersion is the one frontmatter version this package reads. A file
-// with any other apiVersion is rejected, so a newer format is never read
-// as an older one.
-const APIVersion = "saige/v1"
+// APIVersion is the frontmatter version this package writes and reads. A
+// file with an apiVersion other than this and LegacyAPIVersion is rejected,
+// so a newer format is never read as an older one.
+const APIVersion = "humagen/v1"
+
+// LegacyAPIVersion is the apiVersion of definitions written before the
+// Humagen rename. Stored definitions still carry it, so the reader accepts
+// it as APIVersion. Nothing writes it.
+const LegacyAPIVersion = "saige/v1"
 
 // Definition is one agent definition. The frontmatter fields carry json
 // tags, which name them in the file, the JSON Schema and error paths. The

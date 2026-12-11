@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/session"
 	"github.com/urmzd/humagen-sdk/orchestration/thread"
@@ -32,8 +32,8 @@ func WithSessionTools(names ...string) SandboxOption {
 	return func(s *Sandbox) { s.sessionTools = append([]string{}, names...) }
 }
 
-func (r *Runtime) sessionTools(req Request, send func(event.Body) error) map[string]saigetypes.Tool {
-	out := map[string]saigetypes.Tool{}
+func (r *Runtime) sessionTools(req Request, send func(event.Body) error) map[string]sdktypes.Tool {
+	out := map[string]sdktypes.Tool{}
 	for _, name := range sessionToolNames {
 		out[name] = &sessionTool{runtime: r, request: req, name: name, send: send}
 	}
@@ -47,36 +47,36 @@ type sessionTool struct {
 	send    func(event.Body) error
 }
 
-func (t *sessionTool) Definition() saigetypes.ToolDef {
-	p := map[string]saigetypes.PropertyDef{}
+func (t *sessionTool) Definition() sdktypes.ToolDef {
+	p := map[string]sdktypes.PropertyDef{}
 	required := []string{}
 	switch t.name {
 	case "session_call":
-		p["agent"] = saigetypes.PropertyDef{Type: "string", Description: "An agent in your call policy"}
-		p["text"] = saigetypes.PropertyDef{Type: "string", Description: "The request"}
-		p["label"] = saigetypes.PropertyDef{Type: "string", Description: "Optional independent conversation label"}
-		p["fresh"] = saigetypes.PropertyDef{Type: "boolean"}
-		p["wait"] = saigetypes.PropertyDef{Type: "boolean", Description: "Wait for the answer; default true"}
+		p["agent"] = sdktypes.PropertyDef{Type: "string", Description: "An agent in your call policy"}
+		p["text"] = sdktypes.PropertyDef{Type: "string", Description: "The request"}
+		p["label"] = sdktypes.PropertyDef{Type: "string", Description: "Optional independent conversation label"}
+		p["fresh"] = sdktypes.PropertyDef{Type: "boolean"}
+		p["wait"] = sdktypes.PropertyDef{Type: "boolean", Description: "Wait for the answer; default true"}
 		required = []string{"agent", "text"}
 	case "session_listen":
-		p["sessions"] = saigetypes.PropertyDef{Type: "array", Description: "Session IDs to wait for", Items: &saigetypes.PropertyDef{Type: "string"}}
-		p["until"] = saigetypes.PropertyDef{Type: "string", Enum: []string{"end", "message"}, Description: "Wait for each current run to end (default), or for messages after a transcript cursor"}
-		p["cursors"] = saigetypes.PropertyDef{Type: "array", Description: "For message waits, one last-seen cursor per session; omitted cursors start at its current transcript head", Items: &saigetypes.PropertyDef{Type: "object", Properties: map[string]saigetypes.PropertyDef{"session": {Type: "string"}, "since": {Type: "integer"}}, Required: []string{"session", "since"}}}
+		p["sessions"] = sdktypes.PropertyDef{Type: "array", Description: "Session IDs to wait for", Items: &sdktypes.PropertyDef{Type: "string"}}
+		p["until"] = sdktypes.PropertyDef{Type: "string", Enum: []string{"end", "message"}, Description: "Wait for each current run to end (default), or for messages after a transcript cursor"}
+		p["cursors"] = sdktypes.PropertyDef{Type: "array", Description: "For message waits, one last-seen cursor per session; omitted cursors start at its current transcript head", Items: &sdktypes.PropertyDef{Type: "object", Properties: map[string]sdktypes.PropertyDef{"session": {Type: "string"}, "since": {Type: "integer"}}, Required: []string{"session", "since"}}}
 		required = []string{"sessions"}
 	case "session_read":
-		p["session"] = saigetypes.PropertyDef{Type: "string", Description: "A session ID (s_ and 32 hex digits) in your session tree. Omit it, or pass \"current\", to read your own session"}
-		p["since"] = saigetypes.PropertyDef{Type: "integer"}
-		p["summary"] = saigetypes.PropertyDef{Type: "boolean"}
+		p["session"] = sdktypes.PropertyDef{Type: "string", Description: "A session ID (s_ and 32 hex digits) in your session tree. Omit it, or pass \"current\", to read your own session"}
+		p["since"] = sdktypes.PropertyDef{Type: "integer"}
+		p["summary"] = sdktypes.PropertyDef{Type: "boolean"}
 	case "session_status":
-		p["parent"] = saigetypes.PropertyDef{Type: "string", Description: "Parent session, defaults to your session"}
+		p["parent"] = sdktypes.PropertyDef{Type: "string", Description: "Parent session, defaults to your session"}
 	case "session_link":
-		p["session"] = saigetypes.PropertyDef{Type: "string", Description: "The ID (s_ and 32 hex digits) of another session in your session tree to link to yours. A session cannot link to itself"}
-		p["kind"] = saigetypes.PropertyDef{Type: "string", Description: "context or evidence"}
+		p["session"] = sdktypes.PropertyDef{Type: "string", Description: "The ID (s_ and 32 hex digits) of another session in your session tree to link to yours. A session cannot link to itself"}
+		p["kind"] = sdktypes.PropertyDef{Type: "string", Description: "context or evidence"}
 		required = []string{"session"}
 	}
-	return saigetypes.ToolDef{Name: t.name, Description: strings.ReplaceAll(t.name, "_", " ") + " within your session tree", Parameters: saigetypes.ParameterSchema{Type: "object", Properties: p, Required: required}}
+	return sdktypes.ToolDef{Name: t.name, Description: strings.ReplaceAll(t.name, "_", " ") + " within your session tree", Parameters: sdktypes.ParameterSchema{Type: "object", Properties: p, Required: required}}
 }
-func (t *sessionTool) AwaitQuestion(c saigetypes.ToolCallPart) (event.Question, bool) {
+func (t *sessionTool) AwaitQuestion(c sdktypes.ToolCallPart) (event.Question, bool) {
 	if t.name != "session_call" && t.name != "session_listen" {
 		return event.Question{}, false
 	}

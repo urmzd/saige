@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // A continuation replays its recorded first call, then asks the provider.
@@ -13,16 +13,16 @@ import (
 // refused, never sent without it.
 func TestAContinuationRefusesASchemaItsProviderCannotEnforce(t *testing.T) {
 	t.Parallel()
-	inner := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{agenttest.TextResponse("free text")}}
-	r := newReplayFirst(inner, saigetypes.AssistantMessage{})
-	schema := &saigetypes.ParameterSchema{Type: "object"}
-	if _, err := r.Stream(t.Context(), saigetypes.Request{Schema: schema}); err != nil {
+	inner := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{agenttest.TextResponse("free text")}}
+	r := newReplayFirst(inner, sdktypes.AssistantMessage{})
+	schema := &sdktypes.ParameterSchema{Type: "object"}
+	if _, err := r.Stream(t.Context(), sdktypes.Request{Schema: schema}); err != nil {
 		t.Fatalf("the replayed call = %v", err)
 	}
-	if _, err := r.Stream(t.Context(), saigetypes.Request{Schema: schema}); !errors.Is(err, saigetypes.ErrInvalidModelConfig) {
+	if _, err := r.Stream(t.Context(), sdktypes.Request{Schema: schema}); !errors.Is(err, sdktypes.ErrInvalidModelConfig) {
 		t.Fatalf("a later call with a schema the provider cannot enforce = %v", err)
 	}
-	if _, err := r.Stream(t.Context(), saigetypes.Request{}); err != nil {
+	if _, err := r.Stream(t.Context(), sdktypes.Request{}); err != nil {
 		t.Fatalf("a later call without a schema = %v", err)
 	}
 }

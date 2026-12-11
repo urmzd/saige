@@ -221,7 +221,7 @@ type ToolDone struct {
 	ArgumentsFromExecution bool `json:"-"`
 }
 
-// Provenance locates the source a citation came from. It mirrors saige's
+// Provenance locates the source a citation came from. It mirrors humagen's
 // rag/types.Provenance.
 type Provenance struct {
 	DocumentUUID   string `json:"document_uuid,omitempty"`
@@ -319,7 +319,7 @@ type Hold struct {
 	ID string `json:"id"`
 	// Topic is the host's name for what the run is held on ("budget", say).
 	Topic string `json:"topic,omitempty"`
-	// Data is the host's own detail about the hold, opaque to flow.
+	// Data is the host's own detail about the hold, opaque to orchestration.
 	Data json.RawMessage `json:"data,omitempty"`
 }
 
@@ -409,7 +409,7 @@ type RunUsage struct {
 // Readers that sum them key them by AccountingID.
 type UsageCall struct {
 	AccountingID       string         `json:"accounting_id"`
-	SaigeAccountingID  string         `json:"saige_accounting_id,omitempty"`
+	CallID             string         `json:"saige_accounting_id,omitempty"`
 	Agent              string         `json:"agent,omitempty"`
 	Depth              int            `json:"depth,omitempty"`
 	Model              string         `json:"model,omitempty"`

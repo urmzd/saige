@@ -101,14 +101,14 @@ A vendor needs no adapter of its own when its endpoint speaks an API an adapter 
 Fireworks models are keyed by their short ID, `fireworks/kimi-k3p1-pro` for `accounts/fireworks/models/kimi-k3p1-pro`. The API resolves the short ID, so the same string is the catalog key and the wire ID. The catalog lists the open models Fireworks serves serverless, each with the reasoning efforts, sampling parameters and image input that model accepts. A model the catalog does not list, such as a dedicated deployment, gets the `baseline.fireworks` offering: pass its full `accounts/...` ID.
 
 ```
-saige --model fireworks/kimi-k3p1-pro agent run - "question"
-saige --provider fireworks agent run - "question"     # the fireworks preset
+humagen --model fireworks/kimi-k3p1-pro agent run - "question"
+humagen --provider fireworks agent run - "question"     # the fireworks preset
 ```
 
 The `groq` endpoint is declared the same way, with `GROQ_API_KEY` and `https://api.groq.com/openai/v1`. Groq's model IDs carry their publisher, so the catalog key keeps it after the vendor: `groq/openai/gpt-oss-120b`, `groq/qwen/qwen3.8-27b`. Only the leading `groq/` is removed before the request, where `--provider openai --base-url https://api.groq.com/openai/v1 --model openai/gpt-oss-120b` loses the `openai/` the API needs.
 
 ```
-saige --model groq/openai/gpt-oss-120b agent run - "question"
+humagen --model groq/openai/gpt-oss-120b agent run - "question"
 ```
 
 Another OpenAI-compatible host is added the same way in a catalog layer, with no code change. A project catalog cannot do it, since `transport`, `auth` and `primary` are outside its allowlist.
@@ -435,16 +435,16 @@ if err != nil {
 
 ## Recording the serving configuration
 
-Every attempt's `types.RouteDelta` carries `Preset`, `ConfigHash`, `CatalogRevision`, the effective `Options` (the entry's options merged with the request override, every dial compiled) and, when the attempt had dials, a `Dials` report of each decision ([dials](../guides/dials.md#seeing-what-was-sent)). The agent attaches the last route of the committed call to the assistant turn as `types.RoutePart`, which is persisted with the tree and stripped before provider calls. Traces add `saige.route.preset`, `saige.route.config_hash` and `saige.catalog.revision`, a `saige.route.attempt` event per attempt, and set `gen_ai.request.*` from the serving attempt. Evals record served configurations with `AgentRun.AddProvenance`, and `eval.WithProvenance` makes a comparison warn when the same profile ran with a different hash.
+Every attempt's `types.RouteDelta` carries `Preset`, `ConfigHash`, `CatalogRevision`, the effective `Options` (the entry's options merged with the request override, every dial compiled) and, when the attempt had dials, a `Dials` report of each decision ([dials](../guides/dials.md#seeing-what-was-sent)). The agent attaches the last route of the committed call to the assistant turn as `types.RoutePart`, which is persisted with the tree and stripped before provider calls. Traces add `humagen.route.preset`, `humagen.route.config_hash` and `humagen.catalog.revision`, a `humagen.route.attempt` event per attempt, and set `gen_ai.request.*` from the serving attempt. Evals record served configurations with `AgentRun.AddProvenance`, and `eval.WithProvenance` makes a comparison warn when the same profile ran with a different hash.
 
 ## CLI
 
 Layers merge in this order, lowest first:
 
 1. the embedded default;
-2. `$XDG_CONFIG_HOME/saige/catalog.json` (default `~/.config/saige/catalog.json`);
-3. `.saige/catalog.json` in the project, found by walking up to the repository root;
-4. `SAIGE_CATALOG`, one reference or a list separated by the OS path list separator;
+2. `$XDG_CONFIG_HOME/humagen/catalog.json` (default `~/.config/humagen/catalog.json`);
+3. `.humagen/catalog.json` in the project, found by walking up to the repository root;
+4. `HUMAGEN_CATALOG`, one reference or a list separated by the OS path list separator;
 5. each `--catalog` flag.
 
 A reference is a path, a `file://` URL or an `https://` URL. Missing user and project files are skipped. A file named by more than one layer, compared by its cleaned absolute path, is loaded once, at its highest place in this order.
@@ -460,10 +460,10 @@ A project file can arrive with a cloned repository, so it is checked against an 
 - a preset's `compaction`, which chooses what the agent forgets and which model it pays to summarize with;
 - `dials`, at the top level, on an offering or offering template, on a preset or on an entry, which can turn on prompt caching or raise reasoning spend.
 
-A field the allowlist does not name is refused too. Such a file fails validation unless `SAIGE_TRUST_PROJECT_CATALOG=1` is set or the same file is named with `--catalog`, which loads it once, as a trusted explicit layer. Explicit references, including remote URLs, are trusted.
+A field the allowlist does not name is refused too. Such a file fails validation unless `HUMAGEN_TRUST_PROJECT_CATALOG=1` is set or the same file is named with `--catalog`, which loads it once, as a trusted explicit layer. Explicit references, including remote URLs, are trusted.
 
 ```
-saige --preset balanced chat
+humagen --preset balanced chat
 humagen catalog show balanced           # per entry: endpoint, offering, modalities, tiers, options with origins, hash
 humagen catalog show openai/gpt-6-luna  # a one-entry chain from the model's defaults
 humagen catalog explain default --dials '{"creativity":"focused"}'  # per entry: dial decisions and raw options sent
@@ -504,7 +504,7 @@ Vendors add and retire models on their own schedule, and no list endpoint report
 humagen catalog reconcile                                  # anthropic, openai, google
 humagen catalog reconcile --providers openai,ollama        # ollama is checked only when named
 humagen catalog reconcile --ignore-file .github/catalog-ignore.txt --write agent/provider/catalog/data/default.json
-saige --format json catalog reconcile                    # machine-readable report
+humagen --format json catalog reconcile                    # machine-readable report
 ```
 
 A provider is checked when its credentials are set: `ANTHROPIC_API_KEY` or an Anthropic login (below), `OPENAI_API_KEY`, and for Google either `GOOGLE_API_KEY` (or `GEMINI_API_KEY`) or `GOOGLE_GENAI_USE_VERTEXAI=true` with `GOOGLE_CLOUD_PROJECT`. A provider without credentials is reported as skipped. Fireworks is not reconciled: its list endpoint returns full `accounts/...` IDs, which the short catalog keys do not match, so its rows are checked by hand. Groq is not reconciled either. The report lists:

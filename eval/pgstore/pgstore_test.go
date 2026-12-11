@@ -20,17 +20,17 @@ import (
 	"github.com/urmzd/humagen-sdk/postgres"
 )
 
-// testPool connects to SAIGE_TEST_POSTGRES_DSN and runs migrations. Tests
+// testPool connects to HUMAGEN_TEST_POSTGRES_DSN and runs migrations. Tests
 // isolate themselves by tenant instead of truncating, so they can share the
 // database with other packages' tests. They are skipped when the variable is
 // unset:
 //
-//	SAIGE_TEST_POSTGRES_DSN=postgres://postgres:test@localhost:5433/postgres go test ./eval/pgstore/
+//	HUMAGEN_TEST_POSTGRES_DSN=postgres://postgres:test@localhost:5433/postgres go test ./eval/pgstore/
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn := os.Getenv("SAIGE_TEST_POSTGRES_DSN")
+	dsn := os.Getenv("HUMAGEN_TEST_POSTGRES_DSN")
 	if dsn == "" {
-		t.Skip("SAIGE_TEST_POSTGRES_DSN not set; skipping PostgreSQL integration test")
+		t.Skip("HUMAGEN_TEST_POSTGRES_DSN not set; skipping PostgreSQL integration test")
 	}
 	ctx := context.Background()
 	boot, err := pgxpool.New(ctx, dsn)
@@ -103,7 +103,7 @@ func TestSchemaMissing(t *testing.T) {
 	testPool(t) // migrates, so only the search path hides the tables
 	ctx := context.Background()
 	// A connection whose search_path hides public sees no eval tables.
-	cfg, err := pgxpool.ParseConfig(os.Getenv("SAIGE_TEST_POSTGRES_DSN"))
+	cfg, err := pgxpool.ParseConfig(os.Getenv("HUMAGEN_TEST_POSTGRES_DSN"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -268,20 +268,20 @@ func TestDiffLeavesOutInconclusiveCandidates(t *testing.T) {
 	}
 }
 
-// freshDatabase creates an empty database on SAIGE_TEST_POSTGRES_DSN's server
+// freshDatabase creates an empty database on HUMAGEN_TEST_POSTGRES_DSN's server
 // and returns a pool on it, so a test can change the schema without touching
 // the tables other tests share.
 func freshDatabase(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	testPool(t) // skips without a server
 	ctx := context.Background()
-	dsn := os.Getenv("SAIGE_TEST_POSTGRES_DSN")
+	dsn := os.Getenv("HUMAGEN_TEST_POSTGRES_DSN")
 	admin, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(admin.Close)
-	name := "saige_eval_pgstore_" + strings.ToLower(rand.Text()[:12])
+	name := "humagen_eval_pgstore_" + strings.ToLower(rand.Text()[:12])
 	if _, err := admin.Exec(ctx, `CREATE DATABASE `+name); err != nil {
 		t.Fatal(err)
 	}

@@ -33,10 +33,10 @@ func (p *recordingProvider) Stream(ctx context.Context, req types.Request) (<-ch
 
 // TestSubAgentReadsDocumentByReferenceLive gives a bounded child a large
 // document by reference and asks one question about it. It runs only with
-// SAIGE_LIVE=1 and an OPENAI_API_KEY or ANTHROPIC_API_KEY.
+// HUMAGEN_LIVE=1 and an OPENAI_API_KEY or ANTHROPIC_API_KEY.
 func TestSubAgentReadsDocumentByReferenceLive(t *testing.T) {
-	if os.Getenv("SAIGE_LIVE") != "1" {
-		t.Skip("set SAIGE_LIVE=1 and a provider key to call the provider")
+	if os.Getenv("HUMAGEN_LIVE") != "1" {
+		t.Skip("set HUMAGEN_LIVE=1 and a provider key to call the provider")
 	}
 	var inner types.Provider
 	switch {

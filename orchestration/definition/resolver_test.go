@@ -37,7 +37,7 @@ func put(t *testing.T, src definition.Source, rec definition.Record) definition.
 }
 
 func withSubagent(name, version, sub string) string {
-	return "---\napiVersion: saige/v1\nname: " + name + "\nversion: " + version + "\nmodel: offline/echo\nsubagents:\n  - ref: " + sub + "\n---\nDelegate.\n"
+	return "---\napiVersion: humagen/v1\nname: " + name + "\nversion: " + version + "\nmodel: offline/echo\nsubagents:\n  - ref: " + sub + "\n---\nDelegate.\n"
 }
 
 func TestResolvePinsTheWholeTree(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sort"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/address"
 	"github.com/urmzd/humagen-sdk/orchestration/connector"
@@ -22,14 +22,14 @@ import (
 // say what was missing. Any error makes the tool unavailable to the run (see
 // Runner.Unavailable); the error is the reason the operator is shown.
 type Tools interface {
-	Lookup(name string) (saigetypes.Tool, error)
+	Lookup(name string) (sdktypes.Tool, error)
 }
 
 // ToolsFunc adapts a function into Tools.
-type ToolsFunc func(name string) (saigetypes.Tool, error)
+type ToolsFunc func(name string) (sdktypes.Tool, error)
 
 // Lookup implements Tools.
-func (f ToolsFunc) Lookup(name string) (saigetypes.Tool, error) { return f(name) }
+func (f ToolsFunc) Lookup(name string) (sdktypes.Tool, error) { return f(name) }
 
 // ErrNoSuchTool reports a spec naming a tool this deployment has not loaded.
 var ErrNoSuchTool = fmt.Errorf("%w: no such tool", ErrInvalid)
@@ -43,7 +43,7 @@ var ErrNoSuchTool = fmt.Errorf("%w: no such tool", ErrInvalid)
 // surface), and a model that could name its own target could post anywhere the
 // credential reaches.
 //
-// after is called for every action that runs, successfully or not. pkg/runtime
+// after is called for every action that runs, successfully or not. orchestration/runtime
 // passes a function that publishes run.action.taken.v1, which is what puts
 // "the work got done" on the bus next to the conversation.
 func ConnectorTools(reg *connector.Registry, target address.Address, after func(event.Action) error) Tools {
@@ -53,7 +53,7 @@ func ConnectorTools(reg *connector.Registry, target address.Address, after func(
 // ConnectorToolsForRun also binds the durable run identity for actions whose
 // authorization must not be replayed from another run.
 func ConnectorToolsForRun(reg *connector.Registry, target address.Address, runID string, after func(event.Action) error) Tools {
-	return ToolsFunc(func(name string) (saigetypes.Tool, error) {
+	return ToolsFunc(func(name string) (sdktypes.Tool, error) {
 		if reg == nil {
 			return nil, fmt.Errorf("%w: %q (no connector registry configured)", ErrNoSuchTool, name)
 		}
@@ -74,12 +74,12 @@ func ConnectorToolsForRun(reg *connector.Registry, target address.Address, runID
 
 // StaticTools resolves names against a fixed set, for deployments (and tests)
 // whose tools are not connector actions.
-func StaticTools(tools ...saigetypes.Tool) Tools {
-	byName := make(map[string]saigetypes.Tool, len(tools))
+func StaticTools(tools ...sdktypes.Tool) Tools {
+	byName := make(map[string]sdktypes.Tool, len(tools))
 	for _, t := range tools {
 		byName[t.Definition().Name] = t
 	}
-	return ToolsFunc(func(name string) (saigetypes.Tool, error) {
+	return ToolsFunc(func(name string) (sdktypes.Tool, error) {
 		t, ok := byName[name]
 		if !ok {
 			names := make([]string, 0, len(byName))
@@ -96,10 +96,10 @@ func StaticTools(tools ...saigetypes.Tool) Tools {
 // ActionTool wraps a connector's native verb as a tool the model can call.
 //
 // connector.Action describes its arguments as JSON Schema (what a connector
-// author writes and what every other tool protocol speaks), and saige's
+// author writes and what every other tool protocol speaks), and humagen's
 // ParameterSchema decodes that JSON directly. See parameterSchema for the
 // checks applied on top.
-func ActionTool(a connector.Action, target address.Address, after func(event.Action) error) (saigetypes.Tool, error) {
+func ActionTool(a connector.Action, target address.Address, after func(event.Action) error) (sdktypes.Tool, error) {
 	schema, err := parameterSchema(a.Schema)
 	if err != nil {
 		return nil, fmt.Errorf("native: action %q: %w", a.Name, err)
@@ -107,7 +107,7 @@ func ActionTool(a connector.Action, target address.Address, after func(event.Act
 	if a.Invoke == nil {
 		return nil, fmt.Errorf("%w: action %q has no Invoke", ErrInvalid, a.Name)
 	}
-	return &actionTool{action: a, target: target, after: after, def: saigetypes.ToolDef{
+	return &actionTool{action: a, target: target, after: after, def: sdktypes.ToolDef{
 		Name:        a.Name,
 		Description: a.Description,
 		Parameters:  schema,
@@ -118,10 +118,10 @@ type actionTool struct {
 	action connector.Action
 	target address.Address
 	after  func(event.Action) error
-	def    saigetypes.ToolDef
+	def    sdktypes.ToolDef
 }
 
-func (t *actionTool) Definition() saigetypes.ToolDef { return t.def }
+func (t *actionTool) Definition() sdktypes.ToolDef { return t.def }
 
 // Execute invokes the connector action and reports it.
 //
@@ -167,32 +167,32 @@ type schemaRefs struct {
 	Defs map[string]json.RawMessage `json:"$defs,omitempty"`
 }
 
-// parameterSchema decodes a JSON Schema object into saige's form. An empty
+// parameterSchema decodes a JSON Schema object into humagen's form. An empty
 // schema is legal and means "no arguments"; anything that is not an object is
 // rejected, since a tool call's arguments are always a named set.
-func parameterSchema(raw json.RawMessage) (saigetypes.ParameterSchema, error) {
+func parameterSchema(raw json.RawMessage) (sdktypes.ParameterSchema, error) {
 	if len(raw) == 0 {
-		return saigetypes.ParameterSchema{Type: "object"}, nil
+		return sdktypes.ParameterSchema{Type: "object"}, nil
 	}
-	var s saigetypes.ParameterSchema
+	var s sdktypes.ParameterSchema
 	if err := json.Unmarshal(raw, &s); err != nil {
-		return saigetypes.ParameterSchema{}, fmt.Errorf("schema is not JSON Schema: %w", err)
+		return sdktypes.ParameterSchema{}, fmt.Errorf("schema is not JSON Schema: %w", err)
 	}
 	var refs schemaRefs
 	if err := json.Unmarshal(raw, &refs); err != nil {
-		return saigetypes.ParameterSchema{}, fmt.Errorf("schema is not JSON Schema: %w", err)
+		return sdktypes.ParameterSchema{}, fmt.Errorf("schema is not JSON Schema: %w", err)
 	}
 	if s.Type == "" {
 		s.Type = "object"
 	}
 	if s.Type != "object" {
-		return saigetypes.ParameterSchema{}, fmt.Errorf("%w: schema type %q, want object", ErrInvalid, s.Type)
+		return sdktypes.ParameterSchema{}, fmt.Errorf("%w: schema type %q, want object", ErrInvalid, s.Type)
 	}
 	if len(refs.Defs) > 0 {
 		// $ref resolution is not implemented, and a tool whose arguments
 		// depend on unresolved refs would be shown to the model with holes
 		// in it. Refusing names the limitation at build time.
-		return saigetypes.ParameterSchema{}, fmt.Errorf("%w: schema uses $defs/$ref, which is not supported", ErrInvalid)
+		return sdktypes.ParameterSchema{}, fmt.Errorf("%w: schema uses $defs/$ref, which is not supported", ErrInvalid)
 	}
 	return s, nil
 }

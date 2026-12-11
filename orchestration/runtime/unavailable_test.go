@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/sandbox/controlplane"
 	"github.com/urmzd/humagen-sdk/sandbox/metrics"
 	"github.com/urmzd/humagen-sdk/sandbox/node/inproc"
@@ -39,7 +39,7 @@ func TestARunGrantedAToolTheDeploymentLacksStillRuns(t *testing.T) {
 	s, err := runtime.NewSandbox(plane, tools, history,
 		runtime.WithSandboxLogger(slog.New(slog.NewTextHandler(&logs, nil))),
 		runtime.WithCatalog(runtime.Connectors(nil)),
-		runtime.WithAgentOptions(scripted(map[string][][]saigetypes.Delta{
+		runtime.WithAgentOptions(scripted(map[string][][]sdktypes.Delta{
 			"triage": {agenttest.TextResponse("I cannot move tickets here.")},
 		})))
 	if err != nil {

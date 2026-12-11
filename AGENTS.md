@@ -1,4 +1,4 @@
-# saige
+# humagen
 
 A Go SDK for building AI agents, giving them context and memory (RAG, with knowledge graphs as one backend), and evaluating them.
 
@@ -48,13 +48,13 @@ A Go SDK for building AI agents, giving them context and memory (RAG, with knowl
 | `sandbox/isolate/` | Isolated instances: `Driver`, `Instance`, `Spec` (zero value is the strictest), warm `Pool` leasing one instance per run, `Executor`; `docker` (gVisor by default, embedded seccomp, remote daemons), `local` (no isolation, tests), `isolatetest` (the conformance suite), `egress` (the gate: per-lease default-deny allowlist, credential injection) |
 | `sandbox/metrics/`, `sandbox/wirecodes/` | The `Recorder` every sandbox component emits through; the sandbox sentinels' wire codes, registered on import |
 | `orchestration/event/`, `orchestration/event/legacy/` | The envelope, the sealed `Body` union and the catalog (decoder, renderer, `Sensitive`, `OptIn` per type), typed ingress references; readers for data written before the union |
-| `orchestration/journal/` | A run's events as saige messages and deltas: the `run.message` codec, the `Assembler` that folds a turn into messages, `Record` (legacy records to internal messages), and `Messages`, which replays a journal of either model, legacy types through the legacy reader |
+| `orchestration/journal/` | A run's events as humagen messages and deltas: the `run.message` codec, the `Assembler` that folds a turn into messages, `Record` (legacy records to internal messages), and `Messages`, which replays a journal of either model, legacy types through the legacy reader |
 | `orchestration/address/`, `orchestration/attachment/` (`intake`, `resolve`), `orchestration/blob/` | Place URIs; typed file references, their intake into the content-addressed blob store, and resolution into model input |
 | `orchestration/bus/` | The channel bus: publish once on a channel, subscribe by channel and type prefix; Memory and Postgres, outbox, consumer groups, `bustest` |
 | `orchestration/connector/` | What a connector is: the `Trigger`, `Sink`, `Subscriber` and `Actor` faces, roles found by type assertion |
-| `orchestration/definition/` | saige definitions plus a `Policy` sidecar, per tenant in an insert-only `Source`, pinned by each run; `definitiontest` |
+| `orchestration/definition/` | humagen definitions plus a `Policy` sidecar, per tenant in an insert-only `Source`, pinned by each run; `definitiontest` |
 | `orchestration/session/`, `orchestration/thread/` | An agent's continuing conversation keyed by (tenant, parent, agent, label), with admission, grants and budgets; the append-only journal of what was said |
-| `orchestration/turn/` | The one seam between a run and whatever executes a turn: `turn.Runtime`; `native` (on saige's agent loop), `sandbox` (any Runtime inside `sandbox/`), `failure` (which failed turns a retry would repeat), `runtimetest` |
+| `orchestration/turn/` | The one seam between a run and whatever executes a turn: `turn.Runtime`; `native` (on humagen's agent loop), `sandbox` (any Runtime inside `sandbox/`), `failure` (which failed turns a retry would repeat), `runtimetest` |
 | `orchestration/runtime/` | The durable turn on `durable/`: accept, pin, stop, compact, usage, parking, child sessions |
 | `orchestration/message/` | One streamed assistant message for a tree of runs: a `Projector` turns the tree's envelopes into Anthropic-shaped stream events with nested lanes per called agent, and a `Folder` reads the stream back into a `Message`; both pure |
 | `orchestration/isolation/` | The seam to an isolated instance for a run's tools; `isolate` leases them from `sandbox/isolate` |
@@ -66,7 +66,7 @@ A Go SDK for building AI agents, giving them context and memory (RAG, with knowl
 | `orchestration/membership/`, `orchestration/egress/` | Which agents are members of which channels and what wakes them; delivery of a run's events to sinks by channel and type prefix |
 | `orchestration/credential/` | The credential seam: `Source.Token(ctx, connector, Subject{App or User})`, and `Client`, an `*http.Client` that asks the source on every request |
 | `orchestration/signature/`, `orchestration/deliverystate/` | Inbound webhook authentication (a security boundary); a sink's message handle and rendering kept across replicas |
-| `orchestration/wirecodes/` | The flow sentinels' wire codes, registered on import |
+| `orchestration/wirecodes/` | The orchestration sentinels' wire codes, registered on import |
 | `agent/agenttest/` | Test models (ScriptedProvider, FunctionModel, the tool-call emulator) and MockTool |
 | `rag/knowledge/` | Knowledge graph public API (`knowledge.New`, query helpers) |
 | `rag/knowledge/types/` | Core knowledge types: Entity, Relation, Fact, Episode, Graph/Store interfaces |
@@ -153,7 +153,7 @@ Angular conventional commits enforced by gitit:
 
 - Nothing in `sandbox/` is a service: no listener, and no files, environment variables or URLs read to decide what to build. Backends are chosen in code.
 - `sandbox/sandbox`, `ngac`, `workspace` and `isolate` (with `isolate/egress`) are a security boundary. A driver never starts an instance weaker than its spec (`ErrUnsupported` instead). Any change near them needs tests that confinement still holds (traversal, symlink escapes, sibling prefixes, list leak, spawn gating, prohibition override, multi-policy-class conjunction). Default is always deny.
-- Keep the DAG one way: only `controlplane` imports `controlplane`; `task`, `workspace`, `metrics`, `ngac` and `isolate/egress` import only the standard library, and no sandbox package imports saige outside `sandbox/` (`wirecodes` is the one bridge).
+- Keep the DAG one way: only `controlplane` imports `controlplane`; `task`, `workspace`, `metrics`, `ngac` and `isolate/egress` import only the standard library, and no sandbox package imports humagen outside `sandbox/` (`wirecodes` is the one bridge).
 - New backends implement the existing interfaces (`workspace.Workspace`, `node.Factory`, `runner.Executor`, `isolate.Driver`, `metrics.Recorder`); every `isolate.Driver` passes `isolatetest.Run`, with `Isolated: true` when it isolates.
 - No durable queue here: tasks run in process. Retried runs belong to `durable/`.
 - Sandbox runtime names use the sandbox prefix (`sandbox.*` container labels, `/run/sandbox`, the `sandbox` proxy user): running instances and images depend on them.
@@ -162,12 +162,12 @@ Angular conventional commits enforced by gitit:
 
 - **Every event type has a renderer.** A type is registered once in the `orchestration/event` catalog with its decoder, a byte-stable renderer and its `Sensitive` and `OptIn` flags; the catalog test fails without a renderer. `type` is the only discriminator and carries the version: a breaking change to a body is a new `.vN` type, never an edit. A known type whose data does not decode is an error; only an unknown type becomes `event.Unknown`.
 - **Subscriptions are default deny.** An empty tenant, channel list or type list matches nothing; there is no "everything" subscription. A control channel matches only a subscription that names it exactly. Opt-in families (`run.usage`, `run.context`) arrive only when named.
-- **One Runtime seam.** A turn runs through `turn.Runtime` and nothing else. Only `orchestration/turn/native` and `orchestration/definition` reach saige's agent loop and providers; the rest of orchestration imports saige's types alone (`orchestration/turn/imports_test.go`). Sandboxing is a decorator around any Runtime, never a second path.
-- **Pins fail closed.** A run pins its definition at accept (name, version, saige digest, sub-agent versions, policy hash) and its thread history up to a sequence, and every attempt verifies both. A moved digest, a missing row or an empty digest fails the run terminally. Never re-resolve "latest" inside a workflow body.
+- **One Runtime seam.** A turn runs through `turn.Runtime` and nothing else. Only `orchestration/turn/native` and `orchestration/definition` reach humagen's agent loop and providers; the rest of orchestration imports humagen's types alone (`orchestration/turn/imports_test.go`). Sandboxing is a decorator around any Runtime, never a second path.
+- **Pins fail closed.** A run pins its definition at accept (name, version, humagen digest, sub-agent versions, policy hash) and its thread history up to a sequence, and every attempt verifies both. A moved digest, a missing row or an empty digest fails the run terminally. Never re-resolve "latest" inside a workflow body.
 - **Volatile content goes last.** Tools and system prompt, then history, then the request, then its files, so a long thread's prompt cache stays warm.
 - **A run's events have one writer.** Only the attempt executing a run publishes its `run.*` events. Anything addressed to a run goes to its control channel.
 - **A stop is recorded before it is announced, and a stopped run is a result.** `Runtime.Stop` writes the request on the run in the ledger, then publishes it; the body decides from the record alone. Nothing about a particular stop reaches the thread journal.
-- **Usage is counted once, from what an attempt relayed**, keyed by its accounting id, inside the memoized activity; cost comes only from saige's price catalog, as integer micro-units.
+- **Usage is counted once, from what an attempt relayed**, keyed by its accounting id, inside the memoized activity; cost comes only from humagen's price catalog, as integer micro-units.
 - **A parked run decides from its records.** A question's resolution is a write-once event record; the body never reads the clock or a request to decide. An attempt runs at most one turn. A run never waits for another run in its turn: delegation parks the parent on the child's ending.
 - **An approval is a second pair of eyes.** `Runtime.Answer` refuses an approval from the requester unless the pinned Policy sets `self_approval`, and admits only the Policy's approvers when it names them.
 - **Tenant is never read from a request body.** Orchestration has no transport; the host sets the tenant and actor from the caller's credential. A host that lets callers publish refuses the `control` scheme and the `run.*` types.

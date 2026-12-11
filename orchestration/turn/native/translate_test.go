@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
@@ -21,56 +21,56 @@ func TestEveryMappedDeltaBecomesItsKind(t *testing.T) {
 
 	tests := []struct {
 		name string
-		in   saigetypes.Delta
+		in   sdktypes.Delta
 		kind string
 		want string // the expected payload JSON
 	}{
 		{
 			name: "text content",
-			in:   saigetypes.PartDelta{Text: "hello"},
+			in:   sdktypes.PartDelta{Text: "hello"},
 			kind: event.TypeText,
 			want: `{"text":"hello"}`,
 		},
 		{
 			name: "thinking content",
-			in:   saigetypes.PartDelta{Thinking: "weighing options"},
+			in:   sdktypes.PartDelta{Thinking: "weighing options"},
 			kind: event.TypeThinking,
 			want: `{"text":"weighing options"}`,
 		},
 		{
 			name: "tool call start",
-			in:   saigetypes.PartStart{Kind: saigetypes.KindToolCall, ID: "call_1", Name: "grep"},
+			in:   sdktypes.PartStart{Kind: sdktypes.KindToolCall, ID: "call_1", Name: "grep"},
 			kind: event.TypeToolCall,
 			want: `{"id":"call_1","name":"grep","phase":"requested"}`,
 		},
 		{
 			name: "tool exec start",
-			in:   saigetypes.ToolExecStartDelta{ToolCallID: "call_2", Name: "build"},
+			in:   sdktypes.ToolExecStartDelta{ToolCallID: "call_2", Name: "build"},
 			kind: event.TypeToolCall,
 			want: `{"id":"call_2","name":"build","phase":"executing"}`,
 		},
 		{
 			name: "tool exec end",
-			in:   saigetypes.ToolExecEndDelta{ToolCallID: "call_3", Name: "build", Result: "ok"},
+			in:   sdktypes.ToolExecEndDelta{ToolCallID: "call_3", Name: "build", Result: "ok"},
 			kind: event.TypeToolDone,
 			want: `{"id":"call_3","name":"build","result":"ok"}`,
 		},
 		{
 			name: "tool exec end with error",
-			in:   saigetypes.ToolExecEndDelta{ToolCallID: "call_4", Result: "failed", Error: "exit 1"},
+			in:   sdktypes.ToolExecEndDelta{ToolCallID: "call_4", Result: "failed", Error: "exit 1"},
 			kind: event.TypeToolDone,
 			want: `{"id":"call_4","result":"failed","error":"exit 1"}`,
 		},
 		{
 			name: "nested tool delta unwraps to its inner kind",
-			in:   saigetypes.ToolExecDelta{ToolCallID: "call_5", Inner: saigetypes.PartDelta{Text: "from a sub-agent"}},
+			in:   sdktypes.ToolExecDelta{ToolCallID: "call_5", Inner: sdktypes.PartDelta{Text: "from a sub-agent"}},
 			kind: event.TypeText,
 			want: `{"text":"from a sub-agent","parent":["call_5"]}`,
 		},
 		{
 			name: "a tool's citation",
-			in: saigetypes.CitationDelta{ToolCallID: "call_6", Citation: saigetypes.Citation{
-				Ordinal: 2, Kind: saigetypes.CitationWeb, URI: "https://example.test/a", Title: "A",
+			in: sdktypes.CitationDelta{ToolCallID: "call_6", Citation: sdktypes.Citation{
+				Ordinal: 2, Kind: sdktypes.CitationWeb, URI: "https://example.test/a", Title: "A",
 				Quote: " quoted ", Start: -1, End: -1, Producer: "web_search", Meta: map[string]any{"rank": 1},
 			}},
 			kind: event.TypeCitation,
@@ -80,11 +80,11 @@ func TestEveryMappedDeltaBecomesItsKind(t *testing.T) {
 			// The arguments, the markers' metadata and the interrupt's
 			// payload stay out: none of them went through ToolArguments.
 			name: "a tool call waiting for a decision",
-			in: saigetypes.MarkerDelta{
+			in: sdktypes.MarkerDelta{
 				ToolCallID: "call_7", ToolName: "deploy", Arguments: map[string]any{"env": "prod"},
-				Markers: []saigetypes.Marker{{Kind: "human_approval", Message: "Deploys need sign-off", Meta: map[string]any{"team": "ops"}}},
-				Interrupt: &saigetypes.Interrupt{
-					ID: "approval/call_7", Kind: saigetypes.InterruptApproval, Payload: json.RawMessage(`{"env":"prod"}`),
+				Markers: []sdktypes.Marker{{Kind: "human_approval", Message: "Deploys need sign-off", Meta: map[string]any{"team": "ops"}}},
+				Interrupt: &sdktypes.Interrupt{
+					ID: "approval/call_7", Kind: sdktypes.InterruptApproval, Payload: json.RawMessage(`{"env":"prod"}`),
 					ExpiresAt: time.Date(2026, 11, 8, 12, 0, 0, 0, time.UTC),
 				},
 			},
@@ -117,10 +117,10 @@ func TestToolDoneReportsItsOwnName(t *testing.T) {
 	t.Parallel()
 
 	tr := native.NewTranslator()
-	tr.Delta(saigetypes.ToolExecStartDelta{ToolCallID: "a", Name: "read"})
-	tr.Delta(saigetypes.ToolExecStartDelta{ToolCallID: "b", Name: "write"})
+	tr.Delta(sdktypes.ToolExecStartDelta{ToolCallID: "a", Name: "read"})
+	tr.Delta(sdktypes.ToolExecStartDelta{ToolCallID: "b", Name: "write"})
 
-	for _, end := range []saigetypes.ToolExecEndDelta{
+	for _, end := range []sdktypes.ToolExecEndDelta{
 		{ToolCallID: "b", Name: "write"},
 		{ToolCallID: "a", Name: "read"},
 	} {
@@ -144,20 +144,20 @@ func TestToolDoneReportsItsOwnName(t *testing.T) {
 func TestFramingAndTelemetryDeltasProduceNoEvents(t *testing.T) {
 	t.Parallel()
 
-	dropped := []saigetypes.Delta{
-		saigetypes.PartStart{Kind: saigetypes.KindText},
-		saigetypes.PartEnd{Part: saigetypes.Text("hi")},
-		saigetypes.PartStart{Kind: saigetypes.KindThinking},
-		saigetypes.PartDelta{Signature: "sig"},
-		saigetypes.PartDelta{Args: `{"path":`},
-		saigetypes.PartEnd{Part: saigetypes.ToolCallPart{ID: "call_1", Name: "grep", Arguments: map[string]any{"path": "."}}},
-		saigetypes.UsageDelta{PromptTokens: 10, CompletionTokens: 3, Latency: time.Second},
-		saigetypes.HandoffDelta{From: "a", To: "b"},
-		saigetypes.FeedbackDelta{TargetNodeID: "n1"},
-		saigetypes.DoneDelta{},
-		saigetypes.ErrorDelta{},
-		saigetypes.CitationDelta{Citation: saigetypes.Citation{Ordinal: 1}}, // no source and no quote: nothing to show
-		saigetypes.PartDelta{}, // empty fragment: nothing to render
+	dropped := []sdktypes.Delta{
+		sdktypes.PartStart{Kind: sdktypes.KindText},
+		sdktypes.PartEnd{Part: sdktypes.Text("hi")},
+		sdktypes.PartStart{Kind: sdktypes.KindThinking},
+		sdktypes.PartDelta{Signature: "sig"},
+		sdktypes.PartDelta{Args: `{"path":`},
+		sdktypes.PartEnd{Part: sdktypes.ToolCallPart{ID: "call_1", Name: "grep", Arguments: map[string]any{"path": "."}}},
+		sdktypes.UsageDelta{PromptTokens: 10, CompletionTokens: 3, Latency: time.Second},
+		sdktypes.HandoffDelta{From: "a", To: "b"},
+		sdktypes.FeedbackDelta{TargetNodeID: "n1"},
+		sdktypes.DoneDelta{},
+		sdktypes.ErrorDelta{},
+		sdktypes.CitationDelta{Citation: sdktypes.Citation{Ordinal: 1}}, // no source and no quote: nothing to show
+		sdktypes.PartDelta{}, // empty fragment: nothing to render
 	}
 	tr := native.NewTranslator()
 	for _, d := range dropped {
@@ -186,21 +186,21 @@ func parentOf(t *testing.T, b event.Body) []string {
 func TestNestedDeltasCarryTheCallPathTheyCameThrough(t *testing.T) {
 	t.Parallel()
 
-	deltas := []saigetypes.Delta{
-		saigetypes.PartDelta{Text: "words"},
-		saigetypes.PartDelta{Thinking: "thoughts"},
-		saigetypes.PartStart{Kind: saigetypes.KindToolCall, ID: "c9", Name: "grep"},
-		saigetypes.ToolExecStartDelta{ToolCallID: "c9", Name: "grep"},
-		saigetypes.ToolExecEndDelta{ToolCallID: "c9", Name: "grep", Result: "ok"},
-		saigetypes.CitationDelta{ToolCallID: "c9", Citation: saigetypes.Citation{Ordinal: 1, URI: "https://example.test/x"}},
-		saigetypes.MarkerDelta{ToolCallID: "c9", ToolName: "grep"},
+	deltas := []sdktypes.Delta{
+		sdktypes.PartDelta{Text: "words"},
+		sdktypes.PartDelta{Thinking: "thoughts"},
+		sdktypes.PartStart{Kind: sdktypes.KindToolCall, ID: "c9", Name: "grep"},
+		sdktypes.ToolExecStartDelta{ToolCallID: "c9", Name: "grep"},
+		sdktypes.ToolExecEndDelta{ToolCallID: "c9", Name: "grep", Result: "ok"},
+		sdktypes.CitationDelta{ToolCallID: "c9", Citation: sdktypes.Citation{Ordinal: 1, URI: "https://example.test/x"}},
+		sdktypes.MarkerDelta{ToolCallID: "c9", ToolName: "grep"},
 	}
 	for _, path := range [][]string{nil, {"a"}, {"a", "b"}} {
 		tr := native.NewTranslator()
 		for _, d := range deltas {
 			in := d
 			for i := len(path) - 1; i >= 0; i-- {
-				in = saigetypes.ToolExecDelta{ToolCallID: path[i], Inner: in}
+				in = sdktypes.ToolExecDelta{ToolCallID: path[i], Inner: in}
 			}
 			b, ok := tr.Delta(in)
 			if !ok {
@@ -222,23 +222,23 @@ func TestArgumentsAreKeptPerAgentTwoLevelsDown(t *testing.T) {
 	t.Parallel()
 
 	tr := native.NewTranslator()
-	under := func(path []string, d saigetypes.Delta) saigetypes.Delta {
+	under := func(path []string, d sdktypes.Delta) sdktypes.Delta {
 		for i := len(path) - 1; i >= 0; i-- {
-			d = saigetypes.ToolExecDelta{ToolCallID: path[i], Inner: d}
+			d = sdktypes.ToolExecDelta{ToolCallID: path[i], Inner: d}
 		}
 		return d
 	}
 	paths := [][]string{nil, {"c1"}, {"c1", "c1"}}
 	for _, path := range paths {
 		who := strings.Repeat("child ", len(path)) + "asked"
-		tr.Delta(under(path, saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c1", Name: "grep"}))
-		tr.Delta(under(path, saigetypes.PartEnd{Index: 0, Part: saigetypes.ToolCallPart{ID: "c1", Name: "grep", Arguments: map[string]any{"who": who}}}))
+		tr.Delta(under(path, sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c1", Name: "grep"}))
+		tr.Delta(under(path, sdktypes.PartEnd{Index: 0, Part: sdktypes.ToolCallPart{ID: "c1", Name: "grep", Arguments: map[string]any{"who": who}}}))
 		tr.Ran("c1", "grep", map[string]any{"who": strings.Repeat("child ", len(path)) + "ran"}, path...)
 	}
 	// Finish them innermost first, as a delegation does.
 	for i := len(paths) - 1; i >= 0; i-- {
 		path := paths[i]
-		c, _ := tr.Delta(under(path, saigetypes.ToolExecStartDelta{ToolCallID: "c1", Name: "grep"}))
+		c, _ := tr.Delta(under(path, sdktypes.ToolExecStartDelta{ToolCallID: "c1", Name: "grep"}))
 		call := decodeCall(t, c)
 		if want := `{"who":"` + strings.Repeat("child ", len(path)) + `asked"}`; string(call.Arguments) != want {
 			t.Errorf("executing call at %v carries %s, want %s", path, call.Arguments, want)
@@ -246,7 +246,7 @@ func TestArgumentsAreKeptPerAgentTwoLevelsDown(t *testing.T) {
 		if !slices.Equal(call.Parent, path) {
 			t.Errorf("executing call at %v has parent %v", path, call.Parent)
 		}
-		c, _ = tr.Delta(under(path, saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "grep"}))
+		c, _ = tr.Delta(under(path, sdktypes.ToolExecEndDelta{ToolCallID: "c1", Name: "grep"}))
 		done := decodeDone(t, c)
 		if want := `{"who":"` + strings.Repeat("child ", len(path)) + `ran"}`; string(done.Arguments) != want {
 			t.Errorf("done at %v carries %s, want %s", path, done.Arguments, want)
@@ -263,20 +263,20 @@ func TestArgumentsAreKeptPerAgentTwoLevelsDown(t *testing.T) {
 func TestACitationIsPublishedOncePerAgentMarkerAndSource(t *testing.T) {
 	t.Parallel()
 
-	cite := func(call string, ordinal int, uri string) saigetypes.CitationDelta {
-		return saigetypes.CitationDelta{ToolCallID: call, Citation: saigetypes.Citation{Ordinal: ordinal, URI: uri, Title: "Runbook"}}
+	cite := func(call string, ordinal int, uri string) sdktypes.CitationDelta {
+		return sdktypes.CitationDelta{ToolCallID: call, Citation: sdktypes.Citation{Ordinal: ordinal, URI: uri, Title: "Runbook"}}
 	}
 	tests := []struct {
 		name string
-		in   saigetypes.Delta
+		in   sdktypes.Delta
 		want bool
 	}{
 		{"first citation of the source", cite("c1", 1, "https://example.test/runbook"), true},
 		{"another call, same marker and source", cite("c2", 1, "https://EXAMPLE.test/runbook"), false},
 		{"same source under another marker", cite("c2", 3, "https://example.test/runbook"), true},
 		{"same marker for another source", cite("c2", 1, "https://example.test/other"), true},
-		{"a nested agent's own numbering", saigetypes.ToolExecDelta{ToolCallID: "c1", Inner: cite("c1", 1, "https://example.test/runbook")}, true},
-		{"the nested agent repeating itself", saigetypes.ToolExecDelta{ToolCallID: "c1", Inner: cite("c4", 1, "https://example.test/runbook")}, false},
+		{"a nested agent's own numbering", sdktypes.ToolExecDelta{ToolCallID: "c1", Inner: cite("c1", 1, "https://example.test/runbook")}, true},
+		{"the nested agent repeating itself", sdktypes.ToolExecDelta{ToolCallID: "c1", Inner: cite("c4", 1, "https://example.test/runbook")}, false},
 	}
 	tr := native.NewTranslator()
 	for _, tc := range tests {
@@ -290,7 +290,7 @@ func TestACitationIsPublishedOncePerAgentMarkerAndSource(t *testing.T) {
 	}
 }
 
-// saige forwards a nested agent's marker without wrapping it, naming the call
+// humagen forwards a nested agent's marker without wrapping it, naming the call
 // by the ids below the turn's agent joined with "/". It is published under
 // those calls, like the rest of that agent's work, and names the call by the
 // id its tool call events use.
@@ -299,13 +299,13 @@ func TestANestedAgentsMarkerIsPlacedUnderItsCalls(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		in     saigetypes.Delta
+		in     sdktypes.Delta
 		id     string
 		parent []string
 	}{
-		{"the turn's own call", saigetypes.MarkerDelta{ToolCallID: "c1", ToolName: "deploy"}, "c1", nil},
-		{"forwarded from two levels down", saigetypes.MarkerDelta{ToolCallID: "a/b/c1", ToolName: "deploy"}, "c1", []string{"a", "b"}},
-		{"forwarded inside a wrapped stream", saigetypes.ToolExecDelta{ToolCallID: "a", Inner: saigetypes.MarkerDelta{ToolCallID: "b/c1", ToolName: "deploy"}}, "c1", []string{"a", "b"}},
+		{"the turn's own call", sdktypes.MarkerDelta{ToolCallID: "c1", ToolName: "deploy"}, "c1", nil},
+		{"forwarded from two levels down", sdktypes.MarkerDelta{ToolCallID: "a/b/c1", ToolName: "deploy"}, "c1", []string{"a", "b"}},
+		{"forwarded inside a wrapped stream", sdktypes.ToolExecDelta{ToolCallID: "a", Inner: sdktypes.MarkerDelta{ToolCallID: "b/c1", ToolName: "deploy"}}, "c1", []string{"a", "b"}},
 	}
 	for _, tc := range tests {
 		b, ok := native.NewTranslator().Delta(tc.in)

@@ -9,7 +9,7 @@ Combines three packages: agent (streaming AI agent loop over messages of typed p
 - [README](README.md): Overview, requirements, installation, quick start (CLI, smallest agent, typed tool, structured output, dials, RAG on Postgres), concepts
 - [docs/README.md](docs/README.md): Run a tool call with a local test model
 - [docs/guide-index.md](docs/guide-index.md): Index of every guide
-- [docs/architecture/concepts.md](docs/architecture/concepts.md): How the pieces fit; vendors, runtimes, serving APIs, models and saige adapters
+- [docs/architecture/concepts.md](docs/architecture/concepts.md): How the pieces fit; vendors, runtimes, serving APIs, models and humagen adapters
 - [agent/README.md](agent/README.md): Agent framework: adapters, deltas, tools, sub-agents, markers, conversation tree, RLHF feedback, testing
 - [rag/knowledge/README.md](rag/knowledge/README.md): Knowledge graph SDK: graph interface, hybrid search, deduplication, PostgreSQL backend
 - [rag/README.md](rag/README.md): RAG pipelines: data model, chunking, retrieval, reranking, HyDE, metrics, tool bindings
@@ -20,7 +20,7 @@ Combines three packages: agent (streaming AI agent loop over messages of typed p
 - [docs/guides/dials.md](docs/guides/dials.md): Model-neutral dials: creativity, reasoning depth, max output, tools, seed and cache compiled per model, policy, precedence, reports, scenarios
 - [docs/guides/parts.md](docs/guides/parts.md): Parts: message parts, sources, part deltas, wire versions, sending each modality
 - [docs/guides/modality-conversion.md](docs/guides/modality-conversion.md): Modality conversion policy: media a model cannot take is rejected by default or converted, transcribed, described, extracted or omitted per attempt; scopes, router and fallback planning, memoization, durable steps, budget, reports
-- [docs/architecture/tool-calling.md](docs/architecture/tool-calling.md): Tool calling: lifecycle, client vs server tools, parallel vs sequential execution, model-side vs saige-side parallelism, tool choice and vendor limits, where each knob lives
+- [docs/architecture/tool-calling.md](docs/architecture/tool-calling.md): Tool calling: lifecycle, client vs server tools, parallel vs sequential execution, model-side vs humagen-side parallelism, tool choice and vendor limits, where each knob lives
 - [docs/guides/delegation.md](docs/guides/delegation.md): Handoffs vs subagents (delegate, spawn): context in, data out, transcripts, size limits, iteration budgets and wrap-up, private scratch, passing tasks and results by reference
 - [docs/guides/func-tools.md](docs/guides/func-tools.md): Typed function tools: agent.Func, RunContext, schema-hash versions, agent.AIFunc
 - [docs/guides/harness-tools.md](docs/guides/harness-tools.md): Harness toolset: read_file, list_dir, glob, grep, write_file, edit_file, execute_code, fetch_url, scratch tools; sandboxes, approvals, spill, CLI --tools

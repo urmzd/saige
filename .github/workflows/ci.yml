@@ -71,7 +71,7 @@ jobs:
           go-version-file: go.mod
       - run: go test -race -count=1 ./...
 
-  # Postgres-backed tests skip unless SAIGE_TEST_POSTGRES_DSN is set. This job
+  # Postgres-backed tests skip unless HUMAGEN_TEST_POSTGRES_DSN is set. This job
   # provides a pgvector database so they run on every pull request. Tests that
   # also need Ollama still skip here; run them with `just test-integration`.
   # Packages run one at a time (-p 1) because their tests truncate the same
@@ -92,7 +92,7 @@ jobs:
           --health-timeout 3s
           --health-retries 15
     env:
-      SAIGE_TEST_POSTGRES_DSN: postgres://postgres:test@localhost:5432/postgres?sslmode=disable
+      HUMAGEN_TEST_POSTGRES_DSN: postgres://postgres:test@localhost:5432/postgres?sslmode=disable
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7

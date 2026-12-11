@@ -1,17 +1,17 @@
 ---
 name: verify
-description: Verify changes to the saige repo at the public package boundary with a real provider. Use only when working inside the saige repository; never for other projects.
+description: Verify changes to the humagen repo at the public package boundary with a real provider. Use only when working inside the humagen repository; never for other projects.
 ---
 
-# Verifying SAIGE changes
+# Verifying HUMAGEN SDK changes
 
-SAIGE is a library: the surface is the public API (`github.com/urmzd/humagen-sdk/agent`,
+HUMAGEN SDK is a library: the surface is the public API (`github.com/urmzd/humagen-sdk/agent`,
 `.../agent/tree`, `.../agent/types`, `.../agent/provider/*`). Verify by writing a
 small consumer program in the scratchpad, not by running tests.
 
 ## Scope
 
-This skill lives in the saige repo and applies only there. Use cloud providers only. Never start, load or call a local Ollama server (`localhost:11434`): it pins a 12+ GB model in RAM and forces the machine into swap.
+This skill lives in the humagen repo and applies only there. Use cloud providers only. Never start, load or call a local Ollama server (`localhost:11434`): it pins a 12+ GB model in RAM and forces the machine into swap.
 
 ## Recipe
 

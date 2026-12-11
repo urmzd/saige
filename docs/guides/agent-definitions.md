@@ -18,7 +18,7 @@ Loading a definition never connects to a server, reads a credential or runs a to
 <!-- fsrc src="../../examples/agents/assistant.agent.md" fence="markdown" -->
 ```markdown
 ---
-apiVersion: saige/v1
+apiVersion: humagen/v1
 name: assistant
 version: 1.0.0
 description: A concise assistant that reads files in the workspace to answer questions.
@@ -52,7 +52,7 @@ A definition with a sub-agent and approval rules:
 <!-- fsrc src="../../examples/agents/repo-steward.agent.md" fence="markdown" -->
 ```markdown
 ---
-apiVersion: saige/v1
+apiVersion: humagen/v1
 name: repo-steward
 version: 1.2.0
 description: Answers questions about a repository's state, running read-only git commands and delegating file reading to the assistant.
@@ -103,7 +103,7 @@ The digest is `sha256:` over the file with line endings normalized, so a checkou
 
 | Field | Meaning |
 | --- | --- |
-| `apiVersion` | Required. `saige/v1`; any other value is rejected |
+| `apiVersion` | Required. `humagen/v1`; any other value is rejected |
 | `name` | Required. Lowercase letters, digits and hyphens, starting with a letter, at most 48 characters. Also the agent's name at run time |
 | `version` | Required. A semantic version such as `1.4.0` |
 | `description` | What the agent is for. A parent sees it in the sub-agent's tool, and `discover` searches it |
@@ -169,7 +169,7 @@ Rules use the permission syntax of Claude Code. A rule is a tool name, optionall
 | `deploy(branch:fix/*)` | Calls whose `branch` argument starts with `fix/` |
 | `deploy(dir:/srv/app/**)` | Calls whose `dir` argument is a path at or below `/srv/app` |
 
-The Claude Code names `Bash`, `Read`, `Write`, `Edit`, `Glob`, `Grep`, `LS` and `WebFetch` name saige's `bash` and `execute_code`, `read_file`, `write_file`, `edit_file`, `glob`, `grep`, `list_dir` and `fetch_url`.
+The Claude Code names `Bash`, `Read`, `Write`, `Edit`, `Glob`, `Grep`, `LS` and `WebFetch` name humagen's `bash` and `execute_code`, `read_file`, `write_file`, `edit_file`, `glob`, `grep`, `list_dir` and `fetch_url`.
 
 Any other tool, including a registry or MCP tool, takes a `field:pattern` specifier that is matched against one argument. The pattern is an exact value (`3` and `true` match a number and a boolean), a text prefix ending in `*`, or a path prefix ending in `/**`. Dots in the field step into nested objects, as in `deploy(target.env:staging)`, and a call without the argument never matches. Use the `/**` form for paths: it cleans the value first, so `/srv/app/../etc` does not match `/srv/app/**`, where a `*` prefix compares the text as written.
 
@@ -256,17 +256,17 @@ Everything a definition names by reference must be in the `Env`. A missing prese
 
 ## Harness profiles
 
-A profile binds one or more agent definitions to explicit entry points and a shared execution environment. Save each profile as `<profile>.saige.yml`. The filename supplies its name. An explicit `name` must match it.
+A profile binds one or more agent definitions to explicit entry points and a shared execution environment. Save each profile as `<profile>.humagen.yml`. The filename supplies its name. An explicit `name` must match it.
 
 ```bash
-humagen profile validate --agents-dir examples/agents examples/agents/review.saige.yml
-humagen profile run --agents-dir examples/agents examples/agents/review.saige.yml review "Describe the agent definitions here"
+humagen profile validate --agents-dir examples/agents examples/agents/review.humagen.yml
+humagen profile run --agents-dir examples/agents examples/agents/review.humagen.yml review "Describe the agent definitions here"
 ```
 
 ![Terminal output from validating the review profile](../assets/profile-validate-after.png)
 
 ```yaml
-apiVersion: saige/v1alpha1
+apiVersion: humagen/v1alpha1
 kind: HarnessProfile
 version: 0.1.0
 entrypoints:
@@ -289,7 +289,7 @@ Select the entry point by name when running a profile. Omit `links` for a single
 
 ## CLI
 
-Directories are searched lowest precedence first: `~/.config/saige/agents`, the project's `.saige/agents` (untrusted unless `SAIGE_TRUST_PROJECT_AGENTS=1`, or named with `--agents-dir`), then each `--agents-dir`.
+Directories are searched lowest precedence first: `~/.config/humagen/agents`, the project's `.humagen/agents` (untrusted unless `HUMAGEN_TRUST_PROJECT_AGENTS=1`, or named with `--agents-dir`), then each `--agents-dir`.
 
 ```bash
 humagen agent list                                  # every definition, highest version first

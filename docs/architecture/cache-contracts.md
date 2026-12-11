@@ -104,7 +104,7 @@ responses, err := notify.NewCache(ctx, notify.CacheConfig[cache.CachedResponse]{
     Local:    memcache.New[cache.CachedResponse](),
     Shared:   cache.BytesCache(store),
     Notifier: n,
-    Channel:  "saige.cache.response",
+    Channel:  "humagen.cache.response",
     LocalTTL: time.Minute,
 })
 // cache.Config{Cache: responses, ...}

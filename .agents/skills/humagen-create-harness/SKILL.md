@@ -1,25 +1,25 @@
 ---
-name: saige-create-harness
-description: Build or change a Saige harness profile and its versioned agents from a task brief, repository workflow, or written specification. Use when defining entry points, tools, delegation, or execution policy.
+name: humagen-create-harness
+description: Build or change a Humagen SDK harness profile and its versioned agents from a task brief, repository workflow, or written specification. Use when defining entry points, tools, delegation, or execution policy.
 ---
 
-# Create a Saige harness
+# Create a Humagen SDK harness
 
-Build a runnable `<name>.saige.yml` and the `*.agent.md` files it needs. Reuse existing definitions when their behavior fits the request. When the request names a reference harness to reproduce, follow the `saige-mimic-harness` instructions to derive the behavior first.
+Build a runnable `<name>.humagen.yml` and the `*.agent.md` files it needs. Reuse existing definitions when their behavior fits the request. When the request names a reference harness to reproduce, follow the `humagen-mimic-harness` instructions to derive the behavior first.
 
 ## Define the behavior
 
 1. Identify each entry point, its input and output, and the workspace it needs.
 2. List the tools, allowed side effects, and approval rules for each agent.
 3. Add a delegation link only when a separate agent needs its own task or context. Define what the caller passes and what it expects back.
-4. Choose the model, iteration limit, and any budgets or guardrails that the task needs. Use the project's model configuration or a model known to the installed Saige catalog.
+4. Choose the model, iteration limit, and any budgets or guardrails that the task needs. Use the project's model configuration or a model known to the installed Humagen SDK catalog.
 
 ## Write the files
 
 Use this profile shape for a single entry point. The profile name defaults to the filename stem.
 
 ```yaml
-apiVersion: saige/v1alpha1
+apiVersion: humagen/v1alpha1
 kind: HarnessProfile
 version: 0.1.0
 entrypoints:
@@ -35,7 +35,7 @@ Pair it with an agent definition such as `agents/reviewer.agent.md`. Use the mod
 
 ```markdown
 ---
-apiVersion: saige/v1
+apiVersion: humagen/v1
 name: reviewer
 version: 1.0.0
 model: anthropic/claude-haiku-5-5
@@ -63,8 +63,8 @@ Run these commands from the project root. Substitute the actual paths, entry poi
 
 ```bash
 humagen agent validate ./agents
-humagen profile validate ./review.saige.yml --agents-dir ./agents --format json
-humagen profile run ./review.saige.yml review --agents-dir ./agents --trace "Review the fixture" 2>review.trace.jsonl
+humagen profile validate ./review.humagen.yml --agents-dir ./agents --format json
+humagen profile run ./review.humagen.yml review --agents-dir ./agents --trace "Review the fixture" 2>review.trace.jsonl
 ```
 
 Check that validation resolves the intended versions and links. For the smoke run, use fixture data and check the output, relevant tool results, and workspace effects against the brief. Check a denied or unavailable action when it matters to the workflow. Record the resolved profile digest and what each case proved. Use the installed CLI's help if it lacks a command.

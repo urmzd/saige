@@ -3,14 +3,14 @@ package runtime
 import (
 	"testing"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/journal"
 	turnrt "github.com/urmzd/humagen-sdk/orchestration/turn"
 )
 
 func TestAnUnverifiedTwinHasUnknownProvenance(t *testing.T) {
-	d, err := journal.EncodeDelta(journal.Nest([]string{"outer", "inner"}, saigetypes.PartDelta{Text: "same"}))
+	d, err := journal.EncodeDelta(journal.Nest([]string{"outer", "inner"}, sdktypes.PartDelta{Text: "same"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +35,7 @@ func TestAnUnverifiedTwinHasUnknownProvenance(t *testing.T) {
 }
 
 func TestAMixedPayloadHasUnknownTextProvenance(t *testing.T) {
-	d, err := journal.EncodeDelta(saigetypes.PartDelta{Text: "same", Thinking: "different payload"})
+	d, err := journal.EncodeDelta(sdktypes.PartDelta{Text: "same", Thinking: "different payload"})
 	if err != nil {
 		t.Fatal(err)
 	}

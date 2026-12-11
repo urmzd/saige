@@ -31,7 +31,7 @@ type Config struct {
 	TracerProvider trace.TracerProvider
 	// MeterProvider to use. If nil, the global provider is used.
 	MeterProvider metric.MeterProvider
-	// ServiceName names the tracer and meter. Defaults to "saige".
+	// ServiceName names the tracer and meter. Defaults to "humagen".
 	ServiceName string
 	// Redactor, when set, rewrites every error message before it is written
 	// to a span. Store and provider errors can embed document text.
@@ -56,7 +56,7 @@ var _ ragtypes.Observer = (*Observer)(nil)
 func NewObserver(cfg Config) (*Observer, error) {
 	name := cfg.ServiceName
 	if name == "" {
-		name = "saige"
+		name = "humagen"
 	}
 	tp := cfg.TracerProvider
 	if tp == nil {

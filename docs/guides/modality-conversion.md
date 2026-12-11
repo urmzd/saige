@@ -1,6 +1,6 @@
 # Modality conversion
 
-A model takes some media natively and not others: claude-haiku-5-5 reads images and PDFs but not audio, gpt-6-luna on Chat Completions reads images but not documents, and a local model may read text only. When a request holds a part the serving model cannot take, saige never drops it or sends a placeholder. Each attempt is planned against the offering that serves it, and every part is sent natively, converted by an action you permitted, or the request is rejected.
+A model takes some media natively and not others: claude-haiku-5-5 reads images and PDFs but not audio, gpt-6-luna on Chat Completions reads images but not documents, and a local model may read text only. When a request holds a part the serving model cannot take, humagen never drops it or sends a placeholder. Each attempt is planned against the offering that serves it, and every part is sent natively, converted by an action you permitted, or the request is rejected.
 
 **Reject is the default.** A part is converted only when the modality dial names the action, the same way a contractual dial is loosened only by naming it (D-45).
 
@@ -95,9 +95,9 @@ The catalog permits actions; converters that call a model are configured in code
 
 ## Where it runs
 
-1. **Before compaction**, the agent resolves sources. A part whose only bytes are a `saige-artifact://` reference, as a stored conversation reads back, gets them from the agent's workspace or a `Resolvers["saige-artifact"]` resolver; a reference neither holds, or whose bytes do not match its digest, marks the part unavailable. A part without bytes whose URI scheme has a `Resolver` is fetched, and bytes get a digest. A part is never replaced. A resolver error marks the source unavailable, and planning rejects it (`types.ErrMediaUnavailable`) or omits it, when permitted. A URI with no resolver, such as `gs://` or `https://`, is left for the endpoint to fetch when it can.
+1. **Before compaction**, the agent resolves sources. A part whose only bytes are a `humagen-artifact://` reference, as a stored conversation reads back, gets them from the agent's workspace or a `Resolvers["humagen-artifact"]` resolver; a reference neither holds, or whose bytes do not match its digest, marks the part unavailable. A part without bytes whose URI scheme has a `Resolver` is fetched, and bytes get a digest. A part is never replaced. A resolver error marks the source unavailable, and planning rejects it (`types.ErrMediaUnavailable`) or omits it, when permitted. A URI with no resolver, such as `gs://` or `https://`, is left for the endpoint to fetch when it can.
 
-   Parts that come from an untrusted client should pass `types.CheckClientSource` (or `types.CheckClientParts`) where they enter the host, before any of this: a client may send inline bytes, an `https` URL or a `saige-artifact://` digest reference, and anything else, `http` included, is refused with `types.ErrUntrustedLocator` (D-47). `humagen serve` and `humagen acp` apply it.
+   Parts that come from an untrusted client should pass `types.CheckClientSource` (or `types.CheckClientParts`) where they enter the host, before any of this: a client may send inline bytes, an `https` URL or a `humagen-artifact://` digest reference, and anything else, `http` included, is refused with `types.ErrUntrustedLocator` (D-47). `humagen serve` and `humagen acp` apply it.
 2. **Per attempt**, the conversion decorator (`convert.Provider`) plans the request against the offering of the adapter it wraps, runs the planned conversions on a copy of the messages, and sends the copy. `provider.Build` wraps every adapter with it, so router members and fallback members built from a preset have it, and the agent wraps a bare provider it is given. The modality dial is spent here and removed from the request options, so an adapter that takes no options still works with it.
 3. **In a router**, each member is planned while candidates are filtered. A member whose plan rejects leaves the request with that reason; a member whose plan converts stays. Failover to a member with other modalities plans again for that member: a vision member sends the image, and a text-only member behind it sends the description.
 4. **In a fallback chain**, a member that rejects the request's parts never sent it, so the chain moves on.
@@ -133,7 +133,7 @@ Converters that call a model (`convert.Priced`) are charged to the run's budget.
 | `types.RouteDelta.Conversions` | The plan of a router attempt, when it converts anything. |
 | `types.ConversionDelta` | The executed report of an attempt, emitted before its output, with the router profile. It is kept on failover, because its cost is real. |
 | `types.RoutePart.Conversions` | The serving attempt's executed report, saved with the turn. |
-| Traces (`agent/otel`) | A `saige.conversion` span event per report, and `saige.conversion.offering`, `saige.conversion.hash` and `saige.conversion.decisions` on the span for the serving attempt. |
+| Traces (`agent/otel`) | A `humagen.conversion` span event per report, and `humagen.conversion.offering`, `humagen.conversion.hash` and `humagen.conversion.decisions` on the span for the serving attempt. |
 
 A report lists a `types.ConversionDecision` per part: its path, kind, media type, digest, the decision, the converter (`via`), references to the produced parts, whether it was a cache hit, its cost, the reason the part was not native, and the dial scope that permitted the action. `Hash` identifies the view: the same decisions hash the same whether or not they were served from the cache.
 

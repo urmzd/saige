@@ -1,4 +1,4 @@
-// Package isolate is the isolation.Leaser over sandbox's pkg/isolate: a
+// Package isolate is the isolation.Leaser over sandbox/isolate: a
 // Pool of instances started by a sandbox Driver (docker with runsc or
 // runc, or local). It converts values and nothing more; what an instance
 // is, how it is confined and how instances are kept warm are sandbox's.

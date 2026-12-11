@@ -157,7 +157,7 @@ It returns a schema that accepts the same arguments as the input, or an error.
 Two keywords are read more loosely than JSON Schema 2020-12 reads them:
 
 - `additionalProperties: false` is read as `true`, so the model may send a key the server then rejects. zod writes it on every object.
-- `"nullable": true` allows null, as OpenAPI 3.0 and saige's own `PropertyDef` encoding read it. JSON Schema ignores the keyword.
+- `"nullable": true` allows null, as OpenAPI 3.0 and humagen's own `PropertyDef` encoding read it. JSON Schema ignores the keyword.
 
 Everything else is refused, for example:
 

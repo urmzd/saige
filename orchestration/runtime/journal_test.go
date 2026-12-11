@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/durable"
 	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 	"github.com/urmzd/humagen-sdk/sandbox/controlplane"
@@ -48,18 +48,18 @@ func (p *numbered) Retrieve(_ context.Context, _ string) (*ragtypes.AssembledCon
 
 // grounded is a turn runtime whose agent retrieves from knowledge and answers
 // with model.
-type grounded func(t *testing.T, sp *specs, knowledge *numbered, model saigetypes.Provider) turnrt.Runtime
+type grounded func(t *testing.T, sp *specs, knowledge *numbered, model sdktypes.Provider) turnrt.Runtime
 
-func nativeGrounded(_ *testing.T, _ *specs, knowledge *numbered, model saigetypes.Provider) turnrt.Runtime {
+func nativeGrounded(_ *testing.T, _ *specs, knowledge *numbered, model sdktypes.Provider) turnrt.Runtime {
 	return &native.Runtime{
 		Options: []native.Option{
-			native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return model, nil }),
+			native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return model, nil }),
 		},
 		Knowledge: func(string, []string) native.Retriever { return knowledge },
 	}
 }
 
-func sandboxGrounded(t *testing.T, sp *specs, knowledge *numbered, model saigetypes.Provider) turnrt.Runtime {
+func sandboxGrounded(t *testing.T, sp *specs, knowledge *numbered, model sdktypes.Provider) turnrt.Runtime {
 	t.Helper()
 	ws, err := workspace.NewLocal(t.TempDir())
 	if err != nil {
@@ -69,7 +69,7 @@ func sandboxGrounded(t *testing.T, sp *specs, knowledge *numbered, model saigety
 	plane := controlplane.NewMemory(inproc.NewFactory(tools, ws), metrics.Nop())
 	s, err := runtime.NewSandbox(plane, tools, sp,
 		runtime.WithAgentOptions(
-			native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return model, nil }),
+			native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return model, nil }),
 		),
 		runtime.WithKnowledge(func(string, []string) native.Retriever { return knowledge }),
 	)
@@ -96,7 +96,7 @@ func TestTheJournalKeepsTheRequestAsAskedAndEachTurnRetrievesItsOwnPassages(t *t
 				s.Sources = append(s.Sources, native.Source{Name: "runbook", URI: "kb://runbook"})
 			})
 			knowledge := &numbered{}
-			model := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+			model := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 				agenttest.TextResponse("Deploys run on merge."),
 				agenttest.TextResponse("Rollbacks are manual."),
 			}}

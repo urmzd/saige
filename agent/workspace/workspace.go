@@ -4,7 +4,7 @@
 // Content is addressed by its SHA-256 digest, so writing the same bytes twice
 // yields the same Ref and a replayed durable step writes nothing new. Each
 // artifact also has a name; writing a name again points it at the new
-// content. Refs render as saige-artifact://<digest> URIs, which a model can
+// content. Refs render as humagen-artifact://<digest> URIs, which a model can
 // pass back to scratch_read.
 //
 // Two backends ship: Memory for tests and short-lived runs, and Dir, which
@@ -25,7 +25,11 @@ import (
 )
 
 // URIScheme is the scheme of artifact URIs.
-const URIScheme = "saige-artifact"
+const URIScheme = "humagen-artifact"
+
+// LegacyURIScheme is the scheme of artifact URIs written before the Humagen
+// rename. ParseRef accepts it. Nothing writes it.
+const LegacyURIScheme = "saige-artifact"
 
 var (
 	// ErrReadOnly is returned by writes through a read-only view.
@@ -47,16 +51,20 @@ type Ref struct {
 	Created time.Time         `json:"created"`
 }
 
-// URI returns the artifact's saige-artifact:// URI.
+// URI returns the artifact's humagen-artifact:// URI.
 func (r Ref) URI() string { return URIScheme + "://" + r.ID }
 
-// ParseRef accepts a saige-artifact:// URI, a bare digest, or a name.
+// ParseRef accepts a humagen-artifact:// URI (or the legacy saige-artifact://), a bare digest, or a name.
 func ParseRef(s string) (Ref, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
 		return Ref{}, ErrInvalidRef
 	}
-	if rest, ok := strings.CutPrefix(s, URIScheme+"://"); ok {
+	rest, ok := strings.CutPrefix(s, URIScheme+"://")
+	if !ok {
+		rest, ok = strings.CutPrefix(s, LegacyURIScheme+"://")
+	}
+	if ok {
 		if !isDigest(rest) {
 			return Ref{}, fmt.Errorf("%w: %q", ErrInvalidRef, s)
 		}

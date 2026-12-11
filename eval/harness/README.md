@@ -1,6 +1,6 @@
 # eval/harness
 
-Live eval harness for multi-turn LLM corpora. Point it at any OpenAI-compatible `/chat/completions` endpoint, or at any saige provider, and it drives each script through one or more flows, writes every generated artifact to disk, and records token, latency, and reliability metrics per script. Its only dependencies outside `eval` are `agent/types` (the provider interface and error taxonomy) and `agent/provider/catalog` (model capabilities).
+Live eval harness for multi-turn LLM corpora. Point it at any OpenAI-compatible `/chat/completions` endpoint, or at any humagen provider, and it drives each script through one or more flows, writes every generated artifact to disk, and records token, latency, and reliability metrics per script. Its only dependencies outside `eval` are `agent/types` (the provider interface and error taxonomy) and `agent/provider/catalog` (model capabilities).
 
 ```go
 import "github.com/urmzd/humagen-sdk/eval/harness"
@@ -13,7 +13,7 @@ Full API reference: [pkg.go.dev/github.com/urmzd/humagen-sdk/eval/harness](https
 | Type | Purpose |
 |------|---------|
 | `Client` | Metered chat client with two transports: raw HTTP to an OpenAI-compatible API (`NewClient`), or any `types.Provider` (`NewProviderClient`). Usage capture includes cached tokens |
-| `Manifest` | Strict JSON suite manifest (`saige.eval.json`): corpus, subject, flows, policy, and assertions |
+| `Manifest` | Strict JSON suite manifest (`humagen.eval.json`): corpus, subject, flows, policy, and assertions |
 | `Issue` | One validation problem, addressed by file and JSON Pointer, with a severity |
 | `Script` | One scripted multi-turn eval case: named system prompts plus ordered turns (turn 0 synthesizes, later turns edit). |
 | `Flow` | Strategy for driving a script through the model; built-ins are `BaseFlow` and `StatelessFlow`. The flows of a runner act as its variants |
@@ -39,20 +39,20 @@ Each subdirectory of the corpus directory is one script:
 ## Quick Start
 
 ```bash
-humagen evals init evals                                  # sample corpus plus evals/saige.eval.json
+humagen evals init evals                                  # sample corpus plus evals/humagen.eval.json
 export OPENAI_API_KEY=sk-...
 humagen evals validate evals                              # strict, offline checks
-humagen evals run --manifest evals/saige.eval.json --dry-run
-humagen evals run --manifest evals/saige.eval.json
+humagen evals run --manifest evals/humagen.eval.json --dry-run
+humagen evals run --manifest evals/humagen.eval.json
 ```
 
-`humagen evals run` works with or without a manifest. Flags: `--manifest`, `--experiments-dir`, `--model`, `--api-base`, `--api-key`, `--flows base,stateless`, `--id` prefix filter, `--count`, `--force` to re-run scripts that already have a `metrics.json`, `--continue-on-error` (default true), `--concurrency N`, `--store DIR` with `--suite NAME` to record the run, `--resume RUN` to continue a stored run, `--assert` to add a gate, `--dry-run` to stop after the checks and print the plan, and `--allow-unknown-model`. With a manifest, only the flags that are set override it. The root `--provider` flag (when set) selects a saige provider instead of the OpenAI-compatible endpoint.
+`humagen evals run` works with or without a manifest. Flags: `--manifest`, `--experiments-dir`, `--model`, `--api-base`, `--api-key`, `--flows base,stateless`, `--id` prefix filter, `--count`, `--force` to re-run scripts that already have a `metrics.json`, `--continue-on-error` (default true), `--concurrency N`, `--store DIR` with `--suite NAME` to record the run, `--resume RUN` to continue a stored run, `--assert` to add a gate, `--dry-run` to stop after the checks and print the plan, and `--allow-unknown-model`. With a manifest, only the flags that are set override it. The root `--provider` flag (when set) selects a humagen provider instead of the OpenAI-compatible endpoint.
 
 Before any model call the command validates the manifest and corpus, checks that a key is available, and checks the model against the catalog. A model that matches no catalog family is refused for `openai` (including the OpenAI API host), `anthropic`, and `google` unless `--allow-unknown-model` is passed. The command exits with status 1 when a script fails or an assertion is violated, and with status 3 when the run is inconclusive (see [Failures](#failures)).
 
 ### API keys
 
-For the OpenAI-compatible endpoint the key is, in order: `--api-key`, the manifest's `api_key_env`, `$SAIGE_EVAL_API_KEY`, `$OPENAI_API_KEY` when the base URL came from `$OPENAI_BASE_URL`, and then the variable that belongs to the endpoint's host:
+For the OpenAI-compatible endpoint the key is, in order: `--api-key`, the manifest's `api_key_env`, `$HUMAGEN_EVAL_API_KEY`, `$OPENAI_API_KEY` when the base URL came from `$OPENAI_BASE_URL`, and then the variable that belongs to the endpoint's host:
 
 | Host | Variable |
 |------|----------|
@@ -63,9 +63,9 @@ For the OpenAI-compatible endpoint the key is, in order: `--api-key`, the manife
 | `api.mistral.ai` | `MISTRAL_API_KEY` |
 | `models.github.ai`, `models.inference.ai.azure.com` | `GITHUB_TOKEN` |
 
-A key for one vendor is never sent to another vendor's host. Any other host needs `--api-key`, `$SAIGE_EVAL_API_KEY`, or `api_key_env`. The base URL is `--api-base`, the manifest's `base_url`, `$SAIGE_EVAL_API_BASE`, `$OPENAI_BASE_URL`, or `https://api.openai.com/v1`.
+A key for one vendor is never sent to another vendor's host. Any other host needs `--api-key`, `$HUMAGEN_EVAL_API_KEY`, or `api_key_env`. The base URL is `--api-base`, the manifest's `base_url`, `$HUMAGEN_EVAL_API_BASE`, `$OPENAI_BASE_URL`, or `https://api.openai.com/v1`.
 
-A manifest may name with `api_key_env` only the host's own variable from the table or a `SAIGE_EVAL_*` variable, so it cannot send an unrelated secret. A manifest is loaded from the working directory by default, so its `base_url` is not trusted with your keys: when the base URL comes from the manifest, only `--api-key` and the host's own variable are sent. To send `$SAIGE_EVAL_API_KEY` or a `SAIGE_EVAL_*` variable to that host, confirm it with `--api-base`.
+A manifest may name with `api_key_env` only the host's own variable from the table or a `HUMAGEN_EVAL_*` variable, so it cannot send an unrelated secret. A manifest is loaded from the working directory by default, so its `base_url` is not trusted with your keys: when the base URL comes from the manifest, only `--api-key` and the host's own variable are sent. To send `$HUMAGEN_EVAL_API_KEY` or a `HUMAGEN_EVAL_*` variable to that host, confirm it with `--api-base`.
 
 After a run each script directory contains:
 
@@ -117,11 +117,11 @@ A manifest declares one suite in JSON. It is decoded strictly: an unknown key is
 | `assert` | `eval.Assertion` gates over the turn metrics (`turn_succeeded`, `latency_ms`, `input_tokens`, `output_tokens`, `output_bytes`) |
 | `store` | Results store directory |
 
-`LoadManifest` returns the manifest with a list of `Issue` values; `humagen evals validate [path]` prints them as `file:/pointer: severity: message` and fails on any error. `path` is a manifest, a directory holding `saige.eval.json`, or a bare corpus directory.
+`LoadManifest` returns the manifest with a list of `Issue` values; `humagen evals validate [path]` prints them as `file:/pointer: severity: message` and fails on any error. `path` is a manifest, a directory holding `humagen.eval.json`, or a bare corpus directory.
 
 ## Providers
 
-`NewProviderClient(p)` sends every request through a saige `types.Provider`, so the provider's adapter, retry, fallback, and routing decorators apply. The provider transport makes one attempt per call and leaves retries to the provider stack (`humagen evals run` wraps the provider in a 6-attempt retry decorator). `WithJSONSchema` needs a `types.StructuredOutputProvider`, and a `Temperature` or `Seed` set on the client needs a `types.OptionsProvider`; a provider without them fails the call rather than dropping the request. `NewProviderClient` leaves both unset, so the provider's configured sampling applies.
+`NewProviderClient(p)` sends every request through a humagen `types.Provider`, so the provider's adapter, retry, fallback, and routing decorators apply. The provider transport makes one attempt per call and leaves retries to the provider stack (`humagen evals run` wraps the provider in a 6-attempt retry decorator). `WithJSONSchema` needs a `types.StructuredOutputProvider`, and a `Temperature` or `Seed` set on the client needs a `types.OptionsProvider`; a provider without them fails the call rather than dropping the request. `NewProviderClient` leaves both unset, so the provider's configured sampling applies.
 
 `NewClient` sends temperature 0 unless the model catalog says the model rejects it with its default reasoning settings (`AcceptsTemperature`). Reasoning models such as `o3` get no temperature; a model the catalog does not know resolves to the OpenAI baseline, which accepts it.
 

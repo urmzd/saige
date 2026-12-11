@@ -71,7 +71,7 @@ type Lister interface {
 // of what the thread says today; the journal is the record of what the agent
 // was shown.
 //
-// skip names surface messages to leave out. pkg/runtime passes the id of the
+// skip names surface messages to leave out. orchestration/runtime passes the id of the
 // message that raised the tag being accepted: that message is the run's new
 // request, and it joins the journal when the run completes rather than
 // appearing in the history the same run is pinned to.

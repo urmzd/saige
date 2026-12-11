@@ -54,8 +54,8 @@ func TestEachConstructIsReadWithItsCanonicalAddress(t *testing.T) {
 		{name: "an email address is not a person", text: "mail ada@example.com"},
 		{name: "a bare short reference is read in the repository", text: "fixes #12.",
 			want: []mention.Reference{place("#12", "github://acme/web/issues/12")}},
-		{name: "a qualified short reference names its own repository", text: "see urmzd/saige#14",
-			want: []mention.Reference{place("urmzd/saige#14", "github://urmzd/saige/issues/14")}},
+		{name: "a qualified short reference names its own repository", text: "see urmzd/humagen-sdk#14",
+			want: []mention.Reference{place("urmzd/humagen-sdk#14", "github://urmzd/humagen-sdk/issues/14")}},
 		{name: "a short reference glued to a word is not one", text: "PR#12 and foo#3 and &#123; and a/b/c#4"},
 		{name: "a pull request URL with a review tail addresses the pull request",
 			text: "https://github.com/acme/web/pull/12/files#r987",
@@ -158,7 +158,7 @@ func TestPeopleAreReadOnlyWhereTheSurfaceWritesThemAsNames(t *testing.T) {
 	}
 }
 
-// Every address the grammar writes is one pkg/address reads and writes back
+// Every address the grammar writes is one orchestration/address reads and writes back
 // unchanged, so a host can route on it as on any channel.
 func TestAddressesAreTheAddressPackagesSpelling(t *testing.T) {
 	text := "#12 acme/web.site#3 https://github.com/acme/web/pull/9/files " +

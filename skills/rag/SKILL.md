@@ -1,19 +1,19 @@
 ---
 name: rag
-description: Build multi-modal RAG pipelines with graph-enhanced retrieval in Go using saige/rag. Covers chunking, multi-retriever fusion, reranking, HyDE, evaluation metrics, and PostgreSQL + pgvector storage.
+description: Build multi-modal RAG pipelines with graph-enhanced retrieval in Go using humagen/rag. Covers chunking, multi-retriever fusion, reranking, HyDE, evaluation metrics, and PostgreSQL + pgvector storage.
 metadata:
   version: 0.1.0
   author: urmzd
-  tags: rag retrieval embeddings knowledge-graph go saige
+  tags: rag retrieval embeddings knowledge-graph go humagen
 ---
 
 # rag
 
-A Go library for multi-modal Retrieval-Augmented Generation with graph-enhanced retrieval, part of the saige SDK.
+A Go library for multi-modal Retrieval-Augmented Generation with graph-enhanced retrieval, part of the humagen SDK.
 
 ## What it does
 
-saige/rag models documents as hierarchical structures (Document -> Section -> ContentVariant) where each section can have multiple modality representations (text, image, table, audio). It provides a pluggable pipeline for ingesting documents, generating embeddings, performing hybrid search (vector + BM25 + graph), reranking, and assembling context with citations.
+humagen/rag models documents as hierarchical structures (Document -> Section -> ContentVariant) where each section can have multiple modality representations (text, image, table, audio). It provides a pluggable pipeline for ingesting documents, generating embeddings, performing hybrid search (vector + BM25 + graph), reranking, and assembling context with citations.
 
 ## When to use
 
@@ -140,9 +140,9 @@ tools := tool.NewTools(pipeline)
 ## CLI
 
 ```bash
-humagen knowledge ingest --db "$SAIGE_RAG_DB" --file paper.pdf --mime application/pdf
-humagen knowledge sync --db "$SAIGE_RAG_DB" --dir docs --include '**/*.md' --exclude 'drafts/**' --prune
-humagen knowledge search --db "$SAIGE_RAG_DB" --query "attention mechanism"
-humagen knowledge show --db "$SAIGE_RAG_DB" --uuid <variant-uuid>
-humagen knowledge delete --db "$SAIGE_RAG_DB" --uuid <doc-uuid>
+humagen knowledge ingest --db "$HUMAGEN_RAG_DB" --file paper.pdf --mime application/pdf
+humagen knowledge sync --db "$HUMAGEN_RAG_DB" --dir docs --include '**/*.md' --exclude 'drafts/**' --prune
+humagen knowledge search --db "$HUMAGEN_RAG_DB" --query "attention mechanism"
+humagen knowledge show --db "$HUMAGEN_RAG_DB" --uuid <variant-uuid>
+humagen knowledge delete --db "$HUMAGEN_RAG_DB" --uuid <doc-uuid>
 ```

@@ -1,6 +1,6 @@
 # Examples
 
-Runnable programs demonstrating each saige subsystem. Every example is a standalone `main` package:
+Runnable programs demonstrating each humagen subsystem. Every example is a standalone `main` package:
 
 ```bash
 go run ./examples/agent/basic/

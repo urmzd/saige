@@ -43,11 +43,11 @@ func liveStream(t *testing.T, a *Adapter, req types.Request) types.AssistantMess
 // model with manual thinking) for the documented redacted-thinking
 // trigger, checks the block arrives as a redacted ThinkingPart carrying its
 // data, and replays it in a second turn, which the API accepts only with
-// the data intact. It runs only with SAIGE_LIVE=1 and ANTHROPIC_API_KEY.
+// the data intact. It runs only with HUMAGEN_LIVE=1 and ANTHROPIC_API_KEY.
 func TestLiveRedactedThinkingRoundTrips(t *testing.T) {
 	key := os.Getenv("ANTHROPIC_API_KEY")
-	if os.Getenv("SAIGE_LIVE") != "1" || key == "" {
-		t.Skip("set SAIGE_LIVE=1 and ANTHROPIC_API_KEY to call the provider")
+	if os.Getenv("HUMAGEN_LIVE") != "1" || key == "" {
+		t.Skip("set HUMAGEN_LIVE=1 and ANTHROPIC_API_KEY to call the provider")
 	}
 	a := must.Get(New(Config{APIKey: key, Model: "claude-haiku-4-5"}, WithThinking(1024), WithMaxTokens(2048)))
 	first := types.UserMsg(types.Text(redactedThinkingTrigger))

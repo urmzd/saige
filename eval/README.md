@@ -1,6 +1,6 @@
 # eval
 
-Composable evaluation framework that works across all saige subsystems. The core `eval` package has zero subsystem dependencies. Subsystem-specific scorers live alongside their domains: [`agent/eval`](../agent/eval/), [`rag/knowledge/eval`](../rag/knowledge/eval/), [`rag/eval`](../rag/eval/).
+Composable evaluation framework that works across all humagen subsystems. The core `eval` package has zero subsystem dependencies. Subsystem-specific scorers live alongside their domains: [`agent/eval`](../agent/eval/), [`rag/knowledge/eval`](../rag/knowledge/eval/), [`rag/eval`](../rag/eval/).
 
 ```go
 import "github.com/urmzd/humagen-sdk/eval"
@@ -414,7 +414,7 @@ The `store.Store` interface has three implementations: `memstore` (in memory), `
 
 ## Storing Results in Postgres
 
-`eval/pgstore` keeps runs and units in PostgreSQL 18, so several machines and CI jobs share one history. `postgres.RunMigrations` creates its tables along with the rest of the saige schema, after checking the server version and extensions. `pgstore.New` returns `pgstore.ErrSchemaMissing` when the tables are not there.
+`eval/pgstore` keeps runs and units in PostgreSQL 18, so several machines and CI jobs share one history. `postgres.RunMigrations` creates its tables along with the rest of the humagen schema, after checking the server version and extensions. `pgstore.New` returns `pgstore.ErrSchemaMissing` when the tables are not there.
 
 ```go
 import (
@@ -455,7 +455,7 @@ for _, d := range drops {
 Every eval command that takes `--store` accepts a PostgreSQL URL in place of a directory, and `--tenant` picks the scope:
 
 ```bash
-humagen evals run --manifest evals/saige.eval.json --store postgres://user:pass@host/db --tenant acme
+humagen evals run --manifest evals/humagen.eval.json --store postgres://user:pass@host/db --tenant acme
 humagen evals list --store postgres://user:pass@host/db --tenant acme
 humagen evals show <run-id> --store postgres://user:pass@host/db --tenant acme
 ```
@@ -539,7 +539,7 @@ humagen evals online --store postgres://user:pass@host/db --since 24h --rate 0.1
 humagen evals online --store postgres://user:pass@host/db --watch --scorer tool_success_rate
 ```
 
-Filters are `--only-model`, `--only-preset`, `--tool`, `--label key=value`, and `--errored true|false`; `--scope` reads one tenant's conversations and `--tenant` writes to one tenant's results. `--watch` listens on `--channel` (default `saige.eval.online`) until interrupted, after sweeping the last `--since`.
+Filters are `--only-model`, `--only-preset`, `--tool`, `--label key=value`, and `--errored true|false`; `--scope` reads one tenant's conversations and `--tenant` writes to one tenant's results. `--watch` listens on `--channel` (default `humagen.eval.online`) until interrupted, after sweeping the last `--since`.
 
 ## Regression Gate in CI
 
@@ -585,7 +585,7 @@ jobs:
       contents: read
       pull-requests: write
     env:
-      SAIGE_EVAL_STORE: ${{ secrets.SAIGE_EVAL_STORE }} # postgres://... shared by every run
+      HUMAGEN_EVAL_STORE: ${{ secrets.HUMAGEN_EVAL_STORE }} # postgres://... shared by every run
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       # main for the baseline, one suite per pull request for candidates
       SUITE: ${{ github.event_name == 'push' && 'main' || format('pr-{0}', github.event.pull_request.number) }}
@@ -602,8 +602,8 @@ jobs:
         run: |
           for attempt in 1 2; do
             code=0
-            humagen evals run --manifest evals/saige.eval.json --force \
-              --store "$SAIGE_EVAL_STORE" --suite "$SUITE" --assert 'turn_succeeded>=1' || code=$?
+            humagen evals run --manifest evals/humagen.eval.json --force \
+              --store "$HUMAGEN_EVAL_STORE" --suite "$SUITE" --assert 'turn_succeeded>=1' || code=$?
             [ "$code" -eq 3 ] || break
           done
           exit "$code"
@@ -612,9 +612,9 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           code=0
-          humagen evals compare --suite "$SUITE" --baseline-suite main --store "$SAIGE_EVAL_STORE" \
+          humagen evals compare --suite "$SUITE" --baseline-suite main --store "$HUMAGEN_EVAL_STORE" \
             --format markdown --output compare.md || code=$?
-          humagen evals compare --suite "$SUITE" --baseline-suite main --store "$SAIGE_EVAL_STORE" \
+          humagen evals compare --suite "$SUITE" --baseline-suite main --store "$HUMAGEN_EVAL_STORE" \
             --format junit --output compare.xml || true
           gh pr comment "${{ github.event.pull_request.number }}" --body-file compare.md --edit-last \
             || gh pr comment "${{ github.event.pull_request.number }}" --body-file compare.md
@@ -645,7 +645,7 @@ experiments/bm25-vs-hyde/
 
 ## Related
 
-- [`eval/harness`](harness/README.md): live eval harness for multi-turn corpora against OpenAI-compatible APIs or saige providers, with a strict suite manifest (`humagen evals`)
+- [`eval/harness`](harness/README.md): live eval harness for multi-turn corpora against OpenAI-compatible APIs or humagen providers, with a strict suite manifest (`humagen evals`)
 - [Root README](../README.md): project overview and installation
 
 ### Repeated judging of a fixed trace
@@ -706,7 +706,7 @@ cover the evaluated traces, scorer revisions and assertion/sampling settings.
 `NewRunRecord`, units, and `SuiteFromUnits` preserve these tags and statistics.
 
 Judge revisions include both prompt templates, the verdict schema, rubric,
-position-swap setting and generator revision. SAIGE's offline and online
+position-swap setting and generator revision. HUMAGEN SDK's offline and online
 provider generators include the reported model/configuration, system prompt
 and conversion policy. `WithJudgeRevision` pins deployment or model versions
 that the provider cannot report. Registry scorers hash their kind, normalized
@@ -812,7 +812,7 @@ Experiments automatically expose recorded metadata as assertion metrics. Plain
 Recorded subject timings are preserved. When a subject leaves total latency
 unset, experiments measure it. Cost and latency remain separate: unknown cost
 is omitted rather than reported as free. Missing metadata never satisfies a
-cost assertion. SAIGE's offline and online judge generators record provider
+cost assertion. HUMAGEN SDK's offline and online judge generators record provider
 usage and pricing automatically, including failed calls that reported usage.
 Custom generators can call `RecordEvaluationUsage` on the supplied context.
 If any evaluator call lacks known USD pricing or usage, its observation and

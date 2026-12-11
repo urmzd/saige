@@ -311,7 +311,7 @@ func TestGetNodeBatchesHopsAndCapsSize(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
 
-	cfg, err := pgxpool.ParseConfig(os.Getenv("SAIGE_TEST_POSTGRES_DSN"))
+	cfg, err := pgxpool.ParseConfig(os.Getenv("HUMAGEN_TEST_POSTGRES_DSN"))
 	if err != nil {
 		t.Fatal(err)
 	}

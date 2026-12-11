@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// dockerTestImage is small and has sh and python3. SAIGE_TEST_DOCKER_IMAGE
+// dockerTestImage is small and has sh and python3. HUMAGEN_TEST_DOCKER_IMAGE
 // overrides it.
 const dockerTestImage = "python:3.13-alpine"
 
@@ -19,7 +19,7 @@ const dockerTestImage = "python:3.13-alpine"
 // Docker or the image is unavailable.
 func newTestDocker(t *testing.T, root string, opts ...DockerOption) *Docker {
 	t.Helper()
-	image := os.Getenv("SAIGE_TEST_DOCKER_IMAGE")
+	image := os.Getenv("HUMAGEN_TEST_DOCKER_IMAGE")
 	if image == "" {
 		image = dockerTestImage
 	}
@@ -46,7 +46,7 @@ func newTestDocker(t *testing.T, root string, opts ...DockerOption) *Docker {
 }
 
 func TestNewDockerUnavailable(t *testing.T) {
-	_, err := NewDocker(t.TempDir(), DockerBinary("saige-no-such-docker"))
+	_, err := NewDocker(t.TempDir(), DockerBinary("humagen-no-such-docker"))
 	if !errors.Is(err, ErrDockerUnavailable) {
 		t.Fatalf("err = %v, want ErrDockerUnavailable", err)
 	}
@@ -99,7 +99,7 @@ func TestDockerSandbox(t *testing.T) {
 		t.Errorf("workspace file = %q, %v", b, err)
 	}
 
-	if res := run("touch /etc/saige-test", time.Minute); res.ExitCode == 0 {
+	if res := run("touch /etc/humagen-test", time.Minute); res.ExitCode == 0 {
 		t.Error("a write outside the workspace must fail")
 	}
 	if res := run("echo ok > /tmp/x && cat /tmp/x", time.Minute); strings.TrimSpace(res.Stdout) != "ok" {

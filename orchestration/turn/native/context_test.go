@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
@@ -27,18 +27,18 @@ import (
 type loopProvider struct {
 	turns int
 	// usage, when set, is reported on every call.
-	usage *saigetypes.UsageDelta
+	usage *sdktypes.UsageDelta
 
 	mu       sync.Mutex
-	requests []saigetypes.Request
+	requests []sdktypes.Request
 }
 
-func (p *loopProvider) Stream(_ context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
+func (p *loopProvider) Stream(_ context.Context, req sdktypes.Request) (<-chan sdktypes.Delta, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.requests = append(p.requests, req)
 
-	var out []saigetypes.Delta
+	var out []sdktypes.Delta
 	if p.usage != nil {
 		out = append(out, *p.usage)
 	}
@@ -66,25 +66,25 @@ func (p *loopProvider) model() int {
 }
 
 // calls returns every request received, summaries included.
-func (p *loopProvider) calls() []saigetypes.Request {
+func (p *loopProvider) calls() []sdktypes.Request {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return append([]saigetypes.Request(nil), p.requests...)
+	return append([]sdktypes.Request(nil), p.requests...)
 }
 
 // isSummaryRequest reports whether req is a compaction asking for a summary
 // rather than a turn of the loop.
-func isSummaryRequest(req saigetypes.Request) bool {
+func isSummaryRequest(req sdktypes.Request) bool {
 	if len(req.Messages.All()) == 0 {
 		return false
 	}
-	return strings.Contains(renderMessages(req.Messages.All()[:1]), saigetypes.SummaryInstruction)
+	return strings.Contains(renderMessages(req.Messages.All()[:1]), sdktypes.SummaryInstruction)
 }
 
-func toolTurnsIn(msgs []saigetypes.Message) int {
+func toolTurnsIn(msgs []sdktypes.Message) int {
 	n := 0
 	for _, m := range msgs {
-		if _, ok := m.(saigetypes.AssistantMessage); ok {
+		if _, ok := m.(sdktypes.AssistantMessage); ok {
 			n++
 		}
 	}
@@ -94,7 +94,7 @@ func toolTurnsIn(msgs []saigetypes.Message) int {
 // wire renders a request as the bytes a prefix cache compares, in the order
 // Anthropic (and every provider that caches by prefix) reads them: tool
 // definitions, then the system prompt, then the conversation.
-func wire(t *testing.T, req saigetypes.Request) []byte {
+func wire(t *testing.T, req sdktypes.Request) []byte {
 	t.Helper()
 	var b bytes.Buffer
 	for _, d := range req.Tools {
@@ -108,7 +108,7 @@ func wire(t *testing.T, req saigetypes.Request) []byte {
 	return b.Bytes()
 }
 
-func wireMessages(t *testing.T, msgs []saigetypes.Message) []byte {
+func wireMessages(t *testing.T, msgs []sdktypes.Message) []byte {
 	t.Helper()
 	var b bytes.Buffer
 	for _, m := range msgs {
@@ -123,22 +123,22 @@ func wireMessages(t *testing.T, msgs []saigetypes.Message) []byte {
 
 // stableHead is the part of a request that must survive everything, a
 // compaction included: the tools, the system prompt, and the original request.
-func stableHead(t *testing.T, req saigetypes.Request) []byte {
+func stableHead(t *testing.T, req sdktypes.Request) []byte {
 	t.Helper()
 	if len(req.Messages.All()) < 2 {
 		t.Fatalf("request has %d messages, want at least the system prompt and the request", len(req.Messages.All()))
 	}
-	return wire(t, saigetypes.Request{Tools: req.Tools, Messages: saigetypes.ForModel(req.Messages.All()[:2])})
+	return wire(t, sdktypes.Request{Tools: req.Tools, Messages: sdktypes.ForModel(req.Messages.All()[:2])})
 }
 
 // lookupTool returns a tool whose result is large enough that a handful of
 // calls outgrow a small budget.
-func lookupTool(name string) saigetypes.Tool {
+func lookupTool(name string) sdktypes.Tool {
 	return &agenttest.MockTool{
-		Def: saigetypes.ToolDef{
+		Def: sdktypes.ToolDef{
 			Name:        name,
 			Description: "Look something up (" + name + ")",
-			Parameters:  saigetypes.ParameterSchema{Type: "object"},
+			Parameters:  sdktypes.ParameterSchema{Type: "object"},
 		},
 		Result: strings.Repeat("row of results. ", 40),
 	}
@@ -147,12 +147,12 @@ func lookupTool(name string) saigetypes.Tool {
 // runLoop runs one turn of a tool-calling agent against p and returns the
 // requests it sent that were turns of the loop, plus how many requests before
 // each one were summaries.
-func runLoop(t *testing.T, p *loopProvider, opts ...native.Option) (model []saigetypes.Request, summariesBefore []int, res native.Result) {
+func runLoop(t *testing.T, p *loopProvider, opts ...native.Option) (model []sdktypes.Request, summariesBefore []int, res native.Result) {
 	t.Helper()
 	rev := offlineRevision(1, "You look things up.")
 	rev.Spec.Tools = []string{"lookup"}
 	opts = append([]native.Option{
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }),
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return p, nil }),
 		native.WithTools(native.StaticTools(lookupTool("lookup"))),
 		native.WithMaxIter(p.turns + 5),
 	}, opts...)
@@ -240,7 +240,7 @@ func TestCompactionIsTheOnlyPlaceTheRequestPrefixChanges(t *testing.T) {
 			if len(next) >= len(prev) {
 				t.Errorf("compaction before request %d did not shrink it (%d bytes, was %d)", k+1, len(next), len(prev))
 			}
-			if !strings.Contains(string(next), saigetypes.CompactionSummaryPrefix[:20]) {
+			if !strings.Contains(string(next), sdktypes.CompactionSummaryPrefix[:20]) {
 				t.Errorf("request %d carries no summary of what was compacted", k+1)
 			}
 		case !bytes.HasPrefix(next, prev):
@@ -254,7 +254,7 @@ func TestCompactionIsTheOnlyPlaceTheRequestPrefixChanges(t *testing.T) {
 		t.Errorf("%d compactions in %d calls: compaction must be a rare event", breaks, turns)
 	}
 	for i, c := range res.Compactions {
-		if c.Trigger != string(saigetypes.CompactionTriggerInputPressure) {
+		if c.Trigger != string(sdktypes.CompactionTriggerInputPressure) {
 			t.Errorf("compaction %d trigger = %q, want the input budget", i, c.Trigger)
 		}
 		if c.Summarized == 0 || c.TokensAfter >= c.TokensBefore {
@@ -343,11 +343,11 @@ func TestToolOrderInTheRequestIsIndependentOfSpecOrder(t *testing.T) {
 		// Repeated, because a map-ordered tool list is right some of the
 		// time.
 		for range 20 {
-			p := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{agenttest.TextResponse("ok")}}
+			p := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{agenttest.TextResponse("ok")}}
 			rev := offlineRevision(1, "You look things up.")
 			rev.Spec.Tools = order
 			r, err := native.New(rev,
-				native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }),
+				native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return p, nil }),
 				native.WithTools(catalog),
 			)
 			if err != nil {
@@ -366,7 +366,7 @@ func TestToolOrderInTheRequestIsIndependentOfSpecOrder(t *testing.T) {
 			if got := strings.Join(names, ","); got != "alpha,bravo,charlie" {
 				t.Fatalf("spec order %v reached the request as %s, want tools sorted by name", order, got)
 			}
-			got := wire(t, saigetypes.Request{Tools: calls[0].Tools, Messages: saigetypes.ForModel(calls[0].Messages)})
+			got := wire(t, sdktypes.Request{Tools: calls[0].Tools, Messages: sdktypes.ForModel(calls[0].Messages)})
 			if first == nil {
 				first = got
 			}
@@ -385,13 +385,13 @@ func TestWhatVariesBetweenRunsComesAfterWhatDoesNot(t *testing.T) {
 	t.Parallel()
 
 	const prompt = "You are docs-bot. Answer from the retrieved passages."
-	request := func(turn native.Turn, passage string) saigetypes.Request {
-		p := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{agenttest.TextResponse("ok")}}
+	request := func(turn native.Turn, passage string) sdktypes.Request {
+		p := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{agenttest.TextResponse("ok")}}
 		rev := offlineRevision(3, prompt)
 		rev.Spec.Tools = []string{"lookup"}
 		rev.Spec.Sources = []native.Source{{Name: "docs", URI: "mem://docs"}}
 		r, err := native.New(rev,
-			native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }),
+			native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return p, nil }),
 			native.WithTools(native.StaticTools(lookupTool("lookup"))),
 			native.WithRetriever(retrieverFunc(func(context.Context, string) (*ragtypes.AssembledContext, error) {
 				return &ragtypes.AssembledContext{Prompt: passage}, nil
@@ -405,27 +405,27 @@ func TestWhatVariesBetweenRunsComesAfterWhatDoesNot(t *testing.T) {
 		if len(calls) != 1 {
 			t.Fatalf("provider saw %d requests, want 1", len(calls))
 		}
-		return saigetypes.Request{Tools: calls[0].Tools, Messages: saigetypes.ForModel(calls[0].Messages)}
+		return sdktypes.Request{Tools: calls[0].Tools, Messages: sdktypes.ForModel(calls[0].Messages)}
 	}
 
 	a := request(native.Turn{Text: "how do I deploy?", Meta: map[string]string{"run": "run-aaa", "at": "2026-10-13T01:00:00Z"}}, "PASSAGE-ONE")
 	b := request(native.Turn{Text: "what broke?", Meta: map[string]string{"run": "run-bbb", "at": "2026-10-13T02:00:00Z"}}, "PASSAGE-TWO")
 
-	for name, req := range map[string]saigetypes.Request{"first": a, "second": b} {
+	for name, req := range map[string]sdktypes.Request{"first": a, "second": b} {
 		if len(req.Messages.All()) != 2 {
 			t.Fatalf("%s request has %d messages, want the system prompt and one request message", name, len(req.Messages.All()))
 		}
-		sys, ok := req.Messages.All()[0].(saigetypes.SystemMessage)
+		sys, ok := req.Messages.All()[0].(sdktypes.SystemMessage)
 		if !ok {
 			t.Fatalf("%s request starts with %T, want the system prompt", name, req.Messages.All()[0])
 		}
-		if len(sys.Parts) != 1 || sys.Parts[0] != saigetypes.SystemPart(saigetypes.Text(prompt)) {
+		if len(sys.Parts) != 1 || sys.Parts[0] != sdktypes.SystemPart(sdktypes.Text(prompt)) {
 			t.Errorf("%s request's system prompt is %s, want exactly the pinned spec's prompt", name, renderMessages(req.Messages.All()[:1]))
 		}
 	}
 
-	stable := func(r saigetypes.Request) []byte {
-		return wire(t, saigetypes.Request{Tools: r.Tools, Messages: saigetypes.ForModel(r.Messages.All()[:1])})
+	stable := func(r sdktypes.Request) []byte {
+		return wire(t, sdktypes.Request{Tools: r.Tools, Messages: sdktypes.ForModel(r.Messages.All()[:1])})
 	}
 	if !bytes.Equal(stable(a), stable(b)) {
 		t.Fatalf("two runs of one revision do not share their tools and system prompt:\n%s\n---\n%s", stable(a), stable(b))
@@ -446,14 +446,14 @@ func TestWhatVariesBetweenRunsComesAfterWhatDoesNot(t *testing.T) {
 func TestUsageAccountsForCacheReadsAndWritesAcrossATurn(t *testing.T) {
 	t.Parallel()
 
-	p := &loopProvider{turns: 3, usage: &saigetypes.UsageDelta{
+	p := &loopProvider{turns: 3, usage: &sdktypes.UsageDelta{
 		PromptTokens: 1000, CachedPromptTokens: 800, CacheWriteTokens: 150, CompletionTokens: 20,
 	}}
 	var kinds []string
 	rev := offlineRevision(1, "You look things up.")
 	rev.Spec.Tools = []string{"lookup"}
 	r, err := native.New(rev,
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }),
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return p, nil }),
 		native.WithTools(native.StaticTools(lookupTool("lookup"))),
 	)
 	if err != nil {

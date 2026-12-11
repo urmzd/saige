@@ -15,12 +15,12 @@ import (
 // It turns a broadcast into a trigger. To reload the model catalog on every
 // process when one process changes its source:
 //
-//	stop, err := notify.Listen(ctx, n, "saige.catalog", func(ctx context.Context, _ types.Notification) {
+//	stop, err := notify.Listen(ctx, n, "humagen.catalog", func(ctx context.Context, _ types.Notification) {
 //		if _, _, err := catalog.Refresh(ctx, src); err != nil {
 //			slog.Warn("catalog refresh", "err", err)
 //		}
 //	})
-//	// After updating the source: n.Publish(ctx, "saige.catalog", nil)
+//	// After updating the source: n.Publish(ctx, "humagen.catalog", nil)
 func Listen(ctx context.Context, n types.Notifier, channel string, fn func(context.Context, types.Notification)) (stop func(), err error) {
 	ctx, cancelCtx := context.WithCancel(ctx)
 	ch, cancel, err := n.Subscribe(ctx, channel)

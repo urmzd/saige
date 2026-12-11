@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/turn"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
@@ -19,7 +19,7 @@ func TestRepositoryGuidanceIsAnUntrustedUserMessage(t *testing.T) {
 	t.Parallel()
 	p := &loopProvider{}
 	rt := native.Runtime{Options: []native.Option{
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }),
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return p, nil }),
 	}}
 	repo := &turn.RepositoryContext{
 		Repository: "github.com/acme/site", Ref: "0123456789abcdef0123456789abcdef01234567", Digest: "sha256:manifest",
@@ -51,14 +51,14 @@ func TestRepositoryGuidanceIsAnUntrustedUserMessage(t *testing.T) {
 	if len(calls) != 2 || len(calls[0].Messages.All()) != 5 || len(calls[1].Messages.All()) != 5 {
 		t.Fatalf("expected two calls with system, guidance, history and prompt: %v", calls)
 	}
-	if _, ok := calls[0].Messages.All()[0].(saigetypes.SystemMessage); !ok {
+	if _, ok := calls[0].Messages.All()[0].(sdktypes.SystemMessage); !ok {
 		t.Fatalf("system message has type %T", calls[0].Messages.All()[0])
 	}
-	message, ok := calls[0].Messages.All()[1].(saigetypes.UserMessage)
+	message, ok := calls[0].Messages.All()[1].(sdktypes.UserMessage)
 	if !ok {
 		t.Fatalf("guidance has type %T; want user", calls[0].Messages.All()[1])
 	}
-	wire := wireMessages(t, []saigetypes.Message{message})
+	wire := wireMessages(t, []sdktypes.Message{message})
 	if !bytes.Equal(wire, wireMessages(t, calls[1].Messages.All()[1:2])) {
 		t.Fatal("unchanged guidance differs between calls")
 	}
@@ -76,19 +76,19 @@ func TestRepositoryGuidanceIsAnUntrustedUserMessage(t *testing.T) {
 
 func TestScopedGuidanceFollowsTheFirstMatchingFileRead(t *testing.T) {
 	t.Parallel()
-	p := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
-		toolCalls(saigetypes.ToolCallPart{ID: "a", Name: "read", Arguments: map[string]any{"path": "src/a.go"}}),
-		toolCalls(saigetypes.ToolCallPart{ID: "b", Name: "read", Arguments: map[string]any{"path": "src/b.go"}}),
+	p := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
+		toolCalls(sdktypes.ToolCallPart{ID: "a", Name: "read", Arguments: map[string]any{"path": "src/a.go"}}),
+		toolCalls(sdktypes.ToolCallPart{ID: "b", Name: "read", Arguments: map[string]any{"path": "src/b.go"}}),
 		agenttest.TextResponse("done"),
 	}}
 	rev := offlineRevision(1, "Read the file.")
 	rev.Spec.Tools = []string{"read"}
 	r, err := native.New(rev,
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }),
-		native.WithTools(native.StaticTools(&agenttest.MockTool{Def: saigetypes.ToolDef{
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return p, nil }),
+		native.WithTools(native.StaticTools(&agenttest.MockTool{Def: sdktypes.ToolDef{
 			Name: "read",
-			Parameters: saigetypes.ParameterSchema{Type: "object", Required: []string{"path"},
-				Properties: map[string]saigetypes.PropertyDef{"path": {Type: "string"}},
+			Parameters: sdktypes.ParameterSchema{Type: "object", Required: []string{"path"},
+				Properties: map[string]sdktypes.PropertyDef{"path": {Type: "string"}},
 			},
 		}, Result: "file contents"})),
 	)
@@ -144,7 +144,7 @@ func TestRepositorySkillOffersRequireTheGrantedLoader(t *testing.T) {
 			rev.Spec.Tools = []string{"use_skill"}
 		}
 		r, err := native.New(rev,
-			native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }),
+			native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return p, nil }),
 			native.WithTools(native.StaticTools(lookupTool("use_skill"))),
 		)
 		if err != nil {
@@ -170,7 +170,7 @@ func TestRepositorySkillOffersRequireTheGrantedLoader(t *testing.T) {
 
 func TestParkedRepositoryGuidanceRequiresTheSamePinAndIsNotDuplicated(t *testing.T) {
 	t.Parallel()
-	batch := toolCalls(saigetypes.ToolCallPart{ID: "c2", Name: "deploy", Arguments: map[string]any{"env": "prod"}})
+	batch := toolCalls(sdktypes.ToolCallPart{ID: "c2", Name: "deploy", Arguments: map[string]any{"env": "prod"}})
 	f := newParkFixture(t, []string{"deploy"}, batch, agenttest.TextResponse("done"))
 	const text = "A convention kept across approval."
 	repo := &turn.RepositoryContext{Repository: "github.com/acme/site", Ref: "ref", Digest: "sha256:one",

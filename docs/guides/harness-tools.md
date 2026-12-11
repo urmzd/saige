@@ -60,7 +60,7 @@ The command policy (`exec.Policy.Commands`) checks shell code, and checks the in
 | Time limits | 2 minutes per call by default, 10 at most. Set `Timeout` and `MaxTimeout`. |
 | Private addresses | `fetch_url` refuses loopback, private, link-local, and cloud metadata addresses, checked after DNS on every connection. |
 | Output limits | A built sandbox keeps up to 1 MiB of stdout and stderr each (`MaxOutputBytes`). |
-| Spill | Any result over 16 KiB is stored in the workspace and replaced by a 2 KiB preview naming its `saige-artifact://` URI. The model pages through the rest with `scratch_read`. Tune with `Spill`, or turn it off with `NoSpill`. |
+| Spill | Any result over 16 KiB is stored in the workspace and replaced by a 2 KiB preview naming its `humagen-artifact://` URI. The model pages through the rest with `scratch_read`. Tune with `Spill`, or turn it off with `NoSpill`. |
 
 ### Capability classes and grants
 

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
@@ -18,7 +18,7 @@ func TestAHostsHoldParksTheNextBatchOnlyWhereTheTurnMayPark(t *testing.T) {
 	holds := func(context.Context) []native.Hold {
 		return []native.Hold{{ID: "h1", Topic: "budget", Prompt: "Grant more?", Approvers: []string{"role:billing"}}}
 	}
-	batch := toolCalls(saigetypes.ToolCallPart{ID: "c1", Name: "lookup", Arguments: map[string]any{}})
+	batch := toolCalls(sdktypes.ToolCallPart{ID: "c1", Name: "lookup", Arguments: map[string]any{}})
 
 	f := newParkFixture(t, nil, batch, agenttest.TextResponse("Done."))
 	_, res := f.run(t, native.Turn{Text: "go", Park: true, Holds: holds})
@@ -55,8 +55,8 @@ func TestAHoldParksItsBatchAloneBeforeItsCallsWait(t *testing.T) {
 	}
 	f := newParkFixture(t, []string{"deploy"},
 		toolCalls(
-			saigetypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}},
-			saigetypes.ToolCallPart{ID: "q1", Name: native.AskPersonToolName, Arguments: map[string]any{"question": "Why?"}},
+			sdktypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}},
+			sdktypes.ToolCallPart{ID: "q1", Name: native.AskPersonToolName, Arguments: map[string]any{"question": "Why?"}},
 		),
 		agenttest.TextResponse("Done."))
 	_, res := f.run(t, native.Turn{Text: "go", Park: true, Holds: holds, Accounting: "r/a1"})

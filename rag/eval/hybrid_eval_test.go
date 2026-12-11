@@ -27,7 +27,7 @@ import (
 // lexical queries name an identifier or error code, semantic queries
 // paraphrase a passage without its words, and mixed queries do some of
 // each. Embeddings are recorded in testdata, so the eval runs offline and
-// gives the same numbers every time; set SAIGE_EVAL_REGENERATE=1 with
+// gives the same numbers every time; set HUMAGEN_EVAL_REGENERATE=1 with
 // OPENAI_API_KEY to record them again.
 
 const (
@@ -234,7 +234,7 @@ func TestHybridRetrievalEval(t *testing.T) {
 
 func loadHybridEmbeddings(t *testing.T) recordedEmbedder {
 	t.Helper()
-	if os.Getenv("SAIGE_EVAL_REGENERATE") == "1" {
+	if os.Getenv("HUMAGEN_EVAL_REGENERATE") == "1" {
 		regenerateHybridEmbeddings(t)
 	}
 	data, err := os.ReadFile(hybridEmbeddingsPath)
@@ -254,7 +254,7 @@ func regenerateHybridEmbeddings(t *testing.T) {
 	t.Helper()
 	key := os.Getenv("OPENAI_API_KEY")
 	if key == "" {
-		t.Fatal("SAIGE_EVAL_REGENERATE needs OPENAI_API_KEY")
+		t.Fatal("HUMAGEN_EVAL_REGENERATE needs OPENAI_API_KEY")
 	}
 	corpus := loadHybridCorpus(t)
 	var texts []string

@@ -100,7 +100,7 @@ import (
 //
 // A turn that returned its whole answer completed, whether or not a request
 // was on its way: "stopped" means cut short, and the agent loop is the judge
-// of that (saige reports a turn it wrapped up, and does not report one that
+// of that (humagen reports a turn it wrapped up, and does not report one that
 // finished first). So, with WithStopLedger, once Stop has returned nil for a
 // live run of the asker's: no attempt starts its turn, a running turn is asked
 // to wrap up (over the bus at once, or at the next ledger poll), and the run
@@ -221,9 +221,9 @@ func (e *StoppedError) Unwrap() error { return ErrStopped }
 // ever hear one.
 var ErrStopUnavailable = errors.New("runtime: stop is not available")
 
-// Subscriber is the reading half of pkg/bus.Bus. A runtime whose Bus also
+// Subscriber is the reading half of orchestration/bus.Bus. A runtime whose Bus also
 // implements it can stop its runs; one whose Bus does not, cannot, and says so
-// with ErrStopUnavailable. Every backend in pkg/bus implements it.
+// with ErrStopUnavailable. Every backend in orchestration/bus implements it.
 type Subscriber interface {
 	Subscribe(ctx context.Context, sub bus.Subscription) (bus.Stream, error)
 }
@@ -469,7 +469,7 @@ func (r *Runtime) StopRequested(ctx context.Context, tenant, runID string) (Stop
 }
 
 // loadRun reads a run without its records when the ledger offers that point
-// read (every ledger in durable and pkg/durable does), and with them
+// read (every ledger in durable and durable does), and with them
 // otherwise.
 func (r *Runtime) loadRun(ctx context.Context, runID string) (run.Run, error) {
 	if g, ok := r.stops.(interface {

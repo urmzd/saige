@@ -21,11 +21,11 @@ import (
 // TestLiveJudgeSeesAnImageInput judges a dataset case whose input is an
 // image, referenced by a file: uri next to the dataset, on
 // claude-haiku-5-5. A right and a wrong answer must score apart, which only
-// happens if the judge saw the image. It runs only with SAIGE_LIVE=1 and an
+// happens if the judge saw the image. It runs only with HUMAGEN_LIVE=1 and an
 // ANTHROPIC_API_KEY.
 func TestLiveJudgeSeesAnImageInput(t *testing.T) {
-	if os.Getenv("SAIGE_LIVE") != "1" || os.Getenv("ANTHROPIC_API_KEY") == "" {
-		t.Skip("set SAIGE_LIVE=1 and ANTHROPIC_API_KEY to call the provider")
+	if os.Getenv("HUMAGEN_LIVE") != "1" || os.Getenv("ANTHROPIC_API_KEY") == "" {
+		t.Skip("set HUMAGEN_LIVE=1 and ANTHROPIC_API_KEY to call the provider")
 	}
 	dir := t.TempDir()
 	img := image.NewRGBA(image.Rect(0, 0, 64, 64))

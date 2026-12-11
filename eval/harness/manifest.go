@@ -14,7 +14,7 @@ import (
 )
 
 // ManifestFile is the conventional file name of a suite [Manifest].
-const ManifestFile = "saige.eval.json"
+const ManifestFile = "humagen.eval.json"
 
 // ManifestVersion is the only manifest schema version this package reads.
 const ManifestVersion = 1
@@ -23,7 +23,7 @@ const ManifestVersion = 1
 // An empty provider means [OpenAICompatible].
 var ManifestProviders = []string{OpenAICompatible, providerOpenAI, providerAnthropic, providerGoogle, providerOllama}
 
-// Provider names of the saige adapters a manifest can select.
+// Provider names of the humagen adapters a manifest can select.
 const (
 	providerOpenAI    = "openai"
 	providerAnthropic = "anthropic"
@@ -165,7 +165,7 @@ func (m *Manifest) Validate() []Issue {
 	case m.Version == 0:
 		issues = append(issues, errorIssue("/version", "version is required; set it to %d", ManifestVersion))
 	case m.Version != ManifestVersion:
-		issues = append(issues, errorIssue("/version", "unsupported version %d; this saige reads version %d", m.Version, ManifestVersion))
+		issues = append(issues, errorIssue("/version", "unsupported version %d; this humagen reads version %d", m.Version, ManifestVersion))
 	}
 	if m.Corpus == "" {
 		issues = append(issues, errorIssue("/corpus", "corpus is required: the directory of scripts to run"))

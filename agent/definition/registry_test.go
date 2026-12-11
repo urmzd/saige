@@ -14,7 +14,7 @@ import (
 
 func def(t *testing.T, name, version, extra string) *Definition {
 	t.Helper()
-	d, err := Parse([]byte("---\napiVersion: saige/v1\nname: "+name+"\nversion: "+version+"\n"+extra+"---\nI am "+name+" "+version+".\n"), name+"@"+version)
+	d, err := Parse([]byte("---\napiVersion: humagen/v1\nname: "+name+"\nversion: "+version+"\n"+extra+"---\nI am "+name+" "+version+".\n"), name+"@"+version)
 	if err != nil {
 		t.Fatal(err)
 	}

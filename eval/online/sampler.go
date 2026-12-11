@@ -24,7 +24,7 @@ const DefaultSuite = "online"
 
 // DefaultChannel is the notifier channel [Announce] and [Sampler.Watch]
 // use when none is given.
-const DefaultChannel = "saige.eval.online"
+const DefaultChannel = "humagen.eval.online"
 
 // Filter selects the records a [Sampler] considers. Zero fields match
 // everything; set fields must all match.

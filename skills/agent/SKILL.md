@@ -7,7 +7,7 @@ metadata:
 
 # agent
 
-Build LLM agent loops using `saige/agent`.
+Build LLM agent loops using `humagen/agent`.
 
 ## Quick Start
 
@@ -180,4 +180,4 @@ for _, entry := range a.FeedbackSummary() {
 
 ## Further reading
 
-`docs/guides/parts.md` (parts, sources, part deltas, wire versions), `docs/guides/modality-conversion.md`, `docs/reference/catalog.md`, `docs/guides/dials.md`, `docs/architecture/tool-calling.md`, `docs/guides/delegation.md` and `docs/guides/upgrading.md` in the saige repository.
+`docs/guides/parts.md` (parts, sources, part deltas, wire versions), `docs/guides/modality-conversion.md`, `docs/reference/catalog.md`, `docs/guides/dials.md`, `docs/architecture/tool-calling.md`, `docs/guides/delegation.md` and `docs/guides/upgrading.md` in the humagen repository.

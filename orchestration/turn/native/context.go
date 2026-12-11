@@ -7,8 +7,8 @@ import (
 	"strings"
 	"sync"
 
-	saige "github.com/urmzd/humagen-sdk/agent"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdkagent "github.com/urmzd/humagen-sdk/agent"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/turn"
@@ -16,16 +16,16 @@ import (
 
 // This file is the context policy of a turn: how the request is laid out so a
 // provider's prompt cache can reuse it, and when the history is compacted.
-// The mechanisms are saige's (its compaction strategies, its Anthropic cache
+// The mechanisms are humagen's (its compaction strategies, its Anthropic cache
 // breakpoints, its usage deltas). What lives here is the choice of which ones
-// a flow turn uses and the reasons, because a wrong choice is invisible:
+// an orchestration turn uses and the reasons, because a wrong choice is invisible:
 // the run still answers, it just pays full price for every token on every
 // call.
 
 // DefaultKeepTurns is how many of the most recent tool-calling turns a
 // compaction leaves verbatim when Compaction.KeepTurns is unset. It matches
-// saige's default.
-const DefaultKeepTurns = saigetypes.DefaultKeepTurns
+// humagen's default.
+const DefaultKeepTurns = sdktypes.DefaultKeepTurns
 
 // Prompt cache lifetimes accepted by WithPromptCache.
 const (
@@ -80,7 +80,7 @@ func (c Compaction) enabled() bool { return c.MaxInputTokens > 0 || c.OnRequest 
 // and a request (which reports a size past it) is the only trigger.
 const requestOnlyBudget = math.MaxInt32
 
-// budget is the input size saige is told to compact above.
+// budget is the input size humagen is told to compact above.
 func (c Compaction) budget() int {
 	if c.MaxInputTokens > 0 {
 		return c.MaxInputTokens
@@ -95,9 +95,9 @@ func (c Compaction) keepTurns() int {
 	return c.KeepTurns
 }
 
-// config is the saige compaction config for c, or nil when compaction is off.
+// config is the humagen compaction config for c, or nil when compaction is off.
 //
-// The strategy is saige's "summary": keep the system prompt and the original
+// The strategy is humagen's "summary": keep the system prompt and the original
 // request, replace everything older than the last KeepTurns turns with one
 // summary, keep those turns verbatim. Two properties make it the right one
 // here. It keeps the original request, which carries the retrieved passages
@@ -116,12 +116,12 @@ func (c Compaction) keepTurns() int {
 //
 // Threshold is left at zero so the strategy's own message-count rule never
 // fires: the token budget is the only trigger.
-func (c Compaction) config() *saigetypes.CompactConfig {
+func (c Compaction) config() *sdktypes.CompactConfig {
 	if !c.enabled() {
 		return nil
 	}
-	return &saigetypes.CompactConfig{
-		Strategy:       saigetypes.CompactSummary,
+	return &sdktypes.CompactConfig{
+		Strategy:       sdktypes.CompactSummary,
 		MaxInputTokens: c.budget(),
 		KeepTurns:      c.keepTurns(),
 	}
@@ -213,7 +213,7 @@ func validPromptCache(ttl string) error {
 const messagesPerTurn = 2
 
 // compactionGuard enforces the minimum distance between two compactions of
-// one turn (see WithCompaction). It is per turn, and saige calls compaction
+// one turn (see WithCompaction). It is per turn, and humagen calls compaction
 // hooks from the agent loop one at a time, so it needs no lock.
 type compactionGuard struct {
 	// minGrowth is how many messages must be appended after a compaction
@@ -235,12 +235,12 @@ func newCompactionGuard(keepTurns int) *compactionGuard {
 // before skips a compaction that comes too soon after the last one. A forced
 // compaction is never skipped: the provider has already refused the request as
 // too long, and skipping would fail the turn to protect a cache.
-func (g *compactionGuard) before(_ context.Context, ev *saige.CompactionEvent) error {
+func (g *compactionGuard) before(_ context.Context, ev *sdkagent.CompactionEvent) error {
 	if ev.Forced || !g.compacted {
 		return nil
 	}
 	if !g.settled {
-		// The first look at the history after a compaction. saige comes
+		// The first look at the history after a compaction. humagen comes
 		// back at once to see whether the result fits the budget; what it
 		// measures here is the baseline every later look is compared to.
 		g.base, g.settled = ev.Messages, true
@@ -253,7 +253,7 @@ func (g *compactionGuard) before(_ context.Context, ev *saige.CompactionEvent) e
 	return nil
 }
 
-func (g *compactionGuard) after(_ context.Context, ev *saige.CompactionEvent) error {
+func (g *compactionGuard) after(_ context.Context, ev *sdkagent.CompactionEvent) error {
 	if ev.Compacted {
 		g.compacted, g.settled = true, false
 	}
@@ -266,18 +266,18 @@ type CompactRequest = turn.CompactRequest
 
 // TriggerRequested is event.Compaction.Trigger for a compaction a host
 // asked for.
-const TriggerRequested = string(saigetypes.CompactionTriggerRequested)
+const TriggerRequested = string(sdktypes.CompactionTriggerRequested)
 
 // compactRequests carries a host's requests to compact from the goroutine
 // that receives them to the agent loop, and tells the compactions that
 // answered them apart from the ones the budget made.
 //
-// saige has no call to compact a running turn. What it has is a budget it
+// humagen has no call to compact a running turn. What it has is a budget it
 // measures the history against before every model call, with a tokenizer
 // the caller may supply. So a request is a pending flag the tokenizer reads:
 // while one is pending it reports the history as larger than the budget, the
 // loop compacts, and the BeforeCompaction hook takes the request. The
-// compaction is the one saige would make under the budget, with the same
+// compaction is the one humagen would make under the budget, with the same
 // strategy, cut and anti-thrash rule, only earlier. The count reported on
 // the record is measured after the request was taken, so it is the real one.
 //
@@ -289,7 +289,7 @@ const TriggerRequested = string(saigetypes.CompactionTriggerRequested)
 // catches up with the watcher before it reads the flag (see catchUp), so
 // every request received before the loop measures is one it sees.
 type compactRequests struct {
-	base   saigetypes.Tokenizer
+	base   sdktypes.Tokenizer
 	budget int
 
 	// sync is received by the watcher goroutine between requests, and gone
@@ -300,7 +300,7 @@ type compactRequests struct {
 	mu      sync.Mutex
 	pending bool
 	by      string
-	// attempts holds, oldest first, one entry per compaction saige has
+	// attempts holds, oldest first, one entry per compaction humagen has
 	// started whose record the turn has not read yet: whether it answered
 	// a request, and who asked. A compaction that changes nothing is
 	// removed when it ends, since it sends no record.
@@ -312,7 +312,7 @@ type compactAttempt struct {
 	by        string
 }
 
-func newCompactRequests(base saigetypes.Tokenizer, budget int) *compactRequests {
+func newCompactRequests(base sdktypes.Tokenizer, budget int) *compactRequests {
 	return &compactRequests{base: base, budget: budget, sync: make(chan struct{})}
 }
 
@@ -341,8 +341,8 @@ func (q *compactRequests) request(r CompactRequest) {
 	}
 }
 
-// CountTokens implements saigetypes.Tokenizer.
-func (q *compactRequests) CountTokens(ctx context.Context, messages []saigetypes.Message) (int, error) {
+// CountTokens implements sdktypes.Tokenizer.
+func (q *compactRequests) CountTokens(ctx context.Context, messages []sdktypes.Message) (int, error) {
 	n, err := q.base.CountTokens(ctx, messages)
 	q.catchUp(ctx)
 	q.mu.Lock()
@@ -353,7 +353,7 @@ func (q *compactRequests) CountTokens(ctx context.Context, messages []saigetypes
 	return n, err
 }
 
-// started takes the pending request, if any, for a compaction saige is
+// started takes the pending request, if any, for a compaction humagen is
 // about to make, and reports whether there was one.
 func (q *compactRequests) started() bool {
 	q.mu.Lock()
@@ -385,7 +385,7 @@ func (q *compactRequests) record(c event.Compaction) event.Compaction {
 	a := q.attempts[0]
 	q.attempts = q.attempts[1:]
 	if a.requested {
-		if c.Trigger == string(saigetypes.CompactionTriggerInputPressure) {
+		if c.Trigger == string(sdktypes.CompactionTriggerInputPressure) {
 			c.Trigger = TriggerRequested
 		}
 		c.By = a.by
@@ -396,10 +396,10 @@ func (q *compactRequests) record(c event.Compaction) event.Compaction {
 // compactionHooks are the turn's compaction hooks: the anti-thrash guard
 // when there is a budget, and the request bookkeeping when a host may ask.
 // A request is never skipped by the guard; the host asked for this one.
-func compactionHooks(guard *compactionGuard, reqs *compactRequests) saige.Hooks {
-	return saige.Hooks{
+func compactionHooks(guard *compactionGuard, reqs *compactRequests) sdkagent.Hooks {
+	return sdkagent.Hooks{
 		Name: "orchestration-compaction",
-		BeforeCompaction: func(ctx context.Context, ev *saige.CompactionEvent) error {
+		BeforeCompaction: func(ctx context.Context, ev *sdkagent.CompactionEvent) error {
 			requested := false
 			if reqs != nil {
 				requested = reqs.peek()
@@ -414,7 +414,7 @@ func compactionHooks(guard *compactionGuard, reqs *compactRequests) saige.Hooks 
 			}
 			return nil
 		},
-		AfterCompaction: func(ctx context.Context, ev *saige.CompactionEvent) error {
+		AfterCompaction: func(ctx context.Context, ev *sdkagent.CompactionEvent) error {
 			if reqs != nil {
 				reqs.ended(ev.Compacted)
 			}
@@ -433,10 +433,10 @@ func (q *compactRequests) peek() bool {
 	return q.pending
 }
 
-// compactionRecord reduces saige's compaction record to the facts a caller
+// compactionRecord reduces humagen's compaction record to the facts a caller
 // can act on. The node ids it drops name messages in a conversation tree that
 // does not outlive the turn.
-func compactionRecord(d saigetypes.CompactionDelta) event.Compaction {
+func compactionRecord(d sdktypes.CompactionDelta) event.Compaction {
 	return event.Compaction{
 		Trigger:      string(d.Record.Trigger),
 		Strategy:     d.Record.Strategy,

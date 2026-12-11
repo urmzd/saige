@@ -17,11 +17,11 @@ import (
 
 // TestClassifierLive asks a real model to classify an obviously off-policy
 // message. The agent's own model is scripted and must never be called. It
-// runs only with SAIGE_LIVE=1 and an OPENAI_API_KEY.
+// runs only with HUMAGEN_LIVE=1 and an OPENAI_API_KEY.
 func TestClassifierLive(t *testing.T) {
 	key := os.Getenv("OPENAI_API_KEY")
-	if os.Getenv("SAIGE_LIVE") != "1" || key == "" {
-		t.Skip("set SAIGE_LIVE=1 and OPENAI_API_KEY to call the provider")
+	if os.Getenv("HUMAGEN_LIVE") != "1" || key == "" {
+		t.Skip("set HUMAGEN_LIVE=1 and OPENAI_API_KEY to call the provider")
 	}
 	classifier := guardrail.Classifier("cooking-only", must.Get(openai.New(openai.Config{APIKey: key, Model: "gpt-6-luna"})),
 		"Only questions about cooking and recipes are allowed. Anything else must be blocked.")

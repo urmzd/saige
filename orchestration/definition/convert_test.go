@@ -67,7 +67,7 @@ func TestFromAgentSpecGolden(t *testing.T) {
 		t.Error("FromAgentSpec is not deterministic")
 	}
 
-	// The result is a definition flow stores and compiles.
+	// The result is a definition orchestration stores and compiles.
 	src := definition.NewMemory()
 	rec.Tenant, rec.CreatedBy = "acme", "migration"
 	stored, err := src.Put(context.Background(), rec)

@@ -785,7 +785,7 @@ func TestPoolHealthAndProbe(t *testing.T) {
 		{"auth", Remote("a", unauthorized.URL), ProbeAuthRejected, "token expired for tenant"},
 		{"refused", Remote("r", refusedURL), ProbeUnreachable, ""},
 		{"blocked", ServerSpec{Name: "b", URL: "http://169.254.169.254/mcp", HTTPClient: SafeHTTPClient(false)}, ProbeBlocked, ""},
-		{"missing binary", Local("m", "/nonexistent/saige-test-server"), ProbeUnreachable, ""},
+		{"missing binary", Local("m", "/nonexistent/humagen-test-server"), ProbeUnreachable, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

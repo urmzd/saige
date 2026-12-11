@@ -13,7 +13,7 @@ import (
 // the message is committed to the tree. Stores never hold bytes (a stored
 // source keeps only its locators and digest), so a source whose only
 // locator is its bytes would read back elided; with the bytes in the
-// workspace it reads back with a saige-artifact reference instead. The
+// workspace it reads back with a humagen-artifact reference instead. The
 // bytes stay on the in-memory message, so the run itself is unaffected.
 // Content addressing makes the write idempotent, so a durable replay writes
 // nothing new.
@@ -61,10 +61,10 @@ func (a *Agent) holds(ctx context.Context, ws workspace.Workspace, src types.Sou
 }
 
 // resolveRefs attaches the bytes of every media part whose only bytes are
-// a saige-artifact reference, as a stored conversation reads back, so the
+// a humagen-artifact reference, as a stored conversation reads back, so the
 // provider is sent the media rather than a locator it cannot read. The
 // bytes come from the agent's workspace, or else from the Resolver
-// registered for the saige-artifact scheme (a host's upload store). A ref
+// registered for the humagen-artifact scheme (a host's upload store). A ref
 // neither holds, or whose bytes do not match its digest, marks the part
 // unavailable with the reason when no other locator is left, so the
 // attempt's conversion plan rejects it (or omits it, when the dial
@@ -114,7 +114,7 @@ func (a *Agent) resolveRefs(ctx context.Context, messages []types.Message) []typ
 	return out
 }
 
-// readRef returns the bytes and media type of a saige-artifact reference.
+// readRef returns the bytes and media type of a humagen-artifact reference.
 func (a *Agent) readRef(ctx context.Context, uri string) ([]byte, types.MediaType, error) {
 	ref, err := workspace.ParseRef(uri)
 	if err != nil {
@@ -133,7 +133,11 @@ func (a *Agent) readRef(ctx context.Context, uri string) ([]byte, types.MediaTyp
 			return nil, "", err
 		}
 	}
-	if r, ok := a.cfg.Resolvers[workspace.URIScheme]; ok {
+	r, ok := a.cfg.Resolvers[workspace.URIScheme]
+	if !ok {
+		r, ok = a.cfg.Resolvers[workspace.LegacyURIScheme]
+	}
+	if ok {
 		f, err := r.Resolve(ctx, uri)
 		if err != nil {
 			return nil, "", err

@@ -251,9 +251,9 @@ func TestFilesystemIgnoreFiles(t *testing.T) {
 	writeFile(t, dir, "src/.gitignore", "tmp/\n!*.log\n")
 	writeFile(t, dir, "src/kept.log", "log")
 	writeFile(t, dir, "trailing.md", "t")
-	// .saigeignore beats .gitignore in the same directory.
+	// .humagenignore beats .gitignore in the same directory.
 	writeFile(t, dir, "docs/.gitignore", "private/*\n")
-	writeFile(t, dir, "docs/.saigeignore", "!private/y.md\n")
+	writeFile(t, dir, "docs/.humagenignore", "!private/y.md\n")
 
 	got, skipped := fetchRel(t, &source.Filesystem{Dir: dir, Recursive: true})
 	want := []string{

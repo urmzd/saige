@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
@@ -891,10 +891,10 @@ func failedReason(msg string) string {
 	if strings.Contains(strings.ToLower(msg), "refusal") {
 		return StopRefusal
 	}
-	switch k, ok := saigetypes.ClassifyErrorMessage(msg); {
-	case ok && k == saigetypes.ErrorKindContextLength:
+	switch k, ok := sdktypes.ClassifyErrorMessage(msg); {
+	case ok && k == sdktypes.ErrorKindContextLength:
 		return StopContextWindow
-	case ok && k == saigetypes.ErrorKindContentFilter:
+	case ok && k == sdktypes.ErrorKindContentFilter:
 		return StopRefusal
 	}
 	return StopFailed

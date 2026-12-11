@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS orchestration_memberships (
 );
 `
 
-// migrateLock is the advisory lock every flow store takes to migrate.
+// migrateLock is the advisory lock every orchestration store takes to migrate.
 const migrateLock = 0x6d616e64 // "mand"
 
 // Postgres is a Store shared by every process on one database. It does not

@@ -17,9 +17,9 @@ import (
 
 func TestMemory(t *testing.T) { suite(t, deliverystate.NewMemory()) }
 func TestPostgres(t *testing.T) {
-	url := os.Getenv("SAIGE_TEST_POSTGRES_DSN")
+	url := os.Getenv("HUMAGEN_TEST_POSTGRES_DSN")
 	if url == "" {
-		t.Skip("set SAIGE_TEST_POSTGRES_DSN")
+		t.Skip("set HUMAGEN_TEST_POSTGRES_DSN")
 	}
 	ctx := context.Background()
 	schema := fmt.Sprintf("sinktest_%d", time.Now().UnixNano())

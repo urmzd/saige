@@ -126,7 +126,7 @@ func TestHarnessSpillsIntoAgentWorkspace(t *testing.T) {
 			result = e.Result
 		}
 	}
-	if !strings.Contains(result, "saige-artifact://") || len(result) > 4<<10 {
+	if !strings.Contains(result, "humagen-artifact://") || len(result) > 4<<10 {
 		t.Errorf("read result was not spilled (%d bytes)", len(result))
 	}
 	if refs, err := ws.List(context.Background()); err != nil || len(refs) != 1 {

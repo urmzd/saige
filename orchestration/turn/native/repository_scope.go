@@ -8,7 +8,7 @@ import (
 	"sync"
 
 	"github.com/bmatcuk/doublestar/v4"
-	saige "github.com/urmzd/humagen-sdk/agent"
+	sdkagent "github.com/urmzd/humagen-sdk/agent"
 	types "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/turn"
@@ -40,8 +40,8 @@ func newScopedGuidance(t Turn, given int) *scopedGuidance {
 	return s
 }
 
-func (s *scopedGuidance) hooks() saige.Hooks {
-	return saige.Hooks{AfterTool: func(_ context.Context, e *saige.AfterToolEvent) error {
+func (s *scopedGuidance) hooks() sdkagent.Hooks {
+	return sdkagent.Hooks{AfterTool: func(_ context.Context, e *sdkagent.AfterToolEvent) error {
 		file := localFileArgument(e.Call)
 		if file == "" || e.Error != "" || len(e.Parts) != 0 {
 			return nil

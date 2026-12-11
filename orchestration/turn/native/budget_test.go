@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigeotel "github.com/urmzd/humagen-sdk/agent/otel"
+	sdkotel "github.com/urmzd/humagen-sdk/agent/otel"
 	types "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/turn"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
@@ -38,7 +38,7 @@ func TestTurnBudgetPreventsAnotherProviderRequest(t *testing.T) {
 	tracer := &budgetTracer{}
 	r, err := native.New(offlineRevision(1, "Help."),
 		native.WithProvider(native.ProviderOffline, func(native.Spec) (types.Provider, error) { return p, nil }),
-		native.WithTracing(saigeotel.Config{TracerProvider: budgetTracerProvider{tracer: tracer}}),
+		native.WithTracing(sdkotel.Config{TracerProvider: budgetTracerProvider{tracer: tracer}}),
 	)
 	if err != nil {
 		t.Fatal(err)

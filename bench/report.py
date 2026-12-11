@@ -8,7 +8,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
-ORDER = ["saige", "pydantic-ai", "openai-agents", "claude-agent-sdk"]
+ORDER = ["humagen", "pydantic-ai", "openai-agents", "claude-agent-sdk"]
 
 
 def load_runs():
@@ -123,7 +123,7 @@ def overhead(sp):
 
 
 def provenance(spans):
-    """Run date, platform, saige commit and model, from results/raw/meta.json
+    """Run date, platform, humagen commit and model, from results/raw/meta.json
     when run_all.sh wrote one, else from the raw data itself, else "unknown"."""
     meta_path = RESULTS / "raw" / "meta.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
@@ -138,7 +138,7 @@ def provenance(spans):
             for line in path.read_text().splitlines():
                 rec = json.loads(line)
                 if rec["type"] == "process" and rec.get("goos"):
-                    platform = rec["goos"] + " (from the saige process record)"
+                    platform = rec["goos"] + " (from the humagen process record)"
                     break
             if platform:
                 break
@@ -149,7 +149,7 @@ def provenance(spans):
         if seen:
             model = ", ".join(f"`{m}`" for m in seen) + " (from model spans)"
     return (f"Run date: {date or 'unknown'}. Platform: {platform or 'unknown'}. "
-            f"saige commit: {meta.get('saige_commit') or 'unknown'}. Model: {model or 'unknown'}.")
+            f"humagen commit: {meta.get('humagen_commit') or 'unknown'}. Model: {model or 'unknown'}.")
 
 
 def main():

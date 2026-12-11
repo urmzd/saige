@@ -46,14 +46,14 @@ Every media part holds a `types.Source`: one logical piece of media and every wa
 | --- | --- | --- |
 | `types.Bytes(mt, b)` | `Inline`, with `Digest` (SHA-256) and `Size` | Media you hold in memory |
 | `types.URL(u, mt)` | `URI` | `https` media the vendor fetches, `gs://` on Vertex AI, or a scheme a `Resolver` reads |
-| `types.Artifact(ref, mt)` | `Ref` (`saige-artifact://<sha256>`) | Media stored in the agent's workspace or a `humagen serve` session |
+| `types.Artifact(ref, mt)` | `Ref` (`humagen-artifact://<sha256>`) | Media stored in the agent's workspace or a `humagen serve` session |
 | `types.VendorFileID(provider, endpoint, id, mt)` | `Files` | An upload to a vendor file store, scoped to the endpoint that owns it |
 
 A source may carry several locators at once: `types.Bytes(mt, b).With(types.URL(u))` holds both. Each adapter picks the locator it can use, so a request that fails over from one vendor to another still reaches the media. One vendor's file ID is never sent to another vendor, or to another endpoint of the same vendor.
 
 A `Resolver` fetches a URI scheme to bytes before the request is planned (`agent.WithResolvers(map[string]types.Resolver{"file": r})`). A source the agent cannot reach is marked `Unresolved` and rejected, never sent with its media missing.
 
-**Untrusted clients.** Media from a client you do not control (a request body, an editor) may carry inline bytes, an `https` URL or a `saige-artifact://` reference, and nothing else: no vendor file IDs, no `http`, `gs`, `s3` or `file` URIs, no bare file names and no URLs on vendor file stores (D-47). Call `types.CheckClientSource` or `types.CheckClientParts` where such parts enter your host; `humagen serve` and `humagen acp` do.
+**Untrusted clients.** Media from a client you do not control (a request body, an editor) may carry inline bytes, an `https` URL or a `humagen-artifact://` reference, and nothing else: no vendor file IDs, no `http`, `gs`, `s3` or `file` URIs, no bare file names and no URLs on vendor file stores (D-47). Call `types.CheckClientSource` or `types.CheckClientParts` where such parts enter your host; `humagen serve` and `humagen acp` do.
 
 ## Building messages
 
@@ -110,7 +110,7 @@ func main() {
 	}
 
 	// Parts from an untrusted client (a request body, an editor) may carry
-	// inline bytes, an https URL or a saige-artifact:// reference, and
+	// inline bytes, an https URL or a humagen-artifact:// reference, and
 	// nothing else.
 	untrusted := []types.UserPart{
 		types.Image(types.URL("https://example.com/a.png", types.MediaPNG)),
@@ -424,7 +424,7 @@ The wire format carries deltas between processes as envelopes, `{"v":2,"kind":"p
 
 Write with `types.NewEncoder(types.EncodeOptions{})`, or `{Version: 1}` for a client that reads only version 1. Read with `types.NewDecoder()`, which accepts both versions and upgrades version 1 envelopes to part deltas. Use one encoder and one decoder per stream: both keep state.
 
-`humagen serve` streams version 2 and names it in the `Saige-Wire-Version` header. A version 1 client adds `?wire=1` or `Accept: application/vnd.saige.events+json;v=1`. Media over the inline limit in a run's output is stored in the session and sent as its `saige-artifact://` ref, downloadable from `GET /v1/sessions/{sid}/artifacts/{sha256}`. A turn's input is `{"parts": [...]}` in the part codec; upload media first with `POST /v1/sessions/{sid}/artifacts` and send the ref it returns. See the [CLI reference](https://github.com/urmzd/humagen-cli).
+`humagen serve` streams version 2 and names it in the `Humagen-Wire-Version` header. A version 1 client adds `?wire=1` or `Accept: application/vnd.humagen.events+json;v=1`. Media over the inline limit in a run's output is stored in the session and sent as its `humagen-artifact://` ref, downloadable from `GET /v1/sessions/{sid}/artifacts/{sha256}`. A turn's input is `{"parts": [...]}` in the part codec; upload media first with `POST /v1/sessions/{sid}/artifacts` and send the ref it returns. See the [CLI reference](https://github.com/urmzd/humagen-cli).
 
 ## Persistence and externalized media
 
@@ -437,9 +437,9 @@ a, err := agent.New(agent.Config{Provider: p, Store: store},
 	agent.WithWorkspace(workspace.NewMemory())) // or workspace.NewDir(path)
 ```
 
-Before a message is committed, the agent stores the bytes of its media in the workspace and records a `saige-artifact://<sha256>` ref on the source. When a stored conversation is loaded again, a source whose only locator is that ref gets its bytes back from the workspace (or a `Resolvers["saige-artifact"]` resolver) before the request is planned; a ref neither holds, or bytes that do not match the digest, mark the part unavailable. Without a workspace, a stored media part reads back with its digest and size only, and adapters reject it.
+Before a message is committed, the agent stores the bytes of its media in the workspace and records a `humagen-artifact://<sha256>` ref on the source. When a stored conversation is loaded again, a source whose only locator is that ref gets its bytes back from the workspace (or a `Resolvers["humagen-artifact"]` resolver) before the request is planned; a ref neither holds, or bytes that do not match the digest, mark the part unavailable. Without a workspace, a stored media part reads back with its digest and size only, and adapters reject it.
 
-`saige tree migrate TARGET --write` rewrites node messages stored by earlier releases in a PostgreSQL database, a tree document or a file WAL. Rewriting is optional: readers migrate on read.
+`humagen tree migrate TARGET --write` rewrites node messages stored by earlier releases in a PostgreSQL database, a tree document or a file WAL. Rewriting is optional: readers migrate on read.
 
 ## When the model cannot take a part
 

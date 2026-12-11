@@ -1,5 +1,5 @@
 ---
-apiVersion: saige/v1
+apiVersion: humagen/v1
 name: assistant
 version: 1.0.0
 description: A concise assistant that reads files in the workspace to answer questions.

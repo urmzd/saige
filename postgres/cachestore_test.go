@@ -118,14 +118,14 @@ func TestCacheStoreInvalidation(t *testing.T) {
 
 	local1, local2 := memcache.New[toolcache.Entry](), memcache.New[toolcache.Entry]()
 	p1, err := notify.NewCache(ctx, notify.CacheConfig[toolcache.Entry]{
-		Local: local1, Shared: toolcache.BytesCache(store), Notifier: n1, Channel: "saige.cache.tool",
+		Local: local1, Shared: toolcache.BytesCache(store), Notifier: n1, Channel: "humagen.cache.tool",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer p1.Close(ctx)
 	p2, err := notify.NewCache(ctx, notify.CacheConfig[toolcache.Entry]{
-		Local: local2, Shared: toolcache.BytesCache(store), Notifier: n2, Channel: "saige.cache.tool",
+		Local: local2, Shared: toolcache.BytesCache(store), Notifier: n2, Channel: "humagen.cache.tool",
 	})
 	if err != nil {
 		t.Fatal(err)

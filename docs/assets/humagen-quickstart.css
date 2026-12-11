@@ -1,19 +1,19 @@
-.md-typeset:has(.saige-mascot) h1 {
+.md-typeset:has(.humagen-mascot) h1 {
   margin-block-end: 0.75rem;
 }
 
-.md-typeset .saige-mascot {
+.md-typeset .humagen-mascot {
   float: inline-end;
   inline-size: clamp(5.5rem, 26%, 9.25rem);
   block-size: auto;
   margin: -0.45rem 0 0.5rem 1rem;
 }
 
-.md-typeset:has(.saige-mascot) h2 {
+.md-typeset:has(.humagen-mascot) h2 {
   clear: both;
 }
 
-.md-typeset .saige-demo {
+.md-typeset .humagen-demo {
   display: block;
   inline-size: min(100%, 551px);
   block-size: auto;
@@ -21,12 +21,12 @@
 }
 
 @media (max-width: 480px) {
-  .md-typeset .saige-mascot {
+  .md-typeset .humagen-mascot {
     margin: 0 0 0.25rem 0.55rem;
   }
 }
 
-.md-typeset:has(.saige-mascot) .md-button--primary {
+.md-typeset:has(.humagen-mascot) .md-button--primary {
   background-color: var(--guide-green);
   border-color: var(--guide-green);
   color: var(--guide-paper);

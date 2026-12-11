@@ -145,7 +145,7 @@ Content is compared by fingerprint whenever the source sends the bytes, as `sour
 | Tool directories | `.git`, `.hg`, `.svn`, `node_modules` (`source.DefaultSkipDirs`) | `IncludeToolDirs` |
 | Dot files and dot directories | any name starting with `.` | `IncludeHidden` |
 | Secret file names | `.env*`, `*.env`, `*.pem`, `*.key`, `id_rsa*`, `id_dsa*`, `id_ecdsa*`, `id_ed25519*`, `*.p12`, `*.pfx`, `*.kdbx`, `credentials*.json`, `*.tfstate*`, `.netrc`, `.npmrc`, `.pypirc` (`source.DefaultDenyPatterns`, case-insensitive) | `AllowSecretNames` |
-| Ignore files | `.gitignore` and `.saigeignore` in every walked directory, with gitignore semantics: nested files, `!` negation, trailing `/` for directories, leading `/` anchors. `.saigeignore` wins over `.gitignore` in the same directory. | `NoIgnoreFiles` |
+| Ignore files | `.gitignore` and `.humagenignore` in every walked directory, with gitignore semantics: nested files, `!` negation, trailing `/` for directories, leading `/` anchors. `.humagenignore` wins over `.gitignore` in the same directory. | `NoIgnoreFiles` |
 
 Then `Exclude` and `Include` (doublestar globs on the path relative to `Dir`, such as `docs/**/*.md`) and `Extensions` apply. A skipped directory is not walked, so nothing under it can be re-included. Ignore files above `Dir`, `.git/info/exclude`, and the global git excludes file are not read.
 
@@ -395,7 +395,7 @@ results, _ := eval.Evaluate(ctx, cases, pipeline,
 )
 ```
 
-`TestHybridRetrievalEval` (`rag/eval/hybrid_eval_test.go`) compares BM25 alone, vector search alone, and hybrid fusion (RRF, min-max, z-score) on a fixed corpus of 34 passages and 23 labeled queries, with recorded embeddings so it runs offline. Run it with `go test -run TestHybridRetrievalEval -v ./rag/eval/` to print the table; `SAIGE_EVAL_REGENERATE=1` with `OPENAI_API_KEY` records the embeddings again.
+`TestHybridRetrievalEval` (`rag/eval/hybrid_eval_test.go`) compares BM25 alone, vector search alone, and hybrid fusion (RRF, min-max, z-score) on a fixed corpus of 34 passages and 23 labeled queries, with recorded embeddings so it runs offline. Run it with `go test -run TestHybridRetrievalEval -v ./rag/eval/` to print the table; `HUMAGEN_EVAL_REGENERATE=1` with `OPENAI_API_KEY` records the embeddings again.
 
 ## Agent Tool Bindings
 

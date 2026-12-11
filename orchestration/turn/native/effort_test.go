@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
@@ -15,7 +15,7 @@ import (
 func TestEffortReachesThePrimaryOnly(t *testing.T) {
 	t.Parallel()
 
-	m := newModels(map[string]saigetypes.Provider{
+	m := newModels(map[string]sdktypes.Provider{
 		"primary": &agenttest.ScriptedProvider{},
 		"backup":  &agenttest.ScriptedProvider{},
 	})

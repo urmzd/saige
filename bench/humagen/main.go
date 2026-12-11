@@ -1,7 +1,7 @@
-// Command saige-bench runs the shared benchmark scenarios on saige and writes
+// Command humagen-bench runs the shared benchmark scenarios on humagen and writes
 // one JSON record per run, in the same shape as the Python runners.
 //
-// Tracing: saige's own OpenTelemetry option (agent/otel.WithTracing),
+// Tracing: humagen's own OpenTelemetry option (agent/otel.WithTracing),
 // exported over OTLP/HTTP to the local collector.
 package main
 
@@ -33,7 +33,7 @@ import (
 	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
-const framework = "saige"
+const framework = "humagen"
 
 var start = time.Now()
 
@@ -222,7 +222,7 @@ func main() {
 	runs := flag.Int("runs", 5, "measured runs per scenario")
 	warm := flag.Int("warmup", 1, "warmup runs per scenario")
 	only := flag.String("scenarios", "", "comma-separated ids; empty runs all")
-	out := flag.String("out", "../results/saige.jsonl", "output JSONL path")
+	out := flag.String("out", "../results/humagen.jsonl", "output JSONL path")
 	specPath := flag.String("spec", "../scenarios.json", "scenario file")
 	flag.Parse()
 	ctx := context.Background()

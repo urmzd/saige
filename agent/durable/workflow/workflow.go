@@ -1,4 +1,4 @@
-// Package workflow runs SAIGE agents as durable workflows on
+// Package workflow runs HUMAGEN agents as durable workflows on
 // github.com/urmzd/humagen-sdk/durable. Each model call and tool execution becomes a
 // memoized step: a crashed or restarted worker replays the run to
 // its first unrecorded step instead of repeating (and re-billing) the work.

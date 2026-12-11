@@ -18,13 +18,13 @@ import (
 )
 
 // liveAdapter returns an adapter for the local runtime, or skips. It runs
-// only with SAIGE_LIVE=1; OLLAMA_HOST and SAIGE_OLLAMA_MODEL override the
+// only with HUMAGEN_LIVE=1; OLLAMA_HOST and HUMAGEN_OLLAMA_MODEL override the
 // defaults (localhost, qwen3.5:4b, which takes text, tools, thinking and
 // images).
 func liveAdapter(t *testing.T, opts ...Option) *Adapter {
 	t.Helper()
-	if os.Getenv("SAIGE_LIVE") != "1" {
-		t.Skip("set SAIGE_LIVE=1 with a local ollama runtime to run")
+	if os.Getenv("HUMAGEN_LIVE") != "1" {
+		t.Skip("set HUMAGEN_LIVE=1 with a local ollama runtime to run")
 	}
 	host := os.Getenv("OLLAMA_HOST")
 	if host == "" {
@@ -33,7 +33,7 @@ func liveAdapter(t *testing.T, opts ...Option) *Adapter {
 	if !strings.Contains(host, "://") {
 		host = "http://" + host
 	}
-	model := os.Getenv("SAIGE_OLLAMA_MODEL")
+	model := os.Getenv("HUMAGEN_OLLAMA_MODEL")
 	if model == "" {
 		model = "qwen3.5:4b"
 	}

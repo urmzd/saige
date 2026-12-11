@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
@@ -43,22 +43,22 @@ func TestToolEventsCarryTheCallsArguments(t *testing.T) {
 
 	tests := []struct {
 		name  string
-		model []saigetypes.Delta
+		model []sdktypes.Delta
 	}{
 		{
 			name: "arguments sent whole",
-			model: []saigetypes.Delta{
-				saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c1", Name: "grep"},
-				saigetypes.PartEnd{Index: 0, Part: saigetypes.ToolCallPart{ID: "c1", Name: "grep", Arguments: map[string]any{"path": ".", "pattern": "TODO"}}},
+			model: []sdktypes.Delta{
+				sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c1", Name: "grep"},
+				sdktypes.PartEnd{Index: 0, Part: sdktypes.ToolCallPart{ID: "c1", Name: "grep", Arguments: map[string]any{"path": ".", "pattern": "TODO"}}},
 			},
 		},
 		{
 			name: "arguments streamed in fragments",
-			model: []saigetypes.Delta{
-				saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c1", Name: "grep"},
-				saigetypes.PartDelta{Index: 0, Args: `{"pattern": "TODO",`},
-				saigetypes.PartDelta{Index: 0, Args: ` "path": "."}`},
-				saigetypes.PartEnd{Index: 0},
+			model: []sdktypes.Delta{
+				sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c1", Name: "grep"},
+				sdktypes.PartDelta{Index: 0, Args: `{"pattern": "TODO",`},
+				sdktypes.PartDelta{Index: 0, Args: ` "path": "."}`},
+				sdktypes.PartEnd{Index: 0},
 			},
 		},
 	}
@@ -74,14 +74,14 @@ func TestToolEventsCarryTheCallsArguments(t *testing.T) {
 					}
 				}
 			}
-			c, ok := tr.Delta(saigetypes.ToolExecStartDelta{ToolCallID: "c1", Name: "grep"})
+			c, ok := tr.Delta(sdktypes.ToolExecStartDelta{ToolCallID: "c1", Name: "grep"})
 			if !ok {
 				t.Fatal("executing produced no event")
 			}
 			if got := string(decodeCall(t, c).Arguments); got != want {
 				t.Errorf("executing call carries %s, want %s", got, want)
 			}
-			c, ok = tr.Delta(saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "grep", Result: "3 matches"})
+			c, ok = tr.Delta(sdktypes.ToolExecEndDelta{ToolCallID: "c1", Name: "grep", Result: "3 matches"})
 			if !ok {
 				t.Fatal("done produced no event")
 			}
@@ -98,12 +98,12 @@ func TestToolDoneCarriesTheArgumentsTheToolRanWith(t *testing.T) {
 	t.Parallel()
 
 	tr := native.NewTranslator()
-	tr.Delta(saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c1", Name: "deploy"})
-	tr.Delta(saigetypes.PartEnd{Index: 0, Part: saigetypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}}})
-	tr.Delta(saigetypes.ToolExecStartDelta{ToolCallID: "c1", Name: "deploy"})
+	tr.Delta(sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c1", Name: "deploy"})
+	tr.Delta(sdktypes.PartEnd{Index: 0, Part: sdktypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}}})
+	tr.Delta(sdktypes.ToolExecStartDelta{ToolCallID: "c1", Name: "deploy"})
 	tr.Ran("c1", "deploy", map[string]any{"env": "staging"})
 
-	c, _ := tr.Delta(saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "deploy", Result: "ok"})
+	c, _ := tr.Delta(sdktypes.ToolExecEndDelta{ToolCallID: "c1", Name: "deploy", Result: "ok"})
 	if got := string(decodeDone(t, c).Arguments); got != `{"env":"staging"}` {
 		t.Errorf("done carries %s, want the edited arguments", got)
 	}
@@ -116,16 +116,16 @@ func TestOversizedToolArgumentsAreLeftOutAndSized(t *testing.T) {
 
 	big := strings.Repeat("x", event.MaxToolArguments)
 	tr := native.NewTranslator()
-	tr.Delta(saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c1", Name: "write"})
-	tr.Delta(saigetypes.PartEnd{Index: 0, Part: saigetypes.ToolCallPart{ID: "c1", Name: "write", Arguments: map[string]any{"body": big}}})
+	tr.Delta(sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c1", Name: "write"})
+	tr.Delta(sdktypes.PartEnd{Index: 0, Part: sdktypes.ToolCallPart{ID: "c1", Name: "write", Arguments: map[string]any{"body": big}}})
 
 	wantBytes := len(`{"body":""}`) + len(big)
-	c, _ := tr.Delta(saigetypes.ToolExecStartDelta{ToolCallID: "c1", Name: "write"})
+	c, _ := tr.Delta(sdktypes.ToolExecStartDelta{ToolCallID: "c1", Name: "write"})
 	call := decodeCall(t, c)
 	if call.Arguments != nil || call.ArgumentsBytes != wantBytes {
 		t.Errorf("executing call carries %d bytes of arguments and reports %d, want none and %d", len(call.Arguments), call.ArgumentsBytes, wantBytes)
 	}
-	c, _ = tr.Delta(saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "write"})
+	c, _ = tr.Delta(sdktypes.ToolExecEndDelta{ToolCallID: "c1", Name: "write"})
 	done := decodeDone(t, c)
 	if done.Arguments != nil || done.ArgumentsBytes != wantBytes {
 		t.Errorf("done carries %d bytes of arguments and reports %d, want none and %d", len(done.Arguments), done.ArgumentsBytes, wantBytes)
@@ -138,7 +138,7 @@ func TestToolArgumentsAreScrubbedBeforeTheyArePublished(t *testing.T) {
 	t.Parallel()
 
 	tool := &agenttest.MockTool{
-		Def:    saigetypes.ToolDef{Name: "login", Parameters: saigetypes.ParameterSchema{Type: "object"}},
+		Def:    sdktypes.ToolDef{Name: "login", Parameters: sdktypes.ParameterSchema{Type: "object"}},
 		Result: "logged in",
 	}
 	rev := offlineRevision(1, "")
@@ -204,9 +204,9 @@ func TestAZeroTranslatorStillTranslates(t *testing.T) {
 	t.Parallel()
 
 	var tr native.Translator
-	tr.Delta(saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c1", Name: "grep"})
-	tr.Delta(saigetypes.PartEnd{Index: 0, Part: saigetypes.ToolCallPart{ID: "c1", Name: "grep", Arguments: map[string]any{"path": "."}}})
-	c, ok := tr.Delta(saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "grep"})
+	tr.Delta(sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c1", Name: "grep"})
+	tr.Delta(sdktypes.PartEnd{Index: 0, Part: sdktypes.ToolCallPart{ID: "c1", Name: "grep", Arguments: map[string]any{"path": "."}}})
+	c, ok := tr.Delta(sdktypes.ToolExecEndDelta{ToolCallID: "c1", Name: "grep"})
 	if !ok || string(decodeDone(t, c).Arguments) != `{"path":"."}` {
 		t.Fatalf("zero translator produced %s, %v", raw(c), ok)
 	}
@@ -219,15 +219,15 @@ func TestTheExecutingEventKeepsTheModelsArgumentsWhenTheToolRanFirst(t *testing.
 	t.Parallel()
 
 	tr := native.NewTranslator()
-	tr.Delta(saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c1", Name: "deploy"})
-	tr.Delta(saigetypes.PartEnd{Index: 0, Part: saigetypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}}})
+	tr.Delta(sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c1", Name: "deploy"})
+	tr.Delta(sdktypes.PartEnd{Index: 0, Part: sdktypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}}})
 	tr.Ran("c1", "deploy", map[string]any{"env": "staging"})
 
-	c, _ := tr.Delta(saigetypes.ToolExecStartDelta{ToolCallID: "c1", Name: "deploy"})
+	c, _ := tr.Delta(sdktypes.ToolExecStartDelta{ToolCallID: "c1", Name: "deploy"})
 	if got := string(decodeCall(t, c).Arguments); got != `{"env":"prod"}` {
 		t.Errorf("executing call carries %s, want what the model asked for", got)
 	}
-	c, _ = tr.Delta(saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "deploy"})
+	c, _ = tr.Delta(sdktypes.ToolExecEndDelta{ToolCallID: "c1", Name: "deploy"})
 	if got := string(decodeDone(t, c).Arguments); got != `{"env":"staging"}` {
 		t.Errorf("done carries %s, want what the tool ran with", got)
 	}
@@ -239,27 +239,27 @@ func TestTheExecutingEventKeepsTheModelsArgumentsWhenTheToolRanFirst(t *testing.
 func TestANestedCallsArgumentsAreKeptApartFromItsParents(t *testing.T) {
 	t.Parallel()
 
-	nested := func(d saigetypes.Delta) saigetypes.Delta {
-		return saigetypes.ToolExecDelta{ToolCallID: "c1", Inner: d}
+	nested := func(d sdktypes.Delta) sdktypes.Delta {
+		return sdktypes.ToolExecDelta{ToolCallID: "c1", Inner: d}
 	}
 	tr := native.NewTranslator()
-	tr.Delta(saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c1", Name: "delegate"})
-	tr.Delta(saigetypes.PartEnd{Index: 0, Part: saigetypes.ToolCallPart{ID: "c1", Name: "delegate", Arguments: map[string]any{"who": "parent"}}})
-	tr.Delta(saigetypes.ToolExecStartDelta{ToolCallID: "c1", Name: "delegate"})
+	tr.Delta(sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c1", Name: "delegate"})
+	tr.Delta(sdktypes.PartEnd{Index: 0, Part: sdktypes.ToolCallPart{ID: "c1", Name: "delegate", Arguments: map[string]any{"who": "parent"}}})
+	tr.Delta(sdktypes.ToolExecStartDelta{ToolCallID: "c1", Name: "delegate"})
 
-	tr.Delta(nested(saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c1", Name: "grep"}))
-	tr.Delta(nested(saigetypes.PartEnd{Index: 0, Part: saigetypes.ToolCallPart{ID: "c1", Name: "grep", Arguments: map[string]any{"who": "child"}}}))
-	c, _ := tr.Delta(nested(saigetypes.ToolExecStartDelta{ToolCallID: "c1", Name: "grep"}))
+	tr.Delta(nested(sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c1", Name: "grep"}))
+	tr.Delta(nested(sdktypes.PartEnd{Index: 0, Part: sdktypes.ToolCallPart{ID: "c1", Name: "grep", Arguments: map[string]any{"who": "child"}}}))
+	c, _ := tr.Delta(nested(sdktypes.ToolExecStartDelta{ToolCallID: "c1", Name: "grep"}))
 	if got := string(decodeCall(t, c).Arguments); got != `{"who":"child"}` {
 		t.Errorf("the child's executing call carries %s, want its own", got)
 	}
 	tr.Ran("c1", "grep", map[string]any{"who": "child ran"}, "c1")
-	c, _ = tr.Delta(nested(saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "grep"}))
+	c, _ = tr.Delta(nested(sdktypes.ToolExecEndDelta{ToolCallID: "c1", Name: "grep"}))
 	if got := string(decodeDone(t, c).Arguments); got != `{"who":"child ran"}` {
 		t.Errorf("the child's done carries %s, want what it ran with", got)
 	}
 
-	c, _ = tr.Delta(saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "delegate"})
+	c, _ = tr.Delta(sdktypes.ToolExecEndDelta{ToolCallID: "c1", Name: "delegate"})
 	if got := string(decodeDone(t, c).Arguments); got != `{"who":"parent"}` {
 		t.Errorf("the parent's done carries %s, want the parent's own", got)
 	}

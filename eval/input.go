@@ -23,7 +23,7 @@ import (
 //	          {"type":"image","source":{"media_type":"image/png","uri":"file:images/cat.png"}}]}
 //
 // Each part uses the shared part codec. Media is referenced by a locator
-// (a uri such as file:, https: or gs:, or a saige-artifact:// ref), never by
+// (a uri such as file:, https: or gs:, or a humagen-artifact:// ref), never by
 // bytes, so a dataset stays small, diffable and safe to review. Inline bytes
 // are accepted only when the row says so with "inline": true, and only up to
 // [MaxInlineInputBytes] per part:
@@ -220,7 +220,7 @@ func EncodeInput(parts []types.UserPart, opts InputOptions) (json.RawMessage, er
 
 // ResolveInput fills the inline bytes of each media part whose source has a
 // uri, or else a workspace ref, with a scheme in resolvers, keyed like
-// agent.WithResolvers ("file", "https", "saige-artifact"). Parts that
+// agent.WithResolvers ("file", "https", "humagen-artifact"). Parts that
 // already hold bytes, or whose locators have no resolver, are returned as
 // they are. Resolved bytes must match a digest the source records. The
 // input parts are not modified.

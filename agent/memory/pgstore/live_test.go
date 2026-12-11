@@ -20,26 +20,26 @@ import (
 // TestLiveCrossSessionRecall runs a real model and a real embedder: the
 // agent saves a fact in session 1, recalls it with the recall tool in
 // session 2, and answers from injected conversation turns in session 3.
-// It needs SAIGE_TEST_POSTGRES_DSN, SAIGE_TEST_OLLAMA_HOST (with
-// nomic-embed-text pulled), and ANTHROPIC_API_KEY. SAIGE_TEST_ANTHROPIC_MODEL
+// It needs HUMAGEN_TEST_POSTGRES_DSN, HUMAGEN_TEST_OLLAMA_HOST (with
+// nomic-embed-text pulled), and ANTHROPIC_API_KEY. HUMAGEN_TEST_ANTHROPIC_MODEL
 // overrides the model.
 func TestLiveCrossSessionRecall(t *testing.T) {
-	host, key := os.Getenv("SAIGE_TEST_OLLAMA_HOST"), os.Getenv("ANTHROPIC_API_KEY")
+	host, key := os.Getenv("HUMAGEN_TEST_OLLAMA_HOST"), os.Getenv("ANTHROPIC_API_KEY")
 	if host == "" || key == "" {
-		t.Skip("SAIGE_TEST_OLLAMA_HOST and ANTHROPIC_API_KEY are required for the live memory test")
+		t.Skip("HUMAGEN_TEST_OLLAMA_HOST and ANTHROPIC_API_KEY are required for the live memory test")
 	}
 	pool := testPool(t)
 	if _, err := pool.Exec(context.Background(), `TRUNCATE agent_node, agent_branch, agent_checkpoint`); err != nil {
 		t.Fatal(err)
 	}
-	model := os.Getenv("SAIGE_TEST_ANTHROPIC_MODEL")
+	model := os.Getenv("HUMAGEN_TEST_ANTHROPIC_MODEL")
 	if model == "" {
 		model = "claude-haiku-5-5"
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 
-	embedModel := os.Getenv("SAIGE_TEST_OLLAMA_EMBED_MODEL")
+	embedModel := os.Getenv("HUMAGEN_TEST_OLLAMA_EMBED_MODEL")
 	if embedModel == "" {
 		embedModel = "nomic-embed-text"
 	}

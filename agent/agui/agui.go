@@ -45,15 +45,15 @@ const (
 )
 
 // CustomEventName names the CUSTOM events that carry a wire envelope.
-const CustomEventName = "saige.delta"
+const CustomEventName = "humagen.delta"
 
 // MediaEventName names the CUSTOM events that carry one media part as a
 // Media value.
-const MediaEventName = "saige.media"
+const MediaEventName = "humagen.media"
 
 // RefusalEventName names the CUSTOM events that carry a refusal as a
 // Refusal value.
-const RefusalEventName = "saige.refusal"
+const RefusalEventName = "humagen.refusal"
 
 // Media is the value of a MediaEventName event. URL links to the bytes;
 // Data carries them only when there is no link. Unresolved says why the
@@ -135,7 +135,7 @@ type openPart struct {
 type Option func(*Mapper)
 
 // WithMediaLink sets how a media source becomes the URL of a media event,
-// such as a download route for a saige-artifact:// ref. An empty result
+// such as a download route for a humagen-artifact:// ref. An empty result
 // falls back to the source's URI, then its ref. Without it, the URI or ref
 // is used as is.
 func WithMediaLink(link func(types.Source) string) Option {

@@ -1,5 +1,5 @@
 // Package resolvetest provides deterministic stand-ins for the backends
-// pkg/attachment/resolve only defines interfaces for: a Transcriber, a
+// orchestration/attachment/resolve only defines interfaces for: a Transcriber, a
 // FrameSampler and a Prober. They do no real media work. Each derives its
 // output from the digest of its input, so the same recording always yields
 // the same transcript and frames, and each counts its calls, so a test can

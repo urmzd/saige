@@ -9,17 +9,17 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
 
-// mcpTool stands in for a pkg/mcptools callable: a tool named
+// mcpTool stands in for a orchestration/mcptools callable: a tool named
 // "<provider>__<tool>".
 type mcpTool struct{ name string }
 
-func (t mcpTool) Definition() saigetypes.ToolDef {
-	return saigetypes.ToolDef{Name: t.name, Parameters: saigetypes.ParameterSchema{Type: "object"}}
+func (t mcpTool) Definition() sdktypes.ToolDef {
+	return sdktypes.ToolDef{Name: t.name, Parameters: sdktypes.ParameterSchema{Type: "object"}}
 }
 func (t mcpTool) Execute(context.Context, map[string]any) (string, error) {
 	return "ran " + t.name, nil
@@ -53,8 +53,8 @@ func (c groupCatalog) ToolGroup(name string) (native.ToolGroup, error) {
 func toolsShown(t *testing.T, tools, approvals []string, opts ...native.Option) ([]string, error) {
 	t.Helper()
 	var shown []string
-	spy := func(native.Spec) (saigetypes.Provider, error) {
-		return providerFunc(func(_ context.Context, _ []saigetypes.Message, defs []saigetypes.ToolDef) (<-chan saigetypes.Delta, error) {
+	spy := func(native.Spec) (sdktypes.Provider, error) {
+		return providerFunc(func(_ context.Context, _ []sdktypes.Message, defs []sdktypes.ToolDef) (<-chan sdktypes.Delta, error) {
 			for _, d := range defs {
 				shown = append(shown, d.Name)
 			}
@@ -154,11 +154,11 @@ func TestAnMCPGroupThatCannotBeExpandedIsDroppedWithAWarning(t *testing.T) {
 
 	// The model is told the group's name, never the reason.
 	var system string
-	spy := func(native.Spec) (saigetypes.Provider, error) {
-		return providerFunc(func(_ context.Context, msgs []saigetypes.Message, _ []saigetypes.ToolDef) (<-chan saigetypes.Delta, error) {
+	spy := func(native.Spec) (sdktypes.Provider, error) {
+		return providerFunc(func(_ context.Context, msgs []sdktypes.Message, _ []sdktypes.ToolDef) (<-chan sdktypes.Delta, error) {
 			for _, m := range msgs {
-				if _, ok := m.(saigetypes.SystemMessage); ok {
-					system += renderMessages([]saigetypes.Message{m})
+				if _, ok := m.(sdktypes.SystemMessage); ok {
+					system += renderMessages([]sdktypes.Message{m})
 				}
 			}
 			return scripted(agenttest.TextResponse("ok")), nil
@@ -195,7 +195,7 @@ func TestAnApprovalOnADroppedGroupsMemberIsSkipped(t *testing.T) {
 // build even though an unavailable group would be dropped.
 func TestAMalformedMCPGroupAlwaysRefuses(t *testing.T) {
 	t.Parallel()
-	bad := native.ToolGroup{Name: "mcp:urmzd", Tools: []saigetypes.Tool{mcpTool{name: "mcp:nested"}}}
+	bad := native.ToolGroup{Name: "mcp:urmzd", Tools: []sdktypes.Tool{mcpTool{name: "mcp:nested"}}}
 	if _, err := toolsShown(t, []string{"mcp:urmzd"}, nil, native.WithToolGroups(bad)); !errors.Is(err, native.ErrInvalid) {
 		t.Fatalf("New: %v, want ErrInvalid", err)
 	}

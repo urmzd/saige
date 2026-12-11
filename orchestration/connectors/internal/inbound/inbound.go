@@ -17,7 +17,7 @@
 //
 // # The Ingest/ServeHTTP seam
 //
-// pkg/connector's Trigger face is a blocking Ingest that is handed a publish
+// orchestration/connector's Trigger face is a blocking Ingest that is handed a publish
 // function, while an HTTP webhook is a handler that is called by a server the
 // trigger does not own. Pipe joins the two: Ingest parks on Pipe.Serve, holding
 // the publish function, and each request hands its event to Pipe.Send. Before Ingest is called, or after
@@ -25,8 +25,8 @@
 // for all three providers means "retry", and their retry carries the same event
 // identifier, so the event is not lost and does not duplicate.
 //
-// This package is stdlib plus pkg/event. It deliberately does not import
-// pkg/signature: it declares the one-method interface that package's verifiers
+// This package is stdlib plus orchestration/event. It deliberately does not import
+// orchestration/signature: it declares the one-method interface that package's verifiers
 // satisfy, so a connector can be given any authenticator, and a change to the
 // signature package cannot break the mesh.
 package inbound
@@ -63,7 +63,7 @@ var (
 
 // Verifier authenticates a raw request body against its headers.
 //
-// It is the interface the verifiers in pkg/signature satisfy. Declaring it here
+// It is the interface the verifiers in orchestration/signature satisfy. Declaring it here
 // rather than importing them is what lets a deployment supply its own
 // authenticator (a proxy-injected header, a test double) and keeps the
 // dependency pointing from the implementation to the interface.

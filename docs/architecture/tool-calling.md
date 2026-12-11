@@ -5,7 +5,7 @@ How a tool call travels from the model to your code and back, which calls run at
 - [Lifecycle of one turn](#lifecycle-of-one-turn)
 - [Client tools and server tools](#client-tools-and-server-tools)
 - [Parallel and sequential execution](#parallel-and-sequential-execution)
-- [Model-side and saige-side parallelism](#model-side-and-saige-side-parallelism)
+- [Model-side and humagen-side parallelism](#model-side-and-humagen-side-parallelism)
 - [Tool choice](#tool-choice)
 - [Other controls](#other-controls)
 - [Where each knob lives](#where-each-knob-lives)
@@ -34,7 +34,7 @@ A failed call never ends the run on its own. The model sees the error and can co
 
 `types.CoerceToolArgs` (`agent/types/toolargs.go`) checks the top-level properties of a call: each required property is present, and each declared property has its declared JSON type. A nullable property accepts null, and an optional property sent as null counts as absent. It does not check enums, nested properties, array items or formats.
 
-A JSON string sent for a property declared as an array or an object is decoded, when it holds exactly one JSON value of that type. Models send one when history holds a call made while the property was a string, and some models encode a nested argument twice. Numbers in the decoded value are `json.Number`, as saige reads arguments back from a record, so a large integer stays exact. The decoded value takes the same check. The gate, an `ApprovalPolicy` grant, a flow `Approving` tool, `BeforeTool` hooks and the tool get it. These stay refused with the same error as before:
+A JSON string sent for a property declared as an array or an object is decoded, when it holds exactly one JSON value of that type. Models send one when history holds a call made while the property was a string, and some models encode a nested argument twice. Numbers in the decoded value are `json.Number`, as humagen reads arguments back from a record, so a large integer stays exact. The decoded value takes the same check. The gate, an `ApprovalPolicy` grant, a flow `Approving` tool, `BeforeTool` hooks and the tool get it. These stay refused with the same error as before:
 
 | Sent | For | Result |
 | --- | --- | --- |
@@ -59,9 +59,9 @@ The conversation and the `PartEnd` tool call keep the arguments as the model sen
 | Declared with | `agent.Config.Tools`, `agent.Func`, MCP imports | `agent.WithServerTools(types.ServerTool{Kind: ...})` or catalog `server_tools` |
 | Kinds | Anything you write | `web_search`, `code_execution`, `remote_mcp` (`agent/types/servertool.go`) |
 | Gates, approval, quotas | Yes | No: there is no local execution to gate |
-| Stream events | A tool-call part (`PartStart`, `PartDelta.Args`, `PartEnd` with the `ToolCallPart`) from the model, then `ToolExecStartDelta` and `ToolExecEndDelta` from saige | `ServerToolCallPart` and `ServerToolResultPart` parts (`agent/types/part.go`) |
+| Stream events | A tool-call part (`PartStart`, `PartDelta.Args`, `PartEnd` with the `ToolCallPart`) from the model, then `ToolExecStartDelta` and `ToolExecEndDelta` from humagen | `ServerToolCallPart` and `ServerToolResultPart` parts (`agent/types/part.go`) |
 
-saige does not execute server tools. The model calls them and answers from the result inside the same vendor turn. Anthropic (web search, code execution) and Google (search grounding, code execution) send them. The OpenAI adapters and Ollama do not, and `provider.Build` rejects server tools for them (`catalog.ExpressibleServerTools`). Anthropic remote MCP is rejected because it needs the MCP connector. Server tool calls emit no tool spans or tool metrics.
+humagen does not execute server tools. The model calls them and answers from the result inside the same vendor turn. Anthropic (web search, code execution) and Google (search grounding, code execution) send them. The OpenAI adapters and Ollama do not, and `provider.Build` rejects server tools for them (`catalog.ExpressibleServerTools`). Anthropic remote MCP is rejected because it needs the MCP connector. Server tool calls emit no tool spans or tool metrics.
 
 ## Parallel and sequential execution
 
@@ -90,15 +90,15 @@ Only tool execution holds a slot. Approval waits and delegated sub-agents do not
 
 **Sub-agents.** A `delegate_to_<name>` call runs the child inside the tool call, so several delegations in one turn run concurrently under the parent's rules, without holding a parent slot. The child inherits `MaxParallelTools` and applies it to its own tools. `spawn_<name>` starts the child in the background and returns a handle at once; spawning needs an inline loop and fails with `ErrSpawnUnsupported` under a durable step runner (`agent/spawn.go`). See [delegation](../guides/delegation.md).
 
-## Model-side and saige-side parallelism
+## Model-side and humagen-side parallelism
 
 Two independent controls:
 
 - **Model side:** whether the model may put several calls in one turn. Set it with the `parallel` dial, the raw `parallel_tools` option, or an adapter's `WithParallelToolCalls`. OpenAI sends `parallel_tool_calls`; Anthropic sends `disable_parallel_tool_use` on the tool choice. The Gemini API and Ollama have no such control: a raw `parallel_tools` option is rejected there, and `parallel: false` is a contractual dial, so it fails the attempt (a router skips that member). `parallel: true` is advisory and dropped where it cannot apply (`agent/types/dials_compile.go`).
 - **Input as it is written:** Anthropic holds each tool-input parameter back until it is whole and checked, so a call that carries a document sends no argument fragment until the document is written. An adapter built with `WithEagerToolInput` asks for the fragments as they are generated, on the tools the caller defines. The API then checks nothing, and the agent loop refuses arguments that do not decode, that the output limit cut off, or that do not fit the tool's parameters. Without it, the progress `flow` reports while a call is written (`event.ToolArgumentsStep`) arrives all at once, just before the call runs.
-- **saige side:** whether saige runs the calls it received at the same time: `MaxParallelTools`.
+- **humagen side:** whether humagen runs the calls it received at the same time: `MaxParallelTools`.
 
-| | saige parallel (`MaxParallelTools` 0 or > 1) | saige sequential (`MaxParallelTools` 1) |
+| | humagen parallel (`MaxParallelTools` 0 or > 1) | humagen sequential (`MaxParallelTools` 1) |
 | --- | --- | --- |
 | **Model may emit several calls** | Several calls per turn, run concurrently. Fastest for independent lookups. | Several calls per turn, run one at a time in request order. One model round trip, deterministic order. |
 | **Model limited to one call** (`parallel: false`) | One call per turn, so nothing overlaps. Each extra call costs a model turn. | Same as the left cell. |
@@ -115,7 +115,7 @@ Vendor and model limits, from the catalog (`agent/provider/catalog/data/default.
 
 | Model or runtime | Limit |
 | --- | --- |
-| claude-sonnet-5-5, claude-opus-5-5, claude-fable-5-1, claude-mythos-5-1 | `reasoning.forced_tool_choice: false`: the API rejects `required` and `named`. saige rejects them locally, and structured output uses `output_config.format`. |
+| claude-sonnet-5-5, claude-opus-5-5, claude-fable-5-1, claude-mythos-5-1 | `reasoning.forced_tool_choice: false`: the API rejects `required` and `named`. humagen rejects them locally, and structured output uses `output_config.format`. |
 | gpt-6-luna, gpt-6-sol (`chat_completions_tools: no_reasoning`) | On Chat Completions, tools work only at reasoning effort `none`. With tools and no effort, the adapter sends `none`; another raw effort fails locally. `provider.Build` serves the model on the Responses API instead when a reasoning dial is on and that API can send the request. |
 | gpt-6.1-sol, gpt-6.2-sol, gpt-6-astra, gpt-6.2-astra (`responses_only`) | Tools need the Responses API. `provider.Build` serves these models through `openai.NewResponses` for every request. |
 | Ollama | The native API has no `tool_choice`. The adapter emulates it by filtering the tools it sends: `none` sends none, `named` sends only that tool (the model may still answer without calling it). `required` cannot be emulated and is rejected (`agent/provider/ollama/tools.go`). |
@@ -140,7 +140,7 @@ Vendor and model limits, from the catalog (`agent/provider/catalog/data/default.
 | --- | --- | --- | --- | --- |
 | Tool choice | `WithToolChoice` | `tools` (contractual) | `tool_choice` (catalog options take `auto` or `none` only) | preset `tool_choice` |
 | Model may emit several calls | | `parallel` | `parallel_tools` | entry `options` or `dials` |
-| saige runs calls concurrently | `WithMaxParallelTools`, `WithSequentialTools` | | | |
+| humagen runs calls concurrently | `WithMaxParallelTools`, `WithSequentialTools` | | | |
 | Stop after a tool | `WithStopAtTools` | | | |
 | Per-tool timeout | `WithToolTimeout` | | | |
 | Tool quota | `WithBudget` with `Budget.ToolQuota` | | | |

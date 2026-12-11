@@ -7,3 +7,4 @@ bin/
 # Zensical documentation build
 /site/
 /.cache/
+/bench/humagen/humagen

@@ -133,7 +133,7 @@ func TestUncertainAttemptNeedsReconciliation(t *testing.T) {
 	}
 }
 func TestWorkerLockAcrossProcesses(t *testing.T) {
-	if path := os.Getenv("SAIGE_LOCK_PROBE"); path != "" {
+	if path := os.Getenv("HUMAGEN_LOCK_PROBE"); path != "" {
 		_, err := lock(path)
 		if !errors.Is(err, ErrBusy) {
 			os.Exit(2)
@@ -147,7 +147,7 @@ func TestWorkerLockAcrossProcesses(t *testing.T) {
 	}
 	defer release()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestWorkerLockAcrossProcesses$")
-	cmd.Env = append(os.Environ(), "SAIGE_LOCK_PROBE="+path)
+	cmd.Env = append(os.Environ(), "HUMAGEN_LOCK_PROBE="+path)
 	if output, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%s: %v", output, err)
 	}
@@ -182,7 +182,7 @@ func TestApprovalExpiryAndCancellation(t *testing.T) {
 }
 
 func TestProcessCrashDoesNotRepeatUncertainStep(t *testing.T) {
-	if dir := os.Getenv("SAIGE_CRASH_PROBE"); dir != "" {
+	if dir := os.Getenv("HUMAGEN_CRASH_PROBE"); dir != "" {
 		e := New(dir)
 		path, release, err := e.acquire("crash")
 		if err != nil {
@@ -202,7 +202,7 @@ func TestProcessCrashDoesNotRepeatUncertainStep(t *testing.T) {
 	}
 	dir := t.TempDir()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestProcessCrashDoesNotRepeatUncertainStep$")
-	cmd.Env = append(os.Environ(), "SAIGE_CRASH_PROBE="+dir)
+	cmd.Env = append(os.Environ(), "HUMAGEN_CRASH_PROBE="+dir)
 	if err := cmd.Run(); err == nil {
 		t.Fatal("helper did not crash")
 	}

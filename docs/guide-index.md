@@ -44,7 +44,7 @@ For a first run, follow [Run your first tool call](README.md). For package-level
 | [Batch processing](guides/batch.md) | Vendor batch APIs at half price, the local fallback, durable jobs, budget, evals, `agent.RunBatch` |
 | [Durable execution](architecture/durable-execution.md) | Local engine and anchor on Postgres, saved approvals, uncertain steps, reconciliation, budget receipts |
 | [Durable engine](architecture/durable-engine.md) | `durable/`: ledger, queue, worker and replay, the Postgres adapters, capabilities |
-| [Flow](architecture/orchestration.md) | `orchestration/`: events on a channel bus and the durable turn: stopping, compaction, usage, parking |
+| [Orchestration](architecture/orchestration.md) | `orchestration/`: events on a channel bus and the durable turn: stopping, compaction, usage, parking |
 | [Event union](architecture/orchestration-events.md) | The envelope, types and catalog, channels, definitions and pins, the Runtime seam |
 | [Agent sessions](architecture/orchestration-sessions.md) | Session keys, child calls, governance, budgets |
 | [Slack connector](architecture/orchestration-slack.md) | What Slack publishes, references, delivery, stopping a session |
@@ -66,7 +66,7 @@ For a first run, follow [Run your first tool call](README.md). For package-level
 
 ## Decisions
 
-These decisions describe saige's orchestration and cache boundaries. See [the API guide](architecture/orchestration-policies.md) and [the cache audit](architecture/cache-contracts.md) for examples and known limits. Each ADR was first recorded as `D-NN` in `DESIGN_DECISIONS.md`; ADR `00NN` is `D-NN`, and code comments and docs still cite them by that name.
+These decisions describe humagen's orchestration and cache boundaries. See [the API guide](architecture/orchestration-policies.md) and [the cache audit](architecture/cache-contracts.md) for examples and known limits. Each ADR was first recorded as `D-NN` in `DESIGN_DECISIONS.md`; ADR `00NN` is `D-NN`, and code comments and docs still cite them by that name.
 
 | ADR | Title | Status |
 | --- | --- | --- |

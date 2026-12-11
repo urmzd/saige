@@ -1,6 +1,6 @@
 # System hardening
 
-This release hardens saige across the agent loop, providers, safety controls, storage, retrieval, evaluation, and the CLI. The goal is that a run never silently drops data, never runs a tool on partial or invalid input, never hangs on an unanswered decision, and never lets a model widen its own permissions.
+This release hardens humagen across the agent loop, providers, safety controls, storage, retrieval, evaluation, and the CLI. The goal is that a run never silently drops data, never runs a tool on partial or invalid input, never hangs on an unanswered decision, and never lets a model widen its own permissions.
 
 ## Summary
 
@@ -213,7 +213,7 @@ Scenarios were run against live providers on top of the unit and race tests. Whe
 | Regression comparison | Ollama | pass | 2 regressions found, also after reload from the file store |
 | Trajectory scorers | Ollama | pass | All trajectory scores 1.0 on a real run |
 | Judge with structured output | OpenAI | pass | Schema path used, scores 1.0 and 0.0 as expected |
-| `saige eval validate` | offline | pass | Field-specific errors with JSON pointers, exit code 2 |
+| `humagen eval validate` | offline | pass | Field-specific errors with JSON pointers, exit code 2 |
 | `humagen ask` and `chat` (text, stdin, JSON) | OpenAI | pass | JSONL envelopes on stdout, prompts on stderr |
 | Approval prompt input validation | OpenAI | pass | Empty and invalid input re-prompt; end of input denies |
 | Parallel tool-call pairing | Anthropic claude-haiku-5-5 | pass | Each result paired with its own call ID |
@@ -244,7 +244,7 @@ Scenarios were run against live providers on top of the unit and race tests. Whe
 | `humagen ask --preset google` and `google-quality` | Google | pass | gemini-3.1-flash-lite and gemini-3.8-flash answered |
 | Vertex AI text, tool call and `Structured[T]` | Google gemini-3.1-flash-lite on Vertex AI | pass | `GOOGLE_GENAI_USE_VERTEXAI=true` with the project and `global` location from the environment and no API key; Application Default Credentials attached; tool ran once; native schema path |
 | Vertex AI embeddings | Google gemini-embedding-001 on Vertex AI | pass | `WithEmbedVertex`, 3072 dimensions |
-| `saige --provider vertex ask` | Google gemini-3.1-flash-lite on Vertex AI | pass | Answered "ok" with no Gemini API key set |
+| `humagen --provider vertex ask` | Google gemini-3.1-flash-lite on Vertex AI | pass | Answered "ok" with no Gemini API key set |
 | Live Google 429 | Google | not exercised | No cheap way to trigger one; covered by the forced 429 scenario |
 
 ## Remaining gaps and known issues

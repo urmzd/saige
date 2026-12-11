@@ -14,7 +14,7 @@ import (
 // json.Number because the codec keeps their text.
 func partCases() []Part {
 	src := Bytes(MediaPNG, []byte{1, 2, 3}).With(Source{URI: "https://x/a.png", Filename: "a.png",
-		Ref: "saige-artifact://abc", Files: []VendorFile{{Provider: "anthropic", Endpoint: "anthropic", ID: "file_1",
+		Ref: "humagen-artifact://abc", Files: []VendorFile{{Provider: "anthropic", Endpoint: "anthropic", ID: "file_1",
 			ExpiresAt: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)}}})
 	args := map[string]any{"q": "go", "n": json.Number("3")}
 	return []Part{
@@ -23,7 +23,7 @@ func partCases() []Part {
 		Image(src, ImageMeta{Width: 10, Height: 20, Detail: "high"}),
 		Audio(URL("gs://b/a.wav", MediaWAV), AudioMeta{Duration: 3 * time.Second, SampleRate: 16000, Channels: 1, Format: "wav"}),
 		Video(URL("https://youtu.be/x", MediaMP4), VideoMeta{FPS: 1, ClipStart: time.Second, ClipEnd: 2 * time.Second}),
-		Document(Artifact("saige-artifact://d1", MediaPDF), DocumentMeta{Pages: 3, Title: "T", Citations: true}),
+		Document(Artifact("humagen-artifact://d1", MediaPDF), DocumentMeta{Pages: 3, Title: "T", Citations: true}),
 		File(VendorFileID("openai", "openai-responses", "file-9", "application/zip")),
 		ToolOK("c1", Text("ok"), Image(URL("https://x/b.png", MediaPNG)), JSONPart{JSON: json.RawMessage(`[1]`)}),
 		ToolResultPart{CallID: "c2", Parts: []ToolOutputPart{Text("boom")}, IsError: true,
@@ -133,8 +133,8 @@ func TestPartCodecShapes(t *testing.T) {
 		p    Part
 		want string
 	}{
-		{Image(Artifact("saige-artifact://9f", MediaPNG), ImageMeta{Width: 1024, Height: 768}),
-			`{"type":"image","source":{"media_type":"image/png","sha256":"9f","ref":"saige-artifact://9f"},"image":{"width":1024,"height":768}}`},
+		{Image(Artifact("humagen-artifact://9f", MediaPNG), ImageMeta{Width: 1024, Height: 768}),
+			`{"type":"image","source":{"media_type":"image/png","sha256":"9f","ref":"humagen-artifact://9f"},"image":{"width":1024,"height":768}}`},
 		{ToolOK("c1", Text("ok")), `{"type":"tool_result","call_id":"c1","parts":[{"type":"text","text":"ok"}]}`},
 		{ToolCallPart{ID: "call_9", Name: "search", Arguments: map[string]any{"q": "go"}},
 			`{"type":"tool_call","id":"call_9","name":"search","arguments":{"q":"go"}}`},

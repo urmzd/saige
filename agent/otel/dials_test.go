@@ -31,19 +31,19 @@ func TestDialAttributesFromRoute(t *testing.T) {
 	}
 	s := rec.named("chat m1")[0]
 	for key, want := range map[string][]string{
-		"saige.dials.requested": {"creativity:focused", "reasoning:off"},
-		"saige.dials.mapped":    {"reasoning:off→effort=low"},
-		"saige.dials.dropped":   {"creativity:focused"},
+		"humagen.dials.requested": {"creativity:focused", "reasoning:off"},
+		"humagen.dials.mapped":    {"reasoning:off→effort=low"},
+		"humagen.dials.dropped":   {"creativity:focused"},
 	} {
 		v, ok := s.attr(key)
 		if !ok || !slices.Equal(v.AsStringSlice(), want) {
 			t.Errorf("%s = %v, want %v", key, v.AsStringSlice(), want)
 		}
 	}
-	if s.str("saige.dials.policy") != "default" {
-		t.Errorf("policy = %q", s.str("saige.dials.policy"))
+	if s.str("humagen.dials.policy") != "default" {
+		t.Errorf("policy = %q", s.str("humagen.dials.policy"))
 	}
-	if len(s.events) != 1 || s.events[0].attrs["saige.dials.policy"].AsString() != "default" {
+	if len(s.events) != 1 || s.events[0].attrs["humagen.dials.policy"].AsString() != "default" {
 		t.Fatalf("the attempt event lacks the dials: %+v", s.events)
 	}
 }
@@ -74,7 +74,7 @@ func TestDialAttributesForSingleAdapter(t *testing.T) {
 	for range ch {
 	}
 	s := rec.named("chat m1")[0]
-	if v, _ := s.attr("saige.dials.mapped"); !slices.Equal(v.AsStringSlice(), []string{"reasoning:on:high→think=true"}) {
+	if v, _ := s.attr("humagen.dials.mapped"); !slices.Equal(v.AsStringSlice(), []string{"reasoning:on:high→think=true"}) {
 		t.Fatalf("mapped = %v", v.AsStringSlice())
 	}
 }

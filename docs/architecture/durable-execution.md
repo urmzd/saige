@@ -144,7 +144,7 @@ Cumulative usage events use the largest reported counters instead of summing rep
 Receipts are idempotent and restore cost, usage, uncertainty, and monetary approval grants on replay.
 
 A declared bound is not a provider-side spending control.
-If actual usage exceeds it, Saige records the larger amount and returns an error.
+If actual usage exceeds it, Humagen SDK records the larger amount and returns an error.
 Retries hidden inside a decorator can incur several charges for one outer call.
 Set bounds for all attempts, or move accounting to the attempt boundary.
 Price cards must also include relevant cache tiers. Native tool fees and cache storage remain host accounting.
@@ -185,7 +185,7 @@ Each update rewrites the snapshot. Large or long-running workloads need a differ
 
 ## The workflow engine
 
-`agent/durable/workflow` runs an agent as a workflow on saige's [durable engine](durable-engine.md) (`github.com/urmzd/humagen-sdk/durable`).
+`agent/durable/workflow` runs an agent as a workflow on humagen's [durable engine](durable-engine.md) (`github.com/urmzd/humagen-sdk/durable`).
 It keeps runs and their step records in a ledger and delivers run IDs to workers through a queue.
 `ledger.NewMemory` and `queue.NewMemory` form a complete single-process system.
 `github.com/urmzd/humagen-sdk/durable/adapters/postgres` maps both onto Postgres tables the host owns, so Postgres is the only infrastructure.

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/runtime"
@@ -22,7 +22,7 @@ type guardedCalls struct {
 	self      bool
 }
 
-func (g guardedCalls) Approval(call saigetypes.ToolCallPart) (native.ApprovalRequest, bool) {
+func (g guardedCalls) Approval(call sdktypes.ToolCallPart) (native.ApprovalRequest, bool) {
 	if call.Arguments["agent"] != "guarded" {
 		return native.ApprovalRequest{}, false
 	}
@@ -35,17 +35,17 @@ func (g guardedCalls) Approval(call saigetypes.ToolCallPart) (native.ApprovalReq
 func newGuarded(t *testing.T, approvers []string, self bool) (*parking, guardedCalls) {
 	t.Helper()
 	w := newWorld(t)
-	tool := guardedCalls{countingTool: &countingTool{def: saigetypes.ToolDef{Name: "call_agent", Parameters: saigetypes.ParameterSchema{
-		Type: "object", Required: []string{"agent"}, Properties: map[string]saigetypes.PropertyDef{"agent": {Type: "string"}},
+	tool := guardedCalls{countingTool: &countingTool{def: sdktypes.ToolDef{Name: "call_agent", Parameters: sdktypes.ParameterSchema{
+		Type: "object", Required: []string{"agent"}, Properties: map[string]sdktypes.PropertyDef{"agent": {Type: "string"}},
 	}}}, approvers: approvers, self: self}
-	p := &parking{world: w, deploy: tool.countingTool, model: &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+	p := &parking{world: w, deploy: tool.countingTool, model: &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 		call("c1", "call_agent", map[string]any{"agent": "guarded"}), agenttest.TextResponse("Done."),
 	}}}
 	w.specs.set(native.Spec{
 		Name: "ops", Provider: native.ProviderOffline, Model: "scripted", SystemPrompt: "You delegate.",
 		Tools: []string{"call_agent"},
 	})
-	p.exec = sandboxOf(t, w.specs, map[string]saigetypes.Provider{"ops": p.model, "docs-bot": bystander()},
+	p.exec = sandboxOf(t, w.specs, map[string]sdktypes.Provider{"ops": p.model, "docs-bot": bystander()},
 		runtime.WithCatalog(func(runtime.Request, func(event.Action) error) (native.Tools, error) {
 			return native.StaticTools(tool), nil
 		}))

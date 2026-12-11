@@ -14,5 +14,5 @@ calling these tenant-scoped stores; these interfaces do not authenticate users.
 
 The Postgres adapter owns only its tables, accepts the host's pool, and performs
 migrations explicitly through `Migrate`. Unit and concurrency coverage lives in
-`session_test.go` and `accounting_test.go`. Set `SAIGE_TEST_POSTGRES_DSN` to run the
+`session_test.go` and `accounting_test.go`. Set `HUMAGEN_TEST_POSTGRES_DSN` to run the
 same contracts against an isolated Postgres database, including restart checks.

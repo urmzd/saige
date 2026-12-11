@@ -13,7 +13,7 @@ import (
 
 // SignalChannel is the notifier channel an Engine with a Notifier announces
 // state changes on.
-const SignalChannel = "saige.durable.local"
+const SignalChannel = "humagen.durable.local"
 
 // Signal kinds.
 const (

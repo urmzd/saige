@@ -195,7 +195,7 @@ A handoff group runs one owner at a time in the current process.
 Independent processes, durable ownership transfer, and remote handoff workers are future work.
 
 The transfer limit stops repeated handoffs. The iteration limit also applies.
-Multiple handoff calls in one turn are ambiguous. Saige rejects that tool batch before execution.
+Multiple handoff calls in one turn are ambiguous. Humagen SDK rejects that tool batch before execution.
 Automatic compaction is rejected for handoff groups until compaction has per-owner checkpoints. A disabled policy (`CompactNone`) is accepted.
 A shared summary would lose ownership boundaries and could expose another owner's context.
 
@@ -233,7 +233,7 @@ A custom policy can use cost, latency, or task class through its own configurati
 The default `Sticky` policy retains the selected profile.
 A transient failure permits another eligible profile. Cancellation does not trigger failover.
 After partial output or usage, the current request fails without replay on another profile.
-The next request can select another profile. Saige does not silently probe the primary again.
+The next request can select another profile. Humagen SDK does not silently probe the primary again.
 A changed requirement can remove the previous profile from the eligible set.
 
 A routing session rejects overlapping requests with `ErrSessionBusy`.
@@ -385,7 +385,7 @@ if err != nil {
 
 A Cursor rule becomes a skill that loads on demand. Its name is its path under `.cursor/rules` without `.mdc`, directories joined by hyphens (`frontend/react.mdc` is `frontend-react`), and `.cursorrules` is `cursorrules`.
 Its description is the rule's `description`, then when Cursor applies it: to every request (`alwaysApply`, and always for `.cursorrules`) or to files matching its `globs`. A rule with no description is described by its path.
-The globs and `alwaysApply` stay in the skill's metadata as `cursor-globs` and `cursor-always-apply`. Saige has no always-on channel for skills, so an always-applied rule is listed with an instruction to load it first.
+The globs and `alwaysApply` stay in the skill's metadata as `cursor-globs` and `cursor-always-apply`. Humagen SDK has no always-on channel for skills, so an always-applied rule is listed with an instruction to load it first.
 Instruction files such as `AGENTS.md` and `CLAUDE.md` are not skills: harnesses already read them on every request, and a skill would only offer them on demand.
 
 | Tier | Delivery |
@@ -417,7 +417,7 @@ if err != nil {
 
 | Tool | Capability | Does |
 | --- | --- | --- |
-| `scratch_write(name, content)` | `write` | Stores text and returns a `saige-artifact://` URI |
+| `scratch_write(name, content)` | `write` | Stores text and returns a `humagen-artifact://` URI |
 | `scratch_read(ref, offset, limit)` | `read` | Reads by URI or name, 8 KiB by default and 64 KiB at most, with the next offset |
 | `scratch_search(query, k)` | `read` | Returns lines that contain every query word |
 
@@ -499,7 +499,7 @@ Provider-side remote MCP does not pass through local tool gates or the local ste
 
 ## Approval interrupts and parallel work
 
-`MarkerDelta` creates one pending decision per call. Saige does not aggregate approvals.
+`MarkerDelta` creates one pending decision per call. Humagen SDK does not aggregate approvals.
 The consumer calls `ResolveMarker` or `ResolveMarkerWithMessage` with the marker's tool call ID.
 Each marker also carries `Interrupt`: an ID unique within the run, the run ID, the path of tool call IDs from the root run, the kind, and the deadline.
 `EventStream.ReplyInterrupt` answers by that ID, idempotently by ID and idempotency key. `PendingInterrupts` lists every open decision in the run, including those of delegated and spawned children.

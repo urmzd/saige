@@ -1,4 +1,4 @@
-apiVersion: saige/v1alpha1
+apiVersion: humagen/v1alpha1
 kind: HarnessProfile
 version: 0.1.0
 entrypoints:

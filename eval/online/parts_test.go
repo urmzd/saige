@@ -16,7 +16,7 @@ import (
 // a recorded conversion, that ends with a cited answer.
 func mediaConversation(t *testing.T) []turn {
 	t.Helper()
-	img := types.Artifact("saige-artifact://9f1c", types.MediaPNG)
+	img := types.Artifact("humagen-artifact://9f1c", types.MediaPNG)
 	report := types.ConversionReport{Decisions: []types.ConversionDecision{
 		{Kind: types.KindImage, MediaType: types.MediaPNG, Action: types.DecisionDescribed, Via: "describe@1"},
 	}}
@@ -64,7 +64,7 @@ func TestFromPathReadsTypedParts(t *testing.T) {
 	if in.Kind != eval.InputParts || in.Text() != rec.Input || len(in.Media()) != 1 {
 		t.Fatalf("observation input = %s", obs.Input)
 	}
-	if src, _ := types.SourceOf(in.Media()[0]); src.Ref != "saige-artifact://9f1c" {
+	if src, _ := types.SourceOf(in.Media()[0]); src.Ref != "humagen-artifact://9f1c" {
 		t.Fatalf("media source = %+v", src)
 	}
 	cites, err := agenteval.CitesScorer("receipt").Score(context.Background(), obs)

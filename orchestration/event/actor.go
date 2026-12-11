@@ -12,7 +12,7 @@ type Actor struct {
 	// Bot reports whether the actor is automation rather than a person.
 	Bot bool `json:"bot,omitempty"`
 	// User is the host's own account for the actor, when the surface knows
-	// it. It is an authorization fact like ID: flow trusts it as given, so a
+	// it. It is an authorization fact like ID: orchestration trusts it as given, so a
 	// program that accepts events from callers keeps it only from a
 	// credential trusted to act for others.
 	User string `json:"user,omitempty"`
