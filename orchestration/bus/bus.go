@@ -81,6 +81,18 @@
 // Commit takes one. A group seen for the first time starts at the oldest
 // event retained, exactly as a plain subscription does.
 //
+// # Handlers, dead events and lag
+//
+// Handle runs a handler on a consumer group: one event at a time, committed
+// once the handler returns. A handler that fails is called again with the
+// same event after a backoff that doubles (WithBackoff), and after its last
+// try (WithTries) the event is recorded dead for the group and tenant
+// (Groups.Bury) and the group moves past it, so one event that cannot be
+// handled never holds the ones behind it. Redeliver hands a dead event to the
+// handler again. Groups.Lag reports, without touching a lease, what a group
+// has not committed of what its subscription accepts, and how long the
+// oldest of it has waited.
+//
 // # The outbox
 //
 // A producer whose state lives on the bus's database publishes the event

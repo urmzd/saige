@@ -70,6 +70,35 @@ func TestPostgresConformance(t *testing.T) {
 	})
 }
 
+// Unsubscribed events can outnumber the lag cap before the first match.
+func TestPostgresLagSkipsOtherTypesBeforeApplyingTheLimit(t *testing.T) {
+	url := os.Getenv(postgresEnv)
+	if url == "" {
+		t.Skipf("set %s to run the Postgres bus tests", postgresEnv)
+	}
+	ctx := t.Context()
+	pool := newPostgresPool(t, url)
+	b := bus.NewPostgres(pool)
+	if err := b.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	const channel = "github://org/repo"
+	last := bus.MaxLagScan + 1
+	_, err := pool.Exec(ctx, `INSERT INTO orchestration_events (tenant, tseq, channel, type, event_id, body)
+SELECT 'acme', n, $1, CASE WHEN n = $2 THEN 'message.posted.v1' ELSE 'issue.opened.v1' END,
+       n::text, '{}' FROM generate_series(1, $2::int) n`, channel, last)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO orchestration_event_tenants (tenant, top) VALUES ('acme', $1)`, last); err != nil {
+		t.Fatal(err)
+	}
+	lag, err := b.Lag(ctx, "messages", bus.Subscription{Tenant: "acme", Channels: []string{channel}, Types: []string{"message.posted"}})
+	if err != nil || lag.Pending != 1 || lag.Oldest.IsZero() {
+		t.Fatalf("lag = %+v, %v; want the one selected event", lag, err)
+	}
+}
+
 // Two processes on one database are one bus: what one publishes, a reader
 // built on the other's pool receives. That is the point of a shared backend.
 func TestPostgresIsSharedAcrossBusesOnOneDatabase(t *testing.T) {

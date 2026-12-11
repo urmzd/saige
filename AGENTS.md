@@ -50,7 +50,7 @@ A Go SDK for building AI agents, giving them context and memory (RAG, with knowl
 | `orchestration/event/`, `orchestration/event/legacy/` | The envelope, the sealed `Body` union and the catalog (decoder, renderer, `Sensitive`, `OptIn` per type), typed ingress references; readers for data written before the union |
 | `orchestration/journal/` | A run's events as humagen messages and deltas: the `run.message` codec, the `Assembler` that folds a turn into messages, `Record` (legacy records to internal messages), and `Messages`, which replays a journal of either model, legacy types through the legacy reader |
 | `orchestration/address/`, `orchestration/attachment/` (`intake`, `resolve`), `orchestration/blob/` | Place URIs; typed file references, their intake into the content-addressed blob store, and resolution into model input |
-| `orchestration/bus/` | The channel bus: publish once on a channel, subscribe by channel and type prefix; Memory and Postgres, outbox, consumer groups, `bustest` |
+| `orchestration/bus/` | The channel bus: publish once on a channel, subscribe by channel and type prefix; Memory and Postgres, outbox, consumer groups with lag and dead events (`Groups`), the retrying handler (`Handle`, `Redeliver`), `bustest` |
 | `orchestration/connector/` | What a connector is: the `Trigger`, `Sink`, `Subscriber` and `Actor` faces, roles found by type assertion |
 | `orchestration/definition/` | humagen definitions plus a `Policy` sidecar, per tenant in an insert-only `Source`, pinned by each run; `definitiontest` |
 | `orchestration/session/`, `orchestration/thread/` | An agent's continuing conversation keyed by (tenant, parent, agent, label), with admission, grants and budgets; the append-only journal of what was said |

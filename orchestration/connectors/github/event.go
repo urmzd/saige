@@ -110,6 +110,10 @@ type pull struct {
 	} `json:"head"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+	// Merged and MergeCommitSHA say whether a closed pull request was
+	// merged, and by which commit.
+	Merged         bool   `json:"merged"`
+	MergeCommitSHA string `json:"merge_commit_sha"`
 }
 
 // body is a comment or a review: an author, some text, an id and a timestamp.
@@ -160,8 +164,9 @@ type subject struct {
 //nolint:gocyclo // one case per GitHub webhook event and action
 func (c *Connector) eventFrom(name, authenticatedID string, h hook) (event.Envelope, bool) {
 	// Ignore bot conversations to prevent loops. Bot-authored commits may still
-	// trigger a review on an explicitly activated PR.
-	if h.Sender.Type == "Bot" && (name != "pull_request" || h.Action != "synchronize") {
+	// trigger a review on an explicitly activated PR, and a pull request a bot
+	// merged or closed is still closed.
+	if h.Sender.Type == "Bot" && (name != "pull_request" || h.Action != "synchronize" && h.Action != "closed") {
 		return event.Envelope{}, false
 	}
 	if h.Repository.Name == "" || h.Repository.Owner.Login == "" {
@@ -274,7 +279,7 @@ func (c *Connector) eventFrom(name, authenticatedID string, h hook) (event.Envel
 				return event.Envelope{}, false
 			}
 			mentions = c.automationFor(h)
-		case "labeled":
+		case "labeled", "closed":
 			if text, ok = c.automation(h); !ok {
 				return event.Envelope{}, false
 			}
@@ -366,6 +371,12 @@ func (c *Connector) eventFrom(name, authenticatedID string, h hook) (event.Envel
 		body = event.GitHubPullSynchronize{Request: req, GitHubRef: ref}
 	case event.TypeGitHubPullLabeled:
 		body = event.GitHubPullLabeled{Request: req, GitHubRef: ref}
+	case event.TypeGitHubPullClosed:
+		closed := event.GitHubPullClosed{Request: req, GitHubRef: ref, Merged: h.PullRequest.Merged}
+		if closed.Merged && validSHA(h.PullRequest.MergeCommitSHA) {
+			closed.MergeCommitSHA = h.PullRequest.MergeCommitSHA
+		}
+		body = closed
 	default:
 		return event.Envelope{}, false
 	}

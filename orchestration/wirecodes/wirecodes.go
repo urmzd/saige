@@ -58,6 +58,7 @@ func init() {
 		"orchestration.bus.closed":                           bus.ErrClosed,
 		"orchestration.bus.invalid":                          bus.ErrInvalid,
 		"orchestration.bus.lease_lost":                       bus.ErrLeaseLost,
+		"orchestration.bus.not_dead":                         bus.ErrNotDead,
 		"orchestration.bus.slow_consumer":                    bus.ErrSlowConsumer,
 		"orchestration.connector.not_found":                  connector.ErrNotFound,
 		"orchestration.connector.undeliverable":              connector.ErrUndeliverable,

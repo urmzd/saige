@@ -1,0 +1,19 @@
+{
+  "id": "ev-1",
+  "source": "slack://T01",
+  "type": "alert.opened.v1",
+  "subject": "C02",
+  "channel": "slack://T01/C02",
+  "time": "2026-10-28T14:03:11Z",
+  "hops": 0,
+  "data": {
+    "alert": "a1",
+    "kind": "incident",
+    "severity": "warning",
+    "rule": "failures",
+    "project": "handbook",
+    "session": "s1",
+    "run": "r1",
+    "agent": "helper"
+  }
+}
