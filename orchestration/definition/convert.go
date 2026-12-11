@@ -108,7 +108,7 @@ func FromAgentSpec(spec AgentSpec, rev int) (Record, error) {
 
 	var b strings.Builder
 	b.WriteString("---\n")
-	line(&b, 0, "apiVersion", sdef.APIVersion)
+	line(&b, 0, "apiVersion", sdef.WriteAPIVersion)
 	line(&b, 0, "name", name)
 	line(&b, 0, "version", fmt.Sprintf("%d.0.0", rev))
 	if d := strings.TrimSpace(spec.Description); d != "" {

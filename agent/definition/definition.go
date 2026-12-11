@@ -32,8 +32,14 @@ const APIVersion = "humagen/v1"
 
 // LegacyAPIVersion is the apiVersion of definitions written before the
 // Humagen rename. Stored definitions still carry it, so the reader accepts
-// it as APIVersion. Nothing writes it.
+// it as APIVersion.
 const LegacyAPIVersion = "saige/v1"
+
+// WriteAPIVersion is the apiVersion writers emit. It stays LegacyAPIVersion
+// for one release: a process that reads only saige/v1, during a rolling
+// deploy or after a rollback, must still read what a new process wrote.
+// The release after this one writes APIVersion.
+const WriteAPIVersion = LegacyAPIVersion
 
 // Definition is one agent definition. The frontmatter fields carry json
 // tags, which name them in the file, the JSON Schema and error paths. The

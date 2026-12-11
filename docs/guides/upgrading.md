@@ -23,9 +23,9 @@ The layering is CLI, then server, then SDK. The CLI is [urmzd/humagen-cli](https
 | Before | After | Old value still read? |
 | --- | --- | --- |
 | `<name>.saige.yml` profile suffix (`definition.ProfileSuffix`) | `<name>.humagen.yml` | No. Rename the file. |
-| `apiVersion: saige/v1` in agent definitions (`definition.APIVersion`) | `humagen/v1` | Yes (`definition.LegacyAPIVersion`). It reads as `humagen/v1`. |
+| `apiVersion: saige/v1` in agent definitions (`definition.APIVersion`) | `humagen/v1` | Yes (`definition.LegacyAPIVersion`). It reads as `humagen/v1`. Writers still emit `saige/v1` for one release (`definition.WriteAPIVersion`), so older processes read what newer ones write. |
 | `apiVersion: saige/v1alpha1` in profiles (`definition.ProfileAPIVersion`) | `humagen/v1alpha1` | Yes (`definition.LegacyProfileAPIVersion`). |
-| `saige-artifact://` URIs (`types.ArtifactScheme`, `workspace.URIScheme`) | `humagen-artifact://` | Yes (`types.LegacyArtifactScheme`, `workspace.LegacyURIScheme`). Only the new scheme is written. A `Resolvers` map is also searched under the old key. |
+| `saige-artifact://` URIs (`types.ArtifactScheme`, `workspace.URIScheme`) | `humagen-artifact://` | Yes (`types.LegacyArtifactScheme`, `workspace.LegacyURIScheme`). `workspace.Ref.URI` still writes `saige-artifact://` for one release, so older processes read refs newer ones store. |
 | `Saige-Wire-Version` header | `Humagen-Wire-Version` | A server that speaks the wire format should accept both. |
 | `application/vnd.saige.events+json` | `application/vnd.humagen.events+json` | A server that speaks the wire format should accept both. |
 | Every `SAIGE_*` environment variable, such as `SAIGE_TEST_POSTGRES_DSN` and `SAIGE_LIVE` | `HUMAGEN_*` | No. Rename the variable, including CI secrets and variables. |

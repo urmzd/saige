@@ -496,7 +496,7 @@ An Anthropic entry needs no `ANTHROPIC_API_KEY` when the Anthropic SDK can authe
 
 ## Freshness check
 
-Vendors add and retire models on their own schedule, and no list endpoint reports prices. `humagen catalog reconcile` compares what each provider lists with the active catalog, and a monthly workflow turns what it finds into a pull request.
+Vendors add and retire models on their own schedule, and no list endpoint reports prices. `humagen catalog reconcile` compares what each provider lists with the active catalog and reports the drift.
 
 ### Reconcile
 
