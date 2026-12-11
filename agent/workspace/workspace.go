@@ -52,13 +52,7 @@ type Ref struct {
 }
 
 // URI returns the artifact's humagen-artifact:// URI.
-func (r Ref) URI() string { return writeScheme + "://" + r.ID }
-
-// writeScheme is the scheme URI writes. It stays LegacyURIScheme for one
-// release: a process that parses only saige-artifact://, during a rolling
-// deploy or after a rollback, must still read refs a new process stored.
-// The release after this one writes URIScheme.
-const writeScheme = LegacyURIScheme
+func (r Ref) URI() string { return URIScheme + "://" + r.ID }
 
 // ParseRef accepts a humagen-artifact:// URI (or the legacy saige-artifact://), a bare digest, or a name.
 func ParseRef(s string) (Ref, error) {
