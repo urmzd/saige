@@ -56,9 +56,14 @@ type AlertOpened struct {
 	Agent   string `json:"agent,omitempty"`
 }
 
-func (SessionStarted) Type() string    { return TypeSessionStarted }
+// Type implements Body.
+func (SessionStarted) Type() string { return TypeSessionStarted }
+
+// Type implements Body.
 func (SessionSummaryDue) Type() string { return TypeSessionSummaryDue }
-func (AlertOpened) Type() string       { return TypeAlertOpened }
+
+// Type implements Body.
+func (AlertOpened) Type() string { return TypeAlertOpened }
 
 func (SessionStarted) isBody()    {}
 func (SessionSummaryDue) isBody() {}
