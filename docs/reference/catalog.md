@@ -16,7 +16,7 @@ The catalog is data. It declares each model, the endpoints that serve it, and wh
 
 ## File format
 
-A catalog is one JSON object. The JSON Schema is `agent/provider/catalog/catalog.schema.json` (`saige catalog schema` prints it), so editors can complete and check files.
+A catalog is one JSON object. The JSON Schema is `agent/provider/catalog/catalog.schema.json` (`humagen catalog schema` prints it), so editors can complete and check files.
 
 The catalog separates three things that change for different reasons: the **model** (what the weights can do), the **endpoint** (where and how the model is reached), and the **offering** (a model served through one endpoint: what may actually be sent there, and what it costs). The same model can be offered on several endpoints with different parameters, media limits and prices, such as Gemini on the Gemini API and on Vertex AI.
 
@@ -163,7 +163,7 @@ A model with no explicit offering on an endpoint that serves its vendor gets the
 | `defaults` | Option defaults, the lowest declared layer of a preset entry's options. |
 | `dials` | How the offering compiles dials, and its own dial defaults (see [Dials](#dials)). |
 | `fallback` | `equivalents` and `larger_context`: offering IDs to consider when this one cannot serve. They never create failover by themselves. |
-| `notes` | Caveats shown by `saige models` and `saige catalog show`. |
+| `notes` | Caveats shown by `humagen models` and `humagen catalog show`. |
 
 `catalog.LookupOffering(endpoint, vendor, model)`, `Catalog.Offering` and `Catalog.ResolvedOfferings` return the resolved `types.Offering`. `catalog.Lookup` returns the `types.ModelCapabilities` of the offering on the vendor's primary endpoint, and `ModelCapabilities.Offering` points at the offering it was projected from. See [model capabilities](../architecture/model-capabilities.md).
 
@@ -255,11 +255,11 @@ A declared level, depth or surface overrides the derived one of the same key, so
 Version 1 files kept one row per model with capability flags, a `reasoning` block, `media` and batch pricing in `pricing`. They still load: `catalog.UpgradeV1` converts each layer in memory and reports a `v1_catalog` warning. Convert the file once:
 
 ```
-saige catalog migrate team.json           # print the version 2 form
-saige catalog migrate --write team.json   # rewrite the file in place
+humagen catalog migrate team.json           # print the version 2 form
+humagen catalog migrate --write team.json   # rewrite the file in place
 ```
 
-Templates split into model and offering templates, rows into models and offerings on each vendor's primary endpoint, baselines into the endpoints' default offering templates, and `pricing.batch_discount` and `batch_cached_input_per_mtok` into the batch tier. In Go, the version 1 types are `catalog.CatalogV1` and `catalog.ModelSpecV1`. `saige catalog reconcile --write` refuses a version 1 file until it is migrated.
+Templates split into model and offering templates, rows into models and offerings on each vendor's primary endpoint, baselines into the endpoints' default offering templates, and `pricing.batch_discount` and `batch_cached_input_per_mtok` into the batch tier. In Go, the version 1 types are `catalog.CatalogV1` and `catalog.ModelSpecV1`. `humagen catalog reconcile --write` refuses a version 1 file until it is migrated.
 
 ## Sources and layers
 
@@ -464,16 +464,16 @@ A field the allowlist does not name is refused too. Such a file fails validation
 
 ```
 saige --preset balanced chat
-saige catalog show balanced           # per entry: endpoint, offering, modalities, tiers, options with origins, hash
-saige catalog show openai/gpt-6-luna  # a one-entry chain from the model's defaults
-saige catalog explain default --dials '{"creativity":"focused"}'  # per entry: dial decisions and raw options sent
-saige catalog validate --strict       # exit 1 on errors, or on warnings with --strict
-saige catalog validate --dry-build    # also build every adapter with a placeholder key
-saige catalog layers                  # paths, trust state and revisions
-saige catalog schema                  # the JSON Schema
-saige catalog export                  # the merged catalog as canonical JSON
-saige catalog reconcile               # compare provider model lists with the catalog
-saige catalog migrate --write FILE    # convert a version 1 layer to version 2
+humagen catalog show balanced           # per entry: endpoint, offering, modalities, tiers, options with origins, hash
+humagen catalog show openai/gpt-6-luna  # a one-entry chain from the model's defaults
+humagen catalog explain default --dials '{"creativity":"focused"}'  # per entry: dial decisions and raw options sent
+humagen catalog validate --strict       # exit 1 on errors, or on warnings with --strict
+humagen catalog validate --dry-build    # also build every adapter with a placeholder key
+humagen catalog layers                  # paths, trust state and revisions
+humagen catalog schema                  # the JSON Schema
+humagen catalog export                  # the merged catalog as canonical JSON
+humagen catalog reconcile               # compare provider model lists with the catalog
+humagen catalog migrate --write FILE    # convert a version 1 layer to version 2
 ```
 
 The CLI picks `--preset` first, then `--model` (a one-entry chain from the offering's defaults), then `--provider` alone (the preset of that name), then `default_preset`. Without `--preset` or `--model`, the CLI runs one vendor: the first entry of `default_preset` that has credentials, or for the local Ollama entry, a server that answers. The shipped order is Anthropic, OpenAI, Google, Fireworks, Groq, then Ollama, and each vendor's entry is its cheapest current model. With no key set and Ollama not running, the CLI says which variables to set or to start Ollama; with Ollama running but no chat model pulled, it says to run `ollama pull qwen3.5:4b`. Cross-vendor failover is opt-in: `--preset default` runs the whole chain.
@@ -496,14 +496,14 @@ An Anthropic entry needs no `ANTHROPIC_API_KEY` when the Anthropic SDK can authe
 
 ## Freshness check
 
-Vendors add and retire models on their own schedule, and no list endpoint reports prices. `saige catalog reconcile` compares what each provider lists with the active catalog, and a monthly workflow turns what it finds into a pull request.
+Vendors add and retire models on their own schedule, and no list endpoint reports prices. `humagen catalog reconcile` compares what each provider lists with the active catalog, and a monthly workflow turns what it finds into a pull request.
 
 ### Reconcile
 
 ```
-saige catalog reconcile                                  # anthropic, openai, google
-saige catalog reconcile --providers openai,ollama        # ollama is checked only when named
-saige catalog reconcile --ignore-file .github/catalog-ignore.txt --write agent/provider/catalog/data/default.json
+humagen catalog reconcile                                  # anthropic, openai, google
+humagen catalog reconcile --providers openai,ollama        # ollama is checked only when named
+humagen catalog reconcile --ignore-file .github/catalog-ignore.txt --write agent/provider/catalog/data/default.json
 saige --format json catalog reconcile                    # machine-readable report
 ```
 
@@ -550,4 +550,4 @@ For each stub:
 
 For each disappeared model, set `superseded_by` to the current family, or add the prefix to `.github/catalog-ignore.txt` when the key simply cannot see it. For limit drift, confirm the new limit on the vendor's page before changing the model. Refresh stale prices the same way, updating `as_of`.
 
-Then bump `revision`, regenerate the lookup golden file (`go test ./agent/provider/catalog -run TestDefaultLookupGolden -update`) and review its diff, run `saige catalog validate --dry-build`, and merge. CI fails while any model or offering in the embedded catalog still carries `needs review`.
+Then bump `revision`, regenerate the lookup golden file (`go test ./agent/provider/catalog -run TestDefaultLookupGolden -update`) and review its diff, run `humagen catalog validate --dry-build`, and merge. CI fails while any model or offering in the embedded catalog still carries `needs review`.

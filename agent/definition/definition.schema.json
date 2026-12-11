@@ -616,6 +616,6 @@
     "name",
     "version"
   ],
-  "title": "saige agent definition frontmatter",
+  "title": "humagen agent definition frontmatter",
   "type": "object"
 }

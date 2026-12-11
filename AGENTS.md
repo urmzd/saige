@@ -6,10 +6,6 @@ A Go SDK for building AI agents, giving them context and memory (RAG, with knowl
 
 | Package | Role |
 |---------|------|
-| `cmd/saige/` | CLI: `agent run` (one turn, optional persistent session and trace), `knowledge` (RAG/KG operations), `evals`, `serve`, `acp` (ACP agent over stdio), `export`/`launch` (harness setup), `import` (skills and rules from other tools), `approvals` (held approvals), `agent` (definitions), `models`, `update`, `version` |
-| `cmd/saige-mcp/` | MCP server binary: exposes tool packs (research, kg) and an agent definition as a tool, holding approvals for clients without elicitation |
-| `cmd/internal/agenthost/` | Session layer shared by serve, acp and saige-mcp: pinned binding, one turn at a time, grant checks |
-| `cmd/internal/approvals/` | File store of held approvals that `saige approvals` decides |
 | `agent/` | Streaming agent loop, tool dispatch, sub-agents, handoffs, durable runs, provider adapters |
 | `agent/types/` | Sealed types: Message and its typed parts (text, media with a `Source`, tool calls and results, citations, refusals, metadata parts), part deltas, the wire codec, Tool/RichTool, Provider and `Request`, typed IDs and `Target`, Cache, StepRunner |
 | `agent/tree/` | Conversation tree with branching, compaction, WAL, feedback leaf nodes |
@@ -110,50 +106,10 @@ A Go SDK for building AI agents, giving them context and memory (RAG, with knowl
 | `netguard/` | The SSRF guard: address policies (`PublicOnly`, `NoMetadata`, `Except`, `Tag`) checked after DNS in a dialer, transport and HTTP client |
 | `eval/` | Evaluation suites: gates, comparisons and experiments, results store |
 
-## CLI
+## Command line
 
-```bash
-saige agent run - "question"        # one streamed turn, no TUI
-saige agent run assistant --session review "question"  # create or continue a session
-saige agent run assistant --session review --trace "follow-up"  # trace loads and execution to stderr
-echo "question" | saige agent run - # pipe-friendly output
-saige knowledge search --db DSN --query Q # standalone RAG search
-saige knowledge search --backend kg --db DSN --query Q  # standalone KG search
-saige serve --tools fs,fetch --workspace .   # HTTP + SSE turn stream with approve/cancel
+The SDK ships no executables. The CLI is [urmzd/humagen-cli](https://github.com/urmzd/humagen-cli) (command `humagen`). The server is [urmzd/humagen](https://github.com/urmzd/humagen) (command `humagenctl`). Layering is CLI, then server, then SDK.
 
-# Agent definitions (*.agent.md in ~/.config/saige/agents, .saige/agents, --agents-dir)
-saige agent list                               # every definition, highest version first
-saige agent show repo-steward@^1               # digests, sub-agents, skill hashes, the file
-saige agent validate examples/agents           # offline checks; exit 2 when invalid
-saige profile validate --agents-dir examples/agents examples/agents/review.saige.yml
-saige profile run --agents-dir examples/agents examples/agents/review.saige.yml review "Describe the agent definitions here"
-saige agent run --agents-dir examples/agents --agent assistant "question"   # also serve
-saige acp --agents-dir examples/agents --agent assistant             # ACP agent over stdio for editors
-saige export claude --agents-dir examples/agents --agent assistant --dry-run   # also codex, gemini, opencode, cursor, skills
-saige import --dry-run                       # .claude/skills, .codex/skills, .cursor/rules and .cursorrules into .agents/skills
-saige launch claude --agents-dir examples/agents --agent assistant -- -p "question"
-saige approvals list                          # held approvals; approve or deny TOKEN
-
-# Evals
-saige evals init evals                          # scaffold a corpus and manifest
-saige evals validate evals                      # check the manifest and corpus offline
-saige evals run --manifest evals/saige.eval.json --dry-run
-saige evals run --manifest evals/saige.eval.json --concurrency 4 --assert 'aggregate:latency_ms<=5000'
-saige evals run --manifest evals/saige.eval.json --store eval-results --resume RUN_ID
-saige evals list --store eval-results           # list recorded runs; show <run-id> for one
-saige evals run --manifest evals/saige.eval.json --provider anthropic --batch --batch-store .saige/batches
-saige evals compare RUN_ID --store eval-results # regression gate vs the previous run: exit 1 regressed, 3 inconclusive
-
-# MCP server (separate binary)
-saige-mcp --tools research --searxng-url URL  # research tools over MCP/stdio
-saige-mcp --tools kg --db DSN                 # KG tools over MCP/stdio
-saige-mcp --tools all --db DSN --searxng-url URL
-saige-mcp --tools all --read-only             # omit every mutating tool
-saige-mcp --tools kg --db DSN --approval elicit   # elicit (default), host, or deny
-saige-mcp --tools kg --db DSN --agents-dir agents --agent researcher   # a definition as the agent tool
-```
-
-Marked tools ask for approval through the MCP client by default (`--approval elicit`); `host` relies on the client's own permission prompt.
 Eval credentials are chosen by the host the request goes to, never by the first variable that happens to be set.
 
 Default model selection: the first entry of the catalog's `default_preset` with credentials: `ANTHROPIC_API_KEY` → `OPENAI_API_KEY` → Google (Vertex AI env or `GOOGLE_API_KEY`) → a local Ollama server. `--provider` names an adapter; `ollama` is a local runtime, not a vendor (see docs/architecture/concepts.md).

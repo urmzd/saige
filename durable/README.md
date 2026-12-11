@@ -114,7 +114,7 @@ receipt, err := durable.Exec(ctx, c, processOrder,
 	durable.WithRunID("order-1042")) // the run ID is the submit idempotency key
 ```
 
-Now kill the worker after `charge-payment` records. The lease lapses, the next claim takes attempt N+1, and the workflow re-executes from the top: `charge-payment` returns instantly from the ledger instead of executing (no double charge), `reserve-inventory` likewise, and execution resumes for real at the first unrecorded call. [`examples/agent/durable`](../examples/agent/durable/) runs a saige agent the same way on Postgres.
+Now kill the worker after `charge-payment` records. The lease lapses, the next claim takes attempt N+1, and the workflow re-executes from the top: `charge-payment` returns instantly from the ledger instead of executing (no double charge), `reserve-inventory` likewise, and execution resumes for real at the first unrecorded call. [`examples/agent/durable`](../examples/agent/durable/) runs a humagen agent the same way on Postgres.
 
 ## Usage
 

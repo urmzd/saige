@@ -75,8 +75,8 @@ In a RAG pipeline, `rag.WithGraphNamespace(tenantID)` sets the group documents a
 ## CLI
 
 ```bash
-saige knowledge search --backend kg --db "$SAIGE_KG_DB" --query "Who presented?"
-saige knowledge ingest --backend kg --db "$SAIGE_KG_DB" --name "meeting" --text "Alice presented the roadmap."
-saige knowledge graph export  --db "$SAIGE_KG_DB"
-saige knowledge graph neighbors   --db "$SAIGE_KG_DB" --id <entity-uuid> --depth 2
+humagen knowledge search --backend kg --db "$SAIGE_KG_DB" --query "Who presented?"
+humagen knowledge ingest --backend kg --db "$SAIGE_KG_DB" --name "meeting" --text "Alice presented the roadmap."
+humagen knowledge graph export  --db "$SAIGE_KG_DB"
+humagen knowledge graph neighbors   --db "$SAIGE_KG_DB" --id <entity-uuid> --depth 2
 ```

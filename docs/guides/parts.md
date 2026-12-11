@@ -46,14 +46,14 @@ Every media part holds a `types.Source`: one logical piece of media and every wa
 | --- | --- | --- |
 | `types.Bytes(mt, b)` | `Inline`, with `Digest` (SHA-256) and `Size` | Media you hold in memory |
 | `types.URL(u, mt)` | `URI` | `https` media the vendor fetches, `gs://` on Vertex AI, or a scheme a `Resolver` reads |
-| `types.Artifact(ref, mt)` | `Ref` (`saige-artifact://<sha256>`) | Media stored in the agent's workspace or a `saige serve` session |
+| `types.Artifact(ref, mt)` | `Ref` (`saige-artifact://<sha256>`) | Media stored in the agent's workspace or a `humagen serve` session |
 | `types.VendorFileID(provider, endpoint, id, mt)` | `Files` | An upload to a vendor file store, scoped to the endpoint that owns it |
 
 A source may carry several locators at once: `types.Bytes(mt, b).With(types.URL(u))` holds both. Each adapter picks the locator it can use, so a request that fails over from one vendor to another still reaches the media. One vendor's file ID is never sent to another vendor, or to another endpoint of the same vendor.
 
 A `Resolver` fetches a URI scheme to bytes before the request is planned (`agent.WithResolvers(map[string]types.Resolver{"file": r})`). A source the agent cannot reach is marked `Unresolved` and rejected, never sent with its media missing.
 
-**Untrusted clients.** Media from a client you do not control (a request body, an editor) may carry inline bytes, an `https` URL or a `saige-artifact://` reference, and nothing else: no vendor file IDs, no `http`, `gs`, `s3` or `file` URIs, no bare file names and no URLs on vendor file stores (D-47). Call `types.CheckClientSource` or `types.CheckClientParts` where such parts enter your host; `saige serve` and `saige acp` do.
+**Untrusted clients.** Media from a client you do not control (a request body, an editor) may carry inline bytes, an `https` URL or a `saige-artifact://` reference, and nothing else: no vendor file IDs, no `http`, `gs`, `s3` or `file` URIs, no bare file names and no URLs on vendor file stores (D-47). Call `types.CheckClientSource` or `types.CheckClientParts` where such parts enter your host; `humagen serve` and `humagen acp` do.
 
 ## Building messages
 
@@ -331,7 +331,7 @@ Around the model's parts, the agent streams its own deltas: `ToolExecStartDelta`
 // and PartEnd for every part, keyed by Index, the part's position in the
 // final message. The program prints text as it arrives, rebuilds each turn
 // with a PartAssembler, and writes every delta to stderr as a wire version 2
-// envelope, the form saige serve streams.
+// envelope, the form humagen serve streams.
 //
 //	go run ./examples/parts/stream 2>events.ndjson
 package main
@@ -424,7 +424,7 @@ The wire format carries deltas between processes as envelopes, `{"v":2,"kind":"p
 
 Write with `types.NewEncoder(types.EncodeOptions{})`, or `{Version: 1}` for a client that reads only version 1. Read with `types.NewDecoder()`, which accepts both versions and upgrades version 1 envelopes to part deltas. Use one encoder and one decoder per stream: both keep state.
 
-`saige serve` streams version 2 and names it in the `Saige-Wire-Version` header. A version 1 client adds `?wire=1` or `Accept: application/vnd.saige.events+json;v=1`. Media over the inline limit in a run's output is stored in the session and sent as its `saige-artifact://` ref, downloadable from `GET /v1/sessions/{sid}/artifacts/{sha256}`. A turn's input is `{"parts": [...]}` in the part codec; upload media first with `POST /v1/sessions/{sid}/artifacts` and send the ref it returns. See the [CLI reference](https://github.com/urmzd/humagen-sdk/blob/main/cmd/saige/README.md).
+`humagen serve` streams version 2 and names it in the `Saige-Wire-Version` header. A version 1 client adds `?wire=1` or `Accept: application/vnd.saige.events+json;v=1`. Media over the inline limit in a run's output is stored in the session and sent as its `saige-artifact://` ref, downloadable from `GET /v1/sessions/{sid}/artifacts/{sha256}`. A turn's input is `{"parts": [...]}` in the part codec; upload media first with `POST /v1/sessions/{sid}/artifacts` and send the ref it returns. See the [CLI reference](https://github.com/urmzd/humagen-cli).
 
 ## Persistence and externalized media
 

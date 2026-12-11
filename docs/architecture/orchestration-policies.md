@@ -490,7 +490,7 @@ Recall is external input. `FormatRecords` wraps each record in a tag the content
 See [memory](../guides/memory.md) for recall modes, the Postgres store, conversation recall, and retention.
 `FileStore` reaches files through `os.Root`, so a path or link cannot leave the scope directory. `MemStore` and `NewFixture` serve tests and evals. `KGStore` writes episodes to a knowledge graph under a group derived from the scope; it matches that group exactly and needs a graph that can delete episodes for `Forget`.
 
-Local MCP clients, connection pools, and the `saige-mcp` server already exist.
+Local MCP clients, connection pools, and the Humagen CLI MCP server already exist.
 Local MCP calls use ordinary tool execution and gates.
 Google native search and code execution have adapter support.
 OpenAI and Anthropic catalog entries describe model-native tools, but their current adapters do not wire all those tools.

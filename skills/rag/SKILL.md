@@ -140,9 +140,9 @@ tools := tool.NewTools(pipeline)
 ## CLI
 
 ```bash
-saige knowledge ingest --db "$SAIGE_RAG_DB" --file paper.pdf --mime application/pdf
-saige knowledge sync --db "$SAIGE_RAG_DB" --dir docs --include '**/*.md' --exclude 'drafts/**' --prune
-saige knowledge search --db "$SAIGE_RAG_DB" --query "attention mechanism"
-saige knowledge show --db "$SAIGE_RAG_DB" --uuid <variant-uuid>
-saige knowledge delete --db "$SAIGE_RAG_DB" --uuid <doc-uuid>
+humagen knowledge ingest --db "$SAIGE_RAG_DB" --file paper.pdf --mime application/pdf
+humagen knowledge sync --db "$SAIGE_RAG_DB" --dir docs --include '**/*.md' --exclude 'drafts/**' --prune
+humagen knowledge search --db "$SAIGE_RAG_DB" --query "attention mechanism"
+humagen knowledge show --db "$SAIGE_RAG_DB" --uuid <variant-uuid>
+humagen knowledge delete --db "$SAIGE_RAG_DB" --uuid <doc-uuid>
 ```

@@ -35,7 +35,7 @@ The tool returns fixture weather for Lisbon. The emulator reads the tool result 
 | I want to | Start here |
 | --- | --- |
 | Build an agent with my model | [Run the model-backed example](https://github.com/urmzd/humagen-sdk/blob/main/examples/quickstart/tool/main.go) and [configure a model preset](reference/catalog.md). |
-| Run agents with other tools | [Define an agent](guides/agent-definitions.md) and [run it in another harness](guides/harnesses.md). |
+| Run agents with other tools | [Define an agent](guides/agent-definitions.md) and run it in another harness with the [Humagen CLI](https://github.com/urmzd/humagen-cli). |
 | Check and operate agents | [Inspect a run](guides/observability.md) and [set approval rules](guides/approval-policy.md). |
 
 [Browse all guides and decisions](guide-index.md)

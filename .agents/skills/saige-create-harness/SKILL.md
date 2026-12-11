@@ -48,7 +48,7 @@ limits:
 Read the files named in the task and return findings with file references.
 ```
 
-Put the agent's instructions in the Markdown body. Define its skills and approval rules in the frontmatter when needed. Use `saige agent schema` to check field names.
+Put the agent's instructions in the Markdown body. Define its skills and approval rules in the frontmatter when needed. Use `humagen agent schema` to check field names.
 
 - Pin agent versions when the profile needs repeatable resolution. Give changed definitions new versions if an existing profile must keep its pins.
 - Set `tools.harness` to groups chosen from `read`, `write`, `exec`, and `web`. For example, enable `harness: [read]` and tell the agent to use `list_dir` in its Markdown instructions.
@@ -62,9 +62,9 @@ Put the agent's instructions in the Markdown body. Define its skills and approva
 Run these commands from the project root. Substitute the actual paths, entry point, and representative task.
 
 ```bash
-saige agent validate ./agents
-saige profile validate ./review.saige.yml --agents-dir ./agents --format json
-saige profile run ./review.saige.yml review --agents-dir ./agents --trace "Review the fixture" 2>review.trace.jsonl
+humagen agent validate ./agents
+humagen profile validate ./review.saige.yml --agents-dir ./agents --format json
+humagen profile run ./review.saige.yml review --agents-dir ./agents --trace "Review the fixture" 2>review.trace.jsonl
 ```
 
 Check that validation resolves the intended versions and links. For the smoke run, use fixture data and check the output, relevant tool results, and workspace effects against the brief. Check a denied or unavailable action when it matters to the workflow. Record the resolved profile digest and what each case proved. Use the installed CLI's help if it lacks a command.
