@@ -111,9 +111,3 @@ func checkDead(d Dead) error {
 	}
 	return nil
 }
-
-// header is what Subscription.Accepts reads of an event, built from what a
-// backend keeps beside the body, so a lag scan decodes no body.
-func header(tenant, typ, channel, run string, seq uint64) event.Envelope {
-	return event.Envelope{Tenant: tenant, Type: typ, Channel: channel, Run: run, Seq: seq}
-}

@@ -5,19 +5,41 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
-// pgLagQuery reads what Accepts needs of the events after a group's cursor,
-// narrowed as far as SQL can, as pgQuery is, and without their bodies.
-const pgLagQuery = `SELECT tseq, type, channel, run, seq, at FROM orchestration_events
-WHERE tseq > $1 AND tenant = $2
-AND (seq = 0 OR seq > $3)
-AND ($4 = '' OR run = $4)
-AND EXISTS (SELECT 1 FROM unnest($5::text[]) AS p(prefix) WHERE starts_with(channel, p.prefix))
-ORDER BY tseq LIMIT $6`
+// Apply the subscription before limiting the count. Unsubscribed events
+// between the cursor and the first match do not consume the limit.
+const pgLagQuery = `SELECT at FROM orchestration_events
+WHERE tseq > $1 AND tseq <= $2 AND tenant = $3
+AND (seq = 0 OR seq > $4)
+AND ($5 = '' OR run = $5)
+AND EXISTS (SELECT 1 FROM unnest($6::text[]) AS p(prefix)
+    WHERE channel = p.prefix OR (NOT starts_with(channel, 'control:') AND
+        (starts_with(channel, p.prefix || '/') OR starts_with(channel, p.prefix || '?')
+        OR (right(p.prefix, 1) = '/' AND starts_with(channel, p.prefix)))))
+AND EXISTS (SELECT 1 FROM unnest($7::text[]) AS p(prefix)
+    WHERE type = p.prefix OR starts_with(type, p.prefix || '.'))
+AND NOT (type = ANY($8::text[]))
+ORDER BY tseq LIMIT $9`
+
+// excludedOptIns keeps broad type prefixes from selecting an opt-in event.
+// Unknown event types still follow the ordinary segment-prefix rule.
+func excludedOptIns(prefixes []string) []string {
+	excluded := []string{}
+	for _, typ := range event.Types() {
+		entry, _ := event.Lookup(typ)
+		if entry.OptIn && !slices.ContainsFunc(prefixes, func(p string) bool { return event.Selects(p, typ) }) {
+			excluded = append(excluded, typ)
+		}
+	}
+	return excluded
+}
 
 // Lag implements Groups.
 func (p *Postgres) Lag(ctx context.Context, group string, sub Subscription) (Lag, error) {
@@ -41,23 +63,15 @@ func (p *Postgres) Lag(ctx context.Context, group string, sub Subscription) (Lag
 	if sub.matchesNothing() {
 		return out, nil
 	}
-	rows, err := p.pool.Query(ctx, pgLagQuery, cursor, sub.Tenant, int64(sub.From), sub.Run, sub.Channels, MaxLagScan) //nolint:gosec // checked above
+	rows, err := p.pool.Query(ctx, pgLagQuery, cursor, top, sub.Tenant, int64(sub.From), sub.Run, sub.Channels, sub.Types, excludedOptIns(sub.Types), MaxLagScan) //nolint:gosec // checked above
 	if err != nil {
 		return Lag{}, fmt.Errorf("bus: lag of %s for %s: %w", group, sub.Tenant, err)
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var (
-			pos               int64
-			typ, channel, run string
-			seq               int64
-			at                time.Time
-		)
-		if err := rows.Scan(&pos, &typ, &channel, &run, &seq, &at); err != nil {
+		var at time.Time
+		if err := rows.Scan(&at); err != nil {
 			return Lag{}, fmt.Errorf("bus: lag of %s for %s: %w", group, sub.Tenant, err)
-		}
-		if !sub.Accepts(header(sub.Tenant, typ, channel, run, uint64(seq))) { //nolint:gosec // sequences are never negative
-			continue
 		}
 		if out.Pending == 0 {
 			out.Oldest = at.UTC()

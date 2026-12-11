@@ -155,6 +155,7 @@ func handleTerm(ctx context.Context, graves Groups, s GroupStream, group string,
 		if err != nil {
 			return err
 		}
+		var last Failure
 		for try := 1; ; try++ {
 			err := fn(ctx, d)
 			if err == nil {
@@ -163,21 +164,29 @@ func handleTerm(ctx context.Context, graves Groups, s GroupStream, group string,
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
-			dead := try >= o.tries
-			if o.onFailure != nil {
-				o.onFailure(Failure{Delivery: d, Group: group, Err: err, Try: try, Dead: dead})
-			}
-			if dead {
+			last = Failure{Delivery: d, Group: group, Err: err, Try: try}
+			if try >= o.tries {
 				if berr := graves.Bury(ctx, Dead{Group: group, Tenant: d.Event.Tenant, Pos: d.Pos, Event: d.Event, Err: err.Error(), Tries: try}); berr != nil {
+					if o.onFailure != nil {
+						o.onFailure(last)
+					}
 					return fmt.Errorf("bus: %s could not record event %q dead: %w", group, d.Event.ID, berr)
 				}
 				break
+			}
+			if o.onFailure != nil {
+				o.onFailure(last)
 			}
 			if err := o.wait(ctx, o.backoff(try)); err != nil {
 				return err
 			}
 		}
-		if err := s.Commit(ctx, d.Pos); err != nil {
+		err = s.Commit(ctx, d.Pos)
+		if last.Try == o.tries && o.onFailure != nil {
+			last.Dead = err == nil
+			o.onFailure(last)
+		}
+		if err != nil {
 			return err
 		}
 	}
