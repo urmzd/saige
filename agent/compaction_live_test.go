@@ -16,11 +16,11 @@ import (
 
 // TestCompactionLive compacts a long conversation with a real model and asks
 // about a fact from its start, which only the selected span or the summary
-// still holds. It runs only with SAIGE_LIVE=1 and an ANTHROPIC_API_KEY.
+// still holds. It runs only with HUMAGEN_LIVE=1 and an ANTHROPIC_API_KEY.
 func TestCompactionLive(t *testing.T) {
 	key := os.Getenv("ANTHROPIC_API_KEY")
-	if os.Getenv("SAIGE_LIVE") != "1" || key == "" {
-		t.Skip("set SAIGE_LIVE=1 and ANTHROPIC_API_KEY to call the provider")
+	if os.Getenv("HUMAGEN_LIVE") != "1" || key == "" {
+		t.Skip("set HUMAGEN_LIVE=1 and ANTHROPIC_API_KEY to call the provider")
 	}
 	const fact = "QX-58213"
 	history := []types.Message{

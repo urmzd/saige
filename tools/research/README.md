@@ -1,6 +1,6 @@
 # tools/research
 
-Six agent tools for web search, local file exploration, and knowledge graph CRUD. Register them with any saige agent or expose them over MCP via [`saige-mcp`](../../cmd/saige-mcp/README.md).
+Six agent tools for web search, local file exploration, and knowledge graph CRUD. Register them with any humagen agent or expose them over MCP through the [Humagen CLI](https://github.com/urmzd/humagen-cli).
 
 ```go
 import (

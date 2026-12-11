@@ -1,7 +1,7 @@
 # Batch processing
 
 Vendor batch APIs run many independent model calls as one asynchronous job. They charge about half the interactive price and finish within minutes to hours.
-They suit evals, judges, bulk extraction and other offline work. saige puts every vendor's batch API behind one interface, `types.BatchProvider`, and adds a durable job runner, budget accounting and eval integration on top.
+They suit evals, judges, bulk extraction and other offline work. humagen puts every vendor's batch API behind one interface, `types.BatchProvider`, and adds a durable job runner, budget accounting and eval integration on top.
 
 ## When to batch
 
@@ -63,7 +63,7 @@ Vertex AI batch prediction reads its input from Cloud Storage and writes its out
 
 ```go
 a, _ := google.New(ctx, google.Config{Model: "gemini-3.1-flash-lite"}, google.WithVertex(project, "us-central1"))
-vb, err := google.NewVertexBatch(a, "gs://my-bucket/saige-batches")
+vb, err := google.NewVertexBatch(a, "gs://my-bucket/humagen-batches")
 ```
 
 Each batch writes `input.jsonl` and its output under `gs://BUCKET/PREFIX/TAG/`. The credentials need object read and write on the bucket, and so does the Vertex AI service agent. Each request carries its custom ID as the label `saige_key`, which batch prediction echoes in the output.
@@ -163,10 +163,10 @@ Outside an eval, `batch.Coalescer` gathers any concurrent calls: callers that `J
 From the CLI:
 
 ```bash
-saige evals run --manifest evals/saige.eval.json --provider anthropic --batch --batch-store .saige/batches
+humagen evals run --manifest evals/humagen.eval.json --provider anthropic --batch --batch-store .humagen/batches
 ```
 
-`--batch` needs a saige provider (`--provider` or the manifest's subject provider). Every script runs at once, so each turn's calls share a batch. With `--batch-store`, re-running the same command after an interruption resumes the submitted batches.
+`--batch` needs a humagen provider (`--provider` or the manifest's subject provider). Every script runs at once, so each turn's calls share a batch. With `--batch-store`, re-running the same command after an interruption resumes the submitted batches.
 
 ## Agents and typed functions
 

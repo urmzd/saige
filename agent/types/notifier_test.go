@@ -7,7 +7,7 @@ import (
 )
 
 func TestValidateChannel(t *testing.T) {
-	for _, ok := range []string{"a", "saige.durable.local", "cache:response-v1", "A_9", strings.Repeat("x", MaxChannelLen)} {
+	for _, ok := range []string{"a", "humagen.durable.local", "cache:response-v1", "A_9", strings.Repeat("x", MaxChannelLen)} {
 		if err := ValidateChannel(ok); err != nil {
 			t.Errorf("ValidateChannel(%q) = %v", ok, err)
 		}

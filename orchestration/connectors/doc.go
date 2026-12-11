@@ -1,7 +1,7 @@
 // Package connectors holds the mesh: the adapters that turn surfaces into
 // typed events and render run events back onto them.
 //
-// Each subpackage implements the faces of pkg/connector that its surface can
+// Each subpackage implements the faces of orchestration/connector that its surface can
 // actually support, and the asymmetry between them is the whole point:
 //
 //	connector  ingress                      egress            actor
@@ -26,11 +26,11 @@
 // An ingress adapter verifies a request, publishes one typed event on the
 // surface's channel with the agents it mentions and the references it makes
 // (event.Request.References), and chooses no agent: the channel's members do
-// (pkg/membership, pkg/dispatch). An egress adapter
-// subscribes by channel and type prefix (pkg/egress) and renders what
+// (orchestration/membership, and the host's dispatcher). An egress adapter
+// subscribes by channel and type prefix (orchestration/egress) and renders what
 // arrives. No connector imports another. An event raised in github reaches
 // jira because both talk to the bus, never to each other, and
-// pkg/connector.RolesOf derives the faces from the types rather than trusting
+// orchestration/connector.RolesOf derives the faces from the types rather than trusting
 // a declaration.
 //
 // # Two rules shared by every human-facing sink

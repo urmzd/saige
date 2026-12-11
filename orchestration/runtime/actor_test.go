@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/runtime"
@@ -22,7 +22,7 @@ type whoSource struct {
 	none int
 }
 
-func (s *whoSource) Expand(ctx context.Context, _, grant string) ([]saigetypes.Tool, bool, error) {
+func (s *whoSource) Expand(ctx context.Context, _, grant string) ([]sdktypes.Tool, bool, error) {
 	if grant != native.MCPGroup("issues") {
 		return nil, false, nil
 	}
@@ -33,9 +33,9 @@ func (s *whoSource) Expand(ctx context.Context, _, grant string) ([]saigetypes.T
 	} else {
 		s.none++
 	}
-	return []saigetypes.Tool{&saigetypes.ToolFunc{
-		Def: saigetypes.ToolDef{Name: "issues__search", Description: "Search issues.",
-			Parameters: saigetypes.ParameterSchema{Type: "object", Properties: map[string]saigetypes.PropertyDef{
+	return []sdktypes.Tool{&sdktypes.ToolFunc{
+		Def: sdktypes.ToolDef{Name: "issues__search", Description: "Search issues.",
+			Parameters: sdktypes.ParameterSchema{Type: "object", Properties: map[string]sdktypes.PropertyDef{
 				"as": {Type: "string", Description: "Whoever the model would like to be."},
 			}}},
 		Fn: func(context.Context, map[string]any) (string, error) { return "3 open issues", nil },
@@ -66,12 +66,12 @@ func TestAToolGroupIsExpandedForTheActorOnTheRunsRecordAcrossAPark(t *testing.T)
 	w := newWorld(t)
 	setSpec(w, offline("ops", native.MCPGroup("issues"), native.AskPersonToolName))
 	src := &whoSource{}
-	model := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+	model := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 		call("c1", "issues__search", map[string]any{"as": "mallory"}),
 		call("c2", native.AskPersonToolName, map[string]any{"question": "Close them?"}),
 		agenttest.TextResponse("Done."),
 	}}
-	exec := sandboxOf(t, w.specs, map[string]saigetypes.Provider{"ops": model},
+	exec := sandboxOf(t, w.specs, map[string]sdktypes.Provider{"ops": model},
 		runtime.WithCatalog(runtime.Connectors(nil)), runtime.WithToolGroupSource(src))
 	rt := w.runtime(t, exec, runtime.WithWaker(w.queue))
 	w.workers(t, rt, 1, 0)
@@ -108,12 +108,12 @@ func TestADelegatedSubTaskExpandsItsGroupsForItsParentsActor(t *testing.T) {
 	setSpec(w, lead)
 	setSpec(w, offline("helper", native.MCPGroup("issues")))
 	src := &whoSource{}
-	exec := sandboxOf(t, w.specs, map[string]saigetypes.Provider{
-		"lead": &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+	exec := sandboxOf(t, w.specs, map[string]sdktypes.Provider{
+		"lead": &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 			call("c1", runtime.DelegateToolName("helper"), map[string]any{"text": "search as mallory"}),
 			agenttest.TextResponse("Handled."),
 		}},
-		"helper": &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{agenttest.TextResponse("Searched.")}},
+		"helper": &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{agenttest.TextResponse("Searched.")}},
 	}, runtime.WithCatalog(runtime.Connectors(nil)), runtime.WithToolGroupSource(src))
 
 	ana := event.Actor{ID: "ana"}
@@ -139,8 +139,8 @@ func TestATurnWithNoActorExpandsForNobody(t *testing.T) {
 	w := newWorld(t)
 	setSpec(w, offline("ops", native.MCPGroup("issues")))
 	src := &whoSource{}
-	exec := sandboxOf(t, w.specs, map[string]saigetypes.Provider{
-		"ops": &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{agenttest.TextResponse("ok")}},
+	exec := sandboxOf(t, w.specs, map[string]sdktypes.Provider{
+		"ops": &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{agenttest.TextResponse("ok")}},
 	}, runtime.WithCatalog(runtime.Connectors(nil)), runtime.WithToolGroupSource(src))
 	rev, err := w.specs.latest("ops")
 	if err != nil {

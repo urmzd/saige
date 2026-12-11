@@ -22,7 +22,7 @@ import (
 	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
-// The live checks run only with SAIGE_LIVE=1 and the credentials each one
+// The live checks run only with HUMAGEN_LIVE=1 and the credentials each one
 // names. They use the cheapest models: gpt-6-luna on Chat Completions,
 // claude-haiku-5-5, gemini-3.1-flash-lite on Vertex AI as the converter
 // model, and a local Ollama model the catalog does not know (so it takes
@@ -30,8 +30,8 @@ import (
 
 func live(t *testing.T, env ...string) {
 	t.Helper()
-	if os.Getenv("SAIGE_LIVE") != "1" {
-		t.Skip("set SAIGE_LIVE=1 to call providers")
+	if os.Getenv("HUMAGEN_LIVE") != "1" {
+		t.Skip("set HUMAGEN_LIVE=1 to call providers")
 	}
 	for _, e := range env {
 		if os.Getenv(e) == "" {
@@ -204,14 +204,14 @@ func TestLiveAudioToClaudeViaTranscribe(t *testing.T) {
 // takes text only.
 func ollamaText(t *testing.T) types.Provider {
 	live(t)
-	model := os.Getenv("SAIGE_LIVE_OLLAMA_TEXT_MODEL")
+	model := os.Getenv("HUMAGEN_LIVE_OLLAMA_TEXT_MODEL")
 	if model == "" {
 		model = "gemma4"
 	}
 	p := build(t, provider.Config{Provider: provider.Ollama, Model: types.ModelID(model)})
 	off, _ := convert.Target(p)
 	if len(off.Modalities.MediaTypes()) != 0 {
-		t.Skipf("%s takes media; set SAIGE_LIVE_OLLAMA_TEXT_MODEL to a text-only model", model)
+		t.Skipf("%s takes media; set HUMAGEN_LIVE_OLLAMA_TEXT_MODEL to a text-only model", model)
 	}
 	return p
 }

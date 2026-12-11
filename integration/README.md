@@ -53,10 +53,10 @@ docker compose -f integration/docker-compose.yml exec ollama ollama pull nomic-e
 
 | Variable | Default (via `just test-integration`) | Purpose |
 | --- | --- | --- |
-| `SAIGE_TEST_OLLAMA_HOST` | `http://localhost:11434` | Ollama base URL; unset = skip Ollama tests |
-| `SAIGE_TEST_OLLAMA_MODEL` | `qwen3.5:4b` | Chat model (needs tool-calling support) |
-| `SAIGE_TEST_OLLAMA_EMBED_MODEL` | `nomic-embed-text` | Embedding model (768-dim to match migrations) |
-| `SAIGE_TEST_POSTGRES_DSN` | `postgres://postgres:test@localhost:5433/postgres?sslmode=disable` | Postgres/AlloyDB DSN; unset = skip DB tests |
+| `HUMAGEN_TEST_OLLAMA_HOST` | `http://localhost:11434` | Ollama base URL; unset = skip Ollama tests |
+| `HUMAGEN_TEST_OLLAMA_MODEL` | `qwen3.5:4b` | Chat model (needs tool-calling support) |
+| `HUMAGEN_TEST_OLLAMA_EMBED_MODEL` | `nomic-embed-text` | Embedding model (768-dim to match migrations) |
+| `HUMAGEN_TEST_POSTGRES_DSN` | `postgres://postgres:test@localhost:5433/postgres?sslmode=disable` | Postgres/AlloyDB DSN; unset = skip DB tests |
 
 ## AlloyDB
 
@@ -67,7 +67,7 @@ instance (via the AlloyDB Auth Proxy or a private IP):
 
 ```sh
 # e.g. through the auth proxy listening on localhost:5432
-export SAIGE_TEST_POSTGRES_DSN='postgres://USER:PASSWORD@localhost:5432/DATABASE?sslmode=disable'
+export HUMAGEN_TEST_POSTGRES_DSN='postgres://USER:PASSWORD@localhost:5432/DATABASE?sslmode=disable'
 go test ./integration/ -v -count=1 -timeout 30m
 ```
 
@@ -83,7 +83,7 @@ EXTENSION vector` and `pg_search`).
 - **Model strength.** Tool calling, handoffs, and entity extraction depend on
   model quality. The defaults are chosen to pass with a small local model; if
   `TestKnowledgeGraphPostgres` or `TestAgentHandoff` flake, try a larger
-  model via `SAIGE_TEST_OLLAMA_MODEL`.
+  model via `HUMAGEN_TEST_OLLAMA_MODEL`.
 - **State.** Tests truncate the tables they own (`rag_*`, `kg_*`) and
   namespace agent conversations by UUID, so reruns against the same database
   are safe. Wipe the compose volume (`just integration-down`) for a fully

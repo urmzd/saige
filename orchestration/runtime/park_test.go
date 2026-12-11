@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	drun "github.com/urmzd/humagen-sdk/durable/run"
 	"github.com/urmzd/humagen-sdk/durable/worker"
 
@@ -28,7 +28,7 @@ import (
 
 // countingTool is a tool that counts its calls, safely across goroutines.
 type countingTool struct {
-	def saigetypes.ToolDef
+	def sdktypes.ToolDef
 	// person makes it a tool that runs with the credential of the person
 	// the turn acts for (native.PersonScoped).
 	person bool
@@ -37,7 +37,7 @@ type countingTool struct {
 	args []map[string]any
 }
 
-func (c *countingTool) Definition() saigetypes.ToolDef { return c.def }
+func (c *countingTool) Definition() sdktypes.ToolDef { return c.def }
 
 func (c *countingTool) ActsForPerson() bool { return c.person }
 
@@ -55,9 +55,9 @@ func (c *countingTool) calls() []map[string]any {
 }
 
 func newDeployTool() *countingTool {
-	return &countingTool{def: saigetypes.ToolDef{Name: "deploy", Description: "Deploy.", Parameters: saigetypes.ParameterSchema{
+	return &countingTool{def: sdktypes.ToolDef{Name: "deploy", Description: "Deploy.", Parameters: sdktypes.ParameterSchema{
 		Type: "object", Required: []string{"env"},
-		Properties: map[string]saigetypes.PropertyDef{"env": {Type: "string", Enum: []string{"prod", "staging"}}},
+		Properties: map[string]sdktypes.PropertyDef{"env": {Type: "string", Enum: []string{"prod", "staging"}}},
 	}}}
 }
 
@@ -72,13 +72,13 @@ type parking struct {
 	exec   *runtime.Sandbox
 }
 
-func newParking(t *testing.T, w *world, script ...[]saigetypes.Delta) *parking {
+func newParking(t *testing.T, w *world, script ...[]sdktypes.Delta) *parking {
 	t.Helper()
 	return newParkingWith(t, w, nil, script...)
 }
 
 // newParkingWith is newParking with the spec adjusted by mod.
-func newParkingWith(t *testing.T, w *world, mod func(*native.Spec), script ...[]saigetypes.Delta) *parking {
+func newParkingWith(t *testing.T, w *world, mod func(*native.Spec), script ...[]sdktypes.Delta) *parking {
 	t.Helper()
 	p := &parking{world: w, deploy: newDeployTool(), model: &agenttest.ScriptedProvider{Responses: script}}
 	spec := native.Spec{
@@ -89,7 +89,7 @@ func newParkingWith(t *testing.T, w *world, mod func(*native.Spec), script ...[]
 		mod(&spec)
 	}
 	w.specs.set(spec)
-	p.exec = sandboxOf(t, w.specs, map[string]saigetypes.Provider{"ops": p.model, "docs-bot": bystander()},
+	p.exec = sandboxOf(t, w.specs, map[string]sdktypes.Provider{"ops": p.model, "docs-bot": bystander()},
 		runtime.WithCatalog(func(runtime.Request, func(event.Action) error) (native.Tools, error) {
 			return native.StaticTools(p.deploy), nil
 		}))
@@ -98,7 +98,7 @@ func newParkingWith(t *testing.T, w *world, mod func(*native.Spec), script ...[]
 
 // bystander is a model for runs that only need to finish.
 func bystander() *agenttest.ScriptedProvider {
-	return &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+	return &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 		agenttest.TextResponse("Documented."), agenttest.TextResponse("Documented."), agenttest.TextResponse("Documented."),
 	}}
 }
@@ -186,15 +186,15 @@ func lifecycleOf(t *testing.T, events []event.Envelope, kind string) []lifecycle
 	return out
 }
 
-func call(id, name string, args map[string]any) []saigetypes.Delta {
+func call(id, name string, args map[string]any) []sdktypes.Delta {
 	return agenttest.ToolCallResponse(id, name, args)
 }
 
-func sayThenCall(text, id, name string, args map[string]any) []saigetypes.Delta {
-	out := saigetypes.PartDeltas(0, saigetypes.Text(text))
+func sayThenCall(text, id, name string, args map[string]any) []sdktypes.Delta {
+	out := sdktypes.PartDeltas(0, sdktypes.Text(text))
 	return append(out,
-		saigetypes.PartStart{Index: 1, Kind: saigetypes.KindToolCall, ID: id, Name: name},
-		saigetypes.PartEnd{Index: 1, Part: saigetypes.ToolCallPart{ID: id, Name: name, Arguments: args}})
+		sdktypes.PartStart{Index: 1, Kind: sdktypes.KindToolCall, ID: id, Name: name},
+		sdktypes.PartEnd{Index: 1, Part: sdktypes.ToolCallPart{ID: id, Name: name, Arguments: args}})
 }
 
 // ── tests ───────────────────────────────────────────────────────────
@@ -206,7 +206,7 @@ func sayThenCall(text, id, name string, args map[string]any) []saigetypes.Delta 
 func TestEachQuestionKindParksPublishesItsQuestionReleasesItsWorkerAndResumesWithTheAnswer(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
-		first  []saigetypes.Delta
+		first  []sdktypes.Delta
 		kind   string
 		answer event.Answer
 		sees   string
@@ -577,7 +577,7 @@ func TestUsageBeforeAParkIsCountedOnce(t *testing.T) {
 	model := priced(
 		spending(call("c1", "deploy", map[string]any{"env": "prod"}), 100, 10),
 		spending(agenttest.TextResponse("Done."), 200, 20))
-	p.exec = sandboxOf(t, w.specs, map[string]saigetypes.Provider{"ops": model},
+	p.exec = sandboxOf(t, w.specs, map[string]sdktypes.Provider{"ops": model},
 		runtime.WithCatalog(func(runtime.Request, func(event.Action) error) (native.Tools, error) {
 			return native.StaticTools(p.deploy), nil
 		}))
@@ -686,7 +686,7 @@ func TestAChildRunParksAndItsParentShowsItsQuestion(t *testing.T) {
 		Name: "lead", Provider: native.ProviderOffline, Model: "scripted", SystemPrompt: "Lead.",
 		Access: native.Access{Spawn: []string{"ops"}},
 	})
-	leadModel := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+	leadModel := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 		call("d1", runtime.DelegateToolName("ops"), map[string]any{"text": "deploy"}),
 		agenttest.TextResponse("Lead done."),
 	}}
@@ -708,7 +708,7 @@ func TestAChildRunParksAndItsParentShowsItsQuestion(t *testing.T) {
 		}
 		return out.Text, nil
 	}
-	p.exec = sandboxOf(t, w.specs, map[string]saigetypes.Provider{"ops": p.model, "lead": leadModel},
+	p.exec = sandboxOf(t, w.specs, map[string]sdktypes.Provider{"ops": p.model, "lead": leadModel},
 		runtime.WithDelegator(delegate),
 		runtime.WithCatalog(func(runtime.Request, func(event.Action) error) (native.Tools, error) {
 			return native.StaticTools(p.deploy), nil
@@ -747,7 +747,7 @@ func TestAChildRunParksAndItsParentShowsItsQuestion(t *testing.T) {
 	}
 }
 
-func renderMessages(msgs []saigetypes.Message) string {
+func renderMessages(msgs []sdktypes.Message) string {
 	b, _ := json.Marshal(msgs)
 	return string(b)
 }
@@ -935,12 +935,12 @@ type routed struct {
 	done string
 }
 
-func (m routed) Stream(_ context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
-	var deltas []saigetypes.Delta
+func (m routed) Stream(_ context.Context, req sdktypes.Request) (<-chan sdktypes.Delta, error) {
+	var deltas []sdktypes.Delta
 	result, answered := "", false
 	for _, msg := range req.Messages.All() {
-		for _, p := range saigetypes.PartsOf(msg) {
-			if tr, ok := p.(saigetypes.ToolResultPart); ok {
+		for _, p := range sdktypes.PartsOf(msg) {
+			if tr, ok := p.(sdktypes.ToolResultPart); ok {
 				result, answered = tr.Text(), true
 			}
 		}
@@ -950,7 +950,7 @@ func (m routed) Stream(_ context.Context, req saigetypes.Request) (<-chan saiget
 	} else {
 		deltas = agenttest.TextResponse(m.done + " " + result)
 	}
-	ch := make(chan saigetypes.Delta, len(deltas))
+	ch := make(chan sdktypes.Delta, len(deltas))
 	for _, d := range deltas {
 		ch <- d
 	}
@@ -967,7 +967,7 @@ func childRunWorld(t *testing.T, w *world, opts ...runtime.Option) (*runtime.Run
 		Name: "lead", Provider: native.ProviderOffline, Model: "scripted", SystemPrompt: "Lead.",
 		Access: native.Access{Spawn: []string{"ops"}},
 	})
-	p.exec = sandboxOf(t, w.specs, map[string]saigetypes.Provider{
+	p.exec = sandboxOf(t, w.specs, map[string]sdktypes.Provider{
 		"lead": routed{tool: runtime.DelegateToolName("ops"), args: map[string]any{"text": "deploy"}, done: "Lead got:"},
 		"ops":  routed{tool: native.AskPersonToolName, args: map[string]any{"question": "Which env?", "options": []any{"prod", "staging"}}, done: "Child chose"},
 	}, runtime.WithCatalog(func(runtime.Request, func(event.Action) error) (native.Tools, error) {
@@ -1205,8 +1205,8 @@ type holdTool struct {
 	runID string
 }
 
-func (h *holdTool) Definition() saigetypes.ToolDef {
-	return saigetypes.ToolDef{Name: "spend", Description: "Spend.", Parameters: saigetypes.ParameterSchema{Type: "object"}}
+func (h *holdTool) Definition() sdktypes.ToolDef {
+	return sdktypes.ToolDef{Name: "spend", Description: "Spend.", Parameters: sdktypes.ParameterSchema{Type: "object"}}
 }
 
 func (h *holdTool) Execute(context.Context, map[string]any) (string, error) {
@@ -1224,7 +1224,7 @@ type holding struct {
 	live  *runtime.Runtime
 }
 
-func newHolding(t *testing.T, w *world, script ...[]saigetypes.Delta) *holding {
+func newHolding(t *testing.T, w *world, script ...[]sdktypes.Delta) *holding {
 	t.Helper()
 	h := &holding{parking: &parking{world: w, deploy: newDeployTool(), model: &agenttest.ScriptedProvider{Responses: script}}}
 	h.spend = &holdTool{rt: func() *runtime.Runtime { return h.live }, hold: budgetHold("h1")}
@@ -1232,7 +1232,7 @@ func newHolding(t *testing.T, w *world, script ...[]saigetypes.Delta) *holding {
 		Name: "ops", Provider: native.ProviderOffline, Model: "scripted", SystemPrompt: "You run deploys.",
 		Tools: []string{"deploy", "spend"},
 	})
-	h.exec = sandboxOf(t, w.specs, map[string]saigetypes.Provider{"ops": h.model, "docs-bot": bystander()},
+	h.exec = sandboxOf(t, w.specs, map[string]sdktypes.Provider{"ops": h.model, "docs-bot": bystander()},
 		runtime.WithCatalog(func(runtime.Request, func(event.Action) error) (native.Tools, error) {
 			return native.StaticTools(h.deploy, h.spend), nil
 		}))

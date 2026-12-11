@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
 	"github.com/urmzd/humagen-sdk/agent/provider/anthropic"
@@ -30,7 +30,7 @@ const (
 	// WithOpenAICompatible.
 	ProviderOpenAI = "openai"
 	// ProviderOffline replays a canned script instead of calling a model.
-	// It is what makes an flow deployment demonstrable with no API key,
+	// It is what makes an orchestration deployment demonstrable with no API key,
 	// no daemon, and no network: the whole path from tag to delivered event
 	// runs, and only the token source is fake. Tests use it with WithScript.
 	ProviderOffline = "offline"
@@ -60,7 +60,7 @@ const DefaultOpenAIBaseURL = "https://api.openai.com/v1"
 // from the agent's purpose, a per-agent endpoint, a fake keyed to the agent's
 // name. It returns an error rather than panicking or falling back, since a run
 // against the wrong model is worse than a run that does not start.
-type ProviderFunc func(spec Spec) (saigetypes.Provider, error)
+type ProviderFunc func(spec Spec) (sdktypes.Provider, error)
 
 // ProviderResolver finds the factory for a provider no option registered by
 // name, when a turn runs: one a deployment adds while it runs. It reports
@@ -82,7 +82,7 @@ func defaultProviders() map[string]ProviderFunc {
 // anthropicProvider builds the Anthropic provider with prompt caching at the
 // given lifetime (see WithPromptCache).
 func anthropicProvider(cacheTTL string) ProviderFunc {
-	return func(spec Spec) (saigetypes.Provider, error) {
+	return func(spec Spec) (sdktypes.Provider, error) {
 		key := os.Getenv(EnvAnthropicKey)
 		if key == "" {
 			return nil, fmt.Errorf("%w: agent %q asks for the %s provider but %s is unset", ErrInvalid, spec.Name, ProviderAnthropic, EnvAnthropicKey)
@@ -110,17 +110,17 @@ func anthropicProvider(cacheTTL string) ProviderFunc {
 // cannot honor would build cleanly and fail every call. Rejecting that
 // configuration before a model call lets the fallback rule advance to the
 // next member and gives an error that lists what the model takes.
-func checkEffort(spec Spec, caps saigetypes.ModelCapabilities) error {
+func checkEffort(spec Spec, caps sdktypes.ModelCapabilities) error {
 	if spec.Effort == "" {
 		return nil
 	}
-	if !caps.Supports(saigetypes.CapReasoningEffort) || len(caps.ReasoningEfforts) == 0 {
+	if !caps.Supports(sdktypes.CapReasoningEffort) || len(caps.ReasoningEfforts) == 0 {
 		return fmt.Errorf("%w: agent %q asks %s %q for reasoning effort %q; the model takes no effort: %w",
-			ErrInvalid, spec.Name, spec.Provider, spec.Model, spec.Effort, saigetypes.ErrInvalidModelConfig)
+			ErrInvalid, spec.Name, spec.Provider, spec.Model, spec.Effort, sdktypes.ErrInvalidModelConfig)
 	}
 	if !slices.Contains(caps.ReasoningEfforts, spec.Effort) {
 		return fmt.Errorf("%w: agent %q asks %s %q for reasoning effort %q; the model takes %s: %w",
-			ErrInvalid, spec.Name, spec.Provider, spec.Model, spec.Effort, strings.Join(caps.ReasoningEfforts, ", "), saigetypes.ErrInvalidModelConfig)
+			ErrInvalid, spec.Name, spec.Provider, spec.Model, spec.Effort, strings.Join(caps.ReasoningEfforts, ", "), sdktypes.ErrInvalidModelConfig)
 	}
 	return nil
 }
@@ -134,18 +134,18 @@ func checkEffort(spec Spec, caps saigetypes.ModelCapabilities) error {
 // call. Caching is an optimization, so a model that cannot do it runs
 // uncached instead.
 //
-// The policy is saige's default: a breakpoint after the tools, after the
+// The policy is humagen's default: a breakpoint after the tools, after the
 // system prompt, and on the trailing message. Anthropic orders a request
 // tools, system, messages, which is the stable-to-volatile order this package
 // lays a turn out in, so each breakpoint ends a longer stable prefix than the
 // one before it.
 func newAnthropic(key, model, cacheTTL string, opts ...anthropic.Option) (*anthropic.Adapter, error) {
-	cfg := anthropic.Config{APIKey: key, Model: saigetypes.ModelID(model)}
+	cfg := anthropic.Config{APIKey: key, Model: sdktypes.ModelID(model)}
 	a, err := anthropic.New(cfg, opts...)
 	if err != nil {
 		return nil, err
 	}
-	if cacheTTL == PromptCacheOff || !a.Capabilities().Supports(saigetypes.CapPromptCacheMarkers) {
+	if cacheTTL == PromptCacheOff || !a.Capabilities().Supports(sdktypes.CapPromptCacheMarkers) {
 		return a, nil
 	}
 	return anthropic.New(cfg, append(opts[:len(opts):len(opts)],
@@ -176,7 +176,7 @@ func newAnthropic(key, model, cacheTTL string, opts ...anthropic.Option) (*anthr
 // Two things differ from the Anthropic provider. There are no cache
 // breakpoints to place: OpenAI caches a request's prefix on its own, which the
 // stable-to-volatile layout already serves, and a compatible server caches or
-// not as it chooses. And a model saige's catalog does not know (most models a
+// not as it chooses. And a model humagen's catalog does not know (most models a
 // compatible server hosts) resolves to conservative capabilities and no price,
 // so its usage reports tokens and no cost.
 type OpenAICompatible struct {
@@ -208,7 +208,7 @@ func WithOpenAICompatible(endpoints ...OpenAICompatible) Option {
 
 // Provider returns the endpoint as a ProviderFunc.
 func (e OpenAICompatible) Provider() ProviderFunc {
-	return func(spec Spec) (saigetypes.Provider, error) {
+	return func(spec Spec) (sdktypes.Provider, error) {
 		if spec.Model == "" {
 			return nil, fmt.Errorf("%w: agent %q asks for the %s provider with no model", ErrInvalid, spec.Name, e.Name)
 		}
@@ -229,7 +229,7 @@ func (e OpenAICompatible) Provider() ProviderFunc {
 		if spec.Effort != "" {
 			opts = append(opts, openai.WithReasoningEffort(spec.Effort))
 		}
-		a, err := openai.New(openai.Config{APIKey: key, Model: saigetypes.ModelID(spec.Model)}, opts...)
+		a, err := openai.New(openai.Config{APIKey: key, Model: sdktypes.ModelID(spec.Model)}, opts...)
 		if err != nil {
 			return nil, fmt.Errorf("%w: agent %q: %w", ErrInvalid, spec.Name, err)
 		}
@@ -243,7 +243,7 @@ func (e OpenAICompatible) Provider() ProviderFunc {
 // openaiFromEnv is the built-in "openai" endpoint, read from the environment
 // at build time like every built-in provider: OpenAI with EnvOpenAIKey, or
 // the compatible server at EnvOpenAIBaseURL, with EnvOpenAIKey if it is set.
-func openaiFromEnv(spec Spec) (saigetypes.Provider, error) {
+func openaiFromEnv(spec Spec) (sdktypes.Provider, error) {
 	e := OpenAICompatible{Name: ProviderOpenAI, BaseURL: os.Getenv(EnvOpenAIBaseURL), KeyEnv: EnvOpenAIKey}
 	if e.BaseURL != "" && os.Getenv(EnvOpenAIKey) == "" {
 		e.KeyEnv = "" // a local server needs no key
@@ -256,35 +256,35 @@ func openaiFromEnv(spec Spec) (saigetypes.Provider, error) {
 }
 
 // Conditions a spec's FallbackOn may name. They mirror the policy's (definition.FallbackConditions), and each
-// is one of saige's error classifications. Whatever is named, an error no
+// is one of humagen's error classifications. Whatever is named, an error no
 // other model can fix never falls through: see fallbackRule.
 const (
 	// FallbackOnAny is fallback.DefaultFallbackOn, and what an empty
 	// FallbackOn means. It stands alone.
 	FallbackOnAny = "any"
-	// FallbackOnUnavailable is saigetypes.IsUnavailable: an outage.
+	// FallbackOnUnavailable is sdktypes.IsUnavailable: an outage.
 	FallbackOnUnavailable = "unavailable"
-	// FallbackOnRateLimit is saigetypes.IsRateLimit.
+	// FallbackOnRateLimit is sdktypes.IsRateLimit.
 	FallbackOnRateLimit = "rate_limit"
-	// FallbackOnTransient is saigetypes.IsTransient: a timeout or reset
+	// FallbackOnTransient is sdktypes.IsTransient: a timeout or reset
 	// connection, and also a rate limit or an outage.
 	FallbackOnTransient = "transient"
-	// FallbackOnAuth is saigetypes.IsAuth.
+	// FallbackOnAuth is sdktypes.IsAuth.
 	FallbackOnAuth = "auth"
-	// FallbackOnContextLength is saigetypes.IsContextLength.
+	// FallbackOnContextLength is sdktypes.IsContextLength.
 	FallbackOnContextLength = "context_length"
-	// FallbackOnContentFilter is saigetypes.IsContentFilter.
+	// FallbackOnContentFilter is sdktypes.IsContentFilter.
 	FallbackOnContentFilter = "content_filter"
 )
 
-// fallbackClasses maps each condition but FallbackOnAny to saige's test.
+// fallbackClasses maps each condition but FallbackOnAny to humagen's test.
 var fallbackClasses = map[string]func(error) bool{
-	FallbackOnUnavailable:   saigetypes.IsUnavailable,
-	FallbackOnRateLimit:     saigetypes.IsRateLimit,
-	FallbackOnTransient:     saigetypes.IsTransient,
-	FallbackOnAuth:          saigetypes.IsAuth,
-	FallbackOnContextLength: saigetypes.IsContextLength,
-	FallbackOnContentFilter: saigetypes.IsContentFilter,
+	FallbackOnUnavailable:   sdktypes.IsUnavailable,
+	FallbackOnRateLimit:     sdktypes.IsRateLimit,
+	FallbackOnTransient:     sdktypes.IsTransient,
+	FallbackOnAuth:          sdktypes.IsAuth,
+	FallbackOnContextLength: sdktypes.IsContextLength,
+	FallbackOnContentFilter: sdktypes.IsContentFilter,
 }
 
 // FallbackConditions returns every condition FallbackOn may name, sorted.
@@ -297,7 +297,7 @@ func FallbackConditions() []string {
 	return out
 }
 
-// fallbackRule turns a spec's FallbackOn into the predicate saige's fallback
+// fallbackRule turns a spec's FallbackOn into the predicate humagen's fallback
 // provider asks of each failed call. Nil means fallback.DefaultFallbackOn.
 // A named class narrows that default and never widens it: an error is
 // passed on only when the default would pass it on (so a cancelled run, an
@@ -346,7 +346,7 @@ func fallbackRule(spec Spec) (func(error) bool, error) {
 // rule allows it. Other construction failures stop the build and report the
 // affected member.
 //
-// With fallbacks the members are composed with saige's fallback provider
+// With fallbacks the members are composed with humagen's fallback provider
 // under the spec's FallbackOn (see fallbackRule). Its default, an empty
 // FallbackOn, moves a call on to the next model on an outage, a rate limit,
 // an auth or context-length failure, or a model configuration rejection.
@@ -358,7 +358,7 @@ func fallbackRule(spec Spec) (func(error) bool, error) {
 // spent. A stream that fails after it has delivered output is not replayed
 // on another model, since that would duplicate what the run already
 // published.
-func (c *config) modelChain(rev Revision) (saigetypes.Provider, []saigetypes.Provider, error) {
+func (c *config) modelChain(rev Revision) (sdktypes.Provider, []sdktypes.Provider, error) {
 	rule, err := fallbackRule(rev.Spec)
 	if err != nil {
 		return nil, nil, err
@@ -369,7 +369,7 @@ func (c *config) modelChain(rev Revision) (saigetypes.Provider, []saigetypes.Pro
 	refs := make([]ModelRef, 0, 1+len(rev.Spec.Fallbacks))
 	refs = append(refs, ModelRef{Provider: rev.Spec.Provider, Model: rev.Spec.Model, Effort: rev.Spec.Effort})
 	refs = append(refs, rev.Spec.Fallbacks...)
-	members := make([]saigetypes.Provider, 0, len(refs))
+	members := make([]sdktypes.Provider, 0, len(refs))
 	var rejected []error
 	for i, ref := range refs {
 		newProvider, ok := c.provider(ref.Provider)
@@ -391,7 +391,7 @@ func (c *config) modelChain(rev Revision) (saigetypes.Provider, []saigetypes.Pro
 				err = fmt.Errorf("native: agent %q version %s fallback %d (%s %q): %w",
 					rev.Spec.Name, rev.Version, i, ref.Provider, ref.Model, err)
 			}
-			if len(refs) > 1 && errors.Is(err, saigetypes.ErrInvalidModelConfig) && rule(err) {
+			if len(refs) > 1 && errors.Is(err, sdktypes.ErrInvalidModelConfig) && rule(err) {
 				rejected = append(rejected, err)
 				continue
 			}
@@ -403,7 +403,7 @@ func (c *config) modelChain(rev Revision) (saigetypes.Provider, []saigetypes.Pro
 		members = append(members, p)
 	}
 	if len(members) == 0 {
-		return nil, nil, &saigetypes.FallbackError{Errors: rejected}
+		return nil, nil, &sdktypes.FallbackError{Errors: rejected}
 	}
 	if len(members) == 1 {
 		return members[0], members, nil
@@ -415,12 +415,12 @@ func (c *config) modelChain(rev Revision) (saigetypes.Provider, []saigetypes.Pro
 	return chain, members, nil
 }
 
-// withRetry wraps a model adapter in saige's retry decorator. saige's adapters
+// withRetry wraps a model adapter in humagen's retry decorator. humagen's adapters
 // make one attempt per call (the Anthropic SDK's own retries are off), so this
 // is the only retry layer: transient failures such as rate limits and
 // overloads are retried with jittered backoff that honors Retry-After, and
 // everything else surfaces at once.
-func withRetry(p saigetypes.Provider) (saigetypes.Provider, error) {
+func withRetry(p sdktypes.Provider) (sdktypes.Provider, error) {
 	r, err := retry.New(p, retry.DefaultConfig())
 	if err != nil {
 		return nil, fmt.Errorf("native: retry: %w", err)
@@ -430,15 +430,15 @@ func withRetry(p saigetypes.Provider) (saigetypes.Provider, error) {
 
 // offlineProvider replays script, one entry per model call.
 //
-// It is saige's own agenttest.ScriptedProvider rather than something written
+// It is humagen's own agenttest.ScriptedProvider rather than something written
 // here, so the offline path exercises the same provider seam the real adapters
 // implement and a test cannot accidentally be given a more forgiving fake than
 // production uses.
-func offlineProvider(script [][]saigetypes.Delta) ProviderFunc {
-	return func(spec Spec) (saigetypes.Provider, error) {
+func offlineProvider(script [][]sdktypes.Delta) ProviderFunc {
+	return func(spec Spec) (sdktypes.Provider, error) {
 		responses := script
 		if len(responses) == 0 {
-			responses = [][]saigetypes.Delta{agenttest.TextResponse(defaultOfflineAnswer(spec))}
+			responses = [][]sdktypes.Delta{agenttest.TextResponse(defaultOfflineAnswer(spec))}
 		}
 		return &agenttest.ScriptedProvider{Responses: responses}, nil
 	}

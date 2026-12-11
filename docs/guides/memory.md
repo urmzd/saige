@@ -172,7 +172,7 @@ The Postgres tests need a server:
 
 ```bash
 docker run --rm -e POSTGRES_PASSWORD=test -p 5433:5432 paradedb/paradedb:0.26.1-pg18
-SAIGE_TEST_POSTGRES_DSN=postgres://postgres:test@localhost:5433/postgres go test ./agent/memory/...
+HUMAGEN_TEST_POSTGRES_DSN=postgres://postgres:test@localhost:5433/postgres go test ./agent/memory/...
 ```
 
-`TestLiveCrossSessionRecall` also runs a real model and embedder: it saves a fact in one session and recalls it in later sessions, through the recall tool and through injected conversation turns. Set `SAIGE_TEST_OLLAMA_HOST` (with `nomic-embed-text` pulled) and `ANTHROPIC_API_KEY`.
+`TestLiveCrossSessionRecall` also runs a real model and embedder: it saves a fact in one session and recalls it in later sessions, through the recall tool and through injected conversation turns. Set `HUMAGEN_TEST_OLLAMA_HOST` (with `nomic-embed-text` pulled) and `ANTHROPIC_API_KEY`.

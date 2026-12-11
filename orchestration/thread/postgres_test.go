@@ -21,7 +21,7 @@ import (
 // postgresEnv names the Postgres the Store suite runs against. Without it the
 // suite runs against Memory, so it stays runnable with no infrastructure; with
 // it, the Postgres backend is held to exactly the same contract.
-const postgresEnv = "SAIGE_TEST_POSTGRES_DSN"
+const postgresEnv = "HUMAGEN_TEST_POSTGRES_DSN"
 
 // schemas numbers each store the suite builds, so tests sharing one database
 // cannot see each other's threads.

@@ -184,7 +184,7 @@ type oldEvent struct {
 	At      time.Time `json:"at"`
 }
 
-// wireEvent is the v0.25 bus encoding, as pkg/bus wrote it: the event with
+// wireEvent is the v0.25 bus encoding, as orchestration/bus wrote it: the event with
 // its sequence left to the row.
 type wireEvent struct {
 	oldEvent

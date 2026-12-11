@@ -98,8 +98,8 @@ func TestMapperMediaWithoutLink(t *testing.T) {
 		t.Fatalf("media = %+v", media)
 	}
 	// A ref without a link function is still a link.
-	events, _ = m.Map(types.ToolExecEndDelta{ToolCallID: "c", Parts: []types.ToolOutputPart{types.Image(types.Artifact("saige-artifact://ff", "image/png"))}})
-	if len(events) != 2 || events[1].ToolCallID != "c" || !strings.Contains(string(events[1].Value), `"url":"saige-artifact://ff"`) {
+	events, _ = m.Map(types.ToolExecEndDelta{ToolCallID: "c", Parts: []types.ToolOutputPart{types.Image(types.Artifact("humagen-artifact://ff", "image/png"))}})
+	if len(events) != 2 || events[1].ToolCallID != "c" || !strings.Contains(string(events[1].Value), `"url":"humagen-artifact://ff"`) {
 		t.Fatalf("tool media events = %+v", events)
 	}
 }

@@ -34,7 +34,7 @@ func TestSourceWith(t *testing.T) {
 }
 
 func TestSourceLocatorPreference(t *testing.T) {
-	s := Source{MediaType: MediaPDF, Inline: []byte{1}, URI: "https://x/d.pdf", Ref: "saige-artifact://d",
+	s := Source{MediaType: MediaPDF, Inline: []byte{1}, URI: "https://x/d.pdf", Ref: "humagen-artifact://d",
 		Files: []VendorFile{{Provider: "anthropic", Endpoint: "ws-a", ID: "file_a"}}}
 	tests := []struct {
 		provider, endpoint string
@@ -50,7 +50,7 @@ func TestSourceLocatorPreference(t *testing.T) {
 			t.Errorf("Locator(%s, %s) = %v, %v; want %v", tt.provider, tt.endpoint, got, ok, tt.want)
 		}
 	}
-	refOnly := Artifact("saige-artifact://d", MediaPDF)
+	refOnly := Artifact("humagen-artifact://d", MediaPDF)
 	if _, ok := refOnly.Locator("openai", ""); ok {
 		t.Error("a workspace reference was offered to a provider")
 	}

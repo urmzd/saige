@@ -27,7 +27,7 @@ type backend struct {
 // rate limited against.
 const quotaProjectHeader = "X-Goog-User-Project"
 
-// geminiAPIVersion is the Gemini Developer API version saige uses. Context
+// geminiAPIVersion is the Gemini Developer API version humagen uses. Context
 // caching and the Live API exist only on v1beta.
 const geminiAPIVersion = "v1beta"
 
@@ -49,7 +49,7 @@ var detectCredentials = func() (*auth.Credentials, error) {
 // authenticate by itself.
 func (b backend) newClient(ctx context.Context, apiKey string) (*genai.Client, error) {
 	cc := &genai.ClientConfig{APIKey: apiKey, Backend: b.kind, HTTPClient: withHeaderTransport(b.httpClient)}
-	// saige's retry layer owns retries; one attempt keeps the SDK's own
+	// humagen's retry layer owns retries; one attempt keeps the SDK's own
 	// retry loop off even if its default changes.
 	cc.HTTPOptions.RetryOptions = &genai.HTTPRetryOptions{Attempts: genai.Ptr[int32](1)}
 	if b.kind != genai.BackendVertexAI {

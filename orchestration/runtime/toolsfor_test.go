@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/sandbox/controlplane"
 	"github.com/urmzd/humagen-sdk/sandbox/metrics"
 	"github.com/urmzd/humagen-sdk/sandbox/node/inproc"
@@ -23,15 +23,15 @@ import (
 // spyModel answers every call with text and records the tools it was shown.
 type spyModel struct {
 	mu    sync.Mutex
-	shown [][]saigetypes.ToolDef
+	shown [][]sdktypes.ToolDef
 }
 
-func (m *spyModel) Stream(_ context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
+func (m *spyModel) Stream(_ context.Context, req sdktypes.Request) (<-chan sdktypes.Delta, error) {
 	m.mu.Lock()
 	m.shown = append(m.shown, req.Tools)
 	m.mu.Unlock()
 	deltas := agenttest.TextResponse("ok")
-	ch := make(chan saigetypes.Delta, len(deltas))
+	ch := make(chan sdktypes.Delta, len(deltas))
 	for _, d := range deltas {
 		ch <- d
 	}
@@ -47,7 +47,7 @@ type actorGroups struct {
 	tool *agenttest.MockTool
 }
 
-func (g *actorGroups) Expand(ctx context.Context, _, grant string) ([]saigetypes.Tool, bool, error) {
+func (g *actorGroups) Expand(ctx context.Context, _, grant string) ([]sdktypes.Tool, bool, error) {
 	if grant != native.MCPGroup("issues") {
 		return nil, false, nil
 	}
@@ -58,7 +58,7 @@ func (g *actorGroups) Expand(ctx context.Context, _, grant string) ([]saigetypes
 	if who.ID == "" {
 		return nil, true, errors.New("issues needs a person")
 	}
-	return []saigetypes.Tool{g.tool}, true, nil
+	return []sdktypes.Tool{g.tool}, true, nil
 }
 
 // ToolsFor is how a host shows an agent's tools before running it, so it
@@ -80,15 +80,15 @@ func TestToolsForIsWhatATurnOfTheRequestIsOffered(t *testing.T) {
 		s.Access.Spawn = []string{"helper"}
 	})
 
-	lookup := &agenttest.MockTool{Def: saigetypes.ToolDef{Name: "lookup", Description: "Look it up", Parameters: saigetypes.ParameterSchema{Type: "object"}}}
-	groups := &actorGroups{tool: &agenttest.MockTool{Def: saigetypes.ToolDef{Name: "issues__search", Parameters: saigetypes.ParameterSchema{Type: "object"}}}}
+	lookup := &agenttest.MockTool{Def: sdktypes.ToolDef{Name: "lookup", Description: "Look it up", Parameters: sdktypes.ParameterSchema{Type: "object"}}}
+	groups := &actorGroups{tool: &agenttest.MockTool{Def: sdktypes.ToolDef{Name: "issues__search", Parameters: sdktypes.ParameterSchema{Type: "object"}}}}
 	model := &spyModel{}
 	s, err := runtime.NewSandbox(plane, tools, history,
 		runtime.WithCatalog(func(runtime.Request, func(event.Action) error) (native.Tools, error) {
 			return native.StaticTools(lookup), nil
 		}),
 		runtime.WithToolGroupSource(groups),
-		runtime.WithAgentOptions(native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) {
+		runtime.WithAgentOptions(native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) {
 			return model, nil
 		})))
 	if err != nil {

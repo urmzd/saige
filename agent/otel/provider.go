@@ -1,4 +1,4 @@
-// Package otel provides OpenTelemetry tracing integration for SAIGE agents.
+// Package otel provides OpenTelemetry tracing integration for HUMAGEN agents.
 // Import this package only if you want tracing: it is fully opt-in.
 package otel
 
@@ -178,9 +178,9 @@ func requestAttributes(o types.RequestOptions) []attribute.KeyValue {
 		attrs = append(attrs, attribute.StringSlice("gen_ai.request.stop_sequences", o.StopSequences))
 	}
 	if o.ToolChoice != nil && o.ToolChoice.Mode != "" {
-		attrs = append(attrs, attribute.String("saige.request.tool_choice", string(o.ToolChoice.Mode)))
+		attrs = append(attrs, attribute.String("humagen.request.tool_choice", string(o.ToolChoice.Mode)))
 		if o.ToolChoice.Name != "" {
-			attrs = append(attrs, attribute.String("saige.request.tool_choice.name", o.ToolChoice.Name))
+			attrs = append(attrs, attribute.String("humagen.request.tool_choice.name", o.ToolChoice.Name))
 		}
 	}
 	return attrs
@@ -262,7 +262,7 @@ func (p *TracedProvider) wrapDeltaChannel(ctx context.Context, in <-chan types.D
 				if v.Dials != nil {
 					attrs = append(attrs, dialAttributes(*v.Dials)...)
 				}
-				span.AddEvent("saige.route.attempt", trace.WithAttributes(attrs...))
+				span.AddEvent("humagen.route.attempt", trace.WithAttributes(attrs...))
 				// A conversion belongs to the attempt it was made for.
 				conv = nil
 			case types.ConversionDelta:
@@ -272,9 +272,9 @@ func (p *TracedProvider) wrapDeltaChannel(ctx context.Context, in <-chan types.D
 				conv = &r
 				attrs := conversionAttributes(r)
 				if v.Profile != "" {
-					attrs = append(attrs, attribute.String("saige.route.profile", v.Profile))
+					attrs = append(attrs, attribute.String("humagen.route.profile", v.Profile))
 				}
-				span.AddEvent("saige.conversion", trace.WithAttributes(attrs...))
+				span.AddEvent("humagen.conversion", trace.WithAttributes(attrs...))
 			case types.ErrorDelta:
 				recordSpanError(span, v.Error, p.opts.redactor)
 			}
@@ -306,7 +306,7 @@ func usageAttributes(u types.UsageDelta) []attribute.KeyValue {
 		attrs = append(attrs, attribute.StringSlice("gen_ai.response.finish_reasons", u.FinishReasons))
 	}
 	if u.CacheHit {
-		attrs = append(attrs, attribute.Bool("saige.response.cache_hit", true))
+		attrs = append(attrs, attribute.Bool("humagen.response.cache_hit", true))
 	}
 	return attrs
 }
@@ -355,15 +355,15 @@ func dialAttributes(r types.DialReport) []attribute.KeyValue {
 	for _, d := range r.Decisions {
 		requested = append(requested, string(d.Dial)+":"+d.Requested)
 	}
-	attrs := []attribute.KeyValue{attribute.StringSlice("saige.dials.requested", requested)}
+	attrs := []attribute.KeyValue{attribute.StringSlice("humagen.dials.requested", requested)}
 	if mapped := r.Lines(types.DialMapped); len(mapped) > 0 {
-		attrs = append(attrs, attribute.StringSlice("saige.dials.mapped", mapped))
+		attrs = append(attrs, attribute.StringSlice("humagen.dials.mapped", mapped))
 	}
 	if dropped := r.Lines(types.DialDropped); len(dropped) > 0 {
-		attrs = append(attrs, attribute.StringSlice("saige.dials.dropped", dropped))
+		attrs = append(attrs, attribute.StringSlice("humagen.dials.dropped", dropped))
 	}
 	if r.Policy != "" {
-		attrs = append(attrs, attribute.String("saige.dials.policy", r.Policy))
+		attrs = append(attrs, attribute.String("humagen.dials.policy", r.Policy))
 	}
 	return attrs
 }
@@ -377,15 +377,15 @@ func routeAttributes(r types.RouteDelta) []attribute.KeyValue {
 			attrs = append(attrs, attribute.String(key, value))
 		}
 	}
-	add("saige.route.profile", r.Profile)
-	add("saige.route.provider", r.Provider)
-	add("saige.route.model", r.Model)
-	add("saige.route.experiment", r.Experiment)
-	add("saige.route.variant", r.Variant)
-	add("saige.route.reason", r.Reason)
-	add("saige.route.preset", r.Preset)
-	add("saige.route.config_hash", r.ConfigHash)
-	add("saige.catalog.revision", r.CatalogRevision)
+	add("humagen.route.profile", r.Profile)
+	add("humagen.route.provider", r.Provider)
+	add("humagen.route.model", r.Model)
+	add("humagen.route.experiment", r.Experiment)
+	add("humagen.route.variant", r.Variant)
+	add("humagen.route.reason", r.Reason)
+	add("humagen.route.preset", r.Preset)
+	add("humagen.route.config_hash", r.ConfigHash)
+	add("humagen.catalog.revision", r.CatalogRevision)
 	return attrs
 }
 
@@ -402,9 +402,9 @@ func conversionAttributes(r types.ConversionReport) []attribute.KeyValue {
 		decisions = append(decisions, e)
 	}
 	return []attribute.KeyValue{
-		attribute.String("saige.conversion.offering", r.Offering),
-		attribute.String("saige.conversion.hash", r.Hash),
-		attribute.StringSlice("saige.conversion.decisions", decisions),
+		attribute.String("humagen.conversion.offering", r.Offering),
+		attribute.String("humagen.conversion.hash", r.Hash),
+		attribute.StringSlice("humagen.conversion.decisions", decisions),
 	}
 }
 
@@ -440,9 +440,9 @@ func errorAttributes(err error) []attribute.KeyValue {
 	if !isClassified(err) {
 		return attrs
 	}
-	attrs = append(attrs, attribute.Bool("saige.error.transient", types.IsTransient(err)))
+	attrs = append(attrs, attribute.Bool("humagen.error.transient", types.IsTransient(err)))
 	if d := types.RetryAfter(err); d > 0 {
-		attrs = append(attrs, attribute.Int64("saige.error.retry_after_ms", d.Milliseconds()))
+		attrs = append(attrs, attribute.Int64("humagen.error.retry_after_ms", d.Milliseconds()))
 	}
 	return attrs
 }

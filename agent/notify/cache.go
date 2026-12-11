@@ -44,7 +44,7 @@ type CacheConfig[V any] struct {
 //		Local:    memcache.New[cache.CachedResponse](),
 //		Shared:   cache.BytesCache(pgStore),
 //		Notifier: pgNotifier,
-//		Channel:  "saige.cache.response",
+//		Channel:  "humagen.cache.response",
 //	})
 //
 // When the subscription ends because the notifier closed, Local can no

@@ -66,6 +66,11 @@ func Parse(data []byte, path string) (*Definition, error) {
 		}
 		return nil, err
 	}
+	// A definition stored under the old apiVersion reads as the current one.
+	// The digest above is over the file's bytes and does not change.
+	if d.APIVersion == LegacyAPIVersion {
+		d.APIVersion = APIVersion
+	}
 	return d, nil
 }
 

@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
@@ -20,7 +20,7 @@ const stopPrompt = "You reached your step limit. Say so, then answer from what y
 
 // lookups scripts steps tool-calling turns, each with new arguments so no
 // loop guard trips, then the given final responses.
-func lookups(steps int, final ...[]saigetypes.Delta) *agenttest.ScriptedProvider {
+func lookups(steps int, final ...[]sdktypes.Delta) *agenttest.ScriptedProvider {
 	p := &agenttest.ScriptedProvider{}
 	for i := range steps {
 		p.Responses = append(p.Responses, agenttest.ToolCallResponse(fmt.Sprintf("c%d", i), "lookup", map[string]any{"n": i}))
@@ -30,13 +30,13 @@ func lookups(steps int, final ...[]saigetypes.Delta) *agenttest.ScriptedProvider
 }
 
 // stepRunner builds a runner of a revision granted lookup, on p.
-func stepRunner(t *testing.T, p saigetypes.Provider, maxSteps int, opts ...native.Option) *native.Runner {
+func stepRunner(t *testing.T, p sdktypes.Provider, maxSteps int, opts ...native.Option) *native.Runner {
 	t.Helper()
 	rev := offlineRevision(1, "You look things up.")
 	rev.Spec.Tools = []string{"lookup"}
 	rev.Spec.MaxSteps = maxSteps
 	opts = append([]native.Option{
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }),
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return p, nil }),
 		native.WithTools(native.StaticTools(lookupTool("lookup"))),
 	}, opts...)
 	r, err := native.New(rev, opts...)
@@ -70,7 +70,7 @@ func TestASpecsMaxStepsOverridesTheRuntimeLimit(t *testing.T) {
 			t.Parallel()
 			p := lookups(tc.calls + 1)
 			_, res, err := runSteps(stepRunner(t, p, tc.maxSteps, native.WithMaxIter(tc.runtime)))
-			if !errors.Is(err, saigetypes.ErrMaxIterations) {
+			if !errors.Is(err, sdktypes.ErrMaxIterations) {
 				t.Fatalf("err = %v, want ErrMaxIterations", err)
 			}
 			if got := p.CallCount(); got != tc.calls {
@@ -116,16 +116,16 @@ func TestForceFinalLeavesTheToolErrorLimitFailing(t *testing.T) {
 	p.Responses = append(p.Responses, agenttest.TextResponse("All checks passed."))
 	rev := offlineRevision(1, "You look things up.")
 	rev.Spec.Tools = []string{"broken"}
-	broken := &agenttest.MockTool{Def: saigetypes.ToolDef{Name: "broken", Parameters: saigetypes.ParameterSchema{Type: "object"}}, Err: errors.New("boom")}
+	broken := &agenttest.MockTool{Def: sdktypes.ToolDef{Name: "broken", Parameters: sdktypes.ParameterSchema{Type: "object"}}, Err: errors.New("boom")}
 	r, err := native.New(rev,
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }),
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return p, nil }),
 		native.WithTools(native.StaticTools(broken)),
 		native.WithForceFinal(""))
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
 	_, res, err := runSteps(r)
-	if !errors.Is(err, saigetypes.ErrToolErrorLimit) {
+	if !errors.Is(err, sdktypes.ErrToolErrorLimit) {
 		t.Fatalf("err = %v, want ErrToolErrorLimit", err)
 	}
 	if res.Forced || p.CallCount() != 2 {
@@ -143,14 +143,14 @@ func TestASpecCanFailAtItsStepLimitUnderForceFinal(t *testing.T) {
 	rev.Spec.MaxSteps = 2
 	rev.Spec.FailAtStepLimit = true
 	r, err := native.New(rev,
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }),
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return p, nil }),
 		native.WithTools(native.StaticTools(lookupTool("lookup"))),
 		native.WithForceFinal(stopPrompt))
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
 	_, res, err := runSteps(r)
-	if !errors.Is(err, saigetypes.ErrMaxIterations) {
+	if !errors.Is(err, sdktypes.ErrMaxIterations) {
 		t.Fatalf("err = %v, want ErrMaxIterations", err)
 	}
 	if res.Forced || p.CallCount() != 2 {
@@ -174,7 +174,7 @@ func TestForceFinalAnswersAtTheStepLimit(t *testing.T) {
 	if !res.Forced {
 		t.Error("Result.Forced is false, want true")
 	}
-	if !strings.Contains(res.ForcedReason, saigetypes.ErrMaxIterations.Error()) {
+	if !strings.Contains(res.ForcedReason, sdktypes.ErrMaxIterations.Error()) {
 		t.Errorf("ForcedReason = %q, want it to name the iteration limit", res.ForcedReason)
 	}
 	calls := p.Requests()
@@ -185,7 +185,7 @@ func TestForceFinalAnswersAtTheStepLimit(t *testing.T) {
 	if !messagesContain(last.Messages, stopPrompt) {
 		t.Error("the forced call did not carry the host's instruction")
 	}
-	if len(last.Tools) > 0 && (last.Options == nil || last.Options.ToolChoice == nil || last.Options.ToolChoice.Mode != saigetypes.ToolChoiceNone) {
+	if len(last.Tools) > 0 && (last.Options == nil || last.Options.ToolChoice == nil || last.Options.ToolChoice.Mode != sdktypes.ToolChoiceNone) {
 		t.Errorf("the forced call could call tools: tools %d, options %+v", len(last.Tools), last.Options)
 	}
 	var text strings.Builder
@@ -213,8 +213,8 @@ func TestATurnWithinItsLimitIsNotForced(t *testing.T) {
 	}
 }
 
-// An empty prompt sends saige's own instruction.
-func TestForceFinalWithoutAPromptSendsSaigesInstruction(t *testing.T) {
+// An empty prompt sends humagen's own instruction.
+func TestForceFinalWithoutAPromptSendsHumagensInstruction(t *testing.T) {
 	t.Parallel()
 	p := lookups(1, agenttest.TextResponse("partial"))
 	if _, _, err := runSteps(stepRunner(t, p, 1, native.WithForceFinal(""))); err != nil {
@@ -222,7 +222,7 @@ func TestForceFinalWithoutAPromptSendsSaigesInstruction(t *testing.T) {
 	}
 	calls := p.Requests()
 	if len(calls) != 2 || !messagesContain(calls[1].Messages, "You have reached the step limit") {
-		t.Fatalf("the forced call did not carry saige's instruction: %d calls", len(calls))
+		t.Fatalf("the forced call did not carry humagen's instruction: %d calls", len(calls))
 	}
 }
 
@@ -231,12 +231,12 @@ func TestForceFinalWithoutAPromptSendsSaigesInstruction(t *testing.T) {
 func TestAForcedAnswerThatIsEmptyOrCutShortStillFails(t *testing.T) {
 	t.Parallel()
 	for name, tc := range map[string]struct {
-		final     []saigetypes.Delta
+		final     []sdktypes.Delta
 		truncated bool
 	}{
-		"empty": {final: []saigetypes.Delta{}},
-		"cut short": {final: []saigetypes.Delta{
-			saigetypes.UsageDelta{PromptTokens: 10, CompletionTokens: 4096, TotalTokens: 4106, FinishReasons: []string{saigetypes.FinishReasonMaxTokens}},
+		"empty": {final: []sdktypes.Delta{}},
+		"cut short": {final: []sdktypes.Delta{
+			sdktypes.UsageDelta{PromptTokens: 10, CompletionTokens: 4096, TotalTokens: 4106, FinishReasons: []string{sdktypes.FinishReasonMaxTokens}},
 		}, truncated: true},
 		"only a tool call": {final: agenttest.ToolCallResponse("c9", "lookup", map[string]any{"n": 9})},
 	} {
@@ -244,10 +244,10 @@ func TestAForcedAnswerThatIsEmptyOrCutShortStillFails(t *testing.T) {
 			t.Parallel()
 			p := lookups(2, tc.final)
 			_, res, err := runSteps(stepRunner(t, p, 2, native.WithForceFinal(stopPrompt)))
-			if !errors.Is(err, saigetypes.ErrMaxIterations) {
+			if !errors.Is(err, sdktypes.ErrMaxIterations) {
 				t.Fatalf("err = %v, want ErrMaxIterations", err)
 			}
-			if tc.truncated && !errors.Is(err, saigetypes.ErrResponseTruncated) {
+			if tc.truncated && !errors.Is(err, sdktypes.ErrResponseTruncated) {
 				t.Errorf("err = %v, want it to match ErrResponseTruncated too", err)
 			}
 			if res.Forced {

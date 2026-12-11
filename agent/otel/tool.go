@@ -135,7 +135,7 @@ func (t *TracedTool) traced(ctx context.Context, args map[string]any, fn func(co
 	attrs := []attribute.KeyValue{
 		attribute.String("gen_ai.operation.name", "execute_tool"),
 		attribute.String("gen_ai.tool.name", def.Name),
-		attribute.String("saige.tool.capability", string(def.Capability.Effective())),
+		attribute.String("humagen.tool.capability", string(def.Capability.Effective())),
 	}
 	if def.Description != "" {
 		attrs = append(attrs, attribute.String("gen_ai.tool.description", def.Description))

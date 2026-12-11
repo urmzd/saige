@@ -9,20 +9,20 @@
 Teams write instructions and skills for their coding agents into their
 repositories: `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.claude/skills`,
 `.agents/skills`, `.cursor/rules`, `.github/copilot-instructions.md` and more.
-An agent built on saige that reviews or works in such a repository today sees
+An agent built on humagen that reviews or works in such a repository today sees
 none of it, unless a person copies it into a definition. So a review from a
-saige agent ignores the conventions the owners already wrote down, and the
+humagen agent ignores the conventions the owners already wrote down, and the
 owners must say everything twice.
 
-saige already has most of the parts:
+humagen already has most of the parts:
 
 - `agent/skills` snapshots skill packages with a hash per file, bounds them
   (ADR 0028), marks a source `Untrusted`, and reads Cursor rules as skills.
   `allowed-tools` only narrows.
 - `agent/discovery` offers skills by name and description and loads one on
   demand.
-- `saige import` copies `.claude/skills`, `.codex/skills` and Cursor rules
-  into `.agents/skills`. `saige export` writes a definition into each
+- `humagen import` copies `.claude/skills`, `.codex/skills` and Cursor rules
+  into `.agents/skills`. `humagen export` writes a definition into each
   harness's own format.
 - `orchestration/connectors/github` reads files at an immutable commit
   (`github_read_file`) and marks what it reads as untrusted data.
@@ -205,7 +205,7 @@ whole-manifest budget before every read.
 
 ## Runtime contract
 
-`turn.Input` gains one field, plain data with no saige imports, so the
+`turn.Input` gains one field, plain data with no humagen imports, so the
 `orchestration/turn` import rule holds:
 
 ```go
@@ -271,7 +271,7 @@ Per runtime:
 |---|---|
 | `orchestration/turn/native` | Renders rule 1 and 2, adds the skills to its catalog, wraps its file tools for rule 3, emits rule 6. |
 | `orchestration/turn/sandbox` | Passes `Input.Repository` through unchanged. Skill resources are read from the snapshot, never from the instance. |
-| A program that reads files itself (Claude Code, Codex CLI, Gemini CLI as the model) | The host writes a **projection**: only the manifest's files, re-emitted in that program's own layout (`CLAUDE.md`, `.claude/skills/...`, or `AGENTS.md`, `.agents/skills/...`) by the same writer `saige export` uses, in a directory the program reads. The program never sees the repository's executable configuration (next section). |
+| A program that reads files itself (Claude Code, Codex CLI, Gemini CLI as the model) | The host writes a **projection**: only the manifest's files, re-emitted in that program's own layout (`CLAUDE.md`, `.claude/skills/...`, or `AGENTS.md`, `.agents/skills/...`) by the same writer `humagen export` uses, in a directory the program reads. The program never sees the repository's executable configuration (next section). |
 
 ### What is never read or projected
 
@@ -306,7 +306,7 @@ in `runtimetest` checks that a projection holds none of the masked paths.
 | Gemini CLI | Folder trust is off by default; when on, an untrusted folder ignores project settings, commands, MCP servers and `.env`, and disables automatic memory loading | Everything |
 | Copilot code review | Reads instructions and skills from the pull request's **head** branch | Same |
 
-saige takes no trust decision itself: the host passes a tree and a ref, and
+humagen takes no trust decision itself: the host passes a tree and a ref, and
 the runtime treats every byte as untrusted text. It differs from Copilot on
 purpose: a host should read the base side, because the head of a pull request
 is written by whoever opened it.
@@ -314,7 +314,7 @@ is written by whoever opened it.
 ## Consequences
 
 - One reader serves a local checkout, a GitHub tree and a sandbox snapshot.
-- A review by a saige agent follows the repository's own conventions without
+- A review by a humagen agent follows the repository's own conventions without
   copying them into a definition.
 - Nothing a repository says can widen what an agent may do. The worst case is
   misleading text, which the label, the rank and the host's policy bound.
@@ -337,7 +337,7 @@ that sets nothing.
    delivery, skill narrowing, digest mismatch fails the attempt.
 4. The projection writer for programs that read files, and its conformance
    test.
-5. `saige import` and `saige agent run --project-context` reuse `Discover`,
+5. `humagen import` and `humagen agent run --project-context` reuse `Discover`,
    so the local CLI reads a repository the way a host does.
 
 ## Decided
@@ -358,11 +358,11 @@ alternative is kept on one line.
 
 The host-side decisions (off by default, the default branch head, skills
 behind a second switch, third-party repositories as data only, a 24,000
-character budget) are recorded in Humagen RFC 0014. saige takes none of them:
+character budget) are recorded in Humagen RFC 0014. humagen takes none of them:
 the host passes the tree, the ref and the bounds.
 
 ## Open questions
 
 1. Cursor's documentation URL redirected to a third-party host when it was
-   checked. The `.mdc` mapping above matches saige's existing
+   checked. The `.mdc` mapping above matches humagen's existing
    `CursorRulesSource`; confirm it against Cursor's own pages.

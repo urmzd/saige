@@ -43,7 +43,7 @@ type Transcript struct {
 
 // Transcriber turns audio, or the audio track of a video, into text.
 //
-// flow ships no implementation: transcription needs a model or a
+// orchestration ships no implementation: transcription needs a model or a
 // service, and which one is a deployment's choice. Name and Version key the
 // stored transcript, so changing the backend or its model must change one of
 // them. An implementation should wrap ErrUnavailable around failures that a
@@ -239,7 +239,7 @@ func decodeText(data []byte) (text string, changed, ok bool) {
 
 // ── Text extraction ──────────────────────────────────────────────────
 
-// Extract derives text from a document with a saige Extractor, chosen by
+// Extract derives text from a document with a humagen Extractor, chosen by
 // media type. The extraction is stored and reused.
 type Extract struct {
 	name, version string
@@ -252,9 +252,12 @@ func NewExtract(name, version string, byType map[string]types.Extractor) Extract
 	return Extract{name: name, version: version, byType: byType}
 }
 
-// DefaultExtract extracts PDF text with saige's document extractor, the same
-// one saige's RAG ingestion uses, one section per page.
+// DefaultExtract extracts PDF text with humagen's document extractor, the same
+// one humagen's RAG ingestion uses, one section per page.
 func DefaultExtract() Extract {
+	// The name is part of every stored extraction's key, so it keeps the name
+	// it had before the Humagen rename: a new name would extract every
+	// stored document again and change the prompts of existing sessions.
 	return NewExtract("saige-extract", "2", map[string]types.Extractor{
 		attachment.TypePDF: extractor.NewAuto().PartExtractor(),
 	})

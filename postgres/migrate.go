@@ -31,7 +31,7 @@ type MigrationOptions struct {
 var ErrEmbeddingDimMismatch = errors.New("postgres: embedding dimension mismatch")
 
 // ErrUnsupportedServer reports a PostgreSQL server older than
-// MinServerVersionNum. saige needs PostgreSQL 18 or later.
+// MinServerVersionNum. humagen needs PostgreSQL 18 or later.
 var ErrUnsupportedServer = errors.New("postgres: unsupported server version")
 
 // ErrExtensionUnavailable reports that a required extension (pgvector or
@@ -202,7 +202,7 @@ func checkServerVersion(num int, version string) error {
 	if num >= MinServerVersionNum {
 		return nil
 	}
-	return fmt.Errorf("%w: server is PostgreSQL %s (server_version_num %d); saige requires PostgreSQL 18 or later",
+	return fmt.Errorf("%w: server is PostgreSQL %s (server_version_num %d); humagen requires PostgreSQL 18 or later",
 		ErrUnsupportedServer, version, num)
 }
 

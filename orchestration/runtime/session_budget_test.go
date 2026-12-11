@@ -190,7 +190,7 @@ func TestChildBudgetIsTheCalleesOwnLimit(t *testing.T) {
 	src := definition.NewMemory()
 	put := func(name, front string) {
 		t.Helper()
-		content := "---\napiVersion: saige/v1\nname: " + name + "\nversion: 1.0.0\nmodel: offline/echo\n" + front + "---\nPrompt.\n"
+		content := "---\napiVersion: humagen/v1\nname: " + name + "\nversion: 1.0.0\nmodel: offline/echo\n" + front + "---\nPrompt.\n"
 		if _, err := src.Put(ctx, definition.Record{Tenant: "t", Content: content, CreatedBy: "ada"}); err != nil {
 			t.Fatal(err)
 		}
@@ -214,7 +214,7 @@ func TestChildBudgetIsTheCalleesOwnLimit(t *testing.T) {
 	}
 	// A newer callee version does not change what the pinned parent
 	// reserves: the reservation reads the version the parent pinned.
-	put2 := "---\napiVersion: saige/v1\nname: child\nversion: 1.1.0\nmodel: offline/echo\nlimits:\n  budget:\n    max_requests: 7\n---\nPrompt.\n"
+	put2 := "---\napiVersion: humagen/v1\nname: child\nversion: 1.1.0\nmodel: offline/echo\nlimits:\n  budget:\n    max_requests: 7\n---\nPrompt.\n"
 	if _, err := src.Put(ctx, definition.Record{Tenant: "t", Content: put2, CreatedBy: "ada"}); err != nil {
 		t.Fatal(err)
 	}

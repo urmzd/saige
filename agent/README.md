@@ -23,7 +23,6 @@ Full API reference: [pkg.go.dev/github.com/urmzd/humagen-sdk/agent](https://pkg.
 - [Conversation Tree](#conversation-tree)
 - [Feedback (RLHF)](#feedback-rlhf)
 - [Media and conversion](#media-and-conversion)
-- [TUI](#tui)
 - [Testing](#testing)
 
 ## Quick Start
@@ -417,30 +416,6 @@ if err != nil {
     return err
 }
 ```
-
-## TUI
-
-Three modes for streaming agent interaction:
-
-```go
-import "github.com/urmzd/humagen-sdk/agent/tui"
-
-// Non-interactive (works in pipes/CI)
-result := tui.StreamVerbose(header, stream.Deltas(), os.Stdout)
-
-// Interactive single-stream (bubbletea); quitting early cancels the run
-model := tui.NewStreamModel(header, stream.Deltas()).WithCancel(stream.Cancel)
-tea.NewProgram(model).Run()
-
-// Multi-turn conversation loop (reads input, resolves markers, loops until /quit)
-runner := &tui.Runner{Title: "My Agent"}
-runner.Run(ctx, myAgent)
-```
-
-In the runner, Enter queues a message for the active run, Ctrl-J or Alt-Enter
-steers it at the next safe point, Esc stops the run, Ctrl-C twice quits, and
-`/continue` resumes a turn that was stopped or cut short. `*tui.JSONOutput`
-writes one wire envelope per line.
 
 ## Testing
 

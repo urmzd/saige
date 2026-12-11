@@ -86,13 +86,13 @@ func checkGoroutines(t *testing.T, before int) {
 }
 
 // pgDatabase returns the URL of a fresh database on the server named by
-// SAIGE_TEST_POSTGRES_DSN, dropped when the test ends. It skips the test when
+// HUMAGEN_TEST_POSTGRES_DSN, dropped when the test ends. It skips the test when
 // the variable is unset.
 func pgDatabase(t *testing.T) string {
 	t.Helper()
-	dsn := os.Getenv("SAIGE_TEST_POSTGRES_DSN")
+	dsn := os.Getenv("HUMAGEN_TEST_POSTGRES_DSN")
 	if dsn == "" {
-		t.Skip("SAIGE_TEST_POSTGRES_DSN not set; skipping PostgreSQL stress test")
+		t.Skip("HUMAGEN_TEST_POSTGRES_DSN not set; skipping PostgreSQL stress test")
 	}
 	ctx := context.Background()
 	admin, err := pgxpool.New(ctx, dsn)
@@ -100,7 +100,7 @@ func pgDatabase(t *testing.T) string {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(admin.Close)
-	name := "saige_stress_" + strings.ToLower(rand.Text()[:12])
+	name := "humagen_stress_" + strings.ToLower(rand.Text()[:12])
 	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name); err != nil {
 		t.Fatalf("create database: %v", err)
 	}
@@ -113,7 +113,7 @@ func pgDatabase(t *testing.T) string {
 	return u.String()
 }
 
-// pgPool returns a migrated SAIGE pool on a fresh database. maxConns sizes
+// pgPool returns a migrated HUMAGEN pool on a fresh database. maxConns sizes
 // the pool for the test's concurrency.
 func pgPool(t *testing.T, maxConns int) *pgxpool.Pool {
 	t.Helper()

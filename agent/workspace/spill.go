@@ -38,7 +38,7 @@ func (o SpillOptions) withDefaults() SpillOptions {
 }
 
 // Spill wraps tool so that a result larger than MaxBytes is stored in ws and
-// replaced by a preview that names its saige-artifact:// URI. The model can
+// replaced by a preview that names its humagen-artifact:// URI. The model can
 // page through the full result with scratch_read, so nothing is lost; the
 // context only holds what it asked for.
 //

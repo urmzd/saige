@@ -13,7 +13,7 @@
 // Postgres, the production backend: the ledger and the queue are tables in
 // your database, and any number of worker processes can execute runs.
 //
-//	DATABASE_URL=postgres://localhost:5432/saige go run ./examples/agent/durable/ -backend=anchor
+//	DATABASE_URL=postgres://localhost:5432/humagen go run ./examples/agent/durable/ -backend=anchor
 //
 // anchor never creates tables. When the schema is missing, the example
 // prints the suggested DDL for you to apply.
@@ -32,8 +32,8 @@ import (
 	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgqueue"
 
 	agentsdk "github.com/urmzd/humagen-sdk/agent"
-	workflow "github.com/urmzd/humagen-sdk/agent/durable/workflow"
 	"github.com/urmzd/humagen-sdk/agent/durable/local"
+	workflow "github.com/urmzd/humagen-sdk/agent/durable/workflow"
 	"github.com/urmzd/humagen-sdk/agent/provider/ollama"
 	"github.com/urmzd/humagen-sdk/agent/types"
 )
@@ -94,7 +94,7 @@ func main() {
 // names the agent configuration; change it when the provider, tools or
 // policies change.
 func runLocal(ctx context.Context, input []types.Message) (*types.AssistantMessage, error) {
-	engine := local.New(filepath.Join(os.TempDir(), "saige-durable-example"))
+	engine := local.New(filepath.Join(os.TempDir(), "humagen-durable-example"))
 	return engine.Run(ctx, "demo-turn-1", "researcher-v1", newAgent, input)
 }
 
@@ -104,7 +104,7 @@ func runLocal(ctx context.Context, input []types.Message) (*types.AssistantMessa
 func runAnchor(ctx context.Context, input []types.Message) (*types.AssistantMessage, error) {
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
-		dsn = "postgres://localhost:5432/saige?sslmode=disable"
+		dsn = "postgres://localhost:5432/humagen?sslmode=disable"
 	}
 	pool, err := pgxpool.New(ctx, dsn)
 	if err != nil {

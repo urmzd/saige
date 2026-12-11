@@ -122,6 +122,8 @@ func TestParseRef(t *testing.T) {
 		{URIScheme + "://" + id, Ref{ID: id}, false},
 		{id, Ref{ID: id}, false},
 		{"notes/a.md", Ref{Name: "notes/a.md"}, false},
+		{LegacyURIScheme + "://" + id, Ref{ID: id}, false},
+		{LegacyURIScheme + "://short", Ref{}, true},
 		{URIScheme + "://short", Ref{}, true},
 		{"", Ref{}, true},
 	} {
@@ -129,6 +131,9 @@ func TestParseRef(t *testing.T) {
 		if (err != nil) != tc.err || got.ID != tc.want.ID || got.Name != tc.want.Name {
 			t.Fatalf("ParseRef(%q) = %+v, %v", tc.in, got, err)
 		}
+	}
+	if strings.HasPrefix((Ref{ID: id}).URI(), LegacyURIScheme) {
+		t.Fatal("URI writes the legacy scheme")
 	}
 	if (Ref{ID: id}).URI() != URIScheme+"://"+id {
 		t.Fatal("URI")

@@ -35,7 +35,7 @@ import (
 // # The wait is a question
 //
 // The turn parks that batch on a question of kind event.QuestionHold (see
-// "Holding a turn for the host" in pkg/turn/native's park.go), and from there
+// "Holding a turn for the host" in orchestration/turn/native's park.go), and from there
 // it is a question like any other: announced once on lifecycle.parked,
 // answered through Answer, resolved write-once, expired by its deadline, and
 // stopped by Stop. Only the decision differs. An approval continues the turn,

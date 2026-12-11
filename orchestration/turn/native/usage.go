@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
@@ -14,10 +14,10 @@ import (
 // gave none (Turn.Accounting): unique within the turn, and nowhere else.
 const DefaultAccounting = "turn"
 
-// accountant turns saige's usage reports into run.usage.v1 bodies for one turn.
+// accountant turns humagen's usage reports into run.usage.v1 bodies for one turn.
 //
-// What it knows about the model comes from saige: the rate card and the
-// context window from the provider's declared capabilities, which saige's
+// What it knows about the model comes from humagen: the rate card and the
+// context window from the provider's declared capabilities, which humagen's
 // adapters resolve from its model catalog. A provider that declares nothing
 // (an unknown model, a test double) is reported with its tokens and no cost
 // or window, never with a guess.
@@ -30,33 +30,33 @@ type accountant struct {
 	prefix string
 	agent  string
 	model  string
-	caps   saigetypes.ModelCapabilities
+	caps   sdktypes.ModelCapabilities
 	// members are the models of a fallback chain, primary first; empty for
 	// an agent with one model.
 	members []memberCaps
 	calls   int
 }
 
-// memberCaps is one model of a fallback chain and what saige declares for it.
+// memberCaps is one model of a fallback chain and what humagen declares for it.
 type memberCaps struct {
 	names []string
-	caps  saigetypes.ModelCapabilities
+	caps  sdktypes.ModelCapabilities
 }
 
-func newAccountant(prefix, agent, model string, provider saigetypes.Provider, models ...saigetypes.Provider) *accountant {
+func newAccountant(prefix, agent, model string, provider sdktypes.Provider, models ...sdktypes.Provider) *accountant {
 	if prefix == "" {
 		prefix = DefaultAccounting
 	}
-	caps, _ := saigetypes.ProviderCapabilities(provider)
+	caps, _ := sdktypes.ProviderCapabilities(provider)
 	// The provider's own name for its model first, then the catalog entry it
 	// resolved to, then the name the pinned revision gave.
-	model = firstNonEmpty(saigetypes.ProviderModel(provider), caps.Model, model)
+	model = firstNonEmpty(sdktypes.ProviderModel(provider), caps.Model, model)
 	a := &accountant{prefix: prefix, agent: agent, model: model, caps: caps}
 	if len(models) > 1 {
 		for _, m := range models {
-			mc, _ := saigetypes.ProviderCapabilities(m)
+			mc, _ := sdktypes.ProviderCapabilities(m)
 			var names []string
-			for _, n := range []string{saigetypes.ProviderModel(m), mc.Model} {
+			for _, n := range []string{sdktypes.ProviderModel(m), mc.Model} {
 				if n != "" {
 					names = append(names, n)
 				}
@@ -72,7 +72,7 @@ func newAccountant(prefix, agent, model string, provider saigetypes.Provider, mo
 // response names: exactly, or as the dated snapshot of an alias
 // ("claude-x-20260101" for "claude-x"), the longest such name winning.
 // Equally matching members must agree on the rate card to price the call.
-func (a *accountant) capsFor(responseModel string) (saigetypes.ModelCapabilities, bool) {
+func (a *accountant) capsFor(responseModel string) (sdktypes.ModelCapabilities, bool) {
 	if len(a.members) == 0 {
 		return a.caps, true
 	}
@@ -91,13 +91,13 @@ func (a *accountant) capsFor(responseModel string) (saigetypes.ModelCapabilities
 		}
 	}
 	if len(found) == 0 {
-		return saigetypes.ModelCapabilities{}, false
+		return sdktypes.ModelCapabilities{}, false
 	}
 	caps := a.members[found[0]].caps
 	for _, i := range found[1:] {
 		other := a.members[i].caps
 		if !reflect.DeepEqual(caps.Pricing, other.Pricing) {
-			return saigetypes.ModelCapabilities{}, false
+			return sdktypes.ModelCapabilities{}, false
 		}
 		if caps.ContextWindow != other.ContextWindow {
 			caps.ContextWindow = 0
@@ -106,25 +106,25 @@ func (a *accountant) capsFor(responseModel string) (saigetypes.ModelCapabilities
 	return caps, true
 }
 
-// call reports one model call. saige reports usage once per completed provider
+// call reports one model call. humagen reports usage once per completed provider
 // request, already merged, so each delta is one call.
 //
-// A response saige served from its response cache repeats the counts of the
+// A response humagen served from its response cache repeats the counts of the
 // call it replayed. Those tokens were not spent again: the call is reported
-// with zero tokens, zero requests and no cost, and flagged, which is how saige
+// with zero tokens, zero requests and no cost, and flagged, which is how humagen
 // itself settles it.
-func (a *accountant) call(d saigetypes.UsageDelta) event.UsageCall {
+func (a *accountant) call(d sdktypes.UsageDelta) event.UsageCall {
 	a.calls++
 	c := event.UsageCall{
-		// Always this turn's own key, never saige's: saige keeps its id
+		// Always this turn's own key, never humagen's: humagen keeps its id
 		// stable across a durable replay of its own, so two attempts' real
 		// calls could share it and be counted once.
-		AccountingID:      a.prefix + "/" + strconv.Itoa(a.calls),
-		SaigeAccountingID: d.AccountingID,
-		Agent:             a.agent,
-		Model:             firstNonEmpty(d.ResponseModel, a.model),
-		FirstTokenMS:      d.FirstToken.Milliseconds(),
-		DurationMS:        d.Latency.Milliseconds(),
+		AccountingID: a.prefix + "/" + strconv.Itoa(a.calls),
+		CallID:       d.AccountingID,
+		Agent:        a.agent,
+		Model:        firstNonEmpty(d.ResponseModel, a.model),
+		FirstTokenMS: d.FirstToken.Milliseconds(),
+		DurationMS:   d.Latency.Milliseconds(),
 	}
 	caps, priced := a.capsFor(d.ResponseModel)
 	c.ContextWindow = caps.ContextWindow
@@ -132,7 +132,7 @@ func (a *accountant) call(d saigetypes.UsageDelta) event.UsageCall {
 		c.ResponseCacheHit = true
 		return c
 	}
-	billed := saigetypes.UsageFromDelta(d)
+	billed := sdktypes.UsageFromDelta(d)
 	c.Requests = billed.Requests
 	c.PromptTokens = d.PromptTokens
 	c.CachedPromptTokens = d.CachedPromptTokens
@@ -145,7 +145,7 @@ func (a *accountant) call(d saigetypes.UsageDelta) event.UsageCall {
 		}
 	}
 	if billed.Total() == 0 && len(billed.ServerToolUses) == 0 {
-		// The provider reported no usage for a call it served: saige
+		// The provider reported no usage for a call it served: humagen
 		// still reports the call, and pricing it would claim it cost
 		// nothing. It is counted, with no cost.
 		return c
@@ -153,7 +153,7 @@ func (a *accountant) call(d saigetypes.UsageDelta) event.UsageCall {
 	if p := caps.Pricing; priced && !p.IsZero() && !p.Unpriced(billed) {
 		currency := p.Currency
 		if currency == "" {
-			currency = saigetypes.DefaultCurrency
+			currency = sdktypes.DefaultCurrency
 		}
 		c.Cost = &event.Cost{Micros: int64(p.Cost(billed)), Currency: currency, AsOf: p.AsOf}
 	}

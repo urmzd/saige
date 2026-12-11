@@ -38,7 +38,7 @@ import (
 //     report is keyed by the child's run id.
 //
 // Keys are "<run>/a<attempt>[/<agent>.<sub>...]/<n>", which no other call of
-// any attempt can share. saige's own AccountingID is carried beside it and
+// any attempt can share. humagen's own AccountingID is carried beside it and
 // never counted by. event.Tally counts each key once, which is what makes a
 // report delivered or relayed twice harmless.
 //

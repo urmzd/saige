@@ -341,7 +341,7 @@ func WithStorageClient(c *http.Client) VertexBatchOption {
 }
 
 // NewVertexBatch returns a batch provider for a on Vertex AI, staging files
-// under location, such as "gs://my-bucket/saige-batches".
+// under location, such as "gs://my-bucket/humagen-batches".
 func NewVertexBatch(a *Adapter, location string, opts ...VertexBatchOption) (*VertexBatch, error) {
 	if a == nil || a.backend.kind != genai.BackendVertexAI {
 		return nil, fmt.Errorf("%w: google: NewVertexBatch needs an adapter built WithVertex", types.ErrInvalidConfig)

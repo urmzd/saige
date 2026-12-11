@@ -22,13 +22,13 @@ import (
 )
 
 // freshPool creates an empty, migrated database on the server named by
-// SAIGE_TEST_POSTGRES_DSN, so other packages truncating agent tables cannot
+// HUMAGEN_TEST_POSTGRES_DSN, so other packages truncating agent tables cannot
 // interfere. The database is dropped on cleanup.
 func freshPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn := os.Getenv("SAIGE_TEST_POSTGRES_DSN")
+	dsn := os.Getenv("HUMAGEN_TEST_POSTGRES_DSN")
 	if dsn == "" {
-		t.Skip("SAIGE_TEST_POSTGRES_DSN not set; skipping PostgreSQL integration test")
+		t.Skip("HUMAGEN_TEST_POSTGRES_DSN not set; skipping PostgreSQL integration test")
 	}
 	ctx := context.Background()
 	admin, err := pgxpool.New(ctx, dsn)
@@ -36,7 +36,7 @@ func freshPool(t *testing.T) *pgxpool.Pool {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(admin.Close)
-	name := "saige_online_" + strings.ToLower(rand.Text()[:12])
+	name := "humagen_online_" + strings.ToLower(rand.Text()[:12])
 	if _, err := admin.Exec(ctx, `CREATE DATABASE `+name); err != nil {
 		t.Fatalf("create database: %v", err)
 	}

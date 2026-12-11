@@ -220,7 +220,7 @@ func TestTracedToolSpans(t *testing.T) {
 			if s.endCount() != 1 {
 				t.Errorf("span ended %d times, want 1", s.endCount())
 			}
-			if got := s.str("saige.tool.capability"); got != "unknown" {
+			if got := s.str("humagen.tool.capability"); got != "unknown" {
 				t.Errorf("capability = %q, want unknown", got)
 			}
 			wantSpanErr := tt.wantSpanErr

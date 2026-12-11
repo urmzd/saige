@@ -88,4 +88,4 @@ These checks need no API key.
 
 A schema describes permitted input. The tool must still validate the actual arguments and apply its own domain rules.
 The tests do not claim that every live model or server follows the schema correctly.
-Consumers pinned to an older saige release need an upgrade and must set the nullable flag in their contract conversion.
+Consumers pinned to an older humagen release need an upgrade and must set the nullable flag in their contract conversion.

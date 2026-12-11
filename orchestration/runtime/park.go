@@ -14,7 +14,7 @@ import (
 	"github.com/urmzd/humagen-sdk/durable"
 	"github.com/urmzd/humagen-sdk/durable/run"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/attachment"
 	"github.com/urmzd/humagen-sdk/orchestration/definition"
 	"github.com/urmzd/humagen-sdk/orchestration/event"
@@ -25,7 +25,7 @@ import (
 // Parking a run on a person.
 //
 // A turn can need a person: a tool call that needs approval, or the agent's
-// ask_person tool (see pkg/turn/native's park.go for how a turn ends at the
+// ask_person tool (see orchestration/turn/native's park.go for how a turn ends at the
 // question and how a later turn continues it). This file makes that wait
 // durable.
 //
@@ -146,7 +146,7 @@ func WithQuestionTTL(d time.Duration) Option {
 }
 
 // RecordReader reads the records of a run whose keys start with one of
-// prefixes. pkg/durable's Records implements it for Postgres. It is how a poll
+// prefixes. durable's Records implements it for Postgres. It is how a poll
 // that wants one small record (a stop request, a question's answer) avoids
 // reading every record of the run, a parked turn's transcript among them.
 type RecordReader interface {
@@ -790,11 +790,11 @@ func checkAnswer(q event.Question, a event.Answer) (event.Answer, error) {
 			if q.Tool == nil || len(q.Tool.Schema) == 0 {
 				return out, errors.New("runtime: the question records no schema to check edited arguments against; they are refused")
 			}
-			var schema saigetypes.ParameterSchema
+			var schema sdktypes.ParameterSchema
 			if err := json.Unmarshal(q.Tool.Schema, &schema); err != nil {
 				return out, fmt.Errorf("runtime: the question's schema cannot be read, so edited arguments are refused: %w", err)
 			}
-			if err := saigetypes.ValidateJSON(schema, value); err != nil {
+			if err := sdktypes.ValidateJSON(schema, value); err != nil {
 				return out, fmt.Errorf("%w: edited arguments do not fit %s: %w", ErrInvalid, q.Tool.Name, err)
 			}
 			compact := &bytes.Buffer{}

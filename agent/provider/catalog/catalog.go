@@ -333,7 +333,7 @@ func MustLookup[M ~string](provider types.ProviderName, model M) types.ModelCapa
 }
 
 // Families returns the registered prefixes for a provider, sorted. Useful for
-// `saige models` style listings and for tests that assert coverage.
+// `humagen models` style listings and for tests that assert coverage.
 func Families(provider types.ProviderName) []types.ModelID {
 	mu.RLock()
 	defer mu.RUnlock()

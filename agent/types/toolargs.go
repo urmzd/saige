@@ -140,7 +140,7 @@ func decodeJSONArg(typ, s string) (any, bool) {
 	if trimmed == "" || trimmed[0] != open {
 		return nil, false
 	}
-	// Numbers stay json.Number, as saige reads tool arguments from a
+	// Numbers stay json.Number, as humagen reads tool arguments from a
 	// record, so an integer above 2^53 reaches the tool exact. Anything
 	// after the one value refuses the string.
 	dec := json.NewDecoder(strings.NewReader(trimmed))

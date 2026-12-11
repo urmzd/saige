@@ -56,7 +56,7 @@ func (c *Catalog) check(full bool) issues {
 		found.errorf("version", CodeVersion, "unsupported catalog version %d (this reader supports %d, and %d through UpgradeV1)", c.Version, SchemaVersion, SchemaVersionV1)
 	}
 	if c.upgraded {
-		found.warnf("version", WarnV1Catalog, "version 1 catalog upgraded in memory; run saige catalog migrate --write to store version 2")
+		found.warnf("version", WarnV1Catalog, "version 1 catalog upgraded in memory; run humagen catalog migrate --write to store version 2")
 	}
 	for _, name := range sortedKeys(c.ModelTemplates) {
 		t := c.ModelTemplates[name]

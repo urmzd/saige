@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/durable/run"
 	"github.com/urmzd/humagen-sdk/durable/worker"
 	"github.com/urmzd/humagen-sdk/orchestration/event"
@@ -28,9 +28,9 @@ import (
 // and never answers.
 type loopingModel struct{ calls atomic.Int64 }
 
-func (m *loopingModel) Stream(_ context.Context, _ saigetypes.Request) (<-chan saigetypes.Delta, error) {
+func (m *loopingModel) Stream(_ context.Context, _ sdktypes.Request) (<-chan sdktypes.Delta, error) {
 	n := m.calls.Add(1)
-	ch := make(chan saigetypes.Delta, 8)
+	ch := make(chan sdktypes.Delta, 8)
 	for _, d := range agenttest.ToolCallResponse(fmt.Sprintf("c%d", n), "lookup", map[string]any{"n": n}) {
 		ch <- d
 	}
@@ -44,18 +44,18 @@ type failingModel struct {
 	err   error
 }
 
-func (m *failingModel) Stream(context.Context, saigetypes.Request) (<-chan saigetypes.Delta, error) {
+func (m *failingModel) Stream(context.Context, sdktypes.Request) (<-chan sdktypes.Delta, error) {
 	m.calls.Add(1)
 	return nil, m.err
 }
 
-func providerFailure(kind saigetypes.ErrorKind, status int) *saigetypes.ProviderError {
-	return &saigetypes.ProviderError{Provider: "p", Model: "m", Kind: kind, Code: status, Err: errors.New("refused")}
+func providerFailure(kind sdktypes.ErrorKind, status int) *sdktypes.ProviderError {
+	return &sdktypes.ProviderError{Provider: "p", Model: "m", Kind: kind, Code: status, Err: errors.New("refused")}
 }
 
 // modelSandbox is a sandbox whose agents all run on model, with one
 // tool-calling iteration per turn.
-func modelSandbox(t *testing.T, model saigetypes.Provider) *runtime.Sandbox {
+func modelSandbox(t *testing.T, model sdktypes.Provider) *runtime.Sandbox {
 	t.Helper()
 	ws, err := workspace.NewLocal(t.TempDir())
 	if err != nil {
@@ -65,7 +65,7 @@ func modelSandbox(t *testing.T, model saigetypes.Provider) *runtime.Sandbox {
 	plane := controlplane.NewMemory(inproc.NewFactory(tools, ws), metrics.Nop())
 	s, err := runtime.NewSandbox(plane, tools, newSpecs(), runtime.WithAgentOptions(
 		native.WithMaxIter(1),
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return model, nil })))
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return model, nil })))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -78,25 +78,25 @@ func TestASandboxedTurnsErrorKeepsItsClassification(t *testing.T) {
 	t.Parallel()
 
 	for name, tc := range map[string]struct {
-		model   saigetypes.Provider
+		model   sdktypes.Provider
 		is      error
 		repeats bool
 	}{
-		"iteration limit": {model: &loopingModel{}, is: saigetypes.ErrMaxIterations, repeats: true},
+		"iteration limit": {model: &loopingModel{}, is: sdktypes.ErrMaxIterations, repeats: true},
 		"context length": {
-			model: &failingModel{err: providerFailure(saigetypes.ErrorKindContextLength, 400)},
-			is:    saigetypes.ErrContextLength, repeats: true,
+			model: &failingModel{err: providerFailure(sdktypes.ErrorKindContextLength, 400)},
+			is:    sdktypes.ErrContextLength, repeats: true,
 		},
 		"rate limited": {
-			model: &failingModel{err: providerFailure(saigetypes.ErrorKindRateLimit, 429)},
-			is:    saigetypes.ErrRateLimited,
+			model: &failingModel{err: providerFailure(sdktypes.ErrorKindRateLimit, 429)},
+			is:    sdktypes.ErrRateLimited,
 		},
 		"rate limited, then context length": {
-			model: &failingModel{err: &saigetypes.FallbackError{Errors: []error{
-				providerFailure(saigetypes.ErrorKindRateLimit, 429),
-				providerFailure(saigetypes.ErrorKindContextLength, 400),
+			model: &failingModel{err: &sdktypes.FallbackError{Errors: []error{
+				providerFailure(sdktypes.ErrorKindRateLimit, 429),
+				providerFailure(sdktypes.ErrorKindContextLength, 400),
 			}}},
-			is: saigetypes.ErrContextLength,
+			is: sdktypes.ErrContextLength,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -158,7 +158,7 @@ func TestASandboxedTurnThatReachesItsIterationLimitIsNotRetried(t *testing.T) {
 func TestASandboxedTurnThatWasRateLimitedIsRetried(t *testing.T) {
 	t.Parallel()
 
-	model := &failingModel{err: providerFailure(saigetypes.ErrorKindRateLimit, 429)}
+	model := &failingModel{err: providerFailure(sdktypes.ErrorKindRateLimit, 429)}
 	h := newHarness(t, newExecutor(""), runtime.WithRuntime(modelSandbox(t, model)))
 	h.specs.revise("docs-bot", "v1")
 	h.work(t)
@@ -182,18 +182,18 @@ func TestAFailureThatMayNotRepeatIsRetried(t *testing.T) {
 	t.Parallel()
 
 	for name, cause := range map[string]error{
-		"tool error limit":  saigetypes.ErrToolErrorLimit,
-		"guardrail tripped": saigetypes.ErrGuardrailTripped,
-		"rate limited":      providerFailure(saigetypes.ErrorKindRateLimit, 429),
-		"rate limited, then context length": &saigetypes.FallbackError{Errors: []error{
-			providerFailure(saigetypes.ErrorKindRateLimit, 429),
-			providerFailure(saigetypes.ErrorKindContextLength, 400),
+		"tool error limit":  sdktypes.ErrToolErrorLimit,
+		"guardrail tripped": sdktypes.ErrGuardrailTripped,
+		"rate limited":      providerFailure(sdktypes.ErrorKindRateLimit, 429),
+		"rate limited, then context length": &sdktypes.FallbackError{Errors: []error{
+			providerFailure(sdktypes.ErrorKindRateLimit, 429),
+			providerFailure(sdktypes.ErrorKindContextLength, 400),
 		}},
-		"unavailable, then invalid model config": &saigetypes.FallbackError{Errors: []error{
-			providerFailure(saigetypes.ErrorKindUnavailable, 503),
-			fmt.Errorf("backup: %w", saigetypes.ErrInvalidModelConfig),
+		"unavailable, then invalid model config": &sdktypes.FallbackError{Errors: []error{
+			providerFailure(sdktypes.ErrorKindUnavailable, 503),
+			fmt.Errorf("backup: %w", sdktypes.ErrInvalidModelConfig),
 		}},
-		"iteration limit as the deadline passed": errors.Join(context.DeadlineExceeded, saigetypes.ErrMaxIterations),
+		"iteration limit as the deadline passed": errors.Join(context.DeadlineExceeded, sdktypes.ErrMaxIterations),
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -231,7 +231,7 @@ type guardrailCutShort struct{ cause error }
 func (e *guardrailCutShort) Error() string {
 	return "input guardrail slow tripped: guardrail failed: " + e.cause.Error()
 }
-func (e *guardrailCutShort) Is(target error) bool { return target == saigetypes.ErrGuardrailTripped }
+func (e *guardrailCutShort) Is(target error) bool { return target == sdktypes.ErrGuardrailTripped }
 
 // heldTurn holds its first turn until the turn's context ends and returns
 // what shape makes of the context's error; every later turn answers.
@@ -278,7 +278,7 @@ func TestAWorkerShutdownDuringATurnLeavesTheRunToItsNextAttempt(t *testing.T) {
 		"the context's error": func(cause error) error { return fmt.Errorf("native: turn: %w", cause) },
 		"a guardrail check":   func(cause error) error { return &guardrailCutShort{cause: cause} },
 		"an iteration limit": func(error) error {
-			return fmt.Errorf("native: turn: %w", saigetypes.ErrMaxIterations)
+			return fmt.Errorf("native: turn: %w", sdktypes.ErrMaxIterations)
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -328,8 +328,8 @@ func TestARepeatingFailureEndsTheRunOnceUnderSeveralWorkers(t *testing.T) {
 	t.Parallel()
 
 	for name, cause := range map[string]error{
-		"max iterations": saigetypes.ErrMaxIterations,
-		"context length": providerFailure(saigetypes.ErrorKindContextLength, 400),
+		"max iterations": sdktypes.ErrMaxIterations,
+		"context length": providerFailure(sdktypes.ErrorKindContextLength, 400),
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

@@ -29,7 +29,7 @@ const secret = "8f742231b10e8888abcd99yyyzzz85a5"
 var signedAt = time.Unix(1700000100, 0)
 
 // post builds a request signed the way Slack signs one. Using the real verifier
-// from pkg/signature rather than a permissive double is deliberate: the trigger's
+// from orchestration/signature rather than a permissive double is deliberate: the trigger's
 // only security boundary is this check, and a test that stubbed it would prove
 // the parsing works while saying nothing about whether the boundary is wired up.
 func post(t *testing.T, body string) *http.Request {

@@ -6,16 +6,16 @@
 // same end. Everything else is retried: when it is unclear whether a failure
 // would come back, the answer is that it would not.
 //
-// The decision itself is turn.WithRepeats, which needs nothing of saige;
-// this package reads saige's error types to make it, and imports nothing
-// else of saige's agent side.
+// The decision itself is turn.WithRepeats, which needs nothing of humagen;
+// this package reads humagen's error types to make it, and imports nothing
+// else of humagen's agent side.
 package failure
 
 import (
 	"context"
 	"errors"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/turn"
 )
 
@@ -31,14 +31,14 @@ import (
 // own to list: see outputLimit.
 var repeating = []error{
 	// The agent loop used every iteration it was given.
-	saigetypes.ErrMaxIterations,
+	sdktypes.ErrMaxIterations,
 	// The model asked for the same tool calls with the same arguments too
 	// often in a row.
-	saigetypes.ErrRepeatedToolCalls,
+	sdktypes.ErrRepeatedToolCalls,
 	// The request was refused locally, before any network call.
-	saigetypes.ErrInvalidModelConfig,
+	sdktypes.ErrInvalidModelConfig,
 	// The prompt does not fit the model's context window.
-	saigetypes.ErrContextLength,
+	sdktypes.ErrContextLength,
 }
 
 // Repeats reports whether a retry of the same turn would fail the same way.
@@ -84,15 +84,15 @@ func Repeats(err error) bool {
 // or by the answer forced after the tools had failed: an attempt that goes
 // another way does not reach it.
 func outputLimit(err error) bool {
-	if errors.Is(err, saigetypes.ErrGuardrailTripped) || errors.Is(err, saigetypes.ErrToolErrorLimit) {
+	if errors.Is(err, sdktypes.ErrGuardrailTripped) || errors.Is(err, sdktypes.ErrToolErrorLimit) {
 		return false
 	}
-	var cut *saigetypes.ResponseTruncatedError
+	var cut *sdktypes.ResponseTruncatedError
 	if errors.As(err, &cut) {
 		return true
 	}
-	var p *saigetypes.ProviderError
-	return errors.As(err, &p) && p.Kind == saigetypes.ErrorKindTruncated
+	var p *sdktypes.ProviderError
+	return errors.As(err, &p) && p.Kind == sdktypes.ErrorKindTruncated
 }
 
 // interrupted reports whether err is a turn that was cut short and did not
@@ -100,7 +100,7 @@ func outputLimit(err error) bool {
 func interrupted(err error) bool {
 	return errors.Is(err, context.Canceled) ||
 		errors.Is(err, context.DeadlineExceeded) ||
-		errors.Is(err, saigetypes.ErrStreamCanceled)
+		errors.Is(err, sdktypes.ErrStreamCanceled)
 }
 
 // passing reports whether err, or any member of a fallback chain in it, is a
@@ -108,10 +108,10 @@ func interrupted(err error) bool {
 // classified by its last member alone (see its Unwrap), so its members are
 // read here one by one.
 func passing(err error) bool {
-	if saigetypes.IsTransient(err) {
+	if sdktypes.IsTransient(err) {
 		return true
 	}
-	var chain *saigetypes.FallbackError
+	var chain *sdktypes.FallbackError
 	if !errors.As(err, &chain) {
 		return false
 	}
@@ -127,12 +127,12 @@ func passing(err error) bool {
 }
 
 // Wire is a failed turn's error in the form that crosses a task boundary:
-// the error as saige encodes it, and whether a retry would repeat it. The
+// the error as humagen encodes it, and whether a retry would repeat it. The
 // decision is made where the error still has its structure and travels as a
 // field, because the encoded error keeps only the sentinels it matched.
 type Wire struct {
-	Error   *saigetypes.EncodedError `json:"error"`
-	Repeats bool                     `json:"repeats,omitempty"`
+	Error   *sdktypes.EncodedError `json:"error"`
+	Repeats bool                   `json:"repeats,omitempty"`
 }
 
 // Encode returns the wire form of err, or nil for a nil error.
@@ -140,7 +140,7 @@ func Encode(err error) *Wire {
 	if err == nil {
 		return nil
 	}
-	return &Wire{Error: saigetypes.EncodeError(err), Repeats: Repeats(err)}
+	return &Wire{Error: sdktypes.EncodeError(err), Repeats: Repeats(err)}
 }
 
 // Err rebuilds the error. It keeps the message, matches every registered
@@ -150,5 +150,5 @@ func (w *Wire) Err() error {
 	if w == nil || w.Error == nil {
 		return nil
 	}
-	return turn.WithRepeats(saigetypes.DecodeError(w.Error), w.Repeats)
+	return turn.WithRepeats(sdktypes.DecodeError(w.Error), w.Repeats)
 }

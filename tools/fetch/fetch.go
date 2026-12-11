@@ -84,7 +84,7 @@ func NewTool(opts ...Option) types.Tool {
 		maxBytes:  DefaultMaxBytes,
 		maxChars:  DefaultMaxChars,
 		timeout:   DefaultTimeout,
-		userAgent: "saige-fetch/1",
+		userAgent: "humagen-fetch/1",
 	}
 	for _, o := range opts {
 		o(cfg)

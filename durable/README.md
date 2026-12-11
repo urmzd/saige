@@ -1,6 +1,6 @@
 # durable
 
-Part of [saige](../README.md). Import path: `github.com/urmzd/humagen-sdk/durable`. saige's own durable agent runs (`agent/durable/workflow`) are built on it; see [durable execution](../docs/architecture/durable-execution.md).
+Part of [humagen](../README.md). Import path: `github.com/urmzd/humagen-sdk/durable`. humagen's own durable agent runs (`agent/durable/workflow`) are built on it; see [durable execution](../docs/architecture/durable-execution.md).
 
 > **Beta.** durable is pre-1.0 and under active development. Interfaces are stabilizing but may change between minor versions, and the Postgres adapter is young. Crash recovery and graceful shutdown are correct today: a cancelled worker persists in-flight outcomes and hands interrupted runs back without burning retry budget. Workflow bodies are single-goroutine in v1; distributed activities, forking and child runs, and durable timers are on the roadmap.
 
@@ -114,7 +114,7 @@ receipt, err := durable.Exec(ctx, c, processOrder,
 	durable.WithRunID("order-1042")) // the run ID is the submit idempotency key
 ```
 
-Now kill the worker after `charge-payment` records. The lease lapses, the next claim takes attempt N+1, and the workflow re-executes from the top: `charge-payment` returns instantly from the ledger instead of executing (no double charge), `reserve-inventory` likewise, and execution resumes for real at the first unrecorded call. [`examples/agent/durable`](../examples/agent/durable/) runs a saige agent the same way on Postgres.
+Now kill the worker after `charge-payment` records. The lease lapses, the next claim takes attempt N+1, and the workflow re-executes from the top: `charge-payment` returns instantly from the ledger instead of executing (no double charge), `reserve-inventory` likewise, and execution resumes for real at the first unrecorded call. [`examples/agent/durable`](../examples/agent/durable/) runs a humagen agent the same way on Postgres.
 
 ## Usage
 

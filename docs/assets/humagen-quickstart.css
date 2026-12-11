@@ -1,0 +1,37 @@
+.md-typeset:has(.humagen-mascot) h1 {
+  margin-block-end: 0.75rem;
+}
+
+.md-typeset .humagen-mascot {
+  float: inline-end;
+  inline-size: clamp(5.5rem, 26%, 9.25rem);
+  block-size: auto;
+  margin: -0.45rem 0 0.5rem 1rem;
+}
+
+.md-typeset:has(.humagen-mascot) h2 {
+  clear: both;
+}
+
+.md-typeset .humagen-demo {
+  display: block;
+  inline-size: min(100%, 551px);
+  block-size: auto;
+  margin-block: 0.9rem 0.65rem;
+}
+
+@media (max-width: 480px) {
+  .md-typeset .humagen-mascot {
+    margin: 0 0 0.25rem 0.55rem;
+  }
+}
+
+.md-typeset:has(.humagen-mascot) .md-button--primary {
+  background-color: var(--guide-green);
+  border-color: var(--guide-green);
+  color: var(--guide-paper);
+}
+
+.md-typeset .quickstart-guides {
+  margin-inline-start: 0.6rem;
+}

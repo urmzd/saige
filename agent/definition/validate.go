@@ -67,7 +67,7 @@ func (d *Definition) check(found *issues) {
 	switch {
 	case d.APIVersion == "":
 		found.add("apiVersion", 0, CodeMissing, "apiVersion is required; use %q", APIVersion)
-	case d.APIVersion != APIVersion:
+	case d.APIVersion != APIVersion && d.APIVersion != LegacyAPIVersion:
 		found.add("apiVersion", 0, CodeVersion, "unsupported apiVersion %q; this reader understands %q", d.APIVersion, APIVersion)
 	}
 	if err := checkName(d.Name); err != nil {
@@ -228,7 +228,7 @@ func checkSkills(list []SkillRef, found *issues) {
 		}
 		switch {
 		case mode == SkillPinned && s.Hash == "":
-			found.add(path+".hash", 0, CodeMissing, "a pinned skill needs the hash of its snapshot (saige agent show prints it)")
+			found.add(path+".hash", 0, CodeMissing, "a pinned skill needs the hash of its snapshot (humagen agent show prints it)")
 		case mode != SkillPinned && s.Hash != "":
 			found.add(path+".hash", 0, CodeBadValue, "hash applies only to mode pinned")
 		case s.Hash != "" && !skillHash.MatchString(s.Hash):

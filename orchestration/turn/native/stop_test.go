@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
@@ -19,19 +19,19 @@ import (
 // presses stop: mid-sentence. Calls after the first answer from a script.
 type held struct {
 	partial string
-	then    [][]saigetypes.Delta
+	then    [][]sdktypes.Delta
 
 	mu    sync.Mutex
 	calls int
 }
 
-func (h *held) Stream(ctx context.Context, _ saigetypes.Request) (<-chan saigetypes.Delta, error) {
+func (h *held) Stream(ctx context.Context, _ sdktypes.Request) (<-chan sdktypes.Delta, error) {
 	h.mu.Lock()
 	n := h.calls
 	h.calls++
 	h.mu.Unlock()
 
-	ch := make(chan saigetypes.Delta, 8)
+	ch := make(chan sdktypes.Delta, 8)
 	go func() {
 		defer close(ch)
 		if n > 0 {
@@ -43,7 +43,7 @@ func (h *held) Stream(ctx context.Context, _ saigetypes.Request) (<-chan saigety
 			return
 		}
 		// The part is started and never ended: the call is still streaming.
-		for _, d := range saigetypes.PartDeltas(0, saigetypes.Text(h.partial))[:2] {
+		for _, d := range sdktypes.PartDeltas(0, sdktypes.Text(h.partial))[:2] {
 			ch <- d
 		}
 		<-ctx.Done()
@@ -60,7 +60,7 @@ func (h *held) count() int {
 func heldRunner(t *testing.T, h *held) *native.Runner {
 	t.Helper()
 	r, err := native.New(offlineRevision(1, "You document things."),
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return h, nil }))
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return h, nil }))
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}

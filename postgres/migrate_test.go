@@ -15,13 +15,13 @@ import (
 )
 
 // freshDatabase creates an empty database on the server named by
-// SAIGE_TEST_POSTGRES_DSN and returns a pool connected to it. The database is
+// HUMAGEN_TEST_POSTGRES_DSN and returns a pool connected to it. The database is
 // dropped on cleanup. Tests are skipped when the variable is unset.
 func freshDatabase(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn := os.Getenv("SAIGE_TEST_POSTGRES_DSN")
+	dsn := os.Getenv("HUMAGEN_TEST_POSTGRES_DSN")
 	if dsn == "" {
-		t.Skip("SAIGE_TEST_POSTGRES_DSN not set; skipping PostgreSQL integration test")
+		t.Skip("HUMAGEN_TEST_POSTGRES_DSN not set; skipping PostgreSQL integration test")
 	}
 	ctx := context.Background()
 	admin, err := pgxpool.New(ctx, dsn)
@@ -30,7 +30,7 @@ func freshDatabase(t *testing.T) *pgxpool.Pool {
 	}
 	t.Cleanup(admin.Close)
 
-	name := "saige_migrate_" + strings.ToLower(rand.Text()[:12])
+	name := "humagen_migrate_" + strings.ToLower(rand.Text()[:12])
 	if _, err := admin.Exec(ctx, fmt.Sprintf(`CREATE DATABASE %s`, name)); err != nil {
 		t.Fatalf("create database: %v", err)
 	}

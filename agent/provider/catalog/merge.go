@@ -429,7 +429,7 @@ func marshalNoEscape(v any) ([]byte, error) {
 }
 
 // Canonical returns the catalog as indented canonical JSON, the form
-// `saige catalog export` writes and the golden tests compare.
+// `humagen catalog export` writes and the golden tests compare.
 func (c *Catalog) Canonical() ([]byte, error) {
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)

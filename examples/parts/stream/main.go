@@ -2,7 +2,7 @@
 // and PartEnd for every part, keyed by Index, the part's position in the
 // final message. The program prints text as it arrives, rebuilds each turn
 // with a PartAssembler, and writes every delta to stderr as a wire version 2
-// envelope, the form saige serve streams.
+// envelope, the form humagen serve streams.
 //
 //	go run ./examples/parts/stream 2>events.ndjson
 package main

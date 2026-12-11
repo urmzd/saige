@@ -3,7 +3,7 @@
 // A file reaches an agent from wherever its tag was raised: a Slack upload, an
 // image pasted into a GitHub issue, a recording on a Jira ticket, a file a host
 // program uploaded. By the time the core sees it, none of that matters. The bytes are
-// in pkg/blob under their SHA-256, and what travels with the tag is an
+// in orchestration/blob under their SHA-256, and what travels with the tag is an
 // Attachment: the digest, what the bytes are, what they were called, how big
 // they are and where they were attached.
 //
@@ -30,11 +30,11 @@
 //
 // # Layering
 //
-// This package is a leaf: stdlib and pkg/address only, so pkg/event can
+// This package is a leaf: stdlib and orchestration/address only, so orchestration/event can
 // carry an Attachment on a Tag without the wire contract growing a dependency
 // on storage or on the agent loop. Getting bytes in lives in the intake
 // subpackage; turning a reference into model input lives in resolve, which is
-// the only part that knows about saige.
+// the only part that knows about humagen.
 package attachment
 
 import (

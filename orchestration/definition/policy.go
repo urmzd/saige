@@ -33,7 +33,7 @@ func FallbackConditions() []string {
 	}
 }
 
-// Policy is what flow decides about an agent that saige does not. Every
+// Policy is what orchestration decides about an agent that humagen does not. Every
 // field is an allowlist or a narrowing: the zero Policy grants nothing.
 type Policy struct {
 	// SessionDepth bounds child session depth for granted subagents; zero uses three.

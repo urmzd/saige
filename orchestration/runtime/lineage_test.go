@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/durable/replay"
 	drun "github.com/urmzd/humagen-sdk/durable/run"
 
@@ -258,7 +258,7 @@ func TestAChildTheHostAdmitsIsStampedAsTheCallItWasAskedFor(t *testing.T) {
 		Name: "lead", Provider: native.ProviderOffline, Model: "scripted", SystemPrompt: "Lead.",
 		Access: native.Access{Spawn: []string{"ops"}},
 	})
-	p.exec = sandboxOf(t, w.specs, map[string]saigetypes.Provider{
+	p.exec = sandboxOf(t, w.specs, map[string]sdktypes.Provider{
 		"lead": routed{tool: runtime.DelegateToolName("ops"), args: map[string]any{"text": "deploy"}, done: "Lead got:"},
 		"ops":  routed{tool: native.AskPersonToolName, args: map[string]any{"question": "Which env?", "options": []any{"prod", "staging"}}, done: "Child chose"},
 	}, runtime.WithCatalog(func(runtime.Request, func(event.Action) error) (native.Tools, error) {

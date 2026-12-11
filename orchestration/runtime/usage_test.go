@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/durable"
 	drun "github.com/urmzd/humagen-sdk/durable/run"
 
@@ -25,26 +25,26 @@ import (
 
 // ── fixtures ────────────────────────────────────────────────────────
 
-// pricedModel is a scripted model that declares what saige's catalog would
+// pricedModel is a scripted model that declares what humagen's catalog would
 // for a real one: a rate card with its date, and a context window.
 type pricedModel struct {
 	*agenttest.ScriptedProvider
 }
 
-func (pricedModel) Capabilities() saigetypes.ModelCapabilities {
-	return saigetypes.ModelCapabilities{
+func (pricedModel) Capabilities() sdktypes.ModelCapabilities {
+	return sdktypes.ModelCapabilities{
 		Model: "claude-test", ContextWindow: 200_000, Known: true,
-		Pricing: saigetypes.Pricing{InputPerMTok: 3, OutputPerMTok: 15, CachedInputPerMTok: 0.3, AsOf: "2026-07-24"},
+		Pricing: sdktypes.Pricing{InputPerMTok: 3, OutputPerMTok: 15, CachedInputPerMTok: 0.3, AsOf: "2026-07-24"},
 	}
 }
 
-func priced(responses ...[]saigetypes.Delta) pricedModel {
+func priced(responses ...[]sdktypes.Delta) pricedModel {
 	return pricedModel{&agenttest.ScriptedProvider{Responses: responses}}
 }
 
 // spending is a scripted response that reports what its call spent.
-func spending(deltas []saigetypes.Delta, in, out int) []saigetypes.Delta {
-	return append(append([]saigetypes.Delta(nil), deltas...), saigetypes.UsageDelta{PromptTokens: in, CompletionTokens: out})
+func spending(deltas []sdktypes.Delta, in, out int) []sdktypes.Delta {
+	return append(append([]sdktypes.Delta(nil), deltas...), sdktypes.UsageDelta{PromptTokens: in, CompletionTokens: out})
 }
 
 // usageOf returns the usage.call bodies a run published, in order.
@@ -170,7 +170,7 @@ func (f *forgetful) Append(ctx context.Context, key thread.Key, entries ...threa
 // ── tests ───────────────────────────────────────────────────────────
 
 // Through the real executor and agent loop: each model call is published as a
-// usage.call carrying saige's figures, and the run's total on its completed
+// usage.call carrying humagen's figures, and the run's total on its completed
 // event, its output and its ledger record is exactly those calls summed.
 func TestTheRunsTotalIsTheSumOfItsCallEvents(t *testing.T) {
 	w := newWorld(t)
@@ -178,7 +178,7 @@ func TestTheRunsTotalIsTheSumOfItsCallEvents(t *testing.T) {
 	model := priced(
 		spending(agenttest.TextResponse("The docs are updated."), 12_000, 300),
 	)
-	rt := w.runtime(t, sandboxOf(t, w.specs, map[string]saigetypes.Provider{"docs-bot": model}))
+	rt := w.runtime(t, sandboxOf(t, w.specs, map[string]sdktypes.Provider{"docs-bot": model}))
 	w.work(t, rt, nil)
 
 	runID := w.accept(t, rt, tag("docs-bot", "evt-1", "update the docs"))
@@ -191,7 +191,7 @@ func TestTheRunsTotalIsTheSumOfItsCallEvents(t *testing.T) {
 	}
 	c := calls[0]
 	if c.PromptTokens != 12_000 || c.CompletionTokens != 300 || c.Model != "claude-test" || c.ContextWindow != 200_000 {
-		t.Errorf("usage.call = %+v, want saige's figures", c)
+		t.Errorf("usage.call = %+v, want humagen's figures", c)
 	}
 	if c.Cost == nil || c.Cost.Micros != 40_500 || c.Cost.Currency != "USD" || c.Cost.AsOf != "2026-07-24" {
 		t.Errorf("usage.call cost = %+v, want 12000 in at 3/Mtok and 300 out at 15/Mtok, USD 0.040500 as of 2026-07-24", c.Cost)
@@ -304,31 +304,31 @@ type spendingHeldModel struct {
 	started chan struct{}
 }
 
-func (spendingHeldModel) Capabilities() saigetypes.ModelCapabilities {
+func (spendingHeldModel) Capabilities() sdktypes.ModelCapabilities {
 	return pricedModel{}.Capabilities()
 }
 
-func (h spendingHeldModel) Stream(ctx context.Context, _ saigetypes.Request) (<-chan saigetypes.Delta, error) {
-	ch := make(chan saigetypes.Delta, 8)
+func (h spendingHeldModel) Stream(ctx context.Context, _ sdktypes.Request) (<-chan sdktypes.Delta, error) {
+	ch := make(chan sdktypes.Delta, 8)
 	go func() {
 		defer close(ch)
-		for _, d := range saigetypes.PartDeltas(0, saigetypes.Text("The deploy failed because"))[:2] {
+		for _, d := range sdktypes.PartDeltas(0, sdktypes.Text("The deploy failed because"))[:2] {
 			ch <- d
 		}
-		ch <- saigetypes.UsageDelta{PromptTokens: 9_000, CompletionTokens: 12}
+		ch <- sdktypes.UsageDelta{PromptTokens: 9_000, CompletionTokens: 12}
 		close(h.started)
 		<-ctx.Done()
 	}()
 	return ch, nil
 }
 
-// A stopped turn spent tokens on the call that was cut short. saige settles
+// A stopped turn spent tokens on the call that was cut short. humagen settles
 // that call when it wraps the turn up, and the run records it: on the call's
 // event, on lifecycle.stopped, and in the output.
 func TestAStoppedRunRecordsTheUsageItSpent(t *testing.T) {
 	w := newWorld(t)
 	model := spendingHeldModel{started: make(chan struct{})}
-	rt := w.runtime(t, sandboxOf(t, w.specs, map[string]saigetypes.Provider{"docs-bot": model}))
+	rt := w.runtime(t, sandboxOf(t, w.specs, map[string]sdktypes.Provider{"docs-bot": model}))
 	w.work(t, rt, nil)
 
 	runID := w.accept(t, rt, tag("docs-bot", "evt-1", "why did the deploy fail?"))
@@ -371,8 +371,8 @@ func chain(sp *specs) {
 // chainModels gives each agent a model that delegates to the next agent once
 // and then answers. lead spends 100 then 150 tokens in, helper 50 then 60, and
 // assistant, which delegates to nobody, 30.
-func chainModels() map[string]saigetypes.Provider {
-	return map[string]saigetypes.Provider{
+func chainModels() map[string]sdktypes.Provider {
+	return map[string]sdktypes.Provider{
 		"lead": priced(
 			spending(agenttest.ToolCallResponse("call-1", runtime.DelegateToolName("helper"), map[string]any{"text": "Check the tests"}), 100, 10),
 			spending(agenttest.TextResponse("The lead is done."), 150, 15),
@@ -629,7 +629,7 @@ func TestAChildRunIsRolledUpOnlyWhenTheLedgerVouchesForIt(t *testing.T) {
 		}
 		return "nothing to roll up", nil
 	}
-	models := map[string]saigetypes.Provider{
+	models := map[string]sdktypes.Provider{
 		"lead": priced(
 			spending(agenttest.ToolCallResponse("call-1", runtime.DelegateToolName("helper"), map[string]any{"text": "go"}), 100, 10),
 			spending(agenttest.TextResponse("Done."), 100, 10),

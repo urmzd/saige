@@ -21,9 +21,9 @@ import (
 // database returns a pool on a fresh, migrated database.
 func database(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn := os.Getenv("SAIGE_TEST_POSTGRES_DSN")
+	dsn := os.Getenv("HUMAGEN_TEST_POSTGRES_DSN")
 	if dsn == "" {
-		t.Skip("SAIGE_TEST_POSTGRES_DSN not set; skipping PostgreSQL integration test")
+		t.Skip("HUMAGEN_TEST_POSTGRES_DSN not set; skipping PostgreSQL integration test")
 	}
 	ctx := context.Background()
 	admin, err := pgxpool.New(ctx, dsn)
@@ -31,7 +31,7 @@ func database(t *testing.T) *pgxpool.Pool {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(admin.Close)
-	name := "saige_agents_" + strings.ToLower(rand.Text()[:12])
+	name := "humagen_agents_" + strings.ToLower(rand.Text()[:12])
 	if _, err := admin.Exec(ctx, fmt.Sprintf(`CREATE DATABASE %s`, name)); err != nil {
 		t.Fatalf("create database: %v", err)
 	}
@@ -55,7 +55,7 @@ func database(t *testing.T) *pgxpool.Pool {
 }
 
 func file(name, version, extra string) []byte {
-	return []byte("---\napiVersion: saige/v1\nname: " + name + "\nversion: " + version + "\n" + extra + "---\nI am " + name + ".\n")
+	return []byte("---\napiVersion: humagen/v1\nname: " + name + "\nversion: " + version + "\n" + extra + "---\nI am " + name + ".\n")
 }
 
 func TestPutLoadDelete(t *testing.T) {

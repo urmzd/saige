@@ -9,7 +9,20 @@ import (
 )
 
 // ArtifactScheme is the URI scheme of a workspace artifact reference.
-const ArtifactScheme = "saige-artifact://"
+const ArtifactScheme = "humagen-artifact://"
+
+// LegacyArtifactScheme is the scheme artifact references carried before the
+// Humagen rename. Stored messages still hold it, so readers accept it.
+// Nothing writes it.
+const LegacyArtifactScheme = "saige-artifact://"
+
+// cutArtifactScheme strips either artifact scheme from ref.
+func cutArtifactScheme(ref string) (string, bool) {
+	if d, ok := strings.CutPrefix(ref, ArtifactScheme); ok {
+		return d, true
+	}
+	return strings.CutPrefix(ref, LegacyArtifactScheme)
+}
 
 // SourceKind names one way to reach media.
 type SourceKind string
@@ -44,7 +57,7 @@ type Source struct {
 	Inline []byte `json:"-"`
 	// URI is a location such as https://, gs://, s3:// or file://.
 	URI string `json:"uri,omitempty"`
-	// Ref is a workspace artifact reference (saige-artifact://<digest>).
+	// Ref is a workspace artifact reference (humagen-artifact://<digest>).
 	Ref string `json:"ref,omitempty"`
 	// Files are uploads to vendor file stores.
 	Files []VendorFile `json:"files,omitempty"`
@@ -82,7 +95,7 @@ func URL(u string, mt ...MediaType) Source {
 // is taken from the reference when it has the artifact scheme.
 func Artifact(ref string, mt MediaType) Source {
 	s := Source{Ref: ref, MediaType: mt}
-	if d, ok := strings.CutPrefix(ref, ArtifactScheme); ok {
+	if d, ok := cutArtifactScheme(ref); ok {
 		s.Digest = d
 	}
 	return s

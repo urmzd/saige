@@ -28,7 +28,7 @@ type codecOptions struct {
 // "type" tag. Inline media bytes are never written; the other locators and
 // the digest are.
 //
-//	{"type":"image","source":{"media_type":"image/png","sha256":"9f…","ref":"saige-artifact://9f…"},"image":{"width":1024}}
+//	{"type":"image","source":{"media_type":"image/png","sha256":"9f…","ref":"humagen-artifact://9f…"},"image":{"width":1024}}
 func MarshalPart(p Part) ([]byte, error) {
 	return marshalPart(p, codecOptions{})
 }

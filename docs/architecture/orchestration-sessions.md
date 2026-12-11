@@ -97,7 +97,7 @@ A standalone session run requires a positive `limits.budget`. Each subagent call
 reserves the callee's own `limits.budget`, read from the version the call runs;
 a callee without one cannot be called. Zero grants no work. `BudgetStore` atomically reserves parent capacity across concurrent calls,
 persists integer cost, token and request caps, and settles immutable receipts.
-Each native turn receives the remaining reservation through saige's budget.
+Each native turn receives the remaining reservation through humagen's budget.
 Unpriced models require token or request caps without a money ceiling. Unknown
 spend retains the reservation. An abandoned attempt is charged conservatively;
 a failed budgeted turn ends rather than retrying beyond its reserved allowance.
@@ -126,7 +126,7 @@ Race tests cover identity creation, labelled and fresh history, tenant isolation
 explicit grants and revocation, concurrent admission and budget reservations,
 immutable settlement receipts, runtime restart with late descendant settlement,
 usage redelivery, native request caps, and both terminal and message waits with
-only one worker. Postgres tests require `SAIGE_TEST_POSTGRES_DSN`.
+only one worker. Postgres tests require `HUMAGEN_TEST_POSTGRES_DSN`.
 
 Legacy
 host-admitted children use `AcceptOwnChild`: parentage must name a retained run

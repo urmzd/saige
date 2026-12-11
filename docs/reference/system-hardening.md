@@ -1,6 +1,6 @@
 # System hardening
 
-This release hardens saige across the agent loop, providers, safety controls, storage, retrieval, evaluation, and the CLI. The goal is that a run never silently drops data, never runs a tool on partial or invalid input, never hangs on an unanswered decision, and never lets a model widen its own permissions.
+This release hardens humagen across the agent loop, providers, safety controls, storage, retrieval, evaluation, and the CLI. The goal is that a run never silently drops data, never runs a tool on partial or invalid input, never hangs on an unanswered decision, and never lets a model widen its own permissions.
 
 ## Summary
 
@@ -11,7 +11,6 @@ This release hardens saige across the agent loop, providers, safety controls, st
 - **Safety**: placeholder-based privacy at the tool and provider boundary, capability gates, per-tool quotas, deferred tool disclosure, skills that only narrow permissions, host-scoped memory, and opt-in tool packs (`fs`, `exec`, `fetch`) that are read-only or approval-gated by default.
 - **Storage and wire format**: tenant-scoped stores, versioned writes, persisted tree state, and a versioned delta wire format.
 - **RAG and eval**: source sync with replace-by-URI, scoped retrieval, rank fusion, and an eval stack with gates, Wilson intervals, regression comparison, trajectory scorers, a results store, and manifest validation.
-- **CLI**: `saige serve` (HTTP and SSE with approve and cancel), JSON output, strict approval prompts, `saige update`, and an MCP server that enforces approval for mutating tools.
 
 Final local check: `gofmt -l .`, `go build ./...`, `go vet ./...` and `golangci-lint run ./...` were clean, `govulncheck ./...` found no vulnerabilities, and `go test -race -count=1 -p 2 ./...` passed (83 packages ok, 0 failed, 24 without tests).
 
@@ -89,9 +88,6 @@ Status values: **implemented** (done and covered by tests), **partial** (done wi
 | `exec` pack: sandbox, command and network policy, always approval-marked | implemented | `tools/exec/` | `exec_test.go`, `proc_unix_test.go` |
 | `fetch` pack: blocks private, loopback, and metadata addresses, including redirects | implemented | `tools/fetch/` | `fetch_test.go` |
 | MCP client: pooled sessions, safe retries, catalog drift, capability gate | implemented | `agent/mcp/` | `connection_test.go`, `e2e_test.go` |
-| `saige-mcp` approval for mutating tools (elicit, host, deny) | implemented | `cmd/saige-mcp/bridge.go` | `bridge_test.go` |
-| `saige-mcp` streamable HTTP: bearer tokens, per-token rate limit, TLS or loopback bind | implemented | `cmd/saige-mcp/http.go` | `http_test.go` |
-| `saige-mcp` agent tool: inner marked calls decided like direct calls | implemented | `cmd/saige-mcp/agenttool.go` | `agenttool_test.go` |
 | Research tools path safety | implemented | `tools/research/safepath.go` | `tools_test.go`, `longline_test.go` |
 
 ### Storage and wire format
@@ -130,24 +126,12 @@ Status values: **implemented** (done and covered by tests), **partial** (done wi
 | Trajectory scorers from a real agent run | implemented | `agent/eval/trajectory.go`, `agent/eval/collect.go` | `trajectory_test.go`, `collect_test.go` |
 | Judge with structured output | implemented | `eval/judge.go`, `agent/eval/generator.go` | `judge_test.go`, `judge_structured_test.go` |
 | Text quality scorers (token F1, ROUGE-L) | partial | `eval/textquality.go` | `textquality_test.go` |
-| Manifest validation with JSON pointers | implemented | `eval/harness/manifest.go`, `cmd/saige/eval_validate.go` | `manifest_test.go`, `eval_run_test.go` |
 
 ### Observability
 
 | Item | Status | Key files | Tests |
 | --- | --- | --- | --- |
 | Run spans (`invoke_agent`), cache usage and outcome metrics, redaction | implemented | `agent/otel/` | `option_test.go`, `provider_test.go`, `tool_test.go`, `metrics_test.go` |
-
-### CLI and servers
-
-| Item | Status | Key files | Tests |
-| --- | --- | --- | --- |
-| `saige serve`: sessions, resumable SSE, approve, cancel, host check | implemented | `cmd/saige/serve.go`, `serve_server.go` | `serve_test.go` |
-| JSON output for `ask` and `chat` | implemented | `agent/tui/output_json.go`, `cmd/saige/ask.go` | `ask_test.go` |
-| Strict approval prompt (only y/yes or n/no, end of input denies) | implemented | `agent/tui/approval.go`, `agent/tui/runner.go` | `approval_test.go`, `runner_test.go` |
-| `saige rag` against pgvector | partial | `cmd/saige/rag.go` | `rag_pg_test.go` |
-| `saige update` with checksum verification, `install.sh` | implemented | `cmd/saige/update.go`, `install.sh` | `update_test.go` |
-| `saige models` catalog view | implemented | `cmd/saige/models.go` | `provider_test.go` |
 
 ## Breaking changes and migration
 
@@ -161,7 +145,6 @@ Behavior changes are also listed in [upgrade notes](../guides/upgrading.md).
 | A second `Invoke` or `Continue` on a busy branch fails with `ErrRunActive`. | Use `Agent.Submit` or `EventStream.Submit` to queue or steer into the active run. |
 | Required and named tool choices apply to one turn, then revert to auto. | Set the choice again if a later turn must be forced. |
 | Malformed tool arguments return an "invalid tool arguments" result instead of reaching the tool. A truncated tool call fails the turn with `ErrResponseTruncated`. | Treat these as turn failures, not empty answers. |
-| A repeated decision for an answered marker returns `ErrMarkerResolved`; `saige serve` answers 409. | Prefer `ResolveMarkerErr` over `ResolveMarker` and treat 409 as already decided. |
 | `agent.Config.Store` without a `Tree` builds a store-backed tree, and failed store writes fail the run. | Build caller-supplied trees with `tree.WithStore(store)`. |
 | Compacted branch IDs no longer nest (`compact-main-<id>`). | Update code that parses branch names. |
 | `WithTracing` opens an `invoke_agent` span per run. | Remove a manual `StartAgent` around `Invoke` to avoid duplicate spans. |
@@ -170,7 +153,6 @@ Behavior changes are also listed in [upgrade notes](../guides/upgrading.md).
 | The DBOS backend is removed. | Use the local engine or the workflow adapter. |
 | `eval.ToolCallRecord` gains `ID`, `ArgumentsError`, and `Exec`; `tool_success_rate` counts argument errors and unfinished calls as failures. | Re-baseline stored results that relied on the old rate. |
 | Google embeddings send a retrieval task type from the embed purpose. | Re-index if query and document vectors must match an older index, or fix the type with `WithTaskType`. |
-| CLI: `saige ask --raw` is removed; `install.sh` runs under `bash`; `ask` denies approval-marked tools by default. | Use `--template minimal`, pipe the installer to `bash`, and pass `--approve=allow` when unattended writes are intended. |
 
 ## Live validation
 
@@ -224,20 +206,16 @@ Scenarios were run against live providers on top of the unit and race tests. Whe
 | `fs` path traversal | OpenAI and direct calls | pass | `..`, absolute paths, and symlinks rejected; nothing written outside the root |
 | `exec` approval and policy | OpenAI | pass | Deny ran nothing; network blocked by default; `sudo` denied by policy |
 | `fetch` metadata address blocking | direct calls | pass | Decimal, hex, IPv6-mapped, DNS, and redirect forms all blocked |
-| `saige-mcp` approval for `store_knowledge` | MCP stdio client | pass | Decline, missing elicitation, and `--approval=deny` all refused; accept ran once |
 | RAG ingest and hybrid search | Ollama nomic-embed-text | pass | Vector and BM25 hits returned |
 | Re-ingest at the same URI via `SyncSource` | Ollama | pass | Document UUID kept, old text gone |
-| `saige rag ingest` and `search` | Ollama + pgvector | pass (after re-run) | First run had no Postgres; with pgvector, 2 hits ranked correctly |
+| `humagen rag ingest` and `search` | Ollama + pgvector | pass (after re-run) | First run had no Postgres; with pgvector, 2 hits ranked correctly |
 | `eval.Run` gates and Wilson intervals | Ollama | pass | 3/3 interval [0.439, 1.000]; failing case flagged |
 | Regression comparison | Ollama | pass | 2 regressions found, also after reload from the file store |
 | Trajectory scorers | Ollama | pass | All trajectory scores 1.0 on a real run |
 | Judge with structured output | OpenAI | pass | Schema path used, scores 1.0 and 0.0 as expected |
-| `saige eval validate` | offline | pass | Field-specific errors with JSON pointers, exit code 2 |
-| `go build ./cmd/...`, `saige models` | offline | pass | Both binaries built; catalog, JSON, and unknown-model output correct |
-| `saige ask` and `chat` (text, stdin, JSON) | OpenAI | pass | JSONL envelopes on stdout, prompts on stderr |
+| `humagen eval validate` | offline | pass | Field-specific errors with JSON pointers, exit code 2 |
+| `humagen ask` and `chat` (text, stdin, JSON) | OpenAI | pass | JSONL envelopes on stdout, prompts on stderr |
 | Approval prompt input validation | OpenAI | pass | Empty and invalid input re-prompt; end of input denies |
-| `saige serve` SSE, approve/deny, cancel, delete | OpenAI | pass | Resume by `Last-Event-ID`, 409 on repeated decision, 415 and 403 checks |
-| `saige-mcp` start and tool listing | offline | pass | Read-only tools listed, invalid regex returned `isError=true` |
 | Parallel tool-call pairing | Anthropic claude-haiku-5-5 | pass | Each result paired with its own call ID |
 | Named and required tool choice | Anthropic claude-haiku-5-5 | pass | `{"type":"tool"}` and `{"type":"any"}` accepted with adaptive thinking on, forced for one turn, then absent |
 | Stop at tools | Anthropic claude-haiku-5-5 | pass | `StopToolCallID` set, 1 provider call |
@@ -253,20 +231,20 @@ Scenarios were run against live providers on top of the unit and race tests. Whe
 | `web_search` server tool deltas | Anthropic claude-haiku-5-5 | pass | server tool call and result parts streamed |
 | Preset failover on 529 | Anthropic to OpenAI | pass | Forced 529 failed over to OpenAI; route names named the vendor and model, not the decorators |
 | `ToolRedactor` | Anthropic claude-haiku-5-5 | pass | Request bodies held only placeholders |
-| `saige ask` and `--format json` | Anthropic claude-haiku-5-5 | pass | Text answer, and JSONL envelopes ending in `usage` and `done` |
+| `humagen ask` and `--format json` | Anthropic claude-haiku-5-5 | pass | Text answer, and JSONL envelopes ending in `usage` and `done` |
 | Empty system prompt | Anthropic claude-haiku-5-5 | pass (after fix) | Was 400 "text content blocks must be non-empty"; `system` is now omitted when no text is left |
 | Forced tool choice on an adaptive model | Anthropic claude-haiku-5-5 | pass (after fix) | Was rejected locally because thinking is on by default; only a manual thinking budget, or a model that declares `forced_tool_choice: false`, now rejects it |
 | Tool call on Chat Completions | OpenAI gpt-6-luna | pass | The adapter sent `reasoning_effort: "none"` with the tools; `parallel_tool_calls: false` accepted |
 | Tool call through the Responses API | OpenAI gpt-6.1-sol | pass | `provider.Build` served the model on `/v1/responses`; tool ran once; `parallel_tool_calls: false` accepted |
 | One-call smoke | OpenAI gpt-6-luna, gpt-6.1-sol | pass | Answered "ok" on Chat Completions and Responses |
-| `saige ask` default and `openai`, `openai-quality` presets | Anthropic claude-haiku-5-5, OpenAI | pass | The default preset ran claude-haiku-5-5; both OpenAI presets answered |
+| `humagen ask` default and `openai`, `openai-quality` presets | Anthropic claude-haiku-5-5, OpenAI | pass | The default preset ran claude-haiku-5-5; both OpenAI presets answered |
 | Text answer | Google gemini-3.1-flash-lite, gemini-3.8-flash | pass | Answered "ok", 1 request each |
 | Tool call | Google gemini-3.1-flash-lite, gemini-3.8-flash | pass (after fix) | Was 400 "Function call is missing a thought_signature" on the second turn. The adapter now returns the signature Gemini puts on the function call part; tool ran once, 2 requests |
 | `Structured[T]` auto | Google gemini-3.1-flash-lite, gemini-3.8-flash | pass | Native `responseSchema` path, 1 request, typed value decoded |
-| `saige ask --preset google` and `google-quality` | Google | pass | gemini-3.1-flash-lite and gemini-3.8-flash answered |
+| `humagen ask --preset google` and `google-quality` | Google | pass | gemini-3.1-flash-lite and gemini-3.8-flash answered |
 | Vertex AI text, tool call and `Structured[T]` | Google gemini-3.1-flash-lite on Vertex AI | pass | `GOOGLE_GENAI_USE_VERTEXAI=true` with the project and `global` location from the environment and no API key; Application Default Credentials attached; tool ran once; native schema path |
 | Vertex AI embeddings | Google gemini-embedding-001 on Vertex AI | pass | `WithEmbedVertex`, 3072 dimensions |
-| `saige --provider vertex ask` | Google gemini-3.1-flash-lite on Vertex AI | pass | Answered "ok" with no Gemini API key set |
+| `humagen --provider vertex ask` | Google gemini-3.1-flash-lite on Vertex AI | pass | Answered "ok" with no Gemini API key set |
 | Live Google 429 | Google | not exercised | No cheap way to trigger one; covered by the forced 429 scenario |
 
 ## Remaining gaps and known issues

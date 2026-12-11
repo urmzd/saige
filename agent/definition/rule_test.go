@@ -60,9 +60,9 @@ func TestRuleMatches(t *testing.T) {
 		{"deploy(dir:/srv/app/**)", "deploy", map[string]any{"dir": "/srv/app"}, true, true},
 		{"deploy(dir:/srv/app/**)", "deploy", map[string]any{"dir": "/srv/app/../etc"}, true, false},
 		{"deploy(dir:/srv/app/**)", "deploy", map[string]any{"dir": "/srv/application"}, true, false},
-		{"mcp_github_*(repo:urmzd/saige)", "mcp_github_create_issue", map[string]any{"repo": "urmzd/saige"}, true, true},
-		{"mcp_github_*(repo:urmzd/saige)", "mcp_github_create_issue", map[string]any{"repo": "other/repo"}, false, false},
-		{"mcp_github_*(repo:urmzd/saige)", "mcp_linear_create_issue", map[string]any{"repo": "urmzd/saige"}, true, false},
+		{"mcp_github_*(repo:urmzd/humagen-sdk)", "mcp_github_create_issue", map[string]any{"repo": "urmzd/humagen-sdk"}, true, true},
+		{"mcp_github_*(repo:urmzd/humagen-sdk)", "mcp_github_create_issue", map[string]any{"repo": "other/repo"}, false, false},
+		{"mcp_github_*(repo:urmzd/humagen-sdk)", "mcp_linear_create_issue", map[string]any{"repo": "urmzd/humagen-sdk"}, true, false},
 	}
 	for _, tc := range cases {
 		r, err := ParseRule(tc.rule)

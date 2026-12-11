@@ -30,17 +30,17 @@ const (
 	migratedEmbedDim = 768
 )
 
-// requireOllama skips the test unless SAIGE_TEST_OLLAMA_HOST is set, then
+// requireOllama skips the test unless HUMAGEN_TEST_OLLAMA_HOST is set, then
 // verifies the server is reachable and the configured models are pulled.
 // A configured-but-broken environment fails loudly instead of skipping.
 func requireOllama(t *testing.T) *ollama.Client {
 	t.Helper()
-	host := os.Getenv("SAIGE_TEST_OLLAMA_HOST")
+	host := os.Getenv("HUMAGEN_TEST_OLLAMA_HOST")
 	if host == "" {
-		t.Skip("SAIGE_TEST_OLLAMA_HOST not set; skipping Ollama integration test")
+		t.Skip("HUMAGEN_TEST_OLLAMA_HOST not set; skipping Ollama integration test")
 	}
-	model := envOr("SAIGE_TEST_OLLAMA_MODEL", defaultChatModel)
-	embedModel := envOr("SAIGE_TEST_OLLAMA_EMBED_MODEL", defaultEmbedModel)
+	model := envOr("HUMAGEN_TEST_OLLAMA_MODEL", defaultChatModel)
+	embedModel := envOr("HUMAGEN_TEST_OLLAMA_EMBED_MODEL", defaultEmbedModel)
 
 	tags := ollamaTags(t, host)
 	for _, m := range []string{model, embedModel} {
@@ -82,18 +82,18 @@ func ollamaTags(t *testing.T, host string) map[string]bool {
 	return tags
 }
 
-// pgDSN skips the test unless SAIGE_TEST_POSTGRES_DSN is set. Point it at any
+// pgDSN skips the test unless HUMAGEN_TEST_POSTGRES_DSN is set. Point it at any
 // pgvector-capable PostgreSQL: a local container or an AlloyDB instance.
 func pgDSN(t *testing.T) string {
 	t.Helper()
-	dsn := os.Getenv("SAIGE_TEST_POSTGRES_DSN")
+	dsn := os.Getenv("HUMAGEN_TEST_POSTGRES_DSN")
 	if dsn == "" {
-		t.Skip("SAIGE_TEST_POSTGRES_DSN not set; skipping PostgreSQL integration test")
+		t.Skip("HUMAGEN_TEST_POSTGRES_DSN not set; skipping PostgreSQL integration test")
 	}
 	return dsn
 }
 
-// requirePostgres connects to SAIGE_TEST_POSTGRES_DSN, bootstraps the
+// requirePostgres connects to HUMAGEN_TEST_POSTGRES_DSN, bootstraps the
 // pgvector extension, and runs migrations. Mirrors agent/pgstore/store_test.go.
 func requirePostgres(t *testing.T) *pgxpool.Pool {
 	t.Helper()

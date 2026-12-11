@@ -298,7 +298,7 @@ func containerName() (string, error) {
 	if _, err := rand.Read(b[:]); err != nil {
 		return "", fmt.Errorf("exec: %w", err)
 	}
-	return "saige-exec-" + hex.EncodeToString(b[:]), nil
+	return "humagen-exec-" + hex.EncodeToString(b[:]), nil
 }
 
 // realDir returns dir as an absolute path with symlinks resolved, after

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
@@ -19,7 +19,7 @@ type callAgent struct {
 	*agenttest.MockTool
 }
 
-func (callAgent) Approval(call saigetypes.ToolCallPart) (native.ApprovalRequest, bool) {
+func (callAgent) Approval(call sdktypes.ToolCallPart) (native.ApprovalRequest, bool) {
 	if call.Arguments["agent"] != "guarded" {
 		return native.ApprovalRequest{}, false
 	}
@@ -31,9 +31,9 @@ func (callAgent) Approval(call saigetypes.ToolCallPart) (native.ApprovalRequest,
 }
 
 func newCallAgent() callAgent {
-	return callAgent{&agenttest.MockTool{Def: saigetypes.ToolDef{Name: "call_agent", Parameters: saigetypes.ParameterSchema{
+	return callAgent{&agenttest.MockTool{Def: sdktypes.ToolDef{Name: "call_agent", Parameters: sdktypes.ParameterSchema{
 		Type: "object", Required: []string{"agent"},
-		Properties: map[string]saigetypes.PropertyDef{"agent": {Type: "string"}, "task": {Type: "string"}},
+		Properties: map[string]sdktypes.PropertyDef{"agent": {Type: "string"}, "task": {Type: "string"}},
 	}}, Result: "the callee answered"}}
 }
 
@@ -43,7 +43,7 @@ type approvingFixture struct {
 	runner *native.Runner
 }
 
-func newApprovingFixture(t *testing.T, approvals []string, script ...[]saigetypes.Delta) *approvingFixture {
+func newApprovingFixture(t *testing.T, approvals []string, script ...[]sdktypes.Delta) *approvingFixture {
 	t.Helper()
 	f := &approvingFixture{model: &agenttest.ScriptedProvider{Responses: script}, tool: newCallAgent()}
 	rev := offlineRevision(1, "You delegate.")
@@ -51,7 +51,7 @@ func newApprovingFixture(t *testing.T, approvals []string, script ...[]saigetype
 	rev.Spec.Approvals = approvals
 	r, err := native.New(rev,
 		native.WithTools(native.StaticTools(f.tool)),
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return f.model, nil }))
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return f.model, nil }))
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -68,8 +68,8 @@ func (f *approvingFixture) run(t *testing.T, turn native.Turn) native.Result {
 	return res
 }
 
-func callTo(agent string) []saigetypes.Delta {
-	return toolCalls(saigetypes.ToolCallPart{ID: "c1", Name: "call_agent", Arguments: map[string]any{"agent": agent, "task": "t"}})
+func callTo(agent string) []sdktypes.Delta {
+	return toolCalls(sdktypes.ToolCallPart{ID: "c1", Name: "call_agent", Arguments: map[string]any{"agent": agent, "task": "t"}})
 }
 
 // A call the tool does not ask about runs at once, with no question.
@@ -188,7 +188,7 @@ type expiringCall struct {
 	wait time.Duration
 }
 
-func (e expiringCall) Approval(saigetypes.ToolCallPart) (native.ApprovalRequest, bool) {
+func (e expiringCall) Approval(sdktypes.ToolCallPart) (native.ApprovalRequest, bool) {
 	return native.ApprovalRequest{Approvers: []string{"role:admin"}, ExpiresIn: e.wait}, true
 }
 
@@ -202,12 +202,12 @@ func TestAnApprovalWaitsAsLongAsTheToolSays(t *testing.T) {
 		{30 * 24 * time.Hour, native.MaxApprovalWait},
 	} {
 		tool := expiringCall{newCallAgent().MockTool, tc.wait}
-		model := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{callTo("any")}}
+		model := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{callTo("any")}}
 		rev := offlineRevision(1, "You delegate.")
 		rev.Spec.Tools = []string{"call_agent"}
 		r, err := native.New(rev,
 			native.WithTools(native.StaticTools(tool)),
-			native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return model, nil }))
+			native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return model, nil }))
 		if err != nil {
 			t.Fatal(err)
 		}

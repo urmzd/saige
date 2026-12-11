@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/journal"
@@ -29,22 +29,22 @@ type parkFixture struct {
 	runner *native.Runner
 }
 
-func newParkFixture(t *testing.T, approvals []string, script ...[]saigetypes.Delta) *parkFixture {
+func newParkFixture(t *testing.T, approvals []string, script ...[]sdktypes.Delta) *parkFixture {
 	t.Helper()
 	f := &parkFixture{
 		model: &agenttest.ScriptedProvider{Responses: script},
-		deploy: &agenttest.MockTool{Def: saigetypes.ToolDef{Name: "deploy", Parameters: saigetypes.ParameterSchema{
+		deploy: &agenttest.MockTool{Def: sdktypes.ToolDef{Name: "deploy", Parameters: sdktypes.ParameterSchema{
 			Type: "object", Required: []string{"env"},
-			Properties: map[string]saigetypes.PropertyDef{"env": {Type: "string"}},
+			Properties: map[string]sdktypes.PropertyDef{"env": {Type: "string"}},
 		}}, Result: "deployed"},
-		lookup: &agenttest.MockTool{Def: saigetypes.ToolDef{Name: "lookup"}, Result: "found"},
+		lookup: &agenttest.MockTool{Def: sdktypes.ToolDef{Name: "lookup"}, Result: "found"},
 	}
 	rev := offlineRevision(1, "You deploy things.")
 	rev.Spec.Tools = []string{"deploy", "lookup", native.AskPersonToolName}
 	rev.Spec.Approvals = approvals
 	r, err := native.New(rev,
 		native.WithTools(native.StaticTools(f.deploy, f.lookup)),
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return f.model, nil }))
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return f.model, nil }))
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -65,24 +65,24 @@ func (f *parkFixture) run(t *testing.T, turn native.Turn) ([]event.Body, native.
 	return got, res
 }
 
-func toolCalls(parts ...saigetypes.ToolCallPart) []saigetypes.Delta {
-	var out []saigetypes.Delta
+func toolCalls(parts ...sdktypes.ToolCallPart) []sdktypes.Delta {
+	var out []sdktypes.Delta
 	for i, p := range parts {
 		out = append(out,
-			saigetypes.PartStart{Index: i, Kind: saigetypes.KindToolCall, ID: p.ID, Name: p.Name},
-			saigetypes.PartEnd{Index: i, Part: p})
+			sdktypes.PartStart{Index: i, Kind: sdktypes.KindToolCall, ID: p.ID, Name: p.Name},
+			sdktypes.PartEnd{Index: i, Part: p})
 	}
 	return out
 }
 
-func textThen(text string, rest []saigetypes.Delta) []saigetypes.Delta {
-	out := saigetypes.PartDeltas(0, saigetypes.Text(text))
+func textThen(text string, rest []sdktypes.Delta) []sdktypes.Delta {
+	out := sdktypes.PartDeltas(0, sdktypes.Text(text))
 	for _, d := range rest {
 		switch v := d.(type) {
-		case saigetypes.PartStart:
+		case sdktypes.PartStart:
 			v.Index++
 			d = v
-		case saigetypes.PartEnd:
+		case sdktypes.PartEnd:
 			v.Index++
 			d = v
 		}
@@ -103,20 +103,20 @@ func (personTool) ActsForPerson() bool { return true }
 func TestAnApprovalSaysWhetherTheCallActsAsThePerson(t *testing.T) {
 	t.Parallel()
 	for _, person := range []bool{true, false} {
-		deploy := &agenttest.MockTool{Def: saigetypes.ToolDef{Name: "deploy", Parameters: saigetypes.ParameterSchema{
-			Type: "object", Properties: map[string]saigetypes.PropertyDef{"env": {Type: "string"}},
+		deploy := &agenttest.MockTool{Def: sdktypes.ToolDef{Name: "deploy", Parameters: sdktypes.ParameterSchema{
+			Type: "object", Properties: map[string]sdktypes.PropertyDef{"env": {Type: "string"}},
 		}}, Result: "deployed"}
-		var tool saigetypes.Tool = deploy
+		var tool sdktypes.Tool = deploy
 		if person {
 			tool = personTool{deploy}
 		}
-		model := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
-			toolCalls(saigetypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}}),
+		model := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
+			toolCalls(sdktypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}}),
 		}}
 		rev := offlineRevision(1, "You deploy things.")
 		rev.Spec.Tools, rev.Spec.Approvals = []string{"deploy"}, []string{"deploy"}
 		r, err := native.New(rev, native.WithTools(native.StaticTools(tool)),
-			native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return model, nil }))
+			native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return model, nil }))
 		if err != nil {
 			t.Fatalf("New: %v", err)
 		}
@@ -140,8 +140,8 @@ func TestAnApprovalParksTheTurnBeforeItsBatchRuns(t *testing.T) {
 	t.Parallel()
 	f := newParkFixture(t, []string{"deploy"},
 		textThen("Deploying now.", toolCalls(
-			saigetypes.ToolCallPart{ID: "c1", Name: "lookup", Arguments: map[string]any{}},
-			saigetypes.ToolCallPart{ID: "c2", Name: "deploy", Arguments: map[string]any{"env": "prod"}},
+			sdktypes.ToolCallPart{ID: "c1", Name: "lookup", Arguments: map[string]any{}},
+			sdktypes.ToolCallPart{ID: "c2", Name: "deploy", Arguments: map[string]any{"env": "prod"}},
 		)))
 
 	got, res := f.run(t, native.Turn{Text: "ship it", Park: true, Accounting: "r/a1"})
@@ -176,8 +176,8 @@ func TestAnApprovalParksTheTurnBeforeItsBatchRuns(t *testing.T) {
 func TestAnApprovedContinuationRunsTheBatchAndKeepsThePromptStable(t *testing.T) {
 	t.Parallel()
 	batch := textThen("Deploying now.", toolCalls(
-		saigetypes.ToolCallPart{ID: "c1", Name: "lookup", Arguments: map[string]any{}},
-		saigetypes.ToolCallPart{ID: "c2", Name: "deploy", Arguments: map[string]any{"env": "prod"}},
+		sdktypes.ToolCallPart{ID: "c1", Name: "lookup", Arguments: map[string]any{}},
+		sdktypes.ToolCallPart{ID: "c2", Name: "deploy", Arguments: map[string]any{"env": "prod"}},
 	))
 	done := agenttest.TextResponse("Deployed to prod.")
 
@@ -233,7 +233,7 @@ func TestAnApprovedContinuationRunsTheBatchAndKeepsThePromptStable(t *testing.T)
 func TestADeniedApprovalIsNotRunAndTheModelSeesTheReason(t *testing.T) {
 	t.Parallel()
 	f := newParkFixture(t, []string{"deploy"},
-		toolCalls(saigetypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}}),
+		toolCalls(sdktypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}}),
 		agenttest.TextResponse("Not deployed."))
 	_, parked := f.run(t, native.Turn{Text: "ship it", Park: true, Accounting: "r/a1"})
 	resume := *parked.Parked
@@ -255,7 +255,7 @@ func TestADeniedApprovalIsNotRunAndTheModelSeesTheReason(t *testing.T) {
 func TestAnApprovalWithEditedArgumentsRunsTheEditedCall(t *testing.T) {
 	t.Parallel()
 	f := newParkFixture(t, []string{"deploy"},
-		toolCalls(saigetypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}}),
+		toolCalls(sdktypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}}),
 		agenttest.TextResponse("Deployed."))
 	_, parked := f.run(t, native.Turn{Text: "ship it", Park: true, Accounting: "r/a1"})
 	resume := *parked.Parked
@@ -284,7 +284,7 @@ func TestAskPersonParksAsAChoiceOrAReplyAndReturnsTheAnswer(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			f := newParkFixture(t, nil,
-				toolCalls(saigetypes.ToolCallPart{ID: "q1", Name: native.AskPersonToolName, Arguments: tc.args}),
+				toolCalls(sdktypes.ToolCallPart{ID: "q1", Name: native.AskPersonToolName, Arguments: tc.args}),
 				agenttest.TextResponse("Thanks."))
 			_, parked := f.run(t, native.Turn{Text: "release", Park: true, Accounting: "r/a1"})
 			if parked.Parked == nil {
@@ -317,8 +317,8 @@ func TestABatchWithTwoQuestionsParksOnceForBoth(t *testing.T) {
 	t.Parallel()
 	f := newParkFixture(t, []string{"deploy"},
 		toolCalls(
-			saigetypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}},
-			saigetypes.ToolCallPart{ID: "q1", Name: native.AskPersonToolName, Arguments: map[string]any{"question": "Why?"}},
+			sdktypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}},
+			sdktypes.ToolCallPart{ID: "q1", Name: native.AskPersonToolName, Arguments: map[string]any{"question": "Why?"}},
 		),
 		agenttest.TextResponse("Done."))
 	_, first := f.run(t, native.Turn{Text: "go", Park: true, Accounting: "r/a1"})
@@ -358,7 +358,7 @@ func TestABatchWithTwoQuestionsParksOnceForBoth(t *testing.T) {
 // runs the call with the answer it was given.
 type awaitingTool struct{ *agenttest.MockTool }
 
-func (awaitingTool) AwaitQuestion(call saigetypes.ToolCallPart) (event.Question, bool) {
+func (awaitingTool) AwaitQuestion(call sdktypes.ToolCallPart) (event.Question, bool) {
 	text, _ := call.Arguments["text"].(string)
 	args, _ := json.Marshal(call.Arguments)
 	return event.Question{Prompt: text, Tool: &event.QuestionTool{Name: call.Name, CallID: call.ID, Arguments: args}}, true
@@ -375,11 +375,11 @@ func (a awaitingTool) Execute(ctx context.Context, args map[string]any) (string,
 
 // toolResults are the results a conversation carries, in order, as
 // "call=text".
-func toolResults(msgs []saigetypes.Message) []string {
+func toolResults(msgs []sdktypes.Message) []string {
 	var out []string
 	for _, m := range msgs {
-		for _, p := range saigetypes.PartsOf(m) {
-			if tr, ok := p.(saigetypes.ToolResultPart); ok {
+		for _, p := range sdktypes.PartsOf(m) {
+			if tr, ok := p.(sdktypes.ToolResultPart); ok {
 				out = append(out, tr.CallID+"="+tr.Text())
 			}
 		}
@@ -393,21 +393,21 @@ func toolResults(msgs []saigetypes.Message) []string {
 // answer, the other call once, and every result in call order.
 func TestABatchOfAwaitingCallsParksOnceOnEveryWait(t *testing.T) {
 	t.Parallel()
-	delegate := awaitingTool{&agenttest.MockTool{Def: saigetypes.ToolDef{Name: "delegate"}}}
-	lookup := &agenttest.MockTool{Def: saigetypes.ToolDef{Name: "lookup"}, Result: "found"}
-	model := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+	delegate := awaitingTool{&agenttest.MockTool{Def: sdktypes.ToolDef{Name: "delegate"}}}
+	lookup := &agenttest.MockTool{Def: sdktypes.ToolDef{Name: "lookup"}, Result: "found"}
+	model := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 		toolCalls(
-			saigetypes.ToolCallPart{ID: "d1", Name: "delegate", Arguments: map[string]any{"text": "one"}},
-			saigetypes.ToolCallPart{ID: "l1", Name: "lookup", Arguments: map[string]any{}},
-			saigetypes.ToolCallPart{ID: "d2", Name: "delegate", Arguments: map[string]any{"text": "two"}},
-			saigetypes.ToolCallPart{ID: "d3", Name: "delegate", Arguments: map[string]any{"text": "three"}},
+			sdktypes.ToolCallPart{ID: "d1", Name: "delegate", Arguments: map[string]any{"text": "one"}},
+			sdktypes.ToolCallPart{ID: "l1", Name: "lookup", Arguments: map[string]any{}},
+			sdktypes.ToolCallPart{ID: "d2", Name: "delegate", Arguments: map[string]any{"text": "two"}},
+			sdktypes.ToolCallPart{ID: "d3", Name: "delegate", Arguments: map[string]any{"text": "three"}},
 		),
 		agenttest.TextResponse("All in."),
 	}}
 	rev := offlineRevision(1, "You delegate.")
 	rev.Spec.Tools = []string{"delegate", "lookup"}
 	r, err := native.New(rev, native.WithTools(native.StaticTools(delegate, lookup)),
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return model, nil }))
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return model, nil }))
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -475,8 +475,8 @@ func TestASingleWaitParksWithoutABatch(t *testing.T) {
 	t.Parallel()
 	f := newParkFixture(t, []string{"deploy"},
 		toolCalls(
-			saigetypes.ToolCallPart{ID: "c1", Name: "lookup", Arguments: map[string]any{}},
-			saigetypes.ToolCallPart{ID: "c2", Name: "deploy", Arguments: map[string]any{"env": "prod"}},
+			sdktypes.ToolCallPart{ID: "c1", Name: "lookup", Arguments: map[string]any{}},
+			sdktypes.ToolCallPart{ID: "c2", Name: "deploy", Arguments: map[string]any{"env": "prod"}},
 		))
 	_, res := f.run(t, native.Turn{Text: "go", Park: true, Accounting: "r/a1"})
 	if res.Parked == nil || res.Parked.CallID != "c2" || res.Parked.Batch != nil || len(res.Parked.Waits()) != 1 {
@@ -501,8 +501,8 @@ func TestATurnThatCannotParkRefusesInsteadOfWaiting(t *testing.T) {
 	t.Parallel()
 	f := newParkFixture(t, []string{"deploy"},
 		toolCalls(
-			saigetypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}},
-			saigetypes.ToolCallPart{ID: "q1", Name: native.AskPersonToolName, Arguments: map[string]any{"question": "Sure?"}},
+			sdktypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}},
+			sdktypes.ToolCallPart{ID: "q1", Name: native.AskPersonToolName, Arguments: map[string]any{"question": "Sure?"}},
 		),
 		agenttest.TextResponse("Could not."))
 	_, res := f.run(t, native.Turn{Text: "go"})
@@ -519,8 +519,8 @@ func TestATurnThatCannotParkRefusesInsteadOfWaiting(t *testing.T) {
 func TestAParkedTurnSurvivesItsRecord(t *testing.T) {
 	t.Parallel()
 	f := newParkFixture(t, []string{"deploy"},
-		textThen("First I look.", toolCalls(saigetypes.ToolCallPart{ID: "c0", Name: "lookup", Arguments: map[string]any{}})),
-		toolCalls(saigetypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}}),
+		textThen("First I look.", toolCalls(sdktypes.ToolCallPart{ID: "c0", Name: "lookup", Arguments: map[string]any{}})),
+		toolCalls(sdktypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}}),
 		agenttest.TextResponse("Deployed."))
 	_, parked := f.run(t, native.Turn{Text: "go", Park: true, Accounting: "r/a1"})
 	raw, err := json.Marshal(parked.Parked)
@@ -561,7 +561,7 @@ func countKind(chunks []event.Body, k string) int {
 func TestAContinuationsToolEventsCarryTheParkedCallsArguments(t *testing.T) {
 	t.Parallel()
 	f := newParkFixture(t, []string{"deploy"},
-		toolCalls(saigetypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}}),
+		toolCalls(sdktypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}}),
 		agenttest.TextResponse("Deployed."))
 	_, parked := f.run(t, native.Turn{Text: "ship it", Park: true, Accounting: "r/a1"})
 	resume := *parked.Parked
@@ -578,7 +578,7 @@ func TestAContinuationsToolEventsCarryTheParkedCallsArguments(t *testing.T) {
 	}
 
 	var executing, done string
-	var typedStart, typedEnd *saigetypes.ToolExecArguments
+	var typedStart, typedEnd *sdktypes.ToolExecArguments
 	for _, c := range got {
 		switch c.Type() {
 		case event.TypeToolCall:
@@ -604,15 +604,15 @@ func TestAContinuationsToolEventsCarryTheParkedCallsArguments(t *testing.T) {
 				t.Fatal(err)
 			}
 			switch d := d.(type) {
-			case saigetypes.PartEnd:
-				if call, ok := d.Part.(saigetypes.ToolCallPart); ok && call.ID == "c1" {
+			case sdktypes.PartEnd:
+				if call, ok := d.Part.(sdktypes.ToolCallPart); ok && call.ID == "c1" {
 					t.Error("the model's parked call was streamed again")
 				}
-			case saigetypes.ToolExecStartDelta:
+			case sdktypes.ToolExecStartDelta:
 				if d.ToolCallID == "c1" {
 					typedStart = d.Arguments
 				}
-			case saigetypes.ToolExecEndDelta:
+			case sdktypes.ToolExecEndDelta:
 				if d.ToolCallID == "c1" {
 					typedEnd = d.Arguments
 				}
@@ -651,17 +651,17 @@ func TestADeniedApprovalOfAnAwaitingCallAwaitsNothing(t *testing.T) {
 		for _, batch := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s batch=%v", answer.name, batch), func(t *testing.T) {
 				t.Parallel()
-				delegate := awaitingTool{&agenttest.MockTool{Def: saigetypes.ToolDef{Name: "delegate"}}}
-				relay := awaitingTool{&agenttest.MockTool{Def: saigetypes.ToolDef{Name: "relay"}}}
-				calls := []saigetypes.ToolCallPart{{ID: "d1", Name: "delegate", Arguments: map[string]any{"text": "one"}}}
+				delegate := awaitingTool{&agenttest.MockTool{Def: sdktypes.ToolDef{Name: "delegate"}}}
+				relay := awaitingTool{&agenttest.MockTool{Def: sdktypes.ToolDef{Name: "relay"}}}
+				calls := []sdktypes.ToolCallPart{{ID: "d1", Name: "delegate", Arguments: map[string]any{"text": "one"}}}
 				if batch {
-					calls = append(calls, saigetypes.ToolCallPart{ID: "r1", Name: "relay", Arguments: map[string]any{"text": "two"}})
+					calls = append(calls, sdktypes.ToolCallPart{ID: "r1", Name: "relay", Arguments: map[string]any{"text": "two"}})
 				}
-				model := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{toolCalls(calls...), agenttest.TextResponse("Done.")}}
+				model := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{toolCalls(calls...), agenttest.TextResponse("Done.")}}
 				rev := offlineRevision(1, "You delegate.")
 				rev.Spec.Tools, rev.Spec.Approvals = []string{"delegate", "relay"}, []string{"delegate"}
 				r, err := native.New(rev, native.WithTools(native.StaticTools(delegate, relay)),
-					native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return model, nil }))
+					native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return model, nil }))
 				if err != nil {
 					t.Fatalf("New: %v", err)
 				}
@@ -724,19 +724,19 @@ func TestAnApprovedEditIsWhatTheAwaitedCallStartsWith(t *testing.T) {
 	for _, batch := range []bool{false, true} {
 		t.Run(fmt.Sprintf("batch=%v", batch), func(t *testing.T) {
 			t.Parallel()
-			delegate := awaitingTool{&agenttest.MockTool{Def: saigetypes.ToolDef{Name: "delegate", Parameters: saigetypes.ParameterSchema{
-				Type: "object", Properties: map[string]saigetypes.PropertyDef{"text": {Type: "string"}},
+			delegate := awaitingTool{&agenttest.MockTool{Def: sdktypes.ToolDef{Name: "delegate", Parameters: sdktypes.ParameterSchema{
+				Type: "object", Properties: map[string]sdktypes.PropertyDef{"text": {Type: "string"}},
 			}}}}
-			relay := awaitingTool{&agenttest.MockTool{Def: saigetypes.ToolDef{Name: "relay"}}}
-			calls := []saigetypes.ToolCallPart{{ID: "d1", Name: "delegate", Arguments: map[string]any{"text": "as asked"}}}
+			relay := awaitingTool{&agenttest.MockTool{Def: sdktypes.ToolDef{Name: "relay"}}}
+			calls := []sdktypes.ToolCallPart{{ID: "d1", Name: "delegate", Arguments: map[string]any{"text": "as asked"}}}
 			if batch {
-				calls = append(calls, saigetypes.ToolCallPart{ID: "r1", Name: "relay", Arguments: map[string]any{"text": "two"}})
+				calls = append(calls, sdktypes.ToolCallPart{ID: "r1", Name: "relay", Arguments: map[string]any{"text": "two"}})
 			}
-			model := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{toolCalls(calls...), agenttest.TextResponse("Done.")}}
+			model := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{toolCalls(calls...), agenttest.TextResponse("Done.")}}
 			rev := offlineRevision(1, "You delegate.")
 			rev.Spec.Tools, rev.Spec.Approvals = []string{"delegate", "relay"}, []string{"delegate"}
 			r, err := native.New(rev, native.WithTools(native.StaticTools(delegate, relay)),
-				native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return model, nil }))
+				native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return model, nil }))
 			if err != nil {
 				t.Fatalf("New: %v", err)
 			}

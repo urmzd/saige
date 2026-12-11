@@ -245,9 +245,9 @@ func TestTimedOutSurfaceKeepsDirtyDocumentForFreshReplica(t *testing.T) {
 
 func postgresSinkStore(t *testing.T) deliverystate.Store {
 	t.Helper()
-	url := os.Getenv("SAIGE_TEST_POSTGRES_DSN")
+	url := os.Getenv("HUMAGEN_TEST_POSTGRES_DSN")
 	if url == "" {
-		t.Skip("set SAIGE_TEST_POSTGRES_DSN")
+		t.Skip("set HUMAGEN_TEST_POSTGRES_DSN")
 	}
 	ctx := context.Background()
 	schema := fmt.Sprintf("sink_timeout_%d", time.Now().UnixNano())

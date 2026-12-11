@@ -158,7 +158,7 @@ Every child run ends in a `SubAgentResult` (`agent/subagent_result.go`):
 | `StopToolCallID` | Set when a `StopAtTools` tool ended the child |
 | `Iterations`, `MaxIter` | Model turns used, the forced final call included, and the child's cap |
 | `Forced`, `ForcedReason` | Set when the answer was forced at a step limit, and which limit |
-| `OutputRef` | The `saige-artifact://` URI of `Output` when it went to the parent by reference |
+| `OutputRef` | The `humagen-artifact://` URI of `Output` when it went to the parent by reference |
 | `Scratch` | A read-only view of the child's private scratch. Not serialized |
 
 `ParentText()` returns exactly what the parent's model received: `Output`, or a reference with a preview, behind a note when the answer was forced.
@@ -270,13 +270,13 @@ For tracing spans across parents and children, see [observability](observability
 
 | Mechanism | Default | Behavior |
 | --- | --- | --- |
-| `workspace.Spill` around a tool | `DefaultSpillMaxBytes` 16 KiB, `DefaultSpillPreviewBytes` 2 KiB | A larger result is stored in the workspace and replaced by a preview cut at a word boundary, with a `saige-artifact://<digest>` URI and a hint to page with `scratch_read` |
-| Subagent output | `SubAgentReferences.ResultTokens`, 2000 estimated tokens | A larger result reaches the parent's model as a `saige-artifact://` URI and a preview. `Output` keeps all of it. See [references](#references-instead-of-copies) |
+| `workspace.Spill` around a tool | `DefaultSpillMaxBytes` 16 KiB, `DefaultSpillPreviewBytes` 2 KiB | A larger result is stored in the workspace and replaced by a preview cut at a word boundary, with a `humagen-artifact://<digest>` URI and a hint to page with `scratch_read` |
+| Subagent output | `SubAgentReferences.ResultTokens`, 2000 estimated tokens | A larger result reaches the parent's model as a `humagen-artifact://` URI and a preview. `Output` keeps all of it. See [references](#references-instead-of-copies) |
 | Subagent task and forked text | `SubAgentReferences.InputTokens`, 2000 estimated tokens | A larger task or text block goes to the child's scratch, and the child gets a URI and a preview |
 | `search_subagent` | 5 hits, at most 20; excerpts of 300 characters | Longer text ends in `...` |
 | `read_subagent` | 5 messages, at most 20; 4000 characters per message | Longer text ends in `...` |
 
-Do not wrap handoff, clarification, or sub-agent tools with `Spill`; the loop recognizes them by type. A spilled tool inside a child spills into the child's private scratch, even when it was built for the parent's workspace, and the parent reads the spill through `SubAgentResult.Scratch`. A child can still read artifacts the parent stored, so pass a `saige-artifact://` URI in the task instead of the content.
+Do not wrap handoff, clarification, or sub-agent tools with `Spill`; the loop recognizes them by type. A spilled tool inside a child spills into the child's private scratch, even when it was built for the parent's workspace, and the parent reads the spill through `SubAgentResult.Scratch`. A child can still read artifacts the parent stored, so pass a `humagen-artifact://` URI in the task instead of the content.
 
 Compaction (`agent/overflow.go`, `agent/types/compactor.go`, `agent/types/compact_strategy.go`; full guide: [context management](context-management.md)):
 
@@ -414,7 +414,7 @@ Sizes are estimated at four bytes per token (`workspace.EstimateTokens`), so a r
 
 ### Inputs
 
-A large task is stored in the child's scratch as `inputs/task`. The child receives the artifact's `saige-artifact://` URI and a preview, never the full text. It also gets `read_artifact` and `search_artifact` to pull the parts it needs. A child also gets these tools when its task names an artifact URI, for example one a host created with `workspace.NewReference`. Large text blocks and text-only tool results in forked or filtered history are replaced the same way. Tool call IDs are kept, so tool pairing is unchanged. With scratch off, inputs stay inline.
+A large task is stored in the child's scratch as `inputs/task`. The child receives the artifact's `humagen-artifact://` URI and a preview, never the full text. It also gets `read_artifact` and `search_artifact` to pull the parts it needs. A child also gets these tools when its task names an artifact URI, for example one a host created with `workspace.NewReference`. Large text blocks and text-only tool results in forked or filtered history are replaced the same way. Tool call IDs are kept, so tool pairing is unchanged. With scratch off, inputs stay inline.
 
 ### Results
 

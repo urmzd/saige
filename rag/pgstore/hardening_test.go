@@ -27,7 +27,7 @@ import (
 // it after testPool, which skips the test when no database is configured.
 func indexOnlyPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	cfg, err := pgxpool.ParseConfig(os.Getenv("SAIGE_TEST_POSTGRES_DSN"))
+	cfg, err := pgxpool.ParseConfig(os.Getenv("HUMAGEN_TEST_POSTGRES_DSN"))
 	if err != nil {
 		t.Fatalf("parse dsn: %v", err)
 	}

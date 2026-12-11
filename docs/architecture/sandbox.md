@@ -32,7 +32,7 @@ node/inproc -> node, tool, ...    (in-process execution substrate)
 controlplane -> everything above  (composition root: pools, Deploy/Scale/Submit/Status)
 ```
 
-Arrows point at dependencies. Nothing but `controlplane` depends on `controlplane`, and the leaves depend on nothing but the standard library; no sandbox package imports anything outside it. `sandbox/wirecodes` gives the sentinels their saige wire codes, so the packages themselves stay free of saige's types.
+Arrows point at dependencies. Nothing but `controlplane` depends on `controlplane`, and the leaves depend on nothing but the standard library; no sandbox package imports anything outside it. `sandbox/wirecodes` gives the sentinels their humagen wire codes, so the packages themselves stay free of humagen's types.
 
 ## Execution: Bounded In-Process Pools
 
@@ -53,7 +53,7 @@ tools     --Spawn---------->   (oldest first)    --> node 2 (busy)
 - **Contexts**: tasks run under the control plane's own context, never the submitter's. Ending the context given to `Submit` stops the wait, not the task. `Close` refuses new work, fails waiting tasks with `ErrClosed`, cancels running ones, waits for them, and closes every node.
 - **Results**: `Submit` blocks on a task's result; `SubmitAsync` returns its ID for `Result` to poll. Each deployment keeps finished results up to a bound (`WithResultRetention`, default 1024), and `Result` fails with `ErrUnknownTask` for an ID it never had or has forgotten, so a poller can tell a lost task from a running one.
 
-Caveat: nothing is persisted. A task lives as long as the process; a crash loses waiting and running tasks and their results. That is deliberate. A caller that needs retries wraps each task in a run on saige's [durable engine](durable-engine.md), whose ledger and queue retry a lost attempt. sandbox does not keep a second, weaker queue underneath.
+Caveat: nothing is persisted. A task lives as long as the process; a crash loses waiting and running tasks and their results. That is deliberate. A caller that needs retries wraps each task in a run on humagen's [durable engine](durable-engine.md), whose ledger and queue retry a lost attempt. sandbox does not keep a second, weaker queue underneath.
 
 ## Access Control: NGAC Definition, Sandbox Enforcement
 
@@ -181,4 +181,4 @@ A Prometheus or OpenTelemetry recorder replaces the in-memory one without any ca
 - GCS/S3 workspace backends behind `workspace.Workspace`
 - An OpenTelemetry recorder for `metrics.Recorder`
 - Container-per-node execution substrate behind `node.Factory`
-- `tools/exec` commands run through `runner.Executor`, so saige has one sandbox
+- `tools/exec` commands run through `runner.Executor`, so humagen has one sandbox

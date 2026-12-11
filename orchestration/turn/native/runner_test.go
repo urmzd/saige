@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/address"
@@ -89,7 +89,7 @@ func TestTheNativeCallbackReceivesBothTextFrames(t *testing.T) {
 		case event.Text:
 			legacy = b.Text
 		case event.MessageDelta:
-			if b.Kind == saigetypes.WirePartDelta {
+			if b.Kind == sdktypes.WirePartDelta {
 				typed = b
 			}
 		}
@@ -99,7 +99,7 @@ func TestTheNativeCallbackReceivesBothTextFrames(t *testing.T) {
 		t.Fatal(err)
 	}
 	d, _, err := journal.DecodeDelta(typed)
-	part, ok := d.(saigetypes.PartDelta)
+	part, ok := d.(sdktypes.PartDelta)
 	if err != nil || !ok || part.Text != "updated" || legacy != part.Text || typed.TextProvenance != event.TextTwin || typed.LegacyTextSeq != 0 {
 		t.Fatalf("native text was %q and %+v (%v), want both frames without a sequence", legacy, typed, err)
 	}
@@ -110,9 +110,9 @@ func TestTheNativeCallbackReceivesBothTextFrames(t *testing.T) {
 func TestRunnerExecutesThePinnedRevisionsPrompt(t *testing.T) {
 	t.Parallel()
 
-	var seen []saigetypes.Message
-	spy := func(spec native.Spec) (saigetypes.Provider, error) {
-		return providerFunc(func(_ context.Context, msgs []saigetypes.Message, _ []saigetypes.ToolDef) (<-chan saigetypes.Delta, error) {
+	var seen []sdktypes.Message
+	spy := func(spec native.Spec) (sdktypes.Provider, error) {
+		return providerFunc(func(_ context.Context, msgs []sdktypes.Message, _ []sdktypes.ToolDef) (<-chan sdktypes.Delta, error) {
 			seen = msgs
 			return scripted(agenttest.TextResponse("ok")), nil
 		}), nil
@@ -145,9 +145,9 @@ func TestRunnerExecutesThePinnedRevisionsPrompt(t *testing.T) {
 func TestRetrievalPublishesCitationsBeforeTheAnswer(t *testing.T) {
 	t.Parallel()
 
-	var seen []saigetypes.Message
-	spy := func(spec native.Spec) (saigetypes.Provider, error) {
-		return providerFunc(func(_ context.Context, msgs []saigetypes.Message, _ []saigetypes.ToolDef) (<-chan saigetypes.Delta, error) {
+	var seen []sdktypes.Message
+	spy := func(spec native.Spec) (sdktypes.Provider, error) {
+		return providerFunc(func(_ context.Context, msgs []sdktypes.Message, _ []sdktypes.ToolDef) (<-chan sdktypes.Delta, error) {
 			seen = msgs
 			return scripted(agenttest.TextResponse("deploys happen on merge [1]")), nil
 		}), nil
@@ -333,8 +333,8 @@ func TestMetadataRendersInAStableOrder(t *testing.T) {
 	meta := map[string]string{"pr": "42", "author": "urmzd", "title": "fix the docs"}
 	var prompts []string
 	for range 8 {
-		spy := func(native.Spec) (saigetypes.Provider, error) {
-			return providerFunc(func(_ context.Context, msgs []saigetypes.Message, _ []saigetypes.ToolDef) (<-chan saigetypes.Delta, error) {
+		spy := func(native.Spec) (sdktypes.Provider, error) {
+			return providerFunc(func(_ context.Context, msgs []sdktypes.Message, _ []sdktypes.ToolDef) (<-chan sdktypes.Delta, error) {
 				prompts = append(prompts, renderMessages(msgs))
 				return scripted(agenttest.TextResponse("ok")), nil
 			}), nil
@@ -414,7 +414,7 @@ func TestProviderErrorFailsTheTurn(t *testing.T) {
 
 	boom := errors.New("model refused")
 	rev := offlineRevision(1, "")
-	r, err := native.New(rev, native.WithScript([]saigetypes.Delta{saigetypes.ErrorDelta{Error: boom}}))
+	r, err := native.New(rev, native.WithScript([]sdktypes.Delta{sdktypes.ErrorDelta{Error: boom}}))
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -445,14 +445,14 @@ func TestAnEmitFailureAbortsTheTurn(t *testing.T) {
 
 // ── helpers ─────────────────────────────────────────────────────────
 
-type providerFunc func(context.Context, []saigetypes.Message, []saigetypes.ToolDef) (<-chan saigetypes.Delta, error)
+type providerFunc func(context.Context, []sdktypes.Message, []sdktypes.ToolDef) (<-chan sdktypes.Delta, error)
 
-func (f providerFunc) Stream(ctx context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
+func (f providerFunc) Stream(ctx context.Context, req sdktypes.Request) (<-chan sdktypes.Delta, error) {
 	return f(ctx, req.Messages.All(), req.Tools)
 }
 
-func scripted(deltas []saigetypes.Delta) <-chan saigetypes.Delta {
-	ch := make(chan saigetypes.Delta, len(deltas))
+func scripted(deltas []sdktypes.Delta) <-chan sdktypes.Delta {
+	ch := make(chan sdktypes.Delta, len(deltas))
 	for _, d := range deltas {
 		ch <- d
 	}
@@ -490,12 +490,12 @@ func hasKind(cs []event.Body, k string) bool {
 	return false
 }
 
-func renderMessages(msgs []saigetypes.Message) string {
+func renderMessages(msgs []sdktypes.Message) string {
 	b, _ := json.Marshal(msgs)
 	return string(b)
 }
 
-func messagesContain(msgs []saigetypes.Message, want string) bool {
+func messagesContain(msgs []sdktypes.Message, want string) bool {
 	return strings.Contains(renderMessages(msgs), want)
 }
 
@@ -504,8 +504,8 @@ func messagesContain(msgs []saigetypes.Message, want string) bool {
 func TestApprovalRequestIsRefused(t *testing.T) {
 	t.Parallel()
 
-	inner := &agenttest.MockTool{Def: saigetypes.ToolDef{Name: "deploy"}, Result: "deployed"}
-	marked := &saigetypes.MarkedTool{Inner: inner, Markers: []saigetypes.Marker{{Kind: "human_approval"}}}
+	inner := &agenttest.MockTool{Def: sdktypes.ToolDef{Name: "deploy"}, Result: "deployed"}
+	marked := &sdktypes.MarkedTool{Inner: inner, Markers: []sdktypes.Marker{{Kind: "human_approval"}}}
 	rev := offlineRevision(1, "")
 	rev.Spec.Tools = []string{"deploy"}
 	r, err := native.New(rev,

@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/sandbox/controlplane"
 	"github.com/urmzd/humagen-sdk/sandbox/metrics"
 	"github.com/urmzd/humagen-sdk/sandbox/node/inproc"
@@ -55,7 +55,7 @@ func TestCatalogBindsTheActualRunOverCallerContextAndSourceParameters(t *testing
 // MCP tool group, the way a host serving a tenant's MCP providers would.
 type groupCatalog struct{ group native.ToolGroup }
 
-func (groupCatalog) Lookup(name string) (saigetypes.Tool, error) {
+func (groupCatalog) Lookup(name string) (sdktypes.Tool, error) {
 	return nil, fmt.Errorf("%w: %q", native.ErrNoSuchTool, name)
 }
 
@@ -69,8 +69,8 @@ func (c groupCatalog) ToolGroup(name string) (native.ToolGroup, error) {
 // echoTool is an MCP-style tool qualified by its provider.
 type echoTool struct{}
 
-func (echoTool) Definition() saigetypes.ToolDef {
-	return saigetypes.ToolDef{Name: "urmzd__echo", Parameters: saigetypes.ParameterSchema{Type: "object"}}
+func (echoTool) Definition() sdktypes.ToolDef {
+	return sdktypes.ToolDef{Name: "urmzd__echo", Parameters: sdktypes.ParameterSchema{Type: "object"}}
 }
 func (echoTool) Execute(context.Context, map[string]any) (string, error) { return "echoed", nil }
 
@@ -87,10 +87,10 @@ func TestAnMCPToolGroupResolvesThroughTheSandbox(t *testing.T) {
 	history.revise("lead", "Lead.")
 	lead := history.edit("lead", func(s *native.Spec) { s.Tools = []string{native.MCPGroup("urmzd")} })
 
-	catalog := groupCatalog{group: native.ToolGroup{Name: native.MCPGroup("urmzd"), Tools: []saigetypes.Tool{echoTool{}}}}
+	catalog := groupCatalog{group: native.ToolGroup{Name: native.MCPGroup("urmzd"), Tools: []sdktypes.Tool{echoTool{}}}}
 	s, err := runtime.NewSandbox(plane, tools, history,
 		runtime.WithCatalog(func(runtime.Request, func(event.Action) error) (native.Tools, error) { return catalog, nil }),
-		runtime.WithAgentOptions(scripted(map[string][][]saigetypes.Delta{
+		runtime.WithAgentOptions(scripted(map[string][][]sdktypes.Delta{
 			"lead": {
 				agenttest.ToolCallResponse("call-1", "urmzd__echo", map[string]any{}),
 				agenttest.TextResponse("done"),

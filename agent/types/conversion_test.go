@@ -33,7 +33,7 @@ func TestConversionReportHash(t *testing.T) {
 	cost := Cost(5)
 	r := ConversionReport{Offering: "o", Decisions: []ConversionDecision{
 		{Path: PartPath{Message: 1, Part: 0, Nested: -1}, Kind: KindAudio, Digest: "d", Action: DecisionTranscribed, Via: "t@1",
-			Cost: &cost, Produced: []string{"saige-artifact://x"}},
+			Cost: &cost, Produced: []string{"humagen-artifact://x"}},
 	}}
 	cached := r.Clone()
 	cached.Decisions[0].Cached, cached.Decisions[0].Cost = true, nil
@@ -48,7 +48,7 @@ func TestConversionReportHash(t *testing.T) {
 	cp := r.Clone()
 	*cp.Decisions[0].Cost = 9
 	cp.Decisions[0].Produced[0] = "changed"
-	if *r.Decisions[0].Cost != 5 || r.Decisions[0].Produced[0] != "saige-artifact://x" {
+	if *r.Decisions[0].Cost != 5 || r.Decisions[0].Produced[0] != "humagen-artifact://x" {
 		t.Error("Clone shares memory")
 	}
 	if got := (PartPath{Message: 2, Part: 1, Nested: 3}).String(); got != "2.1.3" {

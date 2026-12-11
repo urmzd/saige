@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/bus"
 	"github.com/urmzd/humagen-sdk/orchestration/event"
@@ -123,12 +123,12 @@ type loopModel struct {
 	calls int
 }
 
-func (m *loopModel) Stream(_ context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
-	var out []saigetypes.Delta
+func (m *loopModel) Stream(_ context.Context, req sdktypes.Request) (<-chan sdktypes.Delta, error) {
+	var out []sdktypes.Delta
 	first, _ := json.Marshal(req.Messages.All()[:1])
 	m.mu.Lock()
 	switch {
-	case strings.Contains(string(first), saigetypes.SummaryInstruction[:30]):
+	case strings.Contains(string(first), sdktypes.SummaryInstruction[:30]):
 		out = agenttest.TextResponse("the earlier lookups, summarized")
 	case m.calls < m.turns:
 		m.calls++
@@ -137,7 +137,7 @@ func (m *loopModel) Stream(_ context.Context, req saigetypes.Request) (<-chan sa
 		out = agenttest.TextResponse("done")
 	}
 	m.mu.Unlock()
-	ch := make(chan saigetypes.Delta, len(out))
+	ch := make(chan sdktypes.Delta, len(out))
 	for _, d := range out {
 		ch <- d
 	}
@@ -155,8 +155,8 @@ type heldLookup struct {
 	calls int
 }
 
-func (h *heldLookup) Definition() saigetypes.ToolDef {
-	return saigetypes.ToolDef{Name: "lookup", Description: "Look something up", Parameters: saigetypes.ParameterSchema{Type: "object"}}
+func (h *heldLookup) Definition() sdktypes.ToolDef {
+	return sdktypes.ToolDef{Name: "lookup", Description: "Look something up", Parameters: sdktypes.ParameterSchema{Type: "object"}}
 }
 
 func (h *heldLookup) Execute(ctx context.Context, _ map[string]any) (string, error) {
@@ -187,7 +187,7 @@ func TestARequestedCompactionIsMadeByTheRunningTurnAndPublished(t *testing.T) {
 	lookup := &heldLookup{running: make(chan struct{}), release: make(chan struct{})}
 	model := &loopModel{turns: 30}
 	w.specs.edit("docs-bot", func(s *native.Spec) { s.Tools = []string{"lookup"} })
-	exec := sandboxOf(t, w.specs, map[string]saigetypes.Provider{"docs-bot": model},
+	exec := sandboxOf(t, w.specs, map[string]sdktypes.Provider{"docs-bot": model},
 		runtime.WithCatalog(func(runtime.Request, func(event.Action) error) (native.Tools, error) {
 			return native.StaticTools(lookup), nil
 		}),

@@ -17,11 +17,11 @@ import (
 
 // TestLiveJudgeOnRecordedConversation scores the recorded support
 // conversation with an LLM judge on gpt-6-luna, charged to a budget. It runs
-// only with SAIGE_LIVE=1 and an OPENAI_API_KEY.
+// only with HUMAGEN_LIVE=1 and an OPENAI_API_KEY.
 func TestLiveJudgeOnRecordedConversation(t *testing.T) {
 	key := os.Getenv("OPENAI_API_KEY")
-	if os.Getenv("SAIGE_LIVE") != "1" || key == "" {
-		t.Skip("set SAIGE_LIVE=1 and OPENAI_API_KEY to call the provider")
+	if os.Getenv("HUMAGEN_LIVE") != "1" || key == "" {
+		t.Skip("set HUMAGEN_LIVE=1 and OPENAI_API_KEY to call the provider")
 	}
 	tr, _ := supportConversation(t)
 	budget := types.NewBudget(types.BudgetPolicy{Limit: types.USD(0.05), PerCallCost: types.USD(0.01), MaxRequests: 4})

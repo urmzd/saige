@@ -90,9 +90,9 @@ To share a setting across a chain, use a [dial](../guides/dials.md) instead of a
 The derived mapping comes from the offering's parameters, so user catalogs work unchanged. An offering's `dials` object overrides any part of it (see [the catalog guide](../reference/catalog.md#dials)).
 
 ```sh
-saige models gpt-6-luna --provider openai
-saige models gpt-6.1-sol --provider openai --format json
-saige models gemini-3.1-flash-lite --provider google --format json
+humagen models gpt-6-luna --provider openai
+humagen models gpt-6.1-sol --provider openai --format json
+humagen models gemini-3.1-flash-lite --provider google --format json
 ```
 
 ## The category
@@ -150,15 +150,15 @@ Enforcement is checked on every usage report, not once per iteration: one long-c
 Inspect the catalog from the CLI:
 
 ```
-saige models                          # the whole table
-saige models o3 --provider openai     # one model: flags, pricing, revisions, notes
-saige models --format json
-saige catalog show openai/gpt-6-luna  # endpoint, offering, modalities, tiers, options
+humagen models                          # the whole table
+humagen models o3 --provider openai     # one model: flags, pricing, revisions, notes
+humagen models --format json
+humagen catalog show openai/gpt-6-luna  # endpoint, offering, modalities, tiers, options
 ```
 
 ## Known limits
 
-**The catalog is curated, not discovered.** It is model metadata, not live discovery or a complete vendor compatibility matrix. Undeclared models report `Known=false` and inherit a family or an endpoint's baseline; applications that need verified support must reject unknown models or declare and pin a tested offering. Custom OpenAI-compatible endpoints can differ from OpenAI even with the same model name. New model variants can differ from their family; for example, Fable 5.1 rejects forced tools, which its offering declares. Validation covers the declared parameters and modalities, not every provider feature or undeclared numeric limit. `saige catalog reconcile` reports drift against vendor model lists (see [freshness check](../reference/catalog.md#freshness-check)).
+**The catalog is curated, not discovered.** It is model metadata, not live discovery or a complete vendor compatibility matrix. Undeclared models report `Known=false` and inherit a family or an endpoint's baseline; applications that need verified support must reject unknown models or declare and pin a tested offering. Custom OpenAI-compatible endpoints can differ from OpenAI even with the same model name. New model variants can differ from their family; for example, Fable 5.1 rejects forced tools, which its offering declares. Validation covers the declared parameters and modalities, not every provider feature or undeclared numeric limit. `humagen catalog reconcile` reports drift against vendor model lists (see [freshness check](../reference/catalog.md#freshness-check)).
 
 **OpenAI server-side tools are declared but not sent.** Google search grounding and code execution (`google.WithServerTools`) and Anthropic web search and code execution (`anthropic.WithServerTools`) are sent, and their calls stream back as server tool parts. Anthropic remote MCP is rejected, because it needs the MCP connector. `provider.Build` serves the OpenAI models that need it through the Responses adapter (`openai.NewResponses`), but that adapter does not send server tools yet, so `provider.Build` rejects server tools for OpenAI and Ollama (`catalog.ExpressibleServerTools`).
 

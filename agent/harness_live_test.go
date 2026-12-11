@@ -18,11 +18,11 @@ import (
 
 // TestHarnessToolsLive has a real model read a file and run a script to
 // answer a question. Approvals are answered with a session grant. It runs
-// only with SAIGE_LIVE=1 and an ANTHROPIC_API_KEY.
+// only with HUMAGEN_LIVE=1 and an ANTHROPIC_API_KEY.
 func TestHarnessToolsLive(t *testing.T) {
 	key := os.Getenv("ANTHROPIC_API_KEY")
-	if os.Getenv("SAIGE_LIVE") != "1" || key == "" {
-		t.Skip("set SAIGE_LIVE=1 and ANTHROPIC_API_KEY to call the provider")
+	if os.Getenv("HUMAGEN_LIVE") != "1" || key == "" {
+		t.Skip("set HUMAGEN_LIVE=1 and ANTHROPIC_API_KEY to call the provider")
 	}
 	root := t.TempDir()
 	var csv strings.Builder
@@ -37,7 +37,7 @@ func TestHarnessToolsLive(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	model := os.Getenv("SAIGE_LIVE_ANTHROPIC_MODEL")
+	model := os.Getenv("HUMAGEN_LIVE_ANTHROPIC_MODEL")
 	if model == "" {
 		model = "claude-haiku-5-5"
 	}

@@ -11,7 +11,7 @@ import (
 )
 
 const fullDefinition = `---
-apiVersion: saige/v1
+apiVersion: humagen/v1
 name: reviewer
 version: 1.4.0
 description: Reviews diffs.
@@ -144,11 +144,11 @@ func TestDigestIgnoresLineEndings(t *testing.T) {
 }
 
 func minimal(name, version string) string {
-	return "---\napiVersion: saige/v1\nname: " + name + "\nversion: " + version + "\n---\nPrompt.\n"
+	return "---\napiVersion: humagen/v1\nname: " + name + "\nversion: " + version + "\n---\nPrompt.\n"
 }
 
 func header(lines string) string {
-	return "---\napiVersion: saige/v1\nname: x\nversion: 1.0.0\n" + lines + "---\nbody\n"
+	return "---\napiVersion: humagen/v1\nname: x\nversion: 1.0.0\n" + lines + "---\nbody\n"
 }
 
 func TestParseErrors(t *testing.T) {
@@ -174,10 +174,10 @@ func TestParseErrors(t *testing.T) {
 		{"merge key", header("metadata:\n  <<: {a: b}\n"), CodeUnsupported, "metadata", "merge", 6},
 		{"bad duration", header("limits:\n  llm_timeout: soon\n"), CodeBadValue, "limits.llm_timeout", "duration", 6},
 		{"missing api version", "---\nname: x\nversion: 1.0.0\n---\n", CodeMissing, "apiVersion", "required", 2},
-		{"unknown api version", "---\napiVersion: saige/v2\nname: x\nversion: 1.0.0\n---\n", CodeVersion, "apiVersion", "saige/v2", 2},
-		{"bad name", "---\napiVersion: saige/v1\nname: Bad_Name\nversion: 1.0.0\n---\n", CodeBadValue, "name", "lowercase", 3},
-		{"missing version", "---\napiVersion: saige/v1\nname: x\n---\n", CodeMissing, "version", "required", 0},
-		{"bad version", "---\napiVersion: saige/v1\nname: x\nversion: 1.0\n---\n", CodeBadValue, "version", "major.minor.patch", 4},
+		{"unknown api version", "---\napiVersion: humagen/v2\nname: x\nversion: 1.0.0\n---\n", CodeVersion, "apiVersion", "humagen/v2", 2},
+		{"bad name", "---\napiVersion: humagen/v1\nname: Bad_Name\nversion: 1.0.0\n---\n", CodeBadValue, "name", "lowercase", 3},
+		{"missing version", "---\napiVersion: humagen/v1\nname: x\n---\n", CodeMissing, "version", "required", 0},
+		{"bad version", "---\napiVersion: humagen/v1\nname: x\nversion: 1.0\n---\n", CodeBadValue, "version", "major.minor.patch", 4},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -264,5 +264,25 @@ func TestValidateErrors(t *testing.T) {
 			}
 			t.Fatalf("no issue at %s containing %q in %+v", tc.path, tc.msg, ve.Issues)
 		})
+	}
+}
+
+// TestLegacyAPIVersionIsStillRead checks that a definition stored under the
+// pre-rename apiVersion parses, reads as the current version and keeps the
+// digest of its own bytes.
+func TestLegacyAPIVersionIsStillRead(t *testing.T) {
+	old := "---\napiVersion: " + LegacyAPIVersion + "\nname: x\nversion: 1.0.0\n---\nPrompt.\n"
+	d, err := Parse([]byte(old), "old.agent.md")
+	if err != nil {
+		t.Fatalf("legacy apiVersion rejected: %v", err)
+	}
+	if d.APIVersion != APIVersion {
+		t.Fatalf("APIVersion = %q, want %q", d.APIVersion, APIVersion)
+	}
+	if d.Digest != digest([]byte(old)) {
+		t.Fatalf("digest changed for a legacy file: %s", d.Digest)
+	}
+	if _, err := Parse([]byte(minimal("x", "1.0.0")), "new.agent.md"); err != nil {
+		t.Fatalf("current apiVersion rejected: %v", err)
 	}
 }

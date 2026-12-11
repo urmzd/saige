@@ -10,7 +10,7 @@ import (
 )
 
 func file(front, prompt string) string {
-	return "---\napiVersion: saige/v1\nname: docs-bot\nversion: 1.0.0\n" + front + "---\n" + prompt + "\n"
+	return "---\napiVersion: humagen/v1\nname: docs-bot\nversion: 1.0.0\n" + front + "---\n" + prompt + "\n"
 }
 
 func TestParseRefusesWhatOrchestrationCannotHonor(t *testing.T) {

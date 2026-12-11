@@ -19,7 +19,7 @@ import (
 
 // postgresEnv names the Postgres the conformance suite runs against. Without
 // it the Postgres subtests skip.
-const postgresEnv = "SAIGE_TEST_POSTGRES_DSN"
+const postgresEnv = "HUMAGEN_TEST_POSTGRES_DSN"
 
 var schemas atomic.Uint64
 
