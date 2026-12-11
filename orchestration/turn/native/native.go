@@ -1,15 +1,15 @@
-// Package native is the turn.Runtime that runs on saige (Runtime), and the
+// Package native is the turn.Runtime that runs on humagen (Runtime), and the
 // Runner it is built on.
 //
-// It is the seam between two vocabularies. saige speaks providers, messages,
-// tools, and a stream of typed deltas; flow speaks pinned definitions and
+// It is the seam between two vocabularies. humagen speaks providers, messages,
+// tools, and a stream of typed deltas; orchestration speaks pinned definitions and
 // catalog events. This package translates in one direction, a definition in
 // and event bodies out, and knows nothing about how the definition was
 // stored, which run it executes, or where its events end up.
 //
 // # What it produces
 //
-// A turn's output is a sequence of event bodies (pkg/event). They are not
+// A turn's output is a sequence of event bodies (orchestration/event). They are not
 // envelopes, because an envelope needs run identity (channel, sequence,
 // tenant, pinned version) and this package cannot know any of it. The host
 // stamps that on.
@@ -20,7 +20,7 @@
 // published first (see Retriever and Citations), which makes them honest: they
 // report the passages the turn was given, not the ones a model claims to have
 // used. The sources a tool attributes its result to follow as the tools run,
-// from saige's CitationDelta, at any depth. A tool's citation that repeats one
+// from humagen's CitationDelta, at any depth. A tool's citation that repeats one
 // already published is dropped (see Translator.Delta).
 //
 // Every retrieved passage is published, with its text, whether or not the
@@ -102,7 +102,7 @@
 // the turn returns what it had answered so far with Result.Stopped set and no
 // error: a stopped turn is neither a completed one nor a failed one, and a
 // caller that retries failures must not retry it. This package does not decide
-// what a stopped turn means for a run or a thread; pkg/runtime does.
+// what a stopped turn means for a run or a thread; orchestration/runtime does.
 //
 // # Parking a turn on a person
 //
@@ -117,12 +117,12 @@
 // # Usage
 //
 // Every model call the turn makes is published as a run.usage.v1 body the
-// moment saige reports it: the tokens in and out, the prompt cache's share,
-// the model, the cost where saige's price catalog has a rate card for it, and
+// moment humagen reports it: the tokens in and out, the prompt cache's share,
+// the model, the cost where humagen's price catalog has a rate card for it, and
 // the model's context window. Publishing per call rather than once at the end
 // is what keeps the tokens of a turn that fails or is stopped on the record:
 // they were spent either way. Result.Usage is the same calls summed. Nothing
-// is priced from anything but saige's catalog; an unknown model reports its
+// is priced from anything but humagen's catalog; an unknown model reports its
 // tokens and no cost.
 //
 // # Revisions are pinned, not resolved
@@ -130,7 +130,7 @@
 // New takes a Revision, never an agent name. Nothing in this package can look
 // up "the current definition of docs-bot", because a durable run replays from
 // the top and a definition that moved between attempts would make the replay
-// diverge from its own ledger. Pinning is pkg/runtime's job; refusing to
+// diverge from its own ledger. Pinning is orchestration/runtime's job; refusing to
 // un-pin is this package's.
 package native
 
@@ -146,10 +146,10 @@ import (
 	"sync"
 	"time"
 
-	saige "github.com/urmzd/humagen-sdk/agent"
+	sdkagent "github.com/urmzd/humagen-sdk/agent"
 	"github.com/urmzd/humagen-sdk/agent/convert"
-	saigeotel "github.com/urmzd/humagen-sdk/agent/otel"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdkotel "github.com/urmzd/humagen-sdk/agent/otel"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/turn"
@@ -159,7 +159,7 @@ import (
 )
 
 // DefaultMaxIter bounds the agent loop's tool-calling iterations per turn. It
-// matches saige's own default and is exposed so a deployment can lower it: an
+// matches humagen's own default and is exposed so a deployment can lower it: an
 // agent that loops is a cost incident, and the run's retry budget will not stop
 // it because a looping turn never fails.
 const DefaultMaxIter = 10
@@ -179,9 +179,9 @@ const (
 type Message = turn.Message
 
 // DefaultStopReason is the reason a stop given none is reported with, on
-// every path: saige's own default, so a turn that saige wraps up and a turn
+// every path: humagen's own default, so a turn that humagen wraps up and a turn
 // stopped before it began say the same thing.
-const DefaultStopReason = saige.DefaultStopReason
+const DefaultStopReason = sdkagent.DefaultStopReason
 
 // RequestText is the request message a turn of text and meta sends before any
 // retrieved passages are added: the trigger metadata, in sorted key order,
@@ -192,7 +192,7 @@ func RequestText(text string, meta map[string]string) string {
 }
 
 // Stop asks a turn to wrap up before it has finished. An empty Reason takes
-// saige's default.
+// humagen's default.
 type Stop = turn.Stop
 
 // Hold is a host's request that the run wait for a person: see
@@ -251,7 +251,7 @@ type Turn struct {
 	Ephemeral string
 	// Shared is sent at the head of the request message, ahead of
 	// Ephemeral, as a text part of its own that asks a provider to end a
-	// cached prefix after it (saigetypes.TextPart.CacheBoundary): what
+	// cached prefix after it (sdktypes.TextPart.CacheBoundary): what
 	// everyone asking in the same place is sent alike
 	// (event.Request.Shared). Like Ephemeral it is in Result.Prompt and not
 	// in RequestText(Text, Meta), and retrieval does not search it.
@@ -259,8 +259,8 @@ type Turn struct {
 	// Repository is the guidance pinned by the host for this turn.
 	Repository *turn.RepositoryContext
 	// Accounting is the prefix a model call's usage is keyed under:
-	// "<prefix>/<n>" for the turn's nth call. saige's own AccountingID, when
-	// it reports one, is carried beside it and not used as the key. The caller makes it unique to this execution (pkg/runtime
+	// "<prefix>/<n>" for the turn's nth call. humagen's own AccountingID, when
+	// it reports one, is carried beside it and not used as the key. The caller makes it unique to this execution (orchestration/runtime
 	// uses the run, the attempt and the delegation path), which makes every
 	// call's key unique. Empty is DefaultAccounting.
 	Accounting string
@@ -300,7 +300,7 @@ type Result struct {
 	// Citations counts the retrieved passages the turn was grounded in.
 	Citations int
 	// Usage is what the turn's own model calls spent, with the share read
-	// from and written to the prompt cache and the cost where saige can
+	// from and written to the prompt cache and the cost where humagen can
 	// price the model. It is reported for a failed turn too, since the
 	// tokens were spent either way. Calls made by agents this turn delegated
 	// to are not in it; they are reported as run.usage.v1 bodies of their own.
@@ -337,13 +337,13 @@ type Result struct {
 // is safe for concurrent use only insofar as its provider and tools are; each
 // turn gets its own conversation tree.
 type Runner struct {
-	recorded []saigetypes.Message
+	recorded []sdktypes.Message
 	rev      Revision
-	provider saigetypes.Provider
+	provider sdktypes.Provider
 	// models are the providers behind provider, primary first: provider
 	// itself when the spec names no fallbacks. Usage is priced per member.
-	models    []saigetypes.Provider
-	tools     *saigetypes.ToolRegistry
+	models    []sdktypes.Provider
+	tools     *sdktypes.ToolRegistry
 	retriever Retriever
 	files     *resolve.Resolver
 	maxIter   int
@@ -360,8 +360,8 @@ type Runner struct {
 	unavailable []UnavailableTool
 	// schema is what the final answer is constrained to (Spec.Output);
 	// nil is free text.
-	schema  *saigetypes.ParameterSchema
-	tracing *saigeotel.Config
+	schema  *sdktypes.ParameterSchema
+	tracing *sdkotel.Config
 }
 
 // UnavailableTool is a tool the revision grants that this process could not
@@ -402,11 +402,11 @@ func unavailableTool(name string, err error) UnavailableTool {
 type Option func(*config)
 
 type config struct {
-	recorded    []saigetypes.Message
+	recorded    []sdktypes.Message
 	replayTools bool
 	providers   map[string]ProviderFunc
 	resolver    ProviderResolver
-	script      [][]saigetypes.Delta
+	script      [][]sdktypes.Delta
 	tools       Tools
 	groups      map[string]ToolGroup
 	retriever   Retriever
@@ -422,12 +422,12 @@ type config struct {
 	files       *resolve.Resolver
 	toolArgs    ToolArguments
 	strictTools bool
-	tracing     *saigeotel.Config
+	tracing     *sdkotel.Config
 }
 
 // WithTracing instruments native turns, including their provider and tools,
-// with Saige's OpenTelemetry tracing and metrics.
-func WithTracing(cfg saigeotel.Config) Option {
+// with the Humagen SDK's OpenTelemetry tracing and metrics.
+func WithTracing(cfg sdkotel.Config) Option {
 	return func(c *config) { c.tracing = &cfg }
 }
 
@@ -436,7 +436,7 @@ func WithTracing(cfg saigeotel.Config) Option {
 // The spec's Approvals do not apply: no call to a replay tool asks a person.
 // Pass only a catalog that serves recorded outcomes and changes nothing; a
 // later WithTools replaces it and restores Approvals.
-func WithRecordedTools(tools Tools, history []saigetypes.Message) Option {
+func WithRecordedTools(tools Tools, history []sdktypes.Message) Option {
 	return func(c *config) {
 		c.tools = tools
 		c.strictTools = true
@@ -509,7 +509,7 @@ func (c *config) provider(name string) (ProviderFunc, bool) {
 // WithScript sets the delta sequences the offline provider replays, one per
 // model call. It is the zero-infrastructure path: no key, no daemon, no
 // network, and the whole tag-to-event path still runs.
-func WithScript(script ...[]saigetypes.Delta) Option {
+func WithScript(script ...[]sdktypes.Delta) Option {
 	return func(c *config) { c.script = script }
 }
 
@@ -548,7 +548,7 @@ func WithMaxIter(n int) Option {
 // WithForceFinal makes a turn that reaches its iteration limit with work
 // pending end with an answer instead of an error: the model is called once
 // more, with tools withheld and prompt as the instruction, and its reply is
-// the answer (saige's MaxIterForceFinal). Empty prompt sends saige's
+// the answer (humagen's MaxIterForceFinal). Empty prompt sends humagen's
 // DefaultForceFinalPrompt. It applies to the iteration limit only: a turn
 // whose tool calls kept failing (ErrToolErrorLimit) or repeated
 // (ErrRepeatedToolCalls) fails as before. A spec with FailAtStepLimit is
@@ -557,7 +557,7 @@ func WithMaxIter(n int) Option {
 // Result.Forced reports that the answer was forced, and ForcedReason the
 // limit's error as it reads: the work may be unfinished, and a host should
 // say so. A forced reply with no text, one that does not match the spec's
-// Output schema where saige checks it (tool and prompt output modes), and
+// Output schema where humagen checks it (tool and prompt output modes), and
 // one cut short before it answers fail the turn with ErrMaxIterations.
 func WithForceFinal(prompt string) Option {
 	return func(c *config) { c.forceFinal, c.forcePrompt = true, prompt }
@@ -631,7 +631,7 @@ type Granted struct {
 	// Tools are the definitions the model is shown, sorted by name: every
 	// granted tool that resolved, the members of every group that expanded,
 	// and the built-in tools the revision grants.
-	Tools []saigetypes.ToolDef `json:"tools"`
+	Tools []sdktypes.ToolDef `json:"tools"`
 	// Unavailable are the grants left out, in grant order, as
 	// Runner.Unavailable reports them.
 	Unavailable []UnavailableTool `json:"unavailable,omitempty"`
@@ -693,13 +693,13 @@ func newConfig(opts []Option) (config, error) {
 // and the grants dropped, in grant order. A grant that does not resolve is
 // dropped unless strictTools, and an approval naming a tool the revision is
 // not granted is refused.
-func (cfg *config) toolset(rev Revision) (*saigetypes.ToolRegistry, []UnavailableTool, error) {
+func (cfg *config) toolset(rev Revision) (*sdktypes.ToolRegistry, []UnavailableTool, error) {
 	// The registry hands tool definitions to the provider sorted by name, so
 	// the order a spec lists its tools in never reaches the request. That
 	// matters beyond tidiness: tool definitions are the first bytes of the
 	// cached prefix, and an order that followed the spec would invalidate
 	// the cache for an edit that only reordered a list.
-	tools := saigetypes.NewToolRegistry()
+	tools := sdktypes.NewToolRegistry()
 	var unavailable []UnavailableTool
 	for _, name := range rev.Spec.Tools {
 		if IsToolGroup(name) {
@@ -732,7 +732,7 @@ func (cfg *config) toolset(rev Revision) (*saigetypes.ToolRegistry, []Unavailabl
 			continue
 		}
 		var (
-			t   saigetypes.Tool
+			t   sdktypes.Tool
 			err error
 		)
 		if cfg.tools == nil {
@@ -760,8 +760,8 @@ func (cfg *config) toolset(rev Revision) (*saigetypes.ToolRegistry, []Unavailabl
 		// person is asked about its calls.
 		return tools, unavailable, nil
 	}
-	// A tool the spec requires approval for carries a saige marker, which is
-	// what makes saige stop at its calls and ask.
+	// A tool the spec requires approval for carries a humagen marker, which is
+	// what makes humagen stop at its calls and ask.
 	for _, name := range rev.Spec.Approvals {
 		t, ok := tools.Get(name)
 		if !ok {
@@ -776,10 +776,10 @@ func (cfg *config) toolset(rev Revision) (*saigetypes.ToolRegistry, []Unavailabl
 			return nil, nil, fmt.Errorf("%w: agent %q version %s requires approval for %q, which it is not granted",
 				ErrInvalid, rev.Spec.Name, rev.Version, name)
 		}
-		if _, marked := t.(*saigetypes.MarkedTool); marked {
+		if _, marked := t.(*sdktypes.MarkedTool); marked {
 			continue
 		}
-		tools.Register(saigetypes.WithMarkers(t, saigetypes.Marker{
+		tools.Register(sdktypes.WithMarkers(t, sdktypes.Marker{
 			Kind:    MarkerApproval,
 			Message: fmt.Sprintf("Allow %s to call %s?", rev.Spec.Name, name),
 		}))
@@ -924,18 +924,18 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 	// ask_person reads its answer from the context its call runs under.
 	ctx = context.WithValue(ctx, answersKey{}, park.answers)
 
-	agentCfg := saige.Config{
+	agentCfg := sdkagent.Config{
 		Name:         r.rev.Spec.Name,
 		SystemPrompt: invocationPrompt(unavailableNote(r.rev.Spec.SystemPrompt, r.unavailable), t.Instructions),
 		Provider:     provider,
 		Tools:        r.tools,
 		MaxIter:      r.maxIter,
 		Logger:       r.logger,
-		Hooks:        []saige.Hooks{park.hooks()},
+		Hooks:        []sdkagent.Hooks{park.hooks()},
 		// Calls an Approving tool wants approved stop and ask, as a marked
 		// tool's do (see park.go).
 		ToolGate: approvalGate(r.tools),
-		// saige refuses a schema the provider cannot enforce
+		// humagen refuses a schema the provider cannot enforce
 		// (types.ErrInvalidModelConfig) rather than drop it, and every
 		// decorator around the model (retry, the fallback chain, a
 		// continuation's replay) forwards that it can.
@@ -949,22 +949,22 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 		// calls, every step may have failed, and a summary of it would read
 		// as finished work; those keep failing (and the tool error limit
 		// keeps its retry).
-		agentCfg.OnMaxIter = saige.MaxIterForceFinal
+		agentCfg.OnMaxIter = sdkagent.MaxIterForceFinal
 		agentCfg.ForceFinalPrompt = r.forcePrompt
-		agentCfg.ForceFinalLimits = []error{saigetypes.ErrMaxIterations}
+		agentCfg.ForceFinalLimits = []error{sdktypes.ErrMaxIterations}
 	}
 	if t.Budget != nil {
 		b := t.Budget
 		if b.CostMicros < 0 || b.Tokens < 0 || b.Requests < 0 || (b.CostMicros == 0 && b.Tokens == 0 && b.Requests == 0) {
 			return res, fmt.Errorf("native: empty or invalid budget")
 		}
-		agentCfg.Budget = saigetypes.NewBudget(saigetypes.BudgetPolicy{Limit: saigetypes.Cost(b.CostMicros), MaxTokens: int(b.Tokens), MaxRequests: int(b.Requests), AllowUnpriced: b.CostMicros == 0})
+		agentCfg.Budget = sdktypes.NewBudget(sdktypes.BudgetPolicy{Limit: sdktypes.Cost(b.CostMicros), MaxTokens: int(b.Tokens), MaxRequests: int(b.Requests), AllowUnpriced: b.CostMicros == 0})
 	}
 	// requests is how a host's request to compact reaches the agent loop;
 	// nil when this deployment does not take them.
 	var requests *compactRequests
 	if r.compaction.OnRequest {
-		base := saigetypes.EstimatingTokenizer{}
+		base := sdktypes.EstimatingTokenizer{}
 		if o, ok := convert.Target(r.provider); ok {
 			base.Offering = &o
 		}
@@ -990,7 +990,7 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 		translator.seed(*pending)
 	}
 	agentCfg.Hooks = append(agentCfg.Hooks, translator.hooks())
-	// pub publishes the turn in saige's message model, when the run does
+	// pub publishes the turn in humagen's message model, when the run does
 	// (turn.EventsFrom): every delta, and the messages they make.
 	var pub *messages
 	if turn.EventsFrom(ctx).Messages() {
@@ -1008,9 +1008,9 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 		return pub.flush()
 	}
 	if r.tracing != nil {
-		saigeotel.WithTracing(*r.tracing)(&agentCfg)
+		sdkotel.WithTracing(*r.tracing)(&agentCfg)
 	}
-	agent, err := saige.New(agentCfg)
+	agent, err := sdkagent.New(agentCfg)
 	if err != nil {
 		return res, fmt.Errorf("native: agent %q version %s: %w", r.rev.Spec.Name, r.rev.Version, err)
 	}
@@ -1028,7 +1028,7 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 	accounts := newAccountant(t.Accounting, r.rev.Spec.Name, r.rev.Spec.Model, r.provider, r.models...)
 
 	// The stop request is applied from its own goroutine, because this one is
-	// busy draining the stream and saige's Stop is safe to call from anywhere.
+	// busy draining the stream and humagen's Stop is safe to call from anywhere.
 	// The goroutine ends with the turn: settle runs on every return path
 	// below, which is what makes "nothing is read from Turn.Stop once the
 	// turn has returned" true rather than likely.
@@ -1079,12 +1079,12 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 			continue
 		}
 		if id, ok := batchDelta(d); ok && park.holds(id) {
-			// The batch the turn parked on never ran; saige's account of
+			// The batch the turn parked on never ran; humagen's account of
 			// cancelling it is not news.
 			continue
 		}
 		switch v := d.(type) {
-		case saigetypes.ToolExecEndDelta:
+		case sdktypes.ToolExecEndDelta:
 			if tool, record, ok := scoped.result(v); ok {
 				d = tool
 				if err := errors.Join(flush(), send(record)); err != nil {
@@ -1094,20 +1094,20 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 					return res, err
 				}
 			}
-		case saigetypes.PartDelta:
+		case sdktypes.PartDelta:
 			answer.WriteString(v.Text)
-		case saigetypes.ErrorDelta:
+		case sdktypes.ErrorDelta:
 			// Failure is a lifecycle fact, not an event of its own (see
 			// Translator.Delta). Keep the first one and let the stream
 			// drain: abandoning the channel would leak the producer.
 			if streamErr == nil && v.Error != nil {
 				streamErr = v.Error
 			}
-		case saigetypes.StoppedDelta:
+		case sdktypes.StoppedDelta:
 			// The turn wrapped up on request. Like failure it is a
 			// lifecycle fact and not an event of its own; the request it
 			// answers is read off the stream once it has drained.
-		case saigetypes.UsageDelta:
+		case sdktypes.UsageDelta:
 			// One model call, reported as it completes so that a call the
 			// turn never finishes (a failure, a stop) is still on the
 			// record. See "Usage" in the package documentation.
@@ -1127,7 +1127,7 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 				return res, err
 			}
 			continue
-		case saigetypes.CompactionDelta:
+		case sdktypes.CompactionDelta:
 			rec := compactionRecord(v)
 			if requests != nil {
 				rec = requests.record(rec)
@@ -1144,7 +1144,7 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 				return res, err
 			}
 			continue
-		case saigetypes.MarkerDelta:
+		case sdktypes.MarkerDelta:
 			// A tool call waits for approval. A call this turn was given the
 			// answer to is answered with it. Any other is refused: the turn is
 			// ending at its question (see park.go) and the call will be asked
@@ -1202,7 +1202,7 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 		}
 	}
 	if req, ok := stream.Stopped(); ok {
-		// saige wrapped the turn up: the partial text is kept and the stream
+		// humagen wrapped the turn up: the partial text is kept and the stream
 		// ended cleanly.
 		res.Stopped = &Stop{Reason: req.Reason, By: req.By}
 		return res, nil
@@ -1218,9 +1218,9 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 	if waitErr != nil {
 		streamErr = errors.Join(streamErr, waitErr)
 	}
-	if streamErr != nil && t.Budget != nil && errors.Is(streamErr, saigetypes.ErrBudgetExceeded) && agentCfg.Budget.Uncertain() == 0 {
+	if streamErr != nil && t.Budget != nil && errors.Is(streamErr, sdktypes.ErrBudgetExceeded) && agentCfg.Budget.Uncertain() == 0 {
 		// Reaching an exact cap is an intentional stop. Preserve the answer already
-		// produced; saige still refused every request beyond the reservation.
+		// produced; humagen still refused every request beyond the reservation.
 		res.Stopped = &Stop{Reason: "Budget reached"}
 		return res, nil
 	}
@@ -1239,7 +1239,7 @@ func (r *Runner) Run(ctx context.Context, t Turn, emit func(context.Context, eve
 // One budget is spent across every file in the order the messages are sent,
 // history first. That is what makes a message render the same bytes in
 // every run that replays it (see "History across runs").
-func (r *Runner) conversation(ctx context.Context, t Turn, prompt string) ([]saigetypes.Message, error) {
+func (r *Runner) conversation(ctx context.Context, t Turn, prompt string) ([]sdktypes.Message, error) {
 	shared, prompt := splitShared(t.Shared, prompt)
 	input, err := conversation(t.History, prompt)
 	if err != nil {
@@ -1272,13 +1272,13 @@ func (r *Runner) conversation(ctx context.Context, t Turn, prompt string) ([]sai
 	if shared != "" {
 		// The shared context leads the request as a part of its own, so a
 		// provider that places breakpoints can end a cached prefix there.
-		req, ok := input[len(input)-1].(saigetypes.UserMessage)
+		req, ok := input[len(input)-1].(sdktypes.UserMessage)
 		if !ok {
 			return nil, fmt.Errorf("%w: the request is a %s message, want user", ErrInvalid, input[len(input)-1].Role())
 		}
-		parts := make([]saigetypes.UserPart, 0, len(req.Parts)+1)
-		parts = append(parts, saigetypes.TextPart{Text: shared, CacheBoundary: true})
-		input[len(input)-1] = saigetypes.UserMessage{Parts: append(parts, req.Parts...)}
+		parts := make([]sdktypes.UserPart, 0, len(req.Parts)+1)
+		parts = append(parts, sdktypes.TextPart{Text: shared, CacheBoundary: true})
+		input[len(input)-1] = sdktypes.UserMessage{Parts: append(parts, req.Parts...)}
 	}
 	return input, nil
 }
@@ -1306,12 +1306,12 @@ func splitShared(shared, prompt string) (string, string) {
 // resolved for the model this revision pins. A provider that does not report
 // what it accepts is treated as text only: showing a model bytes it cannot
 // read fails the call, while derived text always works.
-func (r *Runner) withFiles(ctx context.Context, tenant string, files []attachment.Attachment, text string, budget *resolve.Budget) (saigetypes.Message, error) {
+func (r *Runner) withFiles(ctx context.Context, tenant string, files []attachment.Attachment, text string, budget *resolve.Budget) (sdktypes.Message, error) {
 	if r.files == nil {
 		return nil, fmt.Errorf("%w: the turn carries %d attachments and this deployment has no attachment resolver", ErrInvalid, len(files))
 	}
-	var media saigetypes.ContentSupport
-	if caps, ok := saigetypes.ProviderCapabilities(r.provider); ok {
+	var media sdktypes.ContentSupport
+	if caps, ok := sdktypes.ProviderCapabilities(r.provider); ok {
 		media = caps.Media
 	}
 	out, err := r.files.Resolve(ctx, resolve.Request{Tenant: tenant, Attachments: files, Model: media, Budget: budget})
@@ -1321,7 +1321,7 @@ func (r *Runner) withFiles(ctx context.Context, tenant string, files []attachmen
 	return out.Message(text), nil
 }
 
-// stopOf normalizes a stop the way saige does, so every path reports the same
+// stopOf normalizes a stop the way humagen does, so every path reports the same
 // reason for a request that gave none.
 func stopOf(s Stop) *Stop {
 	s.Reason = strings.TrimSpace(s.Reason)
@@ -1345,23 +1345,23 @@ func pendingStop(ch <-chan Stop) (Stop, bool) {
 // stopper applies one stop request to a stream and remembers whether it had to
 // fall back to cancelling it.
 type stopper struct {
-	stream *saige.EventStream
+	stream *sdkagent.EventStream
 
 	mu       sync.Mutex
 	fallback *Stop
 }
 
-func newStopper(stream *saige.EventStream) *stopper { return &stopper{stream: stream} }
+func newStopper(stream *sdkagent.EventStream) *stopper { return &stopper{stream: stream} }
 
-// apply asks the stream to wrap up. A stream that cannot (saige refuses it for
+// apply asks the stream to wrap up. A stream that cannot (humagen refuses it for
 // a replayed or remote stream and under a durable step runner) is cancelled,
 // which ends it as surely and keeps less.
 //
 // A stream that has already ended is left alone: the turn finished before the
 // request arrived and its outcome stands.
 func (s *stopper) apply(stop Stop) {
-	err := s.stream.Stop(saige.StopRequest{Reason: stop.Reason, By: stop.By})
-	if err == nil || errors.Is(err, saige.ErrRunFinished) {
+	err := s.stream.Stop(sdkagent.StopRequest{Reason: stop.Reason, By: stop.By})
+	if err == nil || errors.Is(err, sdkagent.ErrRunFinished) {
 		return
 	}
 	s.mu.Lock()
@@ -1381,7 +1381,7 @@ func (s *stopper) cancelled() (Stop, bool) {
 }
 
 // drain empties a cancelled stream so its producing goroutine can exit.
-func drain(s *saige.EventStream) {
+func drain(s *sdkagent.EventStream) {
 	for range s.Deltas() {
 	}
 }
@@ -1399,26 +1399,26 @@ func drain(s *saige.EventStream) {
 // An entry this package cannot render is refused rather than skipped. A
 // history with a hole in it is a different conversation, and an agent that
 // answers a different conversation is worse than a turn that fails.
-func conversation(history []Message, prompt string) ([]saigetypes.Message, error) {
-	out := make([]saigetypes.Message, 0, len(history)+1)
+func conversation(history []Message, prompt string) ([]sdktypes.Message, error) {
+	out := make([]sdktypes.Message, 0, len(history)+1)
 	for i, m := range history {
 		if strings.TrimSpace(m.Text) == "" && (m.Role != RoleUser || len(m.Attachments) == 0) {
 			return nil, fmt.Errorf("%w: history message %d of %d has no text", ErrInvalid, i+1, len(history))
 		}
 		switch m.Role {
 		case RoleUser:
-			out = append(out, saigetypes.UserMsg(saigetypes.Text(m.Text)))
+			out = append(out, sdktypes.UserMsg(sdktypes.Text(m.Text)))
 		case RoleAssistant:
 			if len(m.Attachments) > 0 {
 				return nil, fmt.Errorf("%w: history message %d of %d is the agent's answer and carries attachments", ErrInvalid, i+1, len(history))
 			}
-			out = append(out, saigetypes.AssistantMsg(saigetypes.Text(m.Text)))
+			out = append(out, sdktypes.AssistantMsg(sdktypes.Text(m.Text)))
 		default:
 			return nil, fmt.Errorf("%w: history message %d of %d has role %q, want %q or %q",
 				ErrInvalid, i+1, len(history), m.Role, RoleUser, RoleAssistant)
 		}
 	}
-	return append(out, saigetypes.UserMsg(saigetypes.Text(prompt))), nil
+	return append(out, sdktypes.UserMsg(sdktypes.Text(prompt))), nil
 }
 
 func providerNames(m map[string]ProviderFunc) []string {
@@ -1438,8 +1438,8 @@ var _ Tools = ToolsFunc(nil)
 // sends its history and request to the revision's provider. A continuation
 // sends the conversation its parked turn had, and its first call is answered
 // with the message that turn parked on (see replayFirst).
-func (r *Runner) continuation(ctx context.Context, t Turn, prompt, guidance string) ([]saigetypes.Message, saigetypes.Provider, *saigetypes.AssistantMessage, error) {
-	var input []saigetypes.Message
+func (r *Runner) continuation(ctx context.Context, t Turn, prompt, guidance string) ([]sdktypes.Message, sdktypes.Provider, *sdktypes.AssistantMessage, error) {
+	var input []sdktypes.Message
 	if t.Resume == nil || !t.Resume.Whole {
 		base, err := r.conversation(ctx, t, prompt)
 		if err != nil {
@@ -1447,7 +1447,7 @@ func (r *Runner) continuation(ctx context.Context, t Turn, prompt, guidance stri
 		}
 		input = base
 		if guidance != "" {
-			input = append([]saigetypes.Message{saigetypes.UserMsg(saigetypes.Text(guidance))}, input...)
+			input = append([]sdktypes.Message{sdktypes.UserMsg(sdktypes.Text(guidance))}, input...)
 		}
 	}
 	if t.Resume == nil {
@@ -1464,7 +1464,7 @@ func (r *Runner) continuation(ctx context.Context, t Turn, prompt, guidance stri
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("parked message: %w", err)
 	}
-	pending, ok := m.(saigetypes.AssistantMessage)
+	pending, ok := m.(sdktypes.AssistantMessage)
 	if !ok {
 		return nil, nil, nil, fmt.Errorf("%w: the parked message is a %s message, want assistant", ErrInvalid, m.Role())
 	}
@@ -1472,7 +1472,7 @@ func (r *Runner) continuation(ctx context.Context, t Turn, prompt, guidance stri
 }
 
 // parkedOf records where a turn that parked stopped.
-func (r *Runner) parkedOf(agent *saige.Agent, park *parker, t Turn, guidance, compacted bool) (*Parked, error) {
+func (r *Runner) parkedOf(agent *sdkagent.Agent, park *parker, t Turn, guidance, compacted bool) (*Parked, error) {
 	tr := agent.Tree()
 	branch, err := tr.FlattenBranch(tr.Active())
 	if err != nil {

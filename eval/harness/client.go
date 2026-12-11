@@ -1,5 +1,5 @@
 // Package harness runs multi-turn live eval corpora against a chat model,
-// either an OpenAI-compatible chat completions API or any saige
+// either an OpenAI-compatible chat completions API or any humagen
 // [types.Provider].
 //
 // The harness is built on four abstractions:
@@ -53,7 +53,7 @@ const maxAttempts = 6
 //
 //   - HTTP (the default): requests go to APIBase + "/chat/completions" with
 //     APIKey as a bearer token. Construct it with [NewClient].
-//   - Provider: when Provider is set, requests go through that saige
+//   - Provider: when Provider is set, requests go through that humagen
 //     provider instead, so the provider's own adapter, retry, fallback and
 //     routing decorators apply. Construct it with [NewProviderClient].
 //
@@ -331,7 +331,7 @@ func collectStream(stream <-chan types.Delta) (ChatResult, error) {
 	}, nil
 }
 
-// toProviderMessages maps role/content messages onto saige messages.
+// toProviderMessages maps role/content messages onto humagen messages.
 func toProviderMessages(messages []Message) ([]types.Message, error) {
 	out := make([]types.Message, 0, len(messages))
 	for i, m := range messages {

@@ -14,14 +14,14 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/turn"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
 
 // approvalSchema is the shape of a structured answer. additionalProperties
-// and $comment are keywords saige's schema cannot carry: they are dropped on
+// and $comment are keywords humagen's schema cannot carry: they are dropped on
 // the way to the model, and the host validates the answer against them.
 const approvalSchema = `{
 	"type": "object",
@@ -48,18 +48,18 @@ func schemaRevision(provider string) native.Revision {
 // structured answers every call with approvalAnswer and enforces a schema,
 // as a model with native structured output does.
 func structured() *agenttest.FunctionModel {
-	return &agenttest.FunctionModel{Fn: func(context.Context, []saigetypes.Message, []saigetypes.ToolDef, agenttest.Request) (agenttest.Response, error) {
+	return &agenttest.FunctionModel{Fn: func(context.Context, []sdktypes.Message, []sdktypes.ToolDef, agenttest.Request) (agenttest.Response, error) {
 		return agenttest.Response{Text: approvalAnswer}, nil
 	}}
 }
 
-// checkApprovalSchema fails unless got is approvalSchema as saige carries it.
-func checkApprovalSchema(t *testing.T, got *saigetypes.ParameterSchema) {
+// checkApprovalSchema fails unless got is approvalSchema as humagen carries it.
+func checkApprovalSchema(t *testing.T, got *sdktypes.ParameterSchema) {
 	t.Helper()
 	if got == nil {
 		t.Fatal("the model was sent no response schema")
 	}
-	if got.Type != saigetypes.SchemaObject || !slices.Equal(got.Required, []string{"decision", "reason", "references"}) {
+	if got.Type != sdktypes.SchemaObject || !slices.Equal(got.Required, []string{"decision", "reason", "references"}) {
 		t.Errorf("schema is type %q requiring %v, want an object requiring decision, reason and references", got.Type, got.Required)
 	}
 	if d := got.Properties["decision"]; d.Type != "string" || !slices.Equal(d.Enum, []string{"approve", "deny"}) || d.Description != "What was decided." {
@@ -89,7 +89,7 @@ func TestAnOutputSchemaReachesTheModel(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			primary, backup := structured(), structured()
-			m := newModels(map[string]saigetypes.Provider{"primary": primary, "backup": backup})
+			m := newModels(map[string]sdktypes.Provider{"primary": primary, "backup": backup})
 			rev := schemaRevision("primary")
 			if tc.fallbacks {
 				rev.Spec.Fallbacks = []native.ModelRef{{Provider: "backup", Model: "small-model"}}
@@ -114,7 +114,7 @@ func TestAnOutputSchemaReachesTheModel(t *testing.T) {
 	}
 }
 
-// The built-in OpenAI-compatible provider, which wraps its adapter in saige's
+// The built-in OpenAI-compatible provider, which wraps its adapter in humagen's
 // retry decorator, sends the schema as the request's response_format.
 func TestAnOutputSchemaReachesAnOpenAICompatibleServer(t *testing.T) {
 	var (
@@ -172,7 +172,7 @@ data: [DONE]
 	}
 }
 
-// A model that cannot enforce a schema fails the turn with saige's
+// A model that cannot enforce a schema fails the turn with humagen's
 // ErrInvalidModelConfig before it is called. The schema is never dropped: an
 // answer in prose where the host expects JSON is worse than no answer.
 func TestAModelThatCannotEnforceAnOutputSchemaFailsTheTurn(t *testing.T) {
@@ -180,25 +180,25 @@ func TestAModelThatCannotEnforceAnOutputSchemaFailsTheTurn(t *testing.T) {
 
 	tests := []struct {
 		name      string
-		primary   func() saigetypes.Provider
+		primary   func() sdktypes.Provider
 		fallbacks bool
 	}{
 		{
 			name:    "a provider without structured output",
-			primary: func() saigetypes.Provider { return freeText() },
+			primary: func() sdktypes.Provider { return freeText() },
 		},
 		{
 			name: "a known model that declares none",
-			primary: func() saigetypes.Provider {
-				return &agenttest.FunctionModel{Caps: &saigetypes.ModelCapabilities{
+			primary: func() sdktypes.Provider {
+				return &agenttest.FunctionModel{Caps: &sdktypes.ModelCapabilities{
 					Known: true,
-					Caps:  map[saigetypes.Capability]bool{saigetypes.CapStreaming: true},
+					Caps:  map[sdktypes.Capability]bool{sdktypes.CapStreaming: true},
 				}}
 			},
 		},
 		{
 			name:      "a fallback chain none of whose models has it",
-			primary:   func() saigetypes.Provider { return freeText() },
+			primary:   func() sdktypes.Provider { return freeText() },
 			fallbacks: true,
 		},
 	}
@@ -206,7 +206,7 @@ func TestAModelThatCannotEnforceAnOutputSchemaFailsTheTurn(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			primary, backup := tc.primary(), freeText()
-			m := newModels(map[string]saigetypes.Provider{"primary": primary, "backup": backup})
+			m := newModels(map[string]sdktypes.Provider{"primary": primary, "backup": backup})
 			rev := schemaRevision("primary")
 			if tc.fallbacks {
 				rev.Spec.Fallbacks = []native.ModelRef{{Provider: "backup", Model: "small-model"}}
@@ -216,13 +216,13 @@ func TestAModelThatCannotEnforceAnOutputSchemaFailsTheTurn(t *testing.T) {
 				t.Fatalf("New: %v", err)
 			}
 			res, err := r.Run(context.Background(), native.Turn{Text: "may I deploy?"}, nil)
-			if !errors.Is(err, saigetypes.ErrInvalidModelConfig) {
+			if !errors.Is(err, sdktypes.ErrInvalidModelConfig) {
 				t.Fatalf("Run: %v, want an error matching ErrInvalidModelConfig", err)
 			}
 			if res.Text != "" || res.Stopped != nil {
 				t.Errorf("a refused turn answered %q (stopped %v)", res.Text, res.Stopped)
 			}
-			for name, p := range map[string]saigetypes.Provider{"primary": primary, "backup": backup} {
+			for name, p := range map[string]sdktypes.Provider{"primary": primary, "backup": backup} {
 				if n := callCount(p); n != 0 {
 					t.Errorf("the %s model was called %d times; a schema it cannot enforce must not reach it", name, n)
 				}
@@ -232,10 +232,10 @@ func TestAModelThatCannotEnforceAnOutputSchemaFailsTheTurn(t *testing.T) {
 }
 
 func freeText() *agenttest.ScriptedProvider {
-	return &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{agenttest.TextResponse("free text")}}
+	return &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{agenttest.TextResponse("free text")}}
 }
 
-func callCount(p saigetypes.Provider) int {
+func callCount(p sdktypes.Provider) int {
 	switch v := p.(type) {
 	case *agenttest.ScriptedProvider:
 		return v.CallCount()
@@ -265,7 +265,7 @@ func TestAnInvalidOutputSchemaIsRefused(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			model := structured()
-			m := newModels(map[string]saigetypes.Provider{"primary": model})
+			m := newModels(map[string]sdktypes.Provider{"primary": model})
 			rev := schemaRevision("primary")
 			rev.Spec.Output.Schema = json.RawMessage(tc.schema)
 			_, err := native.New(rev, m.opts...)
@@ -300,11 +300,11 @@ func TestASpecWithoutAnOutputSchemaAnswersInFreeText(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			model := &agenttest.FunctionModel{Fn: func(context.Context, []saigetypes.Message, []saigetypes.ToolDef, agenttest.Request) (agenttest.Response, error) {
+			model := &agenttest.FunctionModel{Fn: func(context.Context, []sdktypes.Message, []sdktypes.ToolDef, agenttest.Request) (agenttest.Response, error) {
 				return agenttest.Response{Text: "free text"}, nil
 			}}
 			plain := freeText()
-			m := newModels(map[string]saigetypes.Provider{"structured": model, "plain": plain})
+			m := newModels(map[string]sdktypes.Provider{"structured": model, "plain": plain})
 			for provider, check := range map[string]func(t *testing.T){
 				"structured": func(t *testing.T) {
 					calls := model.Requests()

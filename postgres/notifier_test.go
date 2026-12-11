@@ -53,24 +53,24 @@ func TestNotifierPublishSubscribe(t *testing.T) {
 	sub := NewNotifier(pool, NotifierOptions{})
 	defer sub.Close(ctx)
 
-	a, cancelA, err := sub.Subscribe(ctx, "saige.test")
+	a, cancelA, err := sub.Subscribe(ctx, "humagen.test")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer cancelA()
-	b, cancelB, err := sub.Subscribe(ctx, "saige.test")
+	b, cancelB, err := sub.Subscribe(ctx, "humagen.test")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer cancelB()
 
 	for _, payload := range [][]byte{[]byte("hello"), {0, 1, 2, 0xff}, nil} {
-		if err := pub.Publish(ctx, "saige.test", payload); err != nil {
+		if err := pub.Publish(ctx, "humagen.test", payload); err != nil {
 			t.Fatal(err)
 		}
 		for _, ch := range []<-chan types.Notification{a, b} {
 			n := receive(t, ch)
-			if n.Channel != "saige.test" || !bytes.Equal(n.Payload, payload) {
+			if n.Channel != "humagen.test" || !bytes.Equal(n.Payload, payload) {
 				t.Fatalf("got %q on %s, want %q", n.Payload, n.Channel, payload)
 			}
 		}
@@ -127,7 +127,7 @@ func TestNotifierReconnect(t *testing.T) {
 	n := NewNotifier(pool, NotifierOptions{
 		MinBackoff:      10 * time.Millisecond,
 		MaxBackoff:      50 * time.Millisecond,
-		ApplicationName: "saige-notifier-reconnect",
+		ApplicationName: "humagen-notifier-reconnect",
 		OnReconnect:     func() { reconnects.Add(1) },
 	})
 	defer n.Close(ctx)
@@ -145,7 +145,7 @@ func TestNotifierReconnect(t *testing.T) {
 	var killed int
 	err = pool.QueryRow(ctx,
 		`SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity
-		 WHERE application_name = 'saige-notifier-reconnect' AND datname = current_database()`,
+		 WHERE application_name = 'humagen-notifier-reconnect' AND datname = current_database()`,
 	).Scan(&killed)
 	if err != nil || killed != 1 {
 		t.Fatalf("terminated %d listeners: %v", killed, err)

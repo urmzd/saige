@@ -13,7 +13,7 @@ import (
 )
 
 // The Store contract, against every backend this package has: Memory always,
-// Postgres when $SAIGE_TEST_POSTGRES_DSN names one.
+// Postgres when $HUMAGEN_TEST_POSTGRES_DSN names one.
 func TestMemoryConformance(t *testing.T) {
 	threadtest.Run(t, func(_ *testing.T, opts ...thread.Option) thread.Store {
 		return thread.NewMemory(opts...)
@@ -40,7 +40,7 @@ const (
 //
 // Which store is decided by the environment, not by the test: every property
 // in this file is a property of the Store contract, so the suite runs
-// unchanged against Postgres when $SAIGE_TEST_POSTGRES_DSN names one (see
+// unchanged against Postgres when $HUMAGEN_TEST_POSTGRES_DSN names one (see
 // postgres_test.go) and against Memory otherwise.
 func newStore(t *testing.T) thread.Store {
 	t.Helper()

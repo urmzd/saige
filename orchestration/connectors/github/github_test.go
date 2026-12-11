@@ -28,7 +28,7 @@ import (
 const secret = "It's a Secret to Everybody"
 
 // deliver builds a webhook delivery signed the way GitHub signs one. The real
-// verifier from pkg/signature is used rather than a permissive double: this
+// verifier from orchestration/signature is used rather than a permissive double: this
 // signature is the trigger's only security boundary.
 func deliver(t *testing.T, event, delivery, body string) *http.Request {
 	t.Helper()

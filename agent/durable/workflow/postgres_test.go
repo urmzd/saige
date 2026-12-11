@@ -21,13 +21,13 @@ import (
 )
 
 // postgresEngine returns an engine on a fresh database of the server named by
-// SAIGE_TEST_POSTGRES_DSN, with the adapters' suggested tables applied. Tests
+// HUMAGEN_TEST_POSTGRES_DSN, with the adapters' suggested tables applied. Tests
 // skip when the variable is unset.
 func postgresEngine(t *testing.T) *Engine {
 	t.Helper()
-	dsn := os.Getenv("SAIGE_TEST_POSTGRES_DSN")
+	dsn := os.Getenv("HUMAGEN_TEST_POSTGRES_DSN")
 	if dsn == "" {
-		t.Skip("SAIGE_TEST_POSTGRES_DSN not set; skipping Postgres-backed durable test")
+		t.Skip("HUMAGEN_TEST_POSTGRES_DSN not set; skipping Postgres-backed durable test")
 	}
 	ctx := context.Background()
 	admin, err := pgxpool.New(ctx, dsn)
@@ -35,7 +35,7 @@ func postgresEngine(t *testing.T) *Engine {
 		t.Fatalf("connect: %v", err)
 	}
 	t.Cleanup(admin.Close)
-	name := "saige_anchor_" + strings.ToLower(rand.Text()[:12])
+	name := "humagen_anchor_" + strings.ToLower(rand.Text()[:12])
 	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name); err != nil {
 		t.Fatalf("create database: %v", err)
 	}

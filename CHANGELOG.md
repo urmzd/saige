@@ -1,5 +1,23 @@
 # Changelog
 
+<!-- sr:release 0.80.0 -->
+## 0.80.0 (2026-12-11)
+
+### Breaking
+
+- slim the SDK to building blocks and finish the Humagen rename (#271) ([a36222b](https://github.com/urmzd/humagen-sdk/commit/a36222b6c33a25e25aa9acb8362b3ac180316d75))
+
+### Features
+
+- **platformclient**: add an SDK client for hosted and local Humagen servers (#268) ([2ddfe09](https://github.com/urmzd/humagen-sdk/commit/2ddfe09e102124a36a50248465edfdbb6cd0f67c))
+
+### Bug Fixes
+
+- **platformclient**: clearer server errors, canonical addresses and a graceful Windows stop (#269) ([76f074a](https://github.com/urmzd/humagen-sdk/commit/76f074add39a8b877a02a48987c4c2240735d8ca))
+
+[Full Changelog](https://github.com/urmzd/humagen-sdk/compare/v0.79.0...v0.80.0)
+
+
 <!-- sr:release 0.79.0 -->
 ## 0.79.0 (2026-12-10)
 

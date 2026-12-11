@@ -26,7 +26,7 @@ func TestRouteAttemptsAreSpanEvents(t *testing.T) {
 	for range ch {
 	}
 	s := rec.named("chat m1")[0]
-	if len(s.events) != 2 || s.events[0].name != "saige.route.attempt" {
+	if len(s.events) != 2 || s.events[0].name != "humagen.route.attempt" {
 		t.Fatalf("events %+v", s.events)
 	}
 	if v := s.events[0].attrs["gen_ai.request.temperature"]; v.AsFloat64() != 0.9 {
@@ -35,7 +35,7 @@ func TestRouteAttemptsAreSpanEvents(t *testing.T) {
 	if v, _ := s.attr("gen_ai.request.temperature"); v.AsFloat64() != 0.2 {
 		t.Fatalf("span must carry the serving attempt's options, got %v", v)
 	}
-	for key, want := range map[string]string{"saige.route.preset": "p", "saige.route.config_hash": "hb", "saige.catalog.revision": "rev"} {
+	for key, want := range map[string]string{"humagen.route.preset": "p", "humagen.route.config_hash": "hb", "humagen.catalog.revision": "rev"} {
 		if got := s.str(key); got != want {
 			t.Errorf("%s = %q, want %q", key, got, want)
 		}
@@ -72,13 +72,13 @@ func TestConversionReportsAreSpanEventsAndAttributes(t *testing.T) {
 	for range ch {
 	}
 	s := rec.named("chat m1")[0]
-	if len(s.events) != 2 || s.events[1].name != "saige.conversion" {
+	if len(s.events) != 2 || s.events[1].name != "humagen.conversion" {
 		t.Fatalf("events %+v", s.events)
 	}
-	if s.str("saige.conversion.hash") != "h1" || s.str("saige.conversion.offering") != rep.Offering {
+	if s.str("humagen.conversion.hash") != "h1" || s.str("humagen.conversion.offering") != rep.Offering {
 		t.Fatalf("conversion attributes missing")
 	}
-	if v, _ := s.attr("saige.conversion.decisions"); len(v.AsStringSlice()) != 1 || v.AsStringSlice()[0] != "1.1:transcribed:transcribe@1" {
+	if v, _ := s.attr("humagen.conversion.decisions"); len(v.AsStringSlice()) != 1 || v.AsStringSlice()[0] != "1.1:transcribed:transcribe@1" {
 		t.Fatalf("decisions = %v", v.AsStringSlice())
 	}
 }

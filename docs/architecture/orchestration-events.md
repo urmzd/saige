@@ -9,8 +9,8 @@ The design turns on four decisions:
 
 1. Every event is one envelope with a typed body. `type` names the body.
 2. One bus carries every event. Subscribers listen by channel and type prefix.
-3. Agents are saige definitions plus a orchestration Policy, stored insert only and pinned per run.
-4. A run executes through a small `Runtime` interface. saige is the default.
+3. Agents are humagen definitions plus a orchestration Policy, stored insert only and pinned per run.
+4. A run executes through a small `Runtime` interface. humagen is the default.
 
 A run is started by an event: a chat message is `message.posted.v1` with a
 `text` field, and the model reads the catalog rendering of that event.
@@ -119,7 +119,7 @@ reads each event as that call's latest state.
 
 ### Message model types
 
-A run can also publish itself in saige's own message model. The runtime's
+A run can also publish itself in humagen's own message model. The runtime's
 one switch, `runtime.WithEvents`, picks what a deployment publishes:
 
 | Mode | Publishes |
@@ -130,8 +130,8 @@ one switch, `runtime.WithEvents`, picks what a deployment publishes:
 
 | Type | Body | Notes |
 |------|------|-------|
-| `run.message.v1` | `Message` | One saige message: `role`, `visibility`, `parts` in saige's part codec, `parent`. Opt-in, sensitive |
-| `run.message.delta.v1` | `MessageDelta` | One saige delta in saige's wire codec (`v`, `kind`, `data`), unwrapped from `ToolExecDelta` into `parent`. Opt-in, sensitive |
+| `run.message.v1` | `Message` | One humagen message: `role`, `visibility`, `parts` in humagen's part codec, `parent`. Opt-in, sensitive |
+| `run.message.delta.v1` | `MessageDelta` | One humagen delta in humagen's wire codec (`v`, `kind`, `data`), unwrapped from `ToolExecDelta` into `parent`. Opt-in, sensitive |
 
 A message is `external` (part of the conversation, sent to the model) or
 `internal` (the run's own record, shown to people, never sent to a model).
@@ -396,8 +396,8 @@ and `run.delta` does not match `run.deltas.v1`. Channel segments split on
 
 ## 7. Definitions
 
-Agents are saige definitions (`saige/agent/definition`) plus a orchestration
-**Policy** sidecar, both in `orchestration/definition`. The version is saige's semantic
+Agents are humagen definitions (`humagen/agent/definition`) plus a orchestration
+**Policy** sidecar, both in `orchestration/definition`. The version is humagen's semantic
 version; orchestration keeps no counter of its own.
 
 A definition is one `.agent.md` file: YAML frontmatter, then the system
@@ -405,7 +405,7 @@ prompt.
 
 ```markdown
 ---
-apiVersion: saige/v1
+apiVersion: humagen/v1
 name: docs-bot
 version: 1.0.0
 description: answers questions about how we ship
@@ -424,7 +424,7 @@ approval:
 You answer questions about the deploy pipeline. Cite your sources.
 ```
 
-The sidecar holds what saige does not own. Its zero value grants nothing, and
+The sidecar holds what humagen does not own. Its zero value grants nothing, and
 its hash (`Policy.Hash`, domain `orchestration/policy/v1`) is part of every pin.
 
 | Field (JSON) | Meaning |
@@ -440,13 +440,13 @@ its hash (`Policy.Hash`, domain `orchestration/policy/v1`) is part of every pin.
 | `tagged_only` | Keep the agent out of messages that do not name it |
 | `choices` | Models (`provider/model`) and reasoning efforts a person may pick for one message. Absent offers none; the host applies a pick to its copy of the turn's spec (`turn.Spec.Provider`, `Model`, `Effort`) |
 
-**Validation.** A definition passes saige's own checks, then orchestration's, which
+**Validation.** A definition passes humagen's own checks, then orchestration's, which
 fail closed: a model is required and is `provider/model` (no presets); the
 provider is in the deployment's table; at most 4 fallbacks, each with a
 credential when the deployment checks credentials; sub-agents delegate only;
 `approval` supports `ask` only, for tools the agent holds. Fields orchestration cannot
 honor (dials, skills, memory, guardrails, compaction, harness tools, MCP allow
-lists) are refused, not ignored. Names follow saige's rule and are valid
+lists) are refused, not ignored. Names follow humagen's rule and are valid
 channel segments (`event.ValidToken`). Budgets are converted to `int64`
 micro-USD at load; an amount that cannot be represented exactly is refused.
 
@@ -456,7 +456,7 @@ micro-USD at load; an amount that cannot be represented exactly is refused.
 |-------|--------|
 | `Name` | The definition name |
 | `Version` | The exact semantic version resolved at accept time |
-| `Digest` | saige's `Resolved.Digest` (`sha256:<hex>`) |
+| `Digest` | humagen's `Resolved.Digest` (`sha256:<hex>`) |
 | `Subagents` | The exact version of every subagent |
 | `PolicyHash` | The hash of the Policy sidecar |
 | `Hash` | One hash over all of the above |
@@ -472,8 +472,8 @@ can be replayed. `Put` of identical content is a no-op and of other content
 under a written version is `ErrExists`. Retiring an agent stops new runs and
 new versions; `Get` still reads every version. `Memory` and `Postgres`
 (`orchestration_definitions`, `orchestration_definition_retirements`, no UPDATE path) pass
-`definitiontest.Run`. A Resolver builds a saige registry over exactly the
-tree a root reaches, per tenant, so saige's reference and cycle checks apply.
+`definitiontest.Run`. A Resolver builds a humagen registry over exactly the
+tree a root reaches, per tenant, so humagen's reference and cycle checks apply.
 
 **Local runs.** `orchestration run [flags] agent.agent.md MESSAGE` stores the file
 (and `-policy policy.json`) in memory, publishes one `message.posted.v1` for it
@@ -515,11 +515,11 @@ type Input struct {
 - A stop reaches the turn on its context (`turn.StopSignal`), as does a
   request to compact (`turn.CompactSignal`) and the actor the turn acts for
   (`event.ActorFrom`). A stopped turn returns `Result.Stopped` and no error.
-- The **native** implementation (`orchestration/turn/native`) wraps saige: it builds
+- The **native** implementation (`orchestration/turn/native`) wraps humagen: it builds
   the agent from the pinned definition, renders the trigger through the
-  catalog and turns saige deltas into `run.delta.*` bodies. With
-  `orchestration/definition`, it is the only package that reaches saige's agent loop;
-  the rest of orchestration imports saige's types alone.
+  catalog and turns humagen deltas into `run.delta.*` bodies. With
+  `orchestration/definition`, it is the only package that reaches humagen's agent loop;
+  the rest of orchestration imports humagen's types alone.
 - Another implementation can run any agent loop, as long as it emits catalog
   bodies. Pass it with `runtime.WithRuntime`; `turn.Func` adapts a function.
 - **Sandbox** (`orchestration/turn/sandbox`) is a decorator around any `Runtime`. It
@@ -566,7 +566,7 @@ This is the one place the names from before the union appear.
 |--------|-----|
 | `pkg/envelope` (`Event`, `Kind`, `Filter`, `Subscription`) | `orchestration/event` (`Envelope`, `Body`, the catalog) and `bus.Subscription` |
 | `pkg/topic` (`agent`, `agent:<name>`, `agent:<name>:<run>`, `agent:_control:<verb>-<key>`) | URI channels and `control://<tenant>/<verb>/<hash>` (`event.ControlChannel`) |
-| `pkg/agentspec` (`AgentSpec`, revisions) | saige `.agent.md` definitions plus `definition.Policy` |
+| `pkg/agentspec` (`AgentSpec`, revisions) | humagen `.agent.md` definitions plus `definition.Policy` |
 | `pkg/registry` and `registrytest` | `definition.Source` (`Memory`, `Postgres`) and `definitiontest` |
 | `pkg/agentrt` and `pkg/agentrt/payload` | `orchestration/turn/native` and the bodies in `orchestration/event` |
 | `runtime.Executor` | `turn.Runtime`, with `orchestration/turn/sandbox` as a decorator |
@@ -611,7 +611,7 @@ This is the one place the names from before the union appear.
   become `model.use`, fallbacks `model.fallback`, `access.spawn` becomes
   `subagents`, `approvals` becomes `approval.ask`, `mcp:<p>[:write]` becomes
   `tools.mcp` with the write bit in `Policy.MCPWrite`, and everything else goes
-  to the Policy. A spec whose names break saige's name rule is refused with a
+  to the Policy. A spec whose names break humagen's name rule is refused with a
   `NameError` listing them. The registry's tables `orchestration_agents` and
   `orchestration_agent_revisions` are no longer read or written, and can be dropped
   once no run pinned to a revision is still replayable.

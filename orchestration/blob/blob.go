@@ -33,12 +33,12 @@
 // this file".
 //
 // The caller supplies the tenant from the run's authorization scope. As
-// everywhere else in flow, it is never read from a request body.
+// everywhere else in orchestration, it is never read from a request body.
 //
 // # What this package is not
 //
 // It stores bytes and nothing about them: no media type, no filename, no
-// origin. Those belong to pkg/attachment, which holds a digest and describes
+// origin. Those belong to orchestration/attachment, which holds a digest and describes
 // what the bytes are. Keeping the store ignorant is what lets one blob back
 // two attachments with different names.
 //
@@ -47,7 +47,7 @@
 // Content addressing answers "give me these bytes" and cannot answer "give me
 // what was computed from those bytes": a transcript's digest is not knowable
 // from the recording's. A reference is the small missing piece, a tenant
-// scoped name that points at a digest. pkg/attachment uses it to key a derived
+// scoped name that points at a digest. orchestration/attachment uses it to key a derived
 // artifact by (source digest, ingestor, version), so a transcript is computed
 // once and every replay of the run reads the same one. References are first
 // writer wins for exactly that reason: two attempts racing to derive the same

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
@@ -19,14 +19,14 @@ import (
 // before it answers. Every run gets a different retrieved passage, because
 // that is what a real thread looks like and it is the hardest thing to keep
 // out of the shared prefix.
-func threadRun(t *testing.T, history []native.Message, turn native.Turn, toolTurns int, opts ...native.Option) ([]saigetypes.Request, native.Result) {
+func threadRun(t *testing.T, history []native.Message, turn native.Turn, toolTurns int, opts ...native.Option) ([]sdktypes.Request, native.Result) {
 	t.Helper()
 	p := &loopProvider{turns: toolTurns}
 	rev := offlineRevision(4, "You are docs-bot. Answer from the thread and the retrieved passages.")
 	rev.Spec.Tools = []string{"lookup"}
 	rev.Spec.Sources = []native.Source{{Name: "docs", URI: "mem://docs"}}
 	opts = append([]native.Option{
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }),
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return p, nil }),
 		native.WithTools(native.StaticTools(lookupTool("lookup"))),
 		native.WithMaxIter(toolTurns + 5),
 		native.WithRetriever(retrieverFunc(func(_ context.Context, q string) (*ragtypes.AssembledContext, error) {
@@ -39,7 +39,7 @@ func threadRun(t *testing.T, history []native.Message, turn native.Turn, toolTur
 	}
 	turn.History = history
 	_, res := collect(t, r, turn)
-	var model []saigetypes.Request
+	var model []sdktypes.Request
 	for _, req := range p.calls() {
 		if !isSummaryRequest(req) {
 			model = append(model, req)
@@ -78,15 +78,15 @@ func TestHistoryIsReplayedInOrderBetweenTheSystemPromptAndTheRequest(t *testing.
 	if len(msgs.All()) != len(history)+2 {
 		t.Fatalf("request has %d messages, want the system prompt, %d history messages and the request", len(msgs.All()), len(history))
 	}
-	if _, ok := msgs.All()[0].(saigetypes.SystemMessage); !ok {
+	if _, ok := msgs.All()[0].(sdktypes.SystemMessage); !ok {
 		t.Fatalf("request starts with %T, want the system prompt", msgs.All()[0])
 	}
 	for i, h := range history {
-		var want saigetypes.Message = saigetypes.UserMsg(saigetypes.Text(h.Text))
+		var want sdktypes.Message = sdktypes.UserMsg(sdktypes.Text(h.Text))
 		if h.Role == native.RoleAssistant {
-			want = saigetypes.AssistantMsg(saigetypes.Text(h.Text))
+			want = sdktypes.AssistantMsg(sdktypes.Text(h.Text))
 		}
-		if got := wireMessages(t, msgs.All()[i+1:i+2]); !bytes.Equal(got, wireMessages(t, []saigetypes.Message{want})) {
+		if got := wireMessages(t, msgs.All()[i+1:i+2]); !bytes.Equal(got, wireMessages(t, []sdktypes.Message{want})) {
 			t.Errorf("history message %d was sent as %s, want exactly its role and text", i+1, got)
 		}
 	}
@@ -96,7 +96,7 @@ func TestHistoryIsReplayedInOrderBetweenTheSystemPromptAndTheRequest(t *testing.
 			t.Errorf("the request message is missing %q: %s", want, last)
 		}
 	}
-	if !bytes.Equal(last, wireMessages(t, []saigetypes.Message{saigetypes.UserMsg(saigetypes.Text(res.Prompt))})) {
+	if !bytes.Equal(last, wireMessages(t, []sdktypes.Message{sdktypes.UserMsg(sdktypes.Text(res.Prompt))})) {
 		t.Errorf("Result.Prompt is not the request message as it was sent:\n%s\n---\n%q", last, res.Prompt)
 	}
 
@@ -201,7 +201,7 @@ func TestACompactedThreadStillSharesItsHeadAndKeepsTheRequest(t *testing.T) {
 		t.Errorf("a compaction changed the tools, the system prompt or the oldest message:\n%s\n---\n%s",
 			stableHead(t, compacted[0]), stableHead(t, plain[0]))
 	}
-	last := func(r saigetypes.Request) []byte { return wireMessages(t, r.Messages.All()[len(r.Messages.All())-1:]) }
+	last := func(r sdktypes.Request) []byte { return wireMessages(t, r.Messages.All()[len(r.Messages.All())-1:]) }
 	if !bytes.Equal(last(compacted[0]), last(plain[0])) {
 		t.Errorf("a compaction rewrote the request being answered:\n%s\n---\n%s", last(compacted[0]), last(plain[0]))
 	}
@@ -227,7 +227,7 @@ func TestAHistoryThatCannotBeRenderedFailsTheTurn(t *testing.T) {
 	for name, history := range cases {
 		p := &loopProvider{}
 		r, err := native.New(offlineRevision(1, "You answer."),
-			native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }))
+			native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return p, nil }))
 		if err != nil {
 			t.Fatalf("New: %v", err)
 		}
@@ -339,12 +339,12 @@ func TestEphemeralContextNeverReachesALaterTurnAndKeepsThePrefixStable(t *testin
 		msgs := model[0].Messages
 		// The prefix a later run may share: tools, system and history, all
 		// but the request being answered.
-		head := wire(t, saigetypes.Request{Messages: saigetypes.ForModel(msgs.All()[:len(msgs.All())-1]), Tools: model[0].Tools})
+		head := wire(t, sdktypes.Request{Messages: sdktypes.ForModel(msgs.All()[:len(msgs.All())-1]), Tools: model[0].Tools})
 		if prev != nil && !bytes.HasPrefix(head, prev) {
 			t.Fatalf("run %d's prefix is not an extension of run %d's:\n%s\n---\n%s", k, k-1, prev, head)
 		}
 		for i, m := range msgs.All()[:len(msgs.All())-1] {
-			if b := wireMessages(t, []saigetypes.Message{m}); bytes.Contains(b, []byte("BRIEF")) {
+			if b := wireMessages(t, []sdktypes.Message{m}); bytes.Contains(b, []byte("BRIEF")) {
 				t.Fatalf("run %d: message %d ahead of the request carries an earlier turn's ephemeral context: %s", k, i, b)
 			}
 		}
@@ -366,15 +366,15 @@ func TestSharedContextIsAStableBlockBeforeAnAskersContext(t *testing.T) {
 		turn := native.Turn{Shared: shared, Ephemeral: "Brief for " + name, Text: "Question from " + name}
 		model, res := threadRun(t, nil, turn, 1)
 		for _, call := range model {
-			parts := call.Messages.All()[1].(saigetypes.UserMessage).Parts
-			want := saigetypes.TextPart{Text: shared, CacheBoundary: true}
+			parts := call.Messages.All()[1].(sdktypes.UserMessage).Parts
+			want := sdktypes.TextPart{Text: shared, CacheBoundary: true}
 			if len(parts) != 2 || parts[0] != want {
 				t.Fatalf("request parts = %+v, want the shared block first", parts)
 			}
-			if text := parts[1].(saigetypes.TextPart).Text; !strings.HasPrefix(text, turn.Ephemeral+"\n\n") || !strings.HasSuffix(text, turn.Text) {
+			if text := parts[1].(sdktypes.TextPart).Text; !strings.HasPrefix(text, turn.Ephemeral+"\n\n") || !strings.HasSuffix(text, turn.Text) {
 				t.Fatalf("request suffix = %q, want the asker's context and question", text)
 			}
-			b := wireMessages(t, []saigetypes.Message{call.Messages.All()[0], saigetypes.UserMsg(parts[0])})
+			b := wireMessages(t, []sdktypes.Message{call.Messages.All()[0], sdktypes.UserMsg(parts[0])})
 			if prefix != nil && !bytes.Equal(prefix, b) {
 				t.Fatalf("request prefix changed: %s, want %s", b, prefix)
 			}

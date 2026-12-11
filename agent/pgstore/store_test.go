@@ -13,18 +13,18 @@ import (
 	"github.com/urmzd/humagen-sdk/postgres"
 )
 
-// testPool connects to the database named by SAIGE_TEST_POSTGRES_DSN, runs
+// testPool connects to the database named by HUMAGEN_TEST_POSTGRES_DSN, runs
 // migrations, and truncates the agent tables so each test starts clean. Tests
 // are skipped when the env var is unset (e.g. plain `go test ./...`).
 // The database needs the pgvector extension available; a disposable instance:
 //
 //	docker run --rm -e POSTGRES_PASSWORD=test -p 5433:5432 paradedb/paradedb:0.26.1-pg18
-//	SAIGE_TEST_POSTGRES_DSN=postgres://postgres:test@localhost:5433/postgres go test ./agent/pgstore/
+//	HUMAGEN_TEST_POSTGRES_DSN=postgres://postgres:test@localhost:5433/postgres go test ./agent/pgstore/
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn := os.Getenv("SAIGE_TEST_POSTGRES_DSN")
+	dsn := os.Getenv("HUMAGEN_TEST_POSTGRES_DSN")
 	if dsn == "" {
-		t.Skip("SAIGE_TEST_POSTGRES_DSN not set; skipping PostgreSQL integration test")
+		t.Skip("HUMAGEN_TEST_POSTGRES_DSN not set; skipping PostgreSQL integration test")
 	}
 
 	ctx := context.Background()

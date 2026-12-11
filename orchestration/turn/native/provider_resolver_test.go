@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
 
@@ -23,9 +23,9 @@ func TestTheResolverBuildsAProviderNoOptionRegistered(t *testing.T) {
 		if name != "team-anthropic" {
 			return nil, false
 		}
-		return func(s native.Spec) (saigetypes.Provider, error) {
+		return func(s native.Spec) (sdktypes.Provider, error) {
 			built = s
-			return &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{agenttest.TextResponse("from the team key")}}, nil
+			return &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{agenttest.TextResponse("from the team key")}}, nil
 		}, true
 	}
 	r, err := native.New(rev, native.WithProviderResolver(resolver))

@@ -23,7 +23,7 @@ func pngOffering() types.Offering {
 }
 
 // storedImage is an image as a stored conversation reads back: a
-// saige-artifact reference and digest, no bytes.
+// humagen-artifact reference and digest, no bytes.
 func storedImage(data []byte) types.ImagePart {
 	src := types.Artifact(types.ArtifactScheme+workspace.Digest(data), types.MediaPNG)
 	src.Size = int64(len(data))
@@ -94,7 +94,7 @@ func TestUnresolvableRefIsRejectedNotDropped(t *testing.T) {
 }
 
 // TestResolveRefsFallsBackToTheResolver checks that a host's
-// saige-artifact resolver serves a ref the workspace does not hold, that a
+// humagen-artifact resolver serves a ref the workspace does not hold, that a
 // digest mismatch is unavailable, and that a part with another locator is
 // left for it.
 func TestResolveRefsFallsBackToTheResolver(t *testing.T) {

@@ -3,7 +3,7 @@ package journal
 import (
 	"encoding/json"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // Assembler folds the steps of one agent's turn into messages: assistant
@@ -11,7 +11,7 @@ import (
 // ran, and the run's records between them.
 //
 // It is the one folding both readings of a run use. The native runtime feeds
-// it saige's deltas as they stream and publishes what it returns; the legacy
+// it humagen's deltas as they stream and publishes what it returns; the legacy
 // reader feeds it the older run events of a stored journal. Each step below
 // names what triggers it on either side, and the order of the messages follows
 // from the steps alone:
@@ -31,9 +31,9 @@ import (
 //
 // An Assembler is not safe for concurrent use.
 type Assembler struct {
-	asst    *saigetypes.AssistantMessage
-	results []saigetypes.SystemPart
-	out     []saigetypes.Message
+	asst    *sdktypes.AssistantMessage
+	results []sdktypes.SystemPart
+	out     []sdktypes.Message
 	taken   int
 }
 
@@ -44,13 +44,13 @@ func (a *Assembler) Text(s string) {
 	}
 	m := a.assistant()
 	if n := len(m.Parts); n > 0 {
-		if t, ok := m.Parts[n-1].(saigetypes.TextPart); ok {
+		if t, ok := m.Parts[n-1].(sdktypes.TextPart); ok {
 			t.Text += s
 			m.Parts[n-1] = t
 			return
 		}
 	}
-	m.Parts = append(m.Parts, saigetypes.TextPart{Text: s})
+	m.Parts = append(m.Parts, sdktypes.TextPart{Text: s})
 }
 
 // Thinking appends a fragment of reasoning. Its signature is never kept: a
@@ -61,13 +61,13 @@ func (a *Assembler) Thinking(s string) {
 	}
 	m := a.assistant()
 	if n := len(m.Parts); n > 0 {
-		if t, ok := m.Parts[n-1].(saigetypes.ThinkingPart); ok {
+		if t, ok := m.Parts[n-1].(sdktypes.ThinkingPart); ok {
 			t.Text += s
 			m.Parts[n-1] = t
 			return
 		}
 	}
-	m.Parts = append(m.Parts, saigetypes.ThinkingPart{Text: s})
+	m.Parts = append(m.Parts, sdktypes.ThinkingPart{Text: s})
 }
 
 // Refusal appends a fragment of a refusal.
@@ -77,13 +77,13 @@ func (a *Assembler) Refusal(s string) {
 	}
 	m := a.assistant()
 	if n := len(m.Parts); n > 0 {
-		if t, ok := m.Parts[n-1].(saigetypes.RefusalPart); ok {
+		if t, ok := m.Parts[n-1].(sdktypes.RefusalPart); ok {
 			t.Text += s
 			m.Parts[n-1] = t
 			return
 		}
 	}
-	m.Parts = append(m.Parts, saigetypes.RefusalPart{Text: s})
+	m.Parts = append(m.Parts, sdktypes.RefusalPart{Text: s})
 }
 
 // Call adds a tool call the model is making. A call already in the open
@@ -93,7 +93,7 @@ func (a *Assembler) Call(id, name string) {
 	if id != "" && a.find(m, id) >= 0 {
 		return
 	}
-	m.Parts = append(m.Parts, saigetypes.ToolCallPart{ID: id, Name: name})
+	m.Parts = append(m.Parts, sdktypes.ToolCallPart{ID: id, Name: name})
 }
 
 // Args sets a call's arguments, given as the JSON object an event carries:
@@ -107,12 +107,12 @@ func (a *Assembler) Args(id string, args json.RawMessage) {
 	if json.Unmarshal(args, &parsed) != nil {
 		return
 	}
-	set := func(m *saigetypes.AssistantMessage) bool {
+	set := func(m *sdktypes.AssistantMessage) bool {
 		i := a.find(m, id)
 		if i < 0 {
 			return false
 		}
-		c := m.Parts[i].(saigetypes.ToolCallPart)
+		c := m.Parts[i].(sdktypes.ToolCallPart)
 		c.Arguments = parsed
 		m.Parts[i] = c
 		return true
@@ -123,7 +123,7 @@ func (a *Assembler) Args(id string, args json.RawMessage) {
 	// A call whose message closed when an earlier call of it started
 	// executing, as a parallel batch does.
 	for i := len(a.out) - 1; i >= a.taken; i-- {
-		if m, ok := a.out[i].(saigetypes.AssistantMessage); ok {
+		if m, ok := a.out[i].(sdktypes.AssistantMessage); ok {
 			if set(&m) {
 				a.out[i] = m
 			}
@@ -139,22 +139,22 @@ func (a *Assembler) Executing() { a.closeAssistant() }
 // error, bounded by Clip.
 func (a *Assembler) Result(callID, result, errText string) {
 	a.closeAssistant()
-	p := saigetypes.ToolResultPart{CallID: callID, Parts: []saigetypes.ToolOutputPart{saigetypes.TextPart{Text: Clip(result)}}}
+	p := sdktypes.ToolResultPart{CallID: callID, Parts: []sdktypes.ToolOutputPart{sdktypes.TextPart{Text: Clip(result)}}}
 	if errText != "" {
-		p.Parts = []saigetypes.ToolOutputPart{saigetypes.TextPart{Text: Clip(errText)}}
+		p.Parts = []sdktypes.ToolOutputPart{sdktypes.TextPart{Text: Clip(errText)}}
 		p.IsError = true
 	}
 	a.results = append(a.results, p)
 }
 
 // Record closes the open messages and adds m, a record of the run.
-func (a *Assembler) Record(m saigetypes.Message) {
+func (a *Assembler) Record(m sdktypes.Message) {
 	a.Flush()
 	a.out = append(a.out, m)
 }
 
 // Async adds m, a record raised while tools run, without closing anything.
-func (a *Assembler) Async(m saigetypes.Message) { a.out = append(a.out, m) }
+func (a *Assembler) Async(m sdktypes.Message) { a.out = append(a.out, m) }
 
 // Flush closes the open assistant message and the open tool results.
 func (a *Assembler) Flush() {
@@ -164,23 +164,23 @@ func (a *Assembler) Flush() {
 
 // Take returns the messages closed since the last Take. A message taken is
 // final: Args no longer changes it.
-func (a *Assembler) Take() []saigetypes.Message {
+func (a *Assembler) Take() []sdktypes.Message {
 	out := a.out[a.taken:]
 	a.taken = len(a.out)
 	return out
 }
 
-func (a *Assembler) assistant() *saigetypes.AssistantMessage {
+func (a *Assembler) assistant() *sdktypes.AssistantMessage {
 	a.closeResults()
 	if a.asst == nil {
-		a.asst = &saigetypes.AssistantMessage{}
+		a.asst = &sdktypes.AssistantMessage{}
 	}
 	return a.asst
 }
 
-func (a *Assembler) find(m *saigetypes.AssistantMessage, id string) int {
+func (a *Assembler) find(m *sdktypes.AssistantMessage, id string) int {
 	for i, p := range m.Parts {
-		if c, ok := p.(saigetypes.ToolCallPart); ok && c.ID == id {
+		if c, ok := p.(sdktypes.ToolCallPart); ok && c.ID == id {
 			return i
 		}
 	}
@@ -201,6 +201,6 @@ func (a *Assembler) closeResults() {
 	if len(a.results) == 0 {
 		return
 	}
-	a.out = append(a.out, saigetypes.SystemMessage{Parts: a.results})
+	a.out = append(a.out, sdktypes.SystemMessage{Parts: a.results})
 	a.results = nil
 }

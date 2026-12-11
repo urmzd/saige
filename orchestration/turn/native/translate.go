@@ -8,15 +8,15 @@ import (
 	"strings"
 	"sync"
 
-	saige "github.com/urmzd/humagen-sdk/agent"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdkagent "github.com/urmzd/humagen-sdk/agent"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
-// Translator converts saige's typed deltas into event bodies.
+// Translator converts humagen's typed deltas into event bodies.
 //
 // Its state is the arguments of the turn's tool calls and the citations it
-// has published. saige names the tool on every tool delta, but it does not
+// has published. humagen names the tool on every tool delta, but it does not
 // repeat the arguments: they arrive once, on the PartEnd that completes the
 // model's call, and again on the BeforeTool hook as the tool is about to run
 // with them. The translator keeps them by call id so that the executing
@@ -89,10 +89,10 @@ func (t *Translator) maps() {
 	}
 }
 
-// Delta maps one saige delta to an event body. The second result reports
+// Delta maps one humagen delta to an event body. The second result reports
 // whether this delta becomes an event at all.
 //
-// Most deltas do not. saige's delta set is a rendering protocol (part starts
+// Most deltas do not. humagen's delta set is a rendering protocol (part starts
 // and ends, token usage, handoffs), while the catalog is a published
 // contract. Rather than invent types for the rest, this package publishes the
 // ones that mean something to a subscriber and drops the framing:
@@ -110,7 +110,7 @@ func (t *Translator) maps() {
 // the path of tool call ids, from the turn's own agent down, of the calls it
 // came through, so that a nested agent's text never reads as part of the
 // turn's answer. The turn's own agent's bodies have no Parent. A nested
-// agent's MarkerDelta is not wrapped: saige forwards it with the call ids
+// agent's MarkerDelta is not wrapped: humagen forwards it with the call ids
 // below the turn's agent joined by "/" in front of its own, and the
 // translator splits them back into Parent.
 //
@@ -144,7 +144,7 @@ func (t *Translator) maps() {
 // Three deltas are not translated here, for reasons worth stating:
 //
 //   - ErrorDelta becomes the turn's error, not an event. Failure is a run
-//     lifecycle fact and pkg/runtime publishes it with the attempt and
+//     lifecycle fact and orchestration/runtime publishes it with the attempt and
 //     terminality a subscriber needs; a bare error event mid-stream would say
 //     less and could contradict the lifecycle event that follows.
 //   - StoppedDelta becomes Result.Stopped for the same reason: a stopped run
@@ -153,16 +153,16 @@ func (t *Translator) maps() {
 //     with what only the runner knows: the call's key, the model's price and
 //     its context window. Connectors do not render that kind, so token counts
 //     never reach a Slack thread.
-func (t *Translator) Delta(d saigetypes.Delta) (event.Body, bool) { return t.delta(nil, d) }
+func (t *Translator) Delta(d sdktypes.Delta) (event.Body, bool) { return t.delta(nil, d) }
 
 // delta translates d, a delta of the agent at path: the tool call ids, from
 // the turn's own agent down, of the calls it runs under, nil for the turn's
 // own agent. Part and call ids are only unique within one agent's stream, so
 // a nested agent's are kept apart from its parent's by the path's scope.
-func (t *Translator) delta(path []string, d saigetypes.Delta) (event.Body, bool) {
+func (t *Translator) delta(path []string, d sdktypes.Delta) (event.Body, bool) {
 	scope := scopeOf(path)
 	switch v := d.(type) {
-	case saigetypes.PartDelta:
+	case sdktypes.PartDelta:
 		switch {
 		case v.Text != "":
 			return event.Text{Text: v.Text, Parent: path}, true
@@ -179,8 +179,8 @@ func (t *Translator) delta(path []string, d saigetypes.Delta) (event.Body, bool)
 			return nil, false
 		}
 
-	case saigetypes.PartStart:
-		if v.Kind != saigetypes.KindToolCall {
+	case sdktypes.PartStart:
+		if v.Kind != sdktypes.KindToolCall {
 			// A tool call part that never ended is over once another
 			// part starts at its index: what streams there now is not
 			// that call's arguments.
@@ -192,18 +192,18 @@ func (t *Translator) delta(path []string, d saigetypes.Delta) (event.Body, bool)
 			ID: v.ID, Name: v.Name, Phase: event.PhaseRequested, Parent: path,
 		}, true
 
-	case saigetypes.PartEnd:
+	case sdktypes.PartEnd:
 		t.close(scope, v)
 		return nil, false
 
-	case saigetypes.ToolExecStartDelta:
+	case sdktypes.ToolExecStartDelta:
 		args := t.requested(keyInScope(scope, v.ToolCallID))
 		return event.ToolCall{
 			ID: v.ToolCallID, Name: v.Name, Phase: event.PhaseExecuting,
 			Arguments: args.json, ArgumentsBytes: args.bytes, Parent: path,
 		}, true
 
-	case saigetypes.ToolExecEndDelta:
+	case sdktypes.ToolExecEndDelta:
 		args, recorded := t.executed(keyInScope(scope, v.ToolCallID))
 		return event.ToolDone{
 			ID:                     v.ToolCallID,
@@ -216,13 +216,13 @@ func (t *Translator) delta(path []string, d saigetypes.Delta) (event.Body, bool)
 			ArgumentsFromExecution: recorded,
 		}, true
 
-	case saigetypes.CitationDelta:
+	case sdktypes.CitationDelta:
 		return t.citation(path, v)
 
-	case saigetypes.MarkerDelta:
+	case sdktypes.MarkerDelta:
 		return marker(path, v), true
 
-	case saigetypes.ToolExecDelta:
+	case sdktypes.ToolExecDelta:
 		// A streaming tool or sub-agent nested inside a tool call. Its inner
 		// deltas are the agent's work, so they translate the same way, under
 		// the call. The full slice expression keeps a sibling's path from
@@ -237,7 +237,7 @@ func (t *Translator) delta(path []string, d saigetypes.Delta) (event.Body, bool)
 // citation translates a source a tool attributed its result to. A citation
 // with nothing to show (no source and no quote) is dropped, and so is one
 // already published (see Delta).
-func (t *Translator) citation(path []string, v saigetypes.CitationDelta) (event.Body, bool) {
+func (t *Translator) citation(path []string, v sdktypes.CitationDelta) (event.Body, bool) {
 	c := v.Citation
 	quote := strings.TrimSpace(c.Quote)
 	if c.URI == "" && c.Title == "" && quote == "" {
@@ -281,7 +281,7 @@ func (t *Translator) cite(c event.Citation) bool {
 }
 
 // citeKey is what makes two citations the same: the agent that cites, the
-// marker, and the source. A source is its URI when it has one, as saige's
+// marker, and the source. A source is its URI when it has one, as humagen's
 // citation registry identifies it, then its document id, then its title.
 func citeKey(c event.Citation) string {
 	src := c.Source
@@ -302,7 +302,7 @@ func citeKey(c event.Citation) string {
 // on the call's own events, and the metadata is the consumer's, with no
 // contract to publish. So is the interrupt's payload, which for an approval
 // is the call with its arguments.
-func marker(path []string, v saigetypes.MarkerDelta) event.ToolMarker {
+func marker(path []string, v sdktypes.MarkerDelta) event.ToolMarker {
 	ids := append(path[:len(path):len(path)], strings.Split(v.ToolCallID, "/")...)
 	out := event.ToolMarker{ID: ids[len(ids)-1], Name: v.ToolName}
 	if len(ids) > 1 {
@@ -323,7 +323,7 @@ func marker(path []string, v saigetypes.MarkerDelta) event.ToolMarker {
 // call that never reaches its tool (its arguments did not parse, say) is
 // reported with the model's. path is the tool call ids from the root agent
 // down to the agent that made the call, empty for the root's own calls, as
-// saige's hooks report it (saige.HookRun.Path).
+// humagen's hooks report it (sdkagent.HookRun.Path).
 func (t *Translator) Ran(callID, tool string, args map[string]any, path ...string) {
 	if callID == "" {
 		return
@@ -352,10 +352,10 @@ func scopeOf(path []string) string {
 func keyInScope(scope, id string) string { return strconv.Itoa(len(scope)) + ":" + scope + id }
 
 // hooks feeds the translator the arguments each tool runs with.
-func (t *Translator) hooks() saige.Hooks {
-	return saige.Hooks{
+func (t *Translator) hooks() sdkagent.Hooks {
+	return sdkagent.Hooks{
 		Name: "orchestration-tool-arguments",
-		BeforeTool: func(_ context.Context, ev *saige.BeforeToolEvent) error {
+		BeforeTool: func(_ context.Context, ev *sdkagent.BeforeToolEvent) error {
 			t.Ran(ev.Call.ID, ev.Call.Name, ev.Arguments, ev.Path...)
 			return nil
 		},
@@ -407,7 +407,7 @@ func (t *Translator) fragment(scope string, index int, args string) (event.ToolC
 
 // close records the arguments of a completed tool call part: the part's own,
 // when the producer sent it whole, or the fragments streamed for it.
-func (t *Translator) close(scope string, end saigetypes.PartEnd) {
+func (t *Translator) close(scope string, end sdktypes.PartEnd) {
 	key := partKey(scope, end.Index)
 	t.mu.Lock()
 	open := t.parts[key]
@@ -417,7 +417,7 @@ func (t *Translator) close(scope string, end saigetypes.PartEnd) {
 	var r rendered
 	var id string
 	switch p := end.Part.(type) {
-	case saigetypes.ToolCallPart:
+	case sdktypes.ToolCallPart:
 		if p.ArgumentsError != "" {
 			return
 		}
@@ -450,9 +450,9 @@ func (t *Translator) close(scope string, end saigetypes.PartEnd) {
 
 // seed records the arguments of the root agent's tool calls in msg, a model
 // message whose deltas the translator will not see.
-func (t *Translator) seed(msg saigetypes.AssistantMessage) {
+func (t *Translator) seed(msg sdktypes.AssistantMessage) {
 	for _, part := range msg.Parts {
-		p, ok := part.(saigetypes.ToolCallPart)
+		p, ok := part.(sdktypes.ToolCallPart)
 		if !ok || p.ID == "" || p.ArgumentsError != "" {
 			continue
 		}

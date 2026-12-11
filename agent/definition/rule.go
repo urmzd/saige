@@ -25,7 +25,7 @@ import (
 //	deploy(dir:/srv/app/**) calls whose dir argument is a path at or below /srv/app
 //
 // The Claude Code names Bash, Read, Write, Edit, Glob, Grep, LS and
-// WebFetch name saige's own tools: bash and execute_code (shell only),
+// WebFetch name humagen's own tools: bash and execute_code (shell only),
 // read_file, write_file, edit_file, glob, grep, list_dir and fetch_url.
 //
 // Any other tool takes a field:pattern specifier, matched against one
@@ -40,7 +40,7 @@ type Rule struct {
 	HasSpecifier bool
 }
 
-// ruleAliases maps the Claude Code tool names to saige's.
+// ruleAliases maps the Claude Code tool names to humagen's.
 var ruleAliases = map[string][]string{
 	"bash":     {"bash", "execute_code"},
 	"read":     {"read_file"},

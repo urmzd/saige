@@ -11,8 +11,8 @@ import (
 
 // Retriever grounds a turn in a corpus.
 //
-// It is the narrow half of saige's rag Pipeline: a turn retrieves, it does not
-// ingest, so flow depends on one method instead of on a pipeline with a
+// It is the narrow half of humagen's rag Pipeline: a turn retrieves, it does not
+// ingest, so orchestration depends on one method instead of on a pipeline with a
 // store, an embedder, and a chunker behind it. A deployment with a real RAG
 // pipeline adapts it in four lines (Search, then take .Context); a deployment
 // with none passes nothing and the agent answers from the model alone.
@@ -32,7 +32,7 @@ type Retriever interface {
 // resolvable provenance. Deriving citations from retrieval rather than from
 // the model also makes them honest: they report what the turn was GIVEN,
 // which a model cannot misattribute, rather than what it claims to have used.
-// The sources a tool cites are published as well, from saige's CitationDelta
+// The sources a tool cites are published as well, from humagen's CitationDelta
 // (see Translator.Delta); one that repeats a retrieved citation is not.
 //
 // A nil or empty context yields no bodies. A block with neither text nor a
@@ -63,8 +63,8 @@ func Citations(ac *ragtypes.AssembledContext) []event.Body {
 	return out
 }
 
-// provenance copies saige's provenance into the event body. It is a field
-// for field copy so pkg/event stays free of saige.
+// provenance copies humagen's provenance into the event body. It is a field
+// for field copy so orchestration/event stays free of humagen.
 func provenance(p ragtypes.Provenance) event.Provenance {
 	return event.Provenance{
 		DocumentUUID:   p.DocumentUUID,

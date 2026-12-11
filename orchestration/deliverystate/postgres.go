@@ -29,7 +29,7 @@ type Postgres struct{ pool *pgxpool.Pool }
 // NewPostgres returns a store on pool. Call Migrate before use.
 func NewPostgres(pool *pgxpool.Pool) *Postgres { return &Postgres{pool: pool} }
 
-// Migrate creates the table under the common flow migration lock.
+// Migrate creates the table under the common orchestration migration lock.
 func (p *Postgres) Migrate(ctx context.Context) error {
 	return pgx.BeginFunc(ctx, p.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock($1)`, int64(0x6d616e64)); err != nil {

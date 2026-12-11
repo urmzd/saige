@@ -1886,7 +1886,7 @@
       "type": "object"
     }
   },
-  "$id": "https://raw.githubusercontent.com/urmzd/saige/main/agent/provider/catalog/catalog.schema.json",
+  "$id": "https://raw.githubusercontent.com/urmzd/humagen-sdk/main/agent/provider/catalog/catalog.schema.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
@@ -1983,6 +1983,6 @@
   "required": [
     "version"
   ],
-  "title": "saige model catalog",
+  "title": "humagen model catalog",
   "type": "object"
 }

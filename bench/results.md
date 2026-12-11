@@ -2,7 +2,7 @@
 
 Model `claude-haiku-5-5` for every framework. 120 measured runs in interleaved rounds. Latency is wall time for one full agent run, TTFT is time to the first streamed model delta.
 
-Run date: 2026-10-29 (from raw file times). Platform: darwin (from the saige process record). saige commit: unknown. Model: `anthropic/claude-haiku-5-5`, `claude-haiku-5-5` (from model spans).
+Run date: 2026-10-29 (from raw file times). Platform: darwin (from the humagen process record). humagen commit: unknown. Model: `anthropic/claude-haiku-5-5`, `claude-haiku-5-5` (from model spans).
 
 ## Summary
 
@@ -10,14 +10,14 @@ Latency, TTFT, tokens and requests cover passing runs only; n is passing / measu
 
 | Framework | n | p50 latency | p50 TTFT | Input tok / run | Output tok / run | Requests / run | Startup | Peak RSS |
 |---|---|---|---|---|---|---|---|---|
-| **saige** | n=30/30 | 1,626 ms | 690 ms | 935 | 99 | 1.8 | 1 ms | 47 MB |
+| **humagen** | n=30/30 | 1,626 ms | 690 ms | 935 | 99 | 1.8 | 1 ms | 47 MB |
 | **pydantic-ai** | n=25/30 | 2,517 ms | 719 ms | 874 | 95 | 1.8 | 991 ms | 158 MB |
 | **openai-agents** | n=30/30 | 1,695 ms | 671 ms | 931 | 112 | 1.8 | 1,906 ms | 300 MB |
 | **claude-agent-sdk** | n=30/30 | 2,667 ms | 1,295 ms | 1,942 | 112 | 1.8 | 470 ms | 403 MB |
 
 ## Latency by scenario (p50 / max, ms)
 
-| Scenario | saige | pydantic-ai | openai-agents | claude-agent-sdk |
+| Scenario | humagen | pydantic-ai | openai-agents | claude-agent-sdk |
 |---|---|---|---|---|
 | plain | 689 / 7,039 | 862 / 1,794 | 743 / 7,106 | 2,018 / 2,120 |
 | single_tool | 1,699 / 2,201 | 4,399 / 7,163 | 1,556 / 1,682 | 2,772 / 4,336 |
@@ -28,7 +28,7 @@ Latency, TTFT, tokens and requests cover passing runs only; n is passing / measu
 
 ## Pass rate and tokens by scenario (pass, mean input/output tokens)
 
-| Scenario | saige | pydantic-ai | openai-agents | claude-agent-sdk |
+| Scenario | humagen | pydantic-ai | openai-agents | claude-agent-sdk |
 |---|---|---|---|---|
 | plain | 5/5, 48/12 | 5/5, 48/12 | 5/5, 48/12 | 5/5, 499/12 |
 | single_tool | 5/5, 893/69 | 5/5, 899/69 | 5/5, 911/69 | 5/5, 2,012/75 |
@@ -49,14 +49,14 @@ Root span time minus model-call time, per run. This removes API speed from the c
 
 | Framework | p50 | p90 |
 |---|---|---|
-| saige | 1 ms | 2 ms |
+| humagen | 1 ms | 2 ms |
 | pydantic-ai | 5 ms | 16 ms |
 | openai-agents | 7 ms | 17 ms |
 | claude-agent-sdk | ~1,307 ms per query (CLI subprocess) | n/a |
 
 ## Observability (from the shared OTel collector, warmups included)
 
-| Signal | saige | pydantic-ai | openai-agents | claude-agent-sdk |
+| Signal | humagen | pydantic-ai | openai-agents | claude-agent-sdk |
 |---|---|---|---|---|
 | spans / run | 6.0 | 5.7 | 8.0 | 8.1 |
 | tokens on model spans | yes | yes | yes | yes |
@@ -72,7 +72,7 @@ Root span time minus model-call time, per run. This removes API speed from the c
 
 ### Span names
 
-- **saige**: `anthropic.messages.create` (110), `chat claude-haiku-5-5` (110), `invoke_agent` (60), `execute_tool get_weather` (40), `execute_tool get_population` (20), `execute_tool multiply` (10), `execute_tool get_stock` (10)
+- **humagen**: `anthropic.messages.create` (110), `chat claude-haiku-5-5` (110), `invoke_agent` (60), `execute_tool get_weather` (40), `execute_tool get_population` (20), `execute_tool multiply` (10), `execute_tool get_stock` (10)
 - **pydantic-ai**: `anthropic.messages.create` (100), `chat claude-haiku-5-5` (100), `invoke_agent agent` (60), `execute_tool get_weather` (40), `execute_tool get_population` (20), `execute_tool multiply` (10), `execute_tool get_stock` (10)
 - **openai-agents**: `Chat completion with {gen_ai.request.model!r}` (110), `Turn {turn} for agent bench` (110), `Function: {name}` (80), `Agent run: {name!r}` (60), `Task: Agent workflow` (60), `OpenAI Agents trace: {name}` (60)
 - **claude-agent-sdk**: `claude_code.llm_request` (158), `claude_code.tool.blocked_on_user` (90), `claude_code.tool.execution` (90), `claude_code.tool` (90), `claude_code.interaction` (60)

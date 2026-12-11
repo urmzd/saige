@@ -28,7 +28,7 @@ import (
 	"github.com/urmzd/humagen-sdk/orchestration/turn/failure"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/attachment"
 )
 
@@ -233,12 +233,12 @@ type ToolGroupSource interface {
 	// Expand returns the tools grant stands for in tenant. ok is false for
 	// a group this source does not supply, which is then asked of the
 	// catalog. An error means the group could not be expanded now.
-	Expand(ctx context.Context, tenant, grant string) (tools []saigetypes.Tool, ok bool, err error)
+	Expand(ctx context.Context, tenant, grant string) (tools []sdktypes.Tool, ok bool, err error)
 }
 
 // WithToolGroupSource supplies a turn's tool groups from src, for the turn's
 // tenant and under its context. It feeds the one group mechanism
-// pkg/turn/native has: the turn's catalog answers native's ToolGroups face from
+// orchestration/turn/native has: the turn's catalog answers native's ToolGroups face from
 // src first and from the deployment catalog's own groups otherwise, and the
 // runner registers the members, never the group. A group src cannot expand
 // reaches the runner as native.ErrNoSuchToolGroup, which drops it as
@@ -918,7 +918,7 @@ func (s *Sandbox) turnTools(ctx context.Context, rt tool.Runtime, req Request, s
 		add(name)
 	}
 
-	delegates := make(map[string]saigetypes.Tool, len(req.Definition.Spec.Access.Spawn))
+	delegates := make(map[string]sdktypes.Tool, len(req.Definition.Spec.Access.Spawn))
 	for _, target := range req.Definition.Spec.Access.Spawn {
 		name := DelegateToolName(target)
 		delegates[name] = s.delegateTool(rt, req, actor, target, report, send)
@@ -930,7 +930,7 @@ func (s *Sandbox) turnTools(ctx context.Context, rt tool.Runtime, req Request, s
 		add(s.callTool)
 	}
 
-	sessionTools := map[string]saigetypes.Tool{}
+	sessionTools := map[string]sdktypes.Tool{}
 	if s.sessionRuntime != nil && req.Session != nil {
 		if r := s.sessionRuntime(); r != nil {
 			for name, t := range r.sessionTools(req, send) {
@@ -960,7 +960,7 @@ func (s *Sandbox) turnTools(ctx context.Context, rt tool.Runtime, req Request, s
 		base = b
 	}
 
-	return turnCatalog{ctx: ctx, tenant: req.Tenant, groups: s.groups, base: base, lookup: func(name string) (saigetypes.Tool, error) {
+	return turnCatalog{ctx: ctx, tenant: req.Tenant, groups: s.groups, base: base, lookup: func(name string) (sdktypes.Tool, error) {
 		if t, ok := sessionTools[name]; ok {
 			return t, nil
 		}
@@ -994,10 +994,10 @@ type turnCatalog struct {
 	tenant string
 	groups ToolGroupSource
 	base   native.Tools
-	lookup func(name string) (saigetypes.Tool, error)
+	lookup func(name string) (sdktypes.Tool, error)
 }
 
-func (c turnCatalog) Lookup(name string) (saigetypes.Tool, error) { return c.lookup(name) }
+func (c turnCatalog) Lookup(name string) (sdktypes.Tool, error) { return c.lookup(name) }
 
 func (c turnCatalog) ToolGroup(name string) (native.ToolGroup, error) {
 	if c.groups != nil {
@@ -1053,18 +1053,18 @@ func (c turnCatalog) ToolGroup(name string) (native.ToolGroup, error) {
 // whether the child answers, fails or is aborted. A host Delegator reports the
 // run it started with ReportChildUsage, from the context it is given, and the
 // runtime reads that run's total from the ledger.
-func (s *Sandbox) delegateTool(rt tool.Runtime, parent Request, actor event.Actor, target string, report func(event.Action) error, send func(event.Body) error) saigetypes.Tool {
+func (s *Sandbox) delegateTool(rt tool.Runtime, parent Request, actor event.Actor, target string, report func(event.Action) error, send func(event.Body) error) sdktypes.Tool {
 	if parent.ChildRuns && parent.RunID != "" {
 		return &childRunTool{s: s, parent: parent, target: target, send: send}
 	}
-	return &saigetypes.ToolFunc{
-		Def: saigetypes.ToolDef{
+	return &sdktypes.ToolFunc{
+		Def: sdktypes.ToolDef{
 			Name:        DelegateToolName(target),
 			Description: fmt.Sprintf("Tag the %q agent with a request and wait for its answer.", target),
-			Parameters: saigetypes.ParameterSchema{
+			Parameters: sdktypes.ParameterSchema{
 				Type:     "object",
 				Required: []string{"text"},
-				Properties: map[string]saigetypes.PropertyDef{
+				Properties: map[string]sdktypes.PropertyDef{
 					"text": {Type: "string", Description: "The request to send to " + target},
 				},
 			},
@@ -1269,14 +1269,14 @@ type childRunTool struct {
 
 var _ native.Awaiting = (*childRunTool)(nil)
 
-func (t *childRunTool) Definition() saigetypes.ToolDef {
-	return saigetypes.ToolDef{
+func (t *childRunTool) Definition() sdktypes.ToolDef {
+	return sdktypes.ToolDef{
 		Name:        DelegateToolName(t.target),
 		Description: fmt.Sprintf("Tag the %q agent with a request and wait for its answer.", t.target),
-		Parameters: saigetypes.ParameterSchema{
+		Parameters: sdktypes.ParameterSchema{
 			Type:     "object",
 			Required: []string{"text"},
-			Properties: map[string]saigetypes.PropertyDef{
+			Properties: map[string]sdktypes.PropertyDef{
 				"text": {Type: "string", Description: "The request to send to " + t.target},
 			},
 		},
@@ -1285,7 +1285,7 @@ func (t *childRunTool) Definition() saigetypes.ToolDef {
 
 // AwaitQuestion describes the wait a call parks on. A call with no request
 // text is not a delegation: it runs, and tells the model what was wrong.
-func (t *childRunTool) AwaitQuestion(call saigetypes.ToolCallPart) (event.Question, bool) {
+func (t *childRunTool) AwaitQuestion(call sdktypes.ToolCallPart) (event.Question, bool) {
 	text, _ := call.Arguments["text"].(string)
 	if strings.TrimSpace(text) == "" {
 		return event.Question{}, false
@@ -1346,7 +1346,7 @@ func (s *Sandbox) hostCallContext(ctx context.Context, parent Request, send func
 }
 
 type hostCallTool struct {
-	saigetypes.Tool
+	sdktypes.Tool
 	sandbox *Sandbox
 	parent  Request
 	send    func(event.Body) error
@@ -1360,7 +1360,7 @@ func (t *hostCallTool) Execute(ctx context.Context, args map[string]any) (string
 
 // Approval forwards a per-call approval to the tool the host wraps, so a host
 // call tool that decides per call who must approve it still asks.
-func (t *hostCallTool) Approval(call saigetypes.ToolCallPart) (native.ApprovalRequest, bool) {
+func (t *hostCallTool) Approval(call sdktypes.ToolCallPart) (native.ApprovalRequest, bool) {
 	if approving, ok := t.Tool.(native.Approving); ok {
 		return approving.Approval(call)
 	}
@@ -1374,7 +1374,7 @@ func (t *hostCallTool) ActsForPerson() bool {
 	return ok && p.ActsForPerson()
 }
 
-func (t *hostCallTool) AwaitQuestion(call saigetypes.ToolCallPart) (event.Question, bool) {
+func (t *hostCallTool) AwaitQuestion(call sdktypes.ToolCallPart) (event.Question, bool) {
 	if awaiting, ok := t.Tool.(native.Awaiting); ok {
 		return awaiting.AwaitQuestion(call)
 	}

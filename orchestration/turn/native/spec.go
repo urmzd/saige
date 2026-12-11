@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/turn"
 )
@@ -61,7 +61,7 @@ func validate(r Revision) error {
 // responseSchema decodes the schema rev constrains its answer to, or returns
 // nil when it constrains none: no Output, or an empty or null schema.
 //
-// saige's ParameterSchema carries the keywords a provider's structured output
+// humagen's ParameterSchema carries the keywords a provider's structured output
 // is built from: type, properties, required, items, enum, description,
 // default and nullable. Any other JSON Schema keyword (pattern, minimum,
 // format, additionalProperties, ...) is dropped here, which is safe because
@@ -71,7 +71,7 @@ func validate(r Revision) error {
 // top) is refused, and so is a top-level type other than "object". Neither
 // is dropped: an agent that reads as answering in JSON and silently answers
 // in prose is worse than one that does not start.
-func responseSchema(r Revision) (*saigetypes.ParameterSchema, error) {
+func responseSchema(r Revision) (*sdktypes.ParameterSchema, error) {
 	if r.Spec.Output == nil {
 		return nil, nil
 	}
@@ -79,14 +79,14 @@ func responseSchema(r Revision) (*saigetypes.ParameterSchema, error) {
 	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
 		return nil, nil
 	}
-	var s saigetypes.ParameterSchema
+	var s sdktypes.ParameterSchema
 	if err := json.Unmarshal(raw, &s); err != nil {
-		return nil, fmt.Errorf("%w: agent %q version %s: output schema is not a JSON Schema saige can carry: %v",
+		return nil, fmt.Errorf("%w: agent %q version %s: output schema is not a JSON Schema humagen can carry: %v",
 			ErrInvalid, r.Spec.Name, r.Version, err)
 	}
-	if s.Type != saigetypes.SchemaObject {
+	if s.Type != sdktypes.SchemaObject {
 		return nil, fmt.Errorf("%w: agent %q version %s: output schema has type %q, want %q",
-			ErrInvalid, r.Spec.Name, r.Version, s.Type, saigetypes.SchemaObject)
+			ErrInvalid, r.Spec.Name, r.Version, s.Type, sdktypes.SchemaObject)
 	}
 	return &s, nil
 }

@@ -26,7 +26,7 @@ const MaxTree = 64
 type Pin struct {
 	Name    string `json:"name"`
 	Version string `json:"version"`
-	// Digest is saige's resolved digest: the root's content and every
+	// Digest is humagen's resolved digest: the root's content and every
 	// sub-agent it resolved to.
 	Digest string `json:"digest"`
 	// Subagents are the exact versions of every sub-agent the root reaches,
@@ -84,8 +84,8 @@ type Loaded struct {
 }
 
 // Resolver turns names into pins and pins back into agents, over one
-// Source. For each resolution it builds a saige Registry over exactly the
-// tenant's definitions the root reaches, so saige's own reference and cycle
+// Source. For each resolution it builds a humagen Registry over exactly the
+// tenant's definitions the root reaches, so humagen's own reference and cycle
 // checks and its resolved digest apply.
 type Resolver struct {
 	src    Source
@@ -196,7 +196,7 @@ func (r *Resolver) tree(ctx context.Context, tenant string, root Record) ([]Agen
 	return agents, nil
 }
 
-// resolve runs saige's registry over exactly the given definitions.
+// resolve runs humagen's registry over exactly the given definitions.
 func resolve(root string, tree []Agent) (*sdef.Resolved, error) {
 	defs := make([]*sdef.Definition, len(tree))
 	for i, a := range tree {
@@ -236,7 +236,7 @@ func subagentVersions(res *sdef.Resolved) []Version {
 }
 
 // Verify reloads exactly what pin names and checks it still is what was
-// pinned: the pin's own hash, the root and every sub-agent version, saige's
+// pinned: the pin's own hash, the root and every sub-agent version, humagen's
 // resolved digest and the policy hash. A pin that does not hold, a missing
 // row and an empty digest fail terminally (durable.NonRetryable). A store
 // that cannot be reached fails retryably.

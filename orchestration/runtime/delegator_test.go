@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/sandbox/controlplane"
 	"github.com/urmzd/humagen-sdk/sandbox/metrics"
 	"github.com/urmzd/humagen-sdk/sandbox/node/inproc"
@@ -23,9 +23,9 @@ import (
 
 // scripted gives each agent its own canned model, keyed by the agent's name,
 // so a turn can call a tool and then answer without a model being called.
-func scripted(scripts map[string][][]saigetypes.Delta) native.Option {
+func scripted(scripts map[string][][]sdktypes.Delta) native.Option {
 	var mu sync.Mutex
-	return native.WithProvider(native.ProviderOffline, func(spec native.Spec) (saigetypes.Provider, error) {
+	return native.WithProvider(native.ProviderOffline, func(spec native.Spec) (sdktypes.Provider, error) {
 		mu.Lock()
 		defer mu.Unlock()
 		return &agenttest.ScriptedProvider{Responses: scripts[spec.Name]}, nil
@@ -47,7 +47,7 @@ func delegating(t *testing.T, opts ...runtime.SandboxOption) (*runtime.Sandbox, 
 	history.revise("lead", "Lead.")
 	lead := history.edit("lead", func(s *native.Spec) { s.Access.Spawn = []string{"helper"} })
 
-	opts = append([]runtime.SandboxOption{runtime.WithAgentOptions(scripted(map[string][][]saigetypes.Delta{
+	opts = append([]runtime.SandboxOption{runtime.WithAgentOptions(scripted(map[string][][]sdktypes.Delta{
 		"lead": {
 			agenttest.ToolCallResponse("call-1", runtime.DelegateToolName("helper"), map[string]any{"text": "Count the failing tests"}),
 			agenttest.TextResponse("The helper finished."),

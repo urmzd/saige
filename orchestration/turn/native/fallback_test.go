@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
@@ -21,10 +21,10 @@ type models struct {
 	opts  []native.Option
 }
 
-func newModels(byProvider map[string]saigetypes.Provider) *models {
+func newModels(byProvider map[string]sdktypes.Provider) *models {
 	m := &models{specs: map[string]native.Spec{}}
 	for name, p := range byProvider {
-		m.opts = append(m.opts, native.WithProvider(name, func(spec native.Spec) (saigetypes.Provider, error) {
+		m.opts = append(m.opts, native.WithProvider(name, func(spec native.Spec) (sdktypes.Provider, error) {
 			m.mu.Lock()
 			defer m.mu.Unlock()
 			m.specs[name] = spec
@@ -41,8 +41,8 @@ func fallbackRevision() native.Revision {
 	return rev
 }
 
-func providerError(kind saigetypes.ErrorKind) error {
-	return &saigetypes.ProviderError{Provider: "primary", Model: "big-model", Kind: kind, Err: errors.New(kind.String())}
+func providerError(kind sdktypes.ErrorKind) error {
+	return &sdktypes.ProviderError{Provider: "primary", Model: "big-model", Kind: kind, Err: errors.New(kind.String())}
 }
 
 // A call the primary model cannot serve for a reason another model could fix
@@ -58,24 +58,24 @@ func TestATransientFailureFallsThroughToTheNextModel(t *testing.T) {
 	}{
 		{
 			name:    "an outage before streaming",
-			primary: &agenttest.ScriptedProvider{Errors: []error{providerError(saigetypes.ErrorKindUnavailable)}},
+			primary: &agenttest.ScriptedProvider{Errors: []error{providerError(sdktypes.ErrorKindUnavailable)}},
 		},
 		{
 			name:    "a rate limit before streaming",
-			primary: &agenttest.ScriptedProvider{Errors: []error{providerError(saigetypes.ErrorKindRateLimit)}},
+			primary: &agenttest.ScriptedProvider{Errors: []error{providerError(sdktypes.ErrorKindRateLimit)}},
 		},
 		{
 			name: "an outage on the stream before any output",
-			primary: &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
-				{saigetypes.ErrorDelta{Error: providerError(saigetypes.ErrorKindUnavailable)}},
+			primary: &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
+				{sdktypes.ErrorDelta{Error: providerError(sdktypes.ErrorKindUnavailable)}},
 			}},
 		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			backup := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{agenttest.TextResponse("from the backup")}}
-			m := newModels(map[string]saigetypes.Provider{"primary": tc.primary, "backup": backup})
+			backup := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{agenttest.TextResponse("from the backup")}}
+			m := newModels(map[string]sdktypes.Provider{"primary": tc.primary, "backup": backup})
 			r, err := native.New(fallbackRevision(), m.opts...)
 			if err != nil {
 				t.Fatalf("New: %v", err)
@@ -106,9 +106,9 @@ func TestATransientFailureFallsThroughToTheNextModel(t *testing.T) {
 func TestATerminalFailureDoesNotFallThrough(t *testing.T) {
 	t.Parallel()
 
-	primary := &agenttest.ScriptedProvider{Errors: []error{providerError(saigetypes.ErrorKindInvalidRequest)}}
-	backup := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{agenttest.TextResponse("from the backup")}}
-	m := newModels(map[string]saigetypes.Provider{"primary": primary, "backup": backup})
+	primary := &agenttest.ScriptedProvider{Errors: []error{providerError(sdktypes.ErrorKindInvalidRequest)}}
+	backup := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{agenttest.TextResponse("from the backup")}}
+	m := newModels(map[string]sdktypes.Provider{"primary": primary, "backup": backup})
 	r, err := native.New(fallbackRevision(), m.opts...)
 	if err != nil {
 		t.Fatalf("New: %v", err)
@@ -117,8 +117,8 @@ func TestATerminalFailureDoesNotFallThrough(t *testing.T) {
 	if err == nil {
 		t.Fatal("Run succeeded although the request was invalid")
 	}
-	if saigetypes.KindOf(err) != saigetypes.ErrorKindInvalidRequest {
-		t.Errorf("error %v is of kind %v, want the primary's invalid_request", err, saigetypes.KindOf(err))
+	if sdktypes.KindOf(err) != sdktypes.ErrorKindInvalidRequest {
+		t.Errorf("error %v is of kind %v, want the primary's invalid_request", err, sdktypes.KindOf(err))
 	}
 	if backup.CallCount() != 0 {
 		t.Fatalf("the backup was called %d times for a request no model can serve", backup.CallCount())
@@ -131,7 +131,7 @@ func TestAFallbackThatCannotBeBuiltFailsTheBuild(t *testing.T) {
 	t.Parallel()
 
 	primary := &agenttest.ScriptedProvider{}
-	m := newModels(map[string]saigetypes.Provider{"primary": primary})
+	m := newModels(map[string]sdktypes.Provider{"primary": primary})
 
 	unknown := fallbackRevision()
 	if _, err := native.New(unknown, m.opts...); !errors.Is(err, native.ErrInvalid) || !strings.Contains(err.Error(), "fallback 1") {
@@ -139,18 +139,18 @@ func TestAFallbackThatCannotBeBuiltFailsTheBuild(t *testing.T) {
 	}
 
 	broken := errors.New("no credentials")
-	opts := append(m.opts, native.WithProvider("backup", func(native.Spec) (saigetypes.Provider, error) { return nil, broken }))
+	opts := append(m.opts, native.WithProvider("backup", func(native.Spec) (sdktypes.Provider, error) { return nil, broken }))
 	if _, err := native.New(fallbackRevision(), opts...); !errors.Is(err, broken) || !strings.Contains(err.Error(), `fallback 1 (backup "small-model")`) {
 		t.Fatalf("New with a fallback that fails to build returned %v, want its error naming the fallback", err)
 	}
 }
 
 func TestModelConstructionRejectionFollowsFallbackRule(t *testing.T) {
-	rejection := saigetypes.ModelCapabilities{Provider: "primary", Model: "big-model"}.OptionError("reasoning_effort", "unsupported")
-	buildRejected := func(native.Spec) (saigetypes.Provider, error) { return nil, rejection }
+	rejection := sdktypes.ModelCapabilities{Provider: "primary", Model: "big-model"}.OptionError("reasoning_effort", "unsupported")
+	buildRejected := func(native.Spec) (sdktypes.Provider, error) { return nil, rejection }
 	t.Run("another model can be built", func(t *testing.T) {
-		backup := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{agenttest.TextResponse("from the backup")}}
-		m := newModels(map[string]saigetypes.Provider{"backup": backup})
+		backup := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{agenttest.TextResponse("from the backup")}}
+		m := newModels(map[string]sdktypes.Provider{"backup": backup})
 		opts := append(m.opts, native.WithProvider("primary", buildRejected))
 		r, err := native.New(fallbackRevision(), opts...)
 		if err != nil {
@@ -163,15 +163,15 @@ func TestModelConstructionRejectionFollowsFallbackRule(t *testing.T) {
 	})
 	t.Run("all models reject configuration", func(t *testing.T) {
 		_, err := native.New(fallbackRevision(), native.WithProvider("primary", buildRejected), native.WithProvider("backup", buildRejected))
-		var failure *saigetypes.FallbackError
-		if !errors.As(err, &failure) || len(failure.Errors) != 2 || !errors.Is(err, saigetypes.ErrInvalidModelConfig) {
+		var failure *sdktypes.FallbackError
+		if !errors.As(err, &failure) || len(failure.Errors) != 2 || !errors.Is(err, sdktypes.ErrInvalidModelConfig) {
 			t.Fatalf("error = %v, want both construction rejections", err)
 		}
 	})
 	t.Run("explicit transient-only rule", func(t *testing.T) {
 		rev := fallbackRevision()
 		rev.Spec.FallbackOn = []string{native.FallbackOnTransient}
-		m := newModels(map[string]saigetypes.Provider{"backup": &agenttest.ScriptedProvider{}})
+		m := newModels(map[string]sdktypes.Provider{"backup": &agenttest.ScriptedProvider{}})
 		_, err := native.New(rev, append(m.opts, native.WithProvider("primary", buildRejected))...)
 		if !errors.Is(err, rejection) || len(m.specs) != 0 {
 			t.Fatalf("error = %v, built = %v, want the primary rejection with no backup built", err, m.specs)
@@ -191,12 +191,12 @@ func TestAFallbackCallIsPricedOnItsOwnModel(t *testing.T) {
 	backupCaps.ContextWindow = 32_000
 	backupCaps.Pricing.InputPerMTok, backupCaps.Pricing.OutputPerMTok = 1, 5
 
-	usage := saigetypes.UsageDelta{ResponseModel: "small-model-20260101", PromptTokens: 1_000, CompletionTokens: 100}
-	primary := &priced{caps: primaryCaps, ScriptedProvider: &agenttest.ScriptedProvider{Errors: []error{providerError(saigetypes.ErrorKindUnavailable)}}}
-	backup := &priced{caps: backupCaps, ScriptedProvider: &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+	usage := sdktypes.UsageDelta{ResponseModel: "small-model-20260101", PromptTokens: 1_000, CompletionTokens: 100}
+	primary := &priced{caps: primaryCaps, ScriptedProvider: &agenttest.ScriptedProvider{Errors: []error{providerError(sdktypes.ErrorKindUnavailable)}}}
+	backup := &priced{caps: backupCaps, ScriptedProvider: &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 		withUsage(agenttest.TextResponse("from the backup"), usage),
 	}}}
-	m := newModels(map[string]saigetypes.Provider{"primary": primary, "backup": backup})
+	m := newModels(map[string]sdktypes.Provider{"primary": primary, "backup": backup})
 	r, err := native.New(fallbackRevision(), m.opts...)
 	if err != nil {
 		t.Fatalf("New: %v", err)
@@ -206,7 +206,7 @@ func TestAFallbackCallIsPricedOnItsOwnModel(t *testing.T) {
 	if len(calls) != 1 {
 		t.Fatalf("published %d usage.call events, want 1", len(calls))
 	}
-	want := int64(backupCaps.Pricing.Cost(saigetypes.UsageFromDelta(usage)))
+	want := int64(backupCaps.Pricing.Cost(sdktypes.UsageFromDelta(usage)))
 	if c := calls[0]; c.Cost == nil || c.Cost.Micros != want || c.ContextWindow != 32_000 || c.Model != "small-model-20260101" {
 		t.Fatalf("call is %+v cost %+v, want model small-model-20260101 priced %d micros on the backup's card with its window", c, c.Cost, want)
 	}
@@ -222,21 +222,21 @@ func TestFallbackMembersWithTheSameModelMustAgreeOnItsRateCard(t *testing.T) {
 		{"different price", 0.014, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			caps := func(fee float64) saigetypes.ModelCapabilities {
+			caps := func(fee float64) sdktypes.ModelCapabilities {
 				c := sonnetLike
 				c.Model = "big-model"
-				c.Pricing.ServerToolFees = map[saigetypes.ServerToolKind]saigetypes.Fee{saigetypes.ServerToolWebSearch: {PerUse: fee}}
+				c.Pricing.ServerToolFees = map[sdktypes.ServerToolKind]sdktypes.Fee{sdktypes.ServerToolWebSearch: {PerUse: fee}}
 				return c
 			}
-			usage := saigetypes.UsageDelta{ResponseModel: "big-model-20260101",
-				ServerToolUses: map[saigetypes.ServerToolKind]int{saigetypes.ServerToolWebSearch: 2}}
+			usage := sdktypes.UsageDelta{ResponseModel: "big-model-20260101",
+				ServerToolUses: map[sdktypes.ServerToolKind]int{sdktypes.ServerToolWebSearch: 2}}
 			primary := &priced{caps: caps(0.01), ScriptedProvider: &agenttest.ScriptedProvider{
-				Errors: []error{providerError(saigetypes.ErrorKindUnavailable)},
+				Errors: []error{providerError(sdktypes.ErrorKindUnavailable)},
 			}}
-			backup := &priced{caps: caps(tc.backupFee), ScriptedProvider: &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+			backup := &priced{caps: caps(tc.backupFee), ScriptedProvider: &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 				withUsage(agenttest.TextResponse("from the backup"), usage),
 			}}}
-			m := newModels(map[string]saigetypes.Provider{"primary": primary, "backup": backup})
+			m := newModels(map[string]sdktypes.Provider{"primary": primary, "backup": backup})
 			rev := fallbackRevision()
 			rev.Spec.Fallbacks[0].Model = rev.Spec.Model
 			r, err := native.New(rev, m.opts...)
@@ -264,22 +264,22 @@ func TestFallbackOnDecidesWhichFailuresFallThrough(t *testing.T) {
 	tests := []struct {
 		name string
 		on   []string
-		kind saigetypes.ErrorKind
+		kind sdktypes.ErrorKind
 		want bool
 	}{
-		{"named: a rate limit falls through", []string{native.FallbackOnRateLimit}, saigetypes.ErrorKindRateLimit, true},
-		{"named: an outage does not", []string{native.FallbackOnRateLimit}, saigetypes.ErrorKindUnavailable, false},
-		{"unset: an outage falls through", nil, saigetypes.ErrorKindUnavailable, true},
-		{"any: an auth failure falls through", []string{native.FallbackOnAny}, saigetypes.ErrorKindAuth, true},
-		{"transient: covers an outage", []string{native.FallbackOnTransient}, saigetypes.ErrorKindUnavailable, true},
-		{"named: an invalid request never does", []string{native.FallbackOnRateLimit, native.FallbackOnTransient}, saigetypes.ErrorKindInvalidRequest, false},
+		{"named: a rate limit falls through", []string{native.FallbackOnRateLimit}, sdktypes.ErrorKindRateLimit, true},
+		{"named: an outage does not", []string{native.FallbackOnRateLimit}, sdktypes.ErrorKindUnavailable, false},
+		{"unset: an outage falls through", nil, sdktypes.ErrorKindUnavailable, true},
+		{"any: an auth failure falls through", []string{native.FallbackOnAny}, sdktypes.ErrorKindAuth, true},
+		{"transient: covers an outage", []string{native.FallbackOnTransient}, sdktypes.ErrorKindUnavailable, true},
+		{"named: an invalid request never does", []string{native.FallbackOnRateLimit, native.FallbackOnTransient}, sdktypes.ErrorKindInvalidRequest, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			primary := &agenttest.ScriptedProvider{Errors: []error{providerError(tc.kind)}}
-			backup := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{agenttest.TextResponse("from the backup")}}
-			m := newModels(map[string]saigetypes.Provider{"primary": primary, "backup": backup})
+			backup := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{agenttest.TextResponse("from the backup")}}
+			m := newModels(map[string]sdktypes.Provider{"primary": primary, "backup": backup})
 			rev := fallbackRevision()
 			rev.Spec.FallbackOn = tc.on
 			r, err := native.New(rev, m.opts...)
@@ -290,8 +290,8 @@ func TestFallbackOnDecidesWhichFailuresFallThrough(t *testing.T) {
 			if got := err == nil && res.Text == "from the backup"; got != tc.want {
 				t.Fatalf("backup answered = %v (err %v), want %v", got, err, tc.want)
 			}
-			if !tc.want && saigetypes.KindOf(err) != tc.kind {
-				t.Errorf("error %v is of kind %v, want the primary's %v", err, saigetypes.KindOf(err), tc.kind)
+			if !tc.want && sdktypes.KindOf(err) != tc.kind {
+				t.Errorf("error %v is of kind %v, want the primary's %v", err, sdktypes.KindOf(err), tc.kind)
 			}
 		})
 	}
@@ -302,7 +302,7 @@ func TestFallbackOnDecidesWhichFailuresFallThrough(t *testing.T) {
 // fall back more or less often than the spec says.
 func TestAFallbackRuleThatCannotBeHonouredFailsTheBuild(t *testing.T) {
 	t.Parallel()
-	m := newModels(map[string]saigetypes.Provider{"primary": &agenttest.ScriptedProvider{}, "backup": &agenttest.ScriptedProvider{}})
+	m := newModels(map[string]sdktypes.Provider{"primary": &agenttest.ScriptedProvider{}, "backup": &agenttest.ScriptedProvider{}})
 	for name, mutate := range map[string]func(*native.Revision){
 		"unknown":   func(r *native.Revision) { r.Spec.FallbackOn = []string{"timeout"} },
 		"any mixed": func(r *native.Revision) { r.Spec.FallbackOn = []string{native.FallbackOnAny, native.FallbackOnAuth} },

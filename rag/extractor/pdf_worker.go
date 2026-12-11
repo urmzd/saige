@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	pdfWorkerEnvironment = "SAIGE_INTERNAL_PDF_WORKER"
+	pdfWorkerEnvironment = "HUMAGEN_INTERNAL_PDF_WORKER"
 	pdfWorkerMemoryBytes = 512 << 20
 	pdfWorkerHeapBytes   = 256 << 20
 	pdfWorkerCPUSeconds  = 5

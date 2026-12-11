@@ -1,6 +1,6 @@
 # Examples
 
-Runnable programs demonstrating each saige subsystem. Every example is a standalone `main` package:
+Runnable programs demonstrating each humagen subsystem. Every example is a standalone `main` package:
 
 ```bash
 go run ./examples/agent/basic/
@@ -22,7 +22,7 @@ The programs embedded in the root README's Quick Start. Each builds the `default
 
 ## Agent definitions
 
-Definitions in [`agents/`](agents/), run with `saige agent run --agents-dir examples/agents --agent NAME`. See [agent definitions](../docs/guides/agent-definitions.md).
+Definitions in [`agents/`](agents/), run with `humagen agent run --agents-dir examples/agents --agent NAME`. See [agent definitions](../docs/guides/agent-definitions.md).
 
 | Definition | Description |
 |------------|-------------|
@@ -53,8 +53,6 @@ Messages as typed parts, media input and part deltas. See [parts](../docs/guides
 | [`agent/caching`](agent/caching/) | Response caching by request hash |
 | [`agent/durable`](agent/durable/) | Durable runs: local engine, or anchor on Postgres |
 | [`agent/handoffs`](agent/handoffs/) | Agent-to-agent handoffs |
-| [`agent/tui`](agent/tui/) | Interactive and verbose TUI modes |
-| [`agent/runner`](agent/runner/) | Multi-turn conversation loop |
 | [`agent/approval-grants`](agent/approval-grants/) | Approval policy with an args grant, capability defaults, and a denial limit |
 | [`agent/func-tools`](agent/func-tools/) | Typed tools with `agent.Func` and model-computed functions with `agent.AIFunc` |
 

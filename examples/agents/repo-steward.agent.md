@@ -1,5 +1,5 @@
 ---
-apiVersion: saige/v1
+apiVersion: humagen/v1
 name: repo-steward
 version: 1.2.0
 description: Answers questions about a repository's state, running read-only git commands and delegating file reading to the assistant.

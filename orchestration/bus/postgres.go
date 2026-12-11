@@ -153,7 +153,7 @@ END
 $$;
 `
 
-// pgMigrateLock is the advisory lock Migrate holds, the one every flow store
+// pgMigrateLock is the advisory lock Migrate holds, the one every orchestration store
 // takes, so two processes starting together do not race on the catalog.
 const pgMigrateLock = 0x6d616e64
 

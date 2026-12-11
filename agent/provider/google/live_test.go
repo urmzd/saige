@@ -21,21 +21,21 @@ import (
 )
 
 // liveAdapter returns a Vertex AI adapter, or skips. It runs only with
-// SAIGE_LIVE=1 and GOOGLE_CLOUD_PROJECT set; GOOGLE_CLOUD_LOCATION
-// defaults to global, and model defaults to SAIGE_GOOGLE_MODEL or
+// HUMAGEN_LIVE=1 and GOOGLE_CLOUD_PROJECT set; GOOGLE_CLOUD_LOCATION
+// defaults to global, and model defaults to HUMAGEN_GOOGLE_MODEL or
 // gemini-3.1-flash-lite.
 func liveAdapter(t *testing.T, model string, opts ...Option) *Adapter {
 	t.Helper()
 	project := os.Getenv("GOOGLE_CLOUD_PROJECT")
-	if os.Getenv("SAIGE_LIVE") != "1" || project == "" {
-		t.Skip("set SAIGE_LIVE=1 and GOOGLE_CLOUD_PROJECT to run against Vertex AI")
+	if os.Getenv("HUMAGEN_LIVE") != "1" || project == "" {
+		t.Skip("set HUMAGEN_LIVE=1 and GOOGLE_CLOUD_PROJECT to run against Vertex AI")
 	}
 	location := os.Getenv("GOOGLE_CLOUD_LOCATION")
 	if location == "" {
 		location = "global"
 	}
 	if model == "" {
-		model = os.Getenv("SAIGE_GOOGLE_MODEL")
+		model = os.Getenv("HUMAGEN_GOOGLE_MODEL")
 	}
 	if model == "" {
 		model = "gemini-3.1-flash-lite"
@@ -197,14 +197,14 @@ func TestLiveGroundingCitations(t *testing.T) {
 	}
 }
 
-// TestLiveGeneratedMedia runs only with SAIGE_GOOGLE_IMAGE_MODEL or
-// SAIGE_GOOGLE_TTS_MODEL set, such as gemini-2.5-flash-image and
+// TestLiveGeneratedMedia runs only with HUMAGEN_GOOGLE_IMAGE_MODEL or
+// HUMAGEN_GOOGLE_TTS_MODEL set, such as gemini-2.5-flash-image and
 // gemini-2.5-flash-preview-tts.
 func TestLiveGeneratedMedia(t *testing.T) {
 	t.Run("image", func(t *testing.T) {
-		model := os.Getenv("SAIGE_GOOGLE_IMAGE_MODEL")
+		model := os.Getenv("HUMAGEN_GOOGLE_IMAGE_MODEL")
 		if model == "" {
-			t.Skip("set SAIGE_GOOGLE_IMAGE_MODEL")
+			t.Skip("set HUMAGEN_GOOGLE_IMAGE_MODEL")
 		}
 		a := liveAdapter(t, model, WithResponseModalities(genai.ModalityText, genai.ModalityImage))
 		msg := liveStream(t, a, types.Request{Messages: types.ForModel([]types.Message{types.UserMsg(types.Text("Draw a tiny red circle on white."))})})
@@ -216,9 +216,9 @@ func TestLiveGeneratedMedia(t *testing.T) {
 		t.Fatalf("no image in %+v", msg.Parts)
 	})
 	t.Run("audio", func(t *testing.T) {
-		model := os.Getenv("SAIGE_GOOGLE_TTS_MODEL")
+		model := os.Getenv("HUMAGEN_GOOGLE_TTS_MODEL")
 		if model == "" {
-			t.Skip("set SAIGE_GOOGLE_TTS_MODEL")
+			t.Skip("set HUMAGEN_GOOGLE_TTS_MODEL")
 		}
 		a := liveAdapter(t, model, WithResponseModalities(genai.ModalityAudio), WithSpeechConfig(&genai.SpeechConfig{
 			VoiceConfig: &genai.VoiceConfig{PrebuiltVoiceConfig: &genai.PrebuiltVoiceConfig{VoiceName: "Kore"}}}))

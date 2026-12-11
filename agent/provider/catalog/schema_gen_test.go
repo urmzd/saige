@@ -34,8 +34,8 @@ func generateSchema() map[string]any {
 	g := &schemaGen{defs: map[string]any{}}
 	root := g.object(reflect.TypeFor[Catalog]())
 	root["$schema"] = "https://json-schema.org/draft/2020-12/schema"
-	root["$id"] = "https://raw.githubusercontent.com/urmzd/saige/main/agent/provider/catalog/catalog.schema.json"
-	root["title"] = "saige model catalog"
+	root["$id"] = "https://raw.githubusercontent.com/urmzd/humagen-sdk/main/agent/provider/catalog/catalog.schema.json"
+	root["title"] = "humagen model catalog"
 	root["$defs"] = g.defs
 	return root
 }

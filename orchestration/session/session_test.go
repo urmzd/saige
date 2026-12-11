@@ -87,9 +87,9 @@ func suite(t *testing.T, s session.Store) {
 }
 func TestMemoryIdentityAndConfinement(t *testing.T) { suite(t, session.NewMemory()) }
 func TestPostgresIdentityAndConfinement(t *testing.T) {
-	dsn := os.Getenv("SAIGE_TEST_POSTGRES_DSN")
+	dsn := os.Getenv("HUMAGEN_TEST_POSTGRES_DSN")
 	if dsn == "" {
-		t.Skip("SAIGE_TEST_POSTGRES_DSN is not set")
+		t.Skip("HUMAGEN_TEST_POSTGRES_DSN is not set")
 	}
 	pool, err := pgxpool.New(context.Background(), dsn)
 	if err != nil {
@@ -117,9 +117,9 @@ func TestPostgresIdentityAndConfinement(t *testing.T) {
 // must read as "already open", never as an error. Each round uses a tenant
 // no earlier run wrote, so every round races on rows that do not exist yet.
 func TestPostgresConcurrentFirstOpenNeverFails(t *testing.T) {
-	dsn := os.Getenv("SAIGE_TEST_POSTGRES_DSN")
+	dsn := os.Getenv("HUMAGEN_TEST_POSTGRES_DSN")
 	if dsn == "" {
-		t.Skip("SAIGE_TEST_POSTGRES_DSN is not set")
+		t.Skip("HUMAGEN_TEST_POSTGRES_DSN is not set")
 	}
 	ctx := context.Background()
 	pool, err := pgxpool.New(ctx, dsn)

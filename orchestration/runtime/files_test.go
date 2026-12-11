@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/durable"
 	"github.com/urmzd/humagen-sdk/sandbox/controlplane"
 	"github.com/urmzd/humagen-sdk/sandbox/metrics"
@@ -40,7 +40,7 @@ func TestAFileAttachedInOneTurnIsStillSeenInTheNextWithAByteIdenticalPrefix(t *t
 	}
 	lost := attachment.Missing("screen.mov", tag("docs-bot", "x", "").Source, "", "it is larger than the 25.0 MB limit for one file")
 
-	model := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+	model := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 		agenttest.TextResponse("A nil map is written at main.go:42."),
 		agenttest.TextResponse("Initialize the map before line 42."),
 	}}
@@ -54,7 +54,7 @@ func TestAFileAttachedInOneTurnIsStillSeenInTheNextWithAByteIdenticalPrefix(t *t
 	plane := controlplane.NewMemory(inproc.NewFactory(tools, ws), metrics.Nop())
 	sandbox, err := runtime.NewSandbox(plane, tools, sp, runtime.WithAgentOptions(
 		native.WithAttachments(resolve.New(files)),
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return model, nil }),
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return model, nil }),
 	))
 	if err != nil {
 		t.Fatal(err)
@@ -139,7 +139,7 @@ type encoded []byte
 
 func (e encoded) String() string { return string(e) }
 
-func encode(t *testing.T, msgs []saigetypes.Message) encoded {
+func encode(t *testing.T, msgs []sdktypes.Message) encoded {
 	t.Helper()
 	b, err := json.Marshal(msgs)
 	if err != nil {

@@ -1,4 +1,4 @@
-# SAIGE Live Validation & Benchmarks
+# HUMAGEN SDK Live Validation & Benchmarks
 
 End-to-end validation of the agent SDK's features against a **real model**, plus
 deterministic micro-benchmarks. The committed sample outputs under
@@ -28,7 +28,7 @@ just validate                 # or: go run ./examples/validation
 just bench-report             # regenerate results/benchmarks.txt
 ```
 
-Override the model with `SAIGE_VALIDATION_MODEL=gpt-6-luna`. With no
+Override the model with `HUMAGEN_VALIDATION_MODEL=gpt-6-luna`. With no
 `OPENAI_API_KEY` the harness prints a notice and exits cleanly (CI-safe).
 
 ## Sample outputs (committed)

@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgledger"
 	"github.com/urmzd/humagen-sdk/durable/adapters/postgres/pgqueue"
 	drun "github.com/urmzd/humagen-sdk/durable/run"
@@ -114,7 +114,7 @@ func TestAStopTheBusEvictedIsStillHonouredFromTheLedger(t *testing.T) {
 	broker := bus.NewMemory(bus.WithMaxRuns(4))
 	w := newWorldOn(t, broker)
 	model := newHeldModel("never said")
-	rt := w.runtime(t, sandboxOf(t, w.specs, map[string]saigetypes.Provider{"docs-bot": model}))
+	rt := w.runtime(t, sandboxOf(t, w.specs, map[string]sdktypes.Provider{"docs-bot": model}))
 
 	runID := w.accept(t, rt, tag("docs-bot", "evt-1", "explain"))
 	w.stop(t, rt, "acme", runID, "Stopped by a user", "U1")
@@ -570,7 +570,7 @@ func TestEveryWayOfStoppingRecordsTheSameRequest(t *testing.T) {
 	t.Run("wrapped up by the agent loop", func(t *testing.T) {
 		w := newWorld(t)
 		model := newHeldModel("Half")
-		rt := w.runtime(t, sandboxOf(t, w.specs, map[string]saigetypes.Provider{"docs-bot": model}))
+		rt := w.runtime(t, sandboxOf(t, w.specs, map[string]sdktypes.Provider{"docs-bot": model}))
 		w.work(t, rt, nil)
 		tg := mk("evt-loop")
 		runID := w.accept(t, rt, tg)
@@ -592,7 +592,7 @@ func TestEveryWayOfStoppingRecordsTheSameRequest(t *testing.T) {
 
 // sandboxWithPlane is sandboxOf, keeping the plane so a test can submit to it
 // directly.
-func sandboxWithPlane(t *testing.T, sp *specs, model saigetypes.Provider) (*runtime.Sandbox, controlplane.ControlPlane) {
+func sandboxWithPlane(t *testing.T, sp *specs, model sdktypes.Provider) (*runtime.Sandbox, controlplane.ControlPlane) {
 	t.Helper()
 	ws, err := workspace.NewLocal(t.TempDir())
 	if err != nil {
@@ -601,7 +601,7 @@ func sandboxWithPlane(t *testing.T, sp *specs, model saigetypes.Provider) (*runt
 	tools := tool.NewRegistry()
 	plane := controlplane.NewMemory(inproc.NewFactory(tools, ws), metrics.Nop())
 	s, err := runtime.NewSandbox(plane, tools, sp, runtime.WithAgentOptions(
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return model, nil })))
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return model, nil })))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -654,8 +654,8 @@ func TestTheSandboxRefusesATaskWhoseTurnIsGone(t *testing.T) {
 	}
 }
 
-func agentTextOnce(s string) [][]saigetypes.Delta {
-	return [][]saigetypes.Delta{saigetypes.PartDeltas(0, saigetypes.Text(s))}
+func agentTextOnce(s string) [][]sdktypes.Delta {
+	return [][]sdktypes.Delta{sdktypes.PartDeltas(0, sdktypes.Text(s))}
 }
 
 // Cancelling the turn that waits on a task cancels the task, for any reason,
@@ -690,7 +690,7 @@ func TestCancellingAWaitingTurnCancelsItsTask(t *testing.T) {
 	}
 }
 
-// The integration job sets $SAIGE_TEST_POSTGRES_DSN and requires this test to
+// The integration job sets $HUMAGEN_TEST_POSTGRES_DSN and requires this test to
 // pass, which is how it knows every stop test above, and the usage tests in
 // usage_test.go, ran on Postgres (ledger, queue, journal) rather than on the
 // in-memory fallbacks. Without it the test skips, so plain `go test ./...`
@@ -739,7 +739,7 @@ func leadWithSpawn(sp *specs) native.Revision {
 }
 
 func delegatingLead() *agenttest.ScriptedProvider {
-	return &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+	return &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 		agenttest.ToolCallResponse("call-1", runtime.DelegateToolName("helper"), map[string]any{"text": "Count the failing tests"}),
 		agenttest.TextResponse("never reached"),
 	}}
@@ -754,7 +754,7 @@ func TestADelegatorCanTellAStopFromAnyOtherCancellation(t *testing.T) {
 		w := newWorld(t)
 		leadWithSpawn(w.specs)
 		rec := newCauseRecorder()
-		exec := sandboxOf(t, w.specs, map[string]saigetypes.Provider{"lead": delegatingLead()}, runtime.WithDelegator(rec.delegate))
+		exec := sandboxOf(t, w.specs, map[string]sdktypes.Provider{"lead": delegatingLead()}, runtime.WithDelegator(rec.delegate))
 		rt := w.runtime(t, exec)
 		w.work(t, rt, nil)
 
@@ -774,7 +774,7 @@ func TestADelegatorCanTellAStopFromAnyOtherCancellation(t *testing.T) {
 		sp := newSpecs()
 		lead := leadWithSpawn(sp)
 		rec := newCauseRecorder()
-		exec := sandboxOf(t, sp, map[string]saigetypes.Provider{"lead": delegatingLead()}, runtime.WithDelegator(rec.delegate))
+		exec := sandboxOf(t, sp, map[string]sdktypes.Provider{"lead": delegatingLead()}, runtime.WithDelegator(rec.delegate))
 		ctx, cancel := context.WithCancel(context.Background())
 		done := make(chan struct{})
 		go func() {

@@ -87,7 +87,7 @@ func toolResults(messages []types.Message) (results map[string]string, dup []str
 // request the model receives must carry exactly the results of the calls it
 // made, paired by ID. Run it with -race.
 func TestConcurrentAgents(t *testing.T) {
-	n := envInt(t, "SAIGE_STRESS_AGENTS", 200)
+	n := envInt(t, "HUMAGEN_STRESS_AGENTS", 200)
 	const (
 		turnOneCalls = 4
 		turnTwoCalls = 3

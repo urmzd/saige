@@ -3,7 +3,7 @@
 // # Trigger
 //
 // Slack delivers events over a signed HTTP POST, so the connector is both an
-// http.Handler and a pkg/connector.Trigger: Ingest holds the publish function
+// http.Handler and a orchestration/connector.Trigger: Ingest holds the publish function
 // and parks, and each request turns into at most one event. Nothing is parsed before the
 // signature is checked (see internal/inbound), and nothing downstream re-checks,
 // because nothing downstream can.
@@ -21,7 +21,7 @@
 // A Slack mention is <@U08BOT>, an opaque id rather than a name, so the
 // connector reads the agents a message names from Config.Bots alone and lists
 // them as the event's mentions. It never chooses an agent: the members of the
-// event's channel decide who answers (pkg/membership).
+// event's channel decide who answers (orchestration/membership).
 //
 // # Sink
 //
@@ -196,7 +196,7 @@ type Config struct {
 	AppID string
 }
 
-// Connector is the Slack peer. It implements pkg/connector's Trigger, Sink and
+// Connector is the Slack peer. It implements orchestration/connector's Trigger, Sink and
 // Actor faces, and net/http's Handler.
 type Connector struct {
 	cfg           Config

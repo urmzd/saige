@@ -10,15 +10,15 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
 
 // spyRequests records every model request and answers each with text.
-func spyRequests(seen *[][]saigetypes.ToolDef, msgs *[]saigetypes.Message) native.ProviderFunc {
-	return func(native.Spec) (saigetypes.Provider, error) {
-		return providerFunc(func(_ context.Context, m []saigetypes.Message, tools []saigetypes.ToolDef) (<-chan saigetypes.Delta, error) {
+func spyRequests(seen *[][]sdktypes.ToolDef, msgs *[]sdktypes.Message) native.ProviderFunc {
+	return func(native.Spec) (sdktypes.Provider, error) {
+		return providerFunc(func(_ context.Context, m []sdktypes.Message, tools []sdktypes.ToolDef) (<-chan sdktypes.Delta, error) {
 			*seen = append(*seen, tools)
 			*msgs = m
 			return scripted(agenttest.TextResponse("ok")), nil
@@ -34,12 +34,12 @@ func TestAnUnresolvableToolIsDroppedAndTheModelIsTold(t *testing.T) {
 	t.Parallel()
 
 	var logs bytes.Buffer
-	var tools [][]saigetypes.ToolDef
-	var msgs []saigetypes.Message
+	var tools [][]sdktypes.ToolDef
+	var msgs []sdktypes.Message
 	rev := offlineRevision(1, "You look things up.")
 	rev.Spec.Provider = "spy"
 	rev.Spec.Tools = []string{"lookup", "jira_transition", "mcp_disabled"}
-	catalog := native.ToolsFunc(func(name string) (saigetypes.Tool, error) {
+	catalog := native.ToolsFunc(func(name string) (sdktypes.Tool, error) {
 		switch name {
 		case "lookup":
 			return lookupTool("lookup"), nil
@@ -65,8 +65,8 @@ func TestAnUnresolvableToolIsDroppedAndTheModelIsTold(t *testing.T) {
 	}
 	var system string
 	for _, m := range msgs {
-		if m.Role() == saigetypes.RoleSystem {
-			system = renderMessages([]saigetypes.Message{m})
+		if m.Role() == sdktypes.RoleSystem {
+			system = renderMessages([]sdktypes.Message{m})
 		}
 	}
 	if !strings.Contains(system, "You look things up.") ||
@@ -94,8 +94,8 @@ func TestAnUnresolvableToolIsDroppedAndTheModelIsTold(t *testing.T) {
 func TestAFullyResolvedRunnerSendsThePromptUntouched(t *testing.T) {
 	t.Parallel()
 
-	var tools [][]saigetypes.ToolDef
-	var msgs []saigetypes.Message
+	var tools [][]sdktypes.ToolDef
+	var msgs []sdktypes.Message
 	rev := offlineRevision(1, "You look things up.")
 	rev.Spec.Provider = "spy"
 	rev.Spec.Tools = []string{"lookup"}
@@ -106,7 +106,7 @@ func TestAFullyResolvedRunnerSendsThePromptUntouched(t *testing.T) {
 	}
 	collect(t, r, native.Turn{Text: "hi"})
 	for _, m := range msgs {
-		if got := renderMessages([]saigetypes.Message{m}); m.Role() == saigetypes.RoleSystem &&
+		if got := renderMessages([]sdktypes.Message{m}); m.Role() == sdktypes.RoleSystem &&
 			(!strings.Contains(got, `"You look things up."`) || strings.Contains(got, "unavailable")) {
 			t.Errorf("system prompt %s, want the spec's exactly", got)
 		}
@@ -157,7 +157,7 @@ func TestStrictToolsFailsOnTheFirstUnresolvableTool(t *testing.T) {
 }
 
 // notedErr is a refusal whose cause was written for the model, the way
-// pkg/mcptools reports a person with no credential of their own.
+// orchestration/mcptools reports a person with no credential of their own.
 type notedErr struct{ operator, model string }
 
 func (e notedErr) Error() string     { return e.operator }
@@ -170,12 +170,12 @@ func (e notedErr) ModelNote() string { return e.model }
 func TestADroppedGrantsNoteForTheModelFollowsItsName(t *testing.T) {
 	t.Parallel()
 
-	var tools [][]saigetypes.ToolDef
-	var msgs []saigetypes.Message
+	var tools [][]sdktypes.ToolDef
+	var msgs []sdktypes.Message
 	rev := offlineRevision(1, "You triage.")
 	rev.Spec.Provider = "spy"
 	rev.Spec.Tools = []string{"lookup", native.MCPGroup("issues"), "jira_transition"}
-	catalog := groupCatalog{Tools: native.ToolsFunc(func(name string) (saigetypes.Tool, error) {
+	catalog := groupCatalog{Tools: native.ToolsFunc(func(name string) (sdktypes.Tool, error) {
 		if name == "lookup" {
 			return lookupTool("lookup"), nil
 		}
@@ -195,8 +195,8 @@ func TestADroppedGrantsNoteForTheModelFollowsItsName(t *testing.T) {
 
 	var system string
 	for _, m := range msgs {
-		if m.Role() == saigetypes.RoleSystem {
-			system = renderMessages([]saigetypes.Message{m})
+		if m.Role() == sdktypes.RoleSystem {
+			system = renderMessages([]sdktypes.Message{m})
 		}
 	}
 	for _, want := range []string{"mcp:issues, jira_transition", `mcp:issues: it needs a credential of your own, which you have not connected.`} {

@@ -1,6 +1,6 @@
 # sandbox
 
-Part of [saige](../README.md). Import path: `github.com/urmzd/humagen-sdk/sandbox`.
+Part of [humagen](../README.md). Import path: `github.com/urmzd/humagen-sdk/sandbox`.
 
 sandbox is a library first. Compose it in code: a workspace, a tool
 registry, a node factory and a control plane, with an access policy per

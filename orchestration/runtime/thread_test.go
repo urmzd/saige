@@ -15,7 +15,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/durable/replay"
 	drun "github.com/urmzd/humagen-sdk/durable/run"
 	"github.com/urmzd/humagen-sdk/durable/worker"
@@ -38,12 +38,12 @@ import (
 // threadsEnv names the Postgres these tests keep their journal in. Without it
 // the journal is in memory; with it, the runtime is exercised against the
 // backend a deployment uses.
-const threadsEnv = "SAIGE_TEST_POSTGRES_DSN"
+const threadsEnv = "HUMAGEN_TEST_POSTGRES_DSN"
 
 var threadSchemas atomic.Uint64
 
 // newThreads returns an empty thread store: Postgres in a schema of its own
-// when $SAIGE_TEST_POSTGRES_DSN is set, Memory otherwise.
+// when $HUMAGEN_TEST_POSTGRES_DSN is set, Memory otherwise.
 func newThreads(t *testing.T) thread.Store {
 	t.Helper()
 	url := os.Getenv(threadsEnv)
@@ -532,7 +532,7 @@ func TestWithoutAThreadStoreARunIsWhatItAlwaysWas(t *testing.T) {
 }
 
 // lossy is a journal that can forget, which no real one may. It exists so a
-// test can prove that flow notices.
+// test can prove that orchestration notices.
 type lossy struct {
 	mu sync.Mutex
 	thread.Store
@@ -740,7 +740,7 @@ func TestTheSandboxReplaysHistoryToTheModelAndNotToADelegatedAgent(t *testing.T)
 
 	var mu sync.Mutex
 	models := map[string]*agenttest.ScriptedProvider{}
-	scripts := map[string][][]saigetypes.Delta{
+	scripts := map[string][][]sdktypes.Delta{
 		"lead": {
 			agenttest.ToolCallResponse("call-1", runtime.DelegateToolName("helper"), map[string]any{"text": "Count the failing tests"}),
 			agenttest.TextResponse("The helper finished."),
@@ -748,7 +748,7 @@ func TestTheSandboxReplaysHistoryToTheModelAndNotToADelegatedAgent(t *testing.T)
 		"helper": {agenttest.TextResponse("Three tests fail.")},
 	}
 	s, err := runtime.NewSandbox(plane, tools, history, runtime.WithReplicas(1),
-		runtime.WithAgentOptions(native.WithProvider(native.ProviderOffline, func(spec native.Spec) (saigetypes.Provider, error) {
+		runtime.WithAgentOptions(native.WithProvider(native.ProviderOffline, func(spec native.Spec) (sdktypes.Provider, error) {
 			mu.Lock()
 			defer mu.Unlock()
 			p := &agenttest.ScriptedProvider{Responses: scripts[spec.Name]}
@@ -783,10 +783,10 @@ func TestTheSandboxReplaysHistoryToTheModelAndNotToADelegatedAgent(t *testing.T)
 	if len(msgs) != 4 {
 		t.Fatalf("the lead's first request has %d messages, want the system prompt, two history messages and the request", len(msgs))
 	}
-	if _, ok := msgs[1].(saigetypes.UserMessage); !ok {
+	if _, ok := msgs[1].(sdktypes.UserMessage); !ok {
 		t.Errorf("history message 1 reached the model as %T", msgs[1])
 	}
-	if _, ok := msgs[2].(saigetypes.AssistantMessage); !ok {
+	if _, ok := msgs[2].(sdktypes.AssistantMessage); !ok {
 		t.Errorf("history message 2 reached the model as %T", msgs[2])
 	}
 	if rendered := fmt.Sprintf("%+v", msgs[1:3]); !strings.Contains(rendered, "SECRET-OF-THE-THREAD") {
@@ -871,7 +871,7 @@ func TestTheSandboxSendsEphemeralContextToItsTurnAlone(t *testing.T) {
 
 	var mu sync.Mutex
 	models := map[string]*agenttest.ScriptedProvider{}
-	scripts := map[string][][]saigetypes.Delta{
+	scripts := map[string][][]sdktypes.Delta{
 		"lead": {
 			agenttest.ToolCallResponse("call-1", runtime.DelegateToolName("helper"), map[string]any{"text": "Count the failing tests"}),
 			agenttest.TextResponse("The helper finished."),
@@ -879,7 +879,7 @@ func TestTheSandboxSendsEphemeralContextToItsTurnAlone(t *testing.T) {
 		"helper": {agenttest.TextResponse("Three tests fail.")},
 	}
 	s, err := runtime.NewSandbox(plane, tools, specs, runtime.WithReplicas(1),
-		runtime.WithAgentOptions(native.WithProvider(native.ProviderOffline, func(spec native.Spec) (saigetypes.Provider, error) {
+		runtime.WithAgentOptions(native.WithProvider(native.ProviderOffline, func(spec native.Spec) (sdktypes.Provider, error) {
 			mu.Lock()
 			defer mu.Unlock()
 			p := &agenttest.ScriptedProvider{Responses: scripts[spec.Name]}

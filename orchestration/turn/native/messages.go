@@ -4,12 +4,12 @@ import (
 	"encoding/json"
 	"log/slog"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/journal"
 )
 
-// messages publishes a turn in saige's message model: each delta as a
+// messages publishes a turn in humagen's message model: each delta as a
 // run.message.delta.v1, and the agent's messages, folded from those deltas by
 // a journal.Assembler, as run.message.v1. It is used when the run publishes
 // the message model (turn.EventsFrom); the run's records (usage, compaction,
@@ -43,7 +43,7 @@ func newMessages(t *Translator, send func(event.Body) error, logger *slog.Logger
 // delta publishes d and folds it into the turn's messages. Its translated
 // legacy body supplies sanitized tool arguments and identifies text that has
 // a legacy representation.
-func (p *messages) delta(d saigetypes.Delta, translated event.Body) error {
+func (p *messages) delta(d sdktypes.Delta, translated event.Body) error {
 	if out, ok := p.t.sanitize(d, translated); ok {
 		// A delta the wire codec cannot write is left out, not the turn:
 		// the stream is for people, and the messages still carry the turn.
@@ -67,29 +67,29 @@ func (p *messages) delta(d saigetypes.Delta, translated event.Body) error {
 
 // fold feeds a delta of the turn's own agent to the assembler. A nested
 // agent's deltas (wrapped in ToolExecDelta) are not the turn's messages.
-func (p *messages) fold(d saigetypes.Delta) {
+func (p *messages) fold(d sdktypes.Delta) {
 	switch v := d.(type) {
-	case saigetypes.PartStart:
-		if v.Kind == saigetypes.KindToolCall {
+	case sdktypes.PartStart:
+		if v.Kind == sdktypes.KindToolCall {
 			p.calls[v.Index] = v.ID
 			p.asm.Call(v.ID, v.Name)
 		}
-	case saigetypes.PartDelta:
+	case sdktypes.PartDelta:
 		p.asm.Text(v.Text)
 		p.asm.Thinking(v.Thinking)
 		p.asm.Refusal(v.Refusal)
-	case saigetypes.PartEnd:
+	case sdktypes.PartEnd:
 		id, open := p.calls[v.Index]
 		delete(p.calls, v.Index)
-		if c, ok := v.Part.(saigetypes.ToolCallPart); ok {
+		if c, ok := v.Part.(sdktypes.ToolCallPart); ok {
 			id, open = c.ID, true
 		}
 		if open && id != "" {
 			p.asm.Args(id, p.t.requested(keyInScope("", id)).json)
 		}
-	case saigetypes.ToolExecStartDelta:
+	case sdktypes.ToolExecStartDelta:
 		p.asm.Executing()
-	case saigetypes.ToolExecEndDelta:
+	case sdktypes.ToolExecEndDelta:
 		p.asm.Result(v.ToolCallID, v.Result, v.Error)
 	}
 }
@@ -101,12 +101,12 @@ func (p *messages) citations(bodies []event.Body) error {
 		if !ok {
 			continue
 		}
-		d := saigetypes.CitationDelta{
-			Citation: saigetypes.Citation{
-				Ordinal: c.Index + 1, Kind: saigetypes.CitationRetrieval,
+		d := sdktypes.CitationDelta{
+			Citation: sdktypes.Citation{
+				Ordinal: c.Index + 1, Kind: sdktypes.CitationRetrieval,
 				URI: c.Source.SourceURI, Title: c.Source.DocumentTitle, Quote: c.Text, Start: -1, End: -1,
 			},
-			Retrieval: &saigetypes.RetrievalSource{
+			Retrieval: &sdktypes.RetrievalSource{
 				Label: c.Label, DocumentID: c.Source.DocumentUUID, SectionID: c.Source.SectionUUID,
 				SectionHeading: c.Source.SectionHeading, SectionIndex: c.Source.SectionIndex,
 			},
@@ -148,11 +148,11 @@ func (p *messages) take() error {
 // by the host, and routing and conversion reports are the deployment's own.
 //
 //nolint:gocyclo // one case per delta kind
-func (t *Translator) sanitize(d saigetypes.Delta, translated event.Body) (saigetypes.Delta, bool) {
+func (t *Translator) sanitize(d sdktypes.Delta, translated event.Body) (sdktypes.Delta, bool) {
 	switch v := d.(type) {
-	case saigetypes.PartStart:
+	case sdktypes.PartStart:
 		return v, true
-	case saigetypes.PartDelta:
+	case sdktypes.PartDelta:
 		// Argument fragments cannot be redacted, a signature is for the
 		// provider alone, and media bytes are not a journal's to keep.
 		v.Args, v.Signature, v.Data = "", "", nil
@@ -163,23 +163,23 @@ func (t *Translator) sanitize(d saigetypes.Delta, translated event.Body) (saiget
 		v.Text, v.Thinking = journal.Clip(v.Text), journal.Clip(v.Thinking)
 		v.Refusal, v.Transcript = journal.Clip(v.Refusal), journal.Clip(v.Transcript)
 		return v, true
-	case saigetypes.PartEnd:
+	case sdktypes.PartEnd:
 		v.Part = t.publishedPart(v.Part)
 		return v, true
-	case saigetypes.ToolExecStartDelta:
+	case sdktypes.ToolExecStartDelta:
 		v.Arguments = nil
 		if c, ok := translated.(event.ToolCall); ok && c.Phase == event.PhaseExecuting {
 			v.Arguments = publishedToolArguments(c.Arguments, c.ArgumentsBytes, false)
 		}
 		return v, true
-	case saigetypes.HandoffDelta, saigetypes.TruncatedDelta:
+	case sdktypes.HandoffDelta, sdktypes.TruncatedDelta:
 		return v, true
-	case saigetypes.CitationDelta:
+	case sdktypes.CitationDelta:
 		// Only the turn's retrieval publisher can set host coordinates.
 		v.Retrieval = nil
 		v.Citation.Quote = journal.Clip(v.Citation.Quote)
 		return v, true
-	case saigetypes.ToolExecEndDelta:
+	case sdktypes.ToolExecEndDelta:
 		// The result's text is published, bounded; its parts are not, and
 		// neither are the quotes of its citations past the bound.
 		v.Parts = nil
@@ -190,14 +190,14 @@ func (t *Translator) sanitize(d saigetypes.Delta, translated event.Body) (saiget
 			v.Arguments = publishedToolArguments(c.Arguments, c.ArgumentsBytes, c.ArgumentsFromExecution)
 		}
 		return v, true
-	case saigetypes.ToolExecDelta:
+	case sdktypes.ToolExecDelta:
 		inner, ok := t.sanitize(v.Inner, translated)
 		if !ok {
 			return nil, false
 		}
 		v.Inner = inner
 		return v, true
-	case saigetypes.MarkerDelta:
+	case sdktypes.MarkerDelta:
 		// The arguments are on the call's own events, redacted, and the
 		// interrupt's payload is the call again.
 		v.Arguments = nil
@@ -212,37 +212,37 @@ func (t *Translator) sanitize(d saigetypes.Delta, translated event.Body) (saiget
 	}
 }
 
-func publishedToolArguments(args json.RawMessage, size int, fromExecution bool) *saigetypes.ToolExecArguments {
+func publishedToolArguments(args json.RawMessage, size int, fromExecution bool) *sdktypes.ToolExecArguments {
 	if len(args) == 0 && size == 0 && !fromExecution {
 		return nil
 	}
-	return &saigetypes.ToolExecArguments{JSON: args, Bytes: size, FromExecution: fromExecution}
+	return &sdktypes.ToolExecArguments{JSON: args, Bytes: size, FromExecution: fromExecution}
 }
 
 // publishedPart returns a complete assistant part as it may be published: a
 // tool call with the arguments the translator publishes, reasoning without
 // its signature, and no media. Nil leaves the part to be read from the
 // fragments, which is what a consumer does with a part it is not given.
-func (t *Translator) publishedPart(p saigetypes.AssistantPart) saigetypes.AssistantPart {
+func (t *Translator) publishedPart(p sdktypes.AssistantPart) sdktypes.AssistantPart {
 	switch v := p.(type) {
-	case saigetypes.ToolCallPart:
+	case sdktypes.ToolCallPart:
 		args := v.Arguments
 		v.Arguments = nil
 		if v.ArgumentsError == "" {
 			v.Arguments = decodeArgs(t.render(v.Name, args).json)
 		}
 		return v
-	case saigetypes.ThinkingPart:
+	case sdktypes.ThinkingPart:
 		v.Signature = ""
 		v.Text = journal.Clip(v.Text)
 		return v
-	case saigetypes.TextPart:
+	case sdktypes.TextPart:
 		v.Text = journal.Clip(v.Text)
 		return v
-	case saigetypes.RefusalPart:
+	case sdktypes.RefusalPart:
 		v.Text = journal.Clip(v.Text)
 		return v
-	case saigetypes.ServerToolResultPart:
+	case sdktypes.ServerToolResultPart:
 		// The provider's own payload is kept only while it is small, and
 		// the media the tool produced is published as metadata: its type,
 		// size, digest and locators, never its bytes.
@@ -250,13 +250,13 @@ func (t *Translator) publishedPart(p saigetypes.AssistantPart) saigetypes.Assist
 		if len(v.Result) > event.MaxToolOutput {
 			v.Result = nil
 		}
-		outputs := make([]saigetypes.Part, 0, len(v.Outputs))
+		outputs := make([]sdktypes.Part, 0, len(v.Outputs))
 		for _, o := range v.Outputs {
 			outputs = append(outputs, withoutBytes(o))
 		}
 		v.Outputs = outputs
 		return v
-	case saigetypes.AudioOutPart, saigetypes.ImageOutPart, saigetypes.VideoOutPart:
+	case sdktypes.AudioOutPart, sdktypes.ImageOutPart, sdktypes.VideoOutPart:
 		return nil
 	default:
 		return p
@@ -265,45 +265,45 @@ func (t *Translator) publishedPart(p saigetypes.AssistantPart) saigetypes.Assist
 
 // withoutBytes returns a media part with its source's bytes dropped and its
 // metadata kept, and any other part bounded or as it is.
-func withoutBytes(p saigetypes.Part) saigetypes.Part {
-	p = saigetypes.ClonePart(p)
+func withoutBytes(p sdktypes.Part) sdktypes.Part {
+	p = sdktypes.ClonePart(p)
 	switch v := p.(type) {
-	case saigetypes.ImagePart:
+	case sdktypes.ImagePart:
 		v.Source.Inline = nil
 		return v
-	case saigetypes.AudioPart:
+	case sdktypes.AudioPart:
 		v.Source.Inline = nil
 		return v
-	case saigetypes.VideoPart:
+	case sdktypes.VideoPart:
 		v.Source.Inline = nil
 		return v
-	case saigetypes.DocumentPart:
+	case sdktypes.DocumentPart:
 		v.Source.Inline = nil
 		return v
-	case saigetypes.FilePart:
+	case sdktypes.FilePart:
 		v.Source.Inline = nil
 		return v
-	case saigetypes.AudioOutPart:
+	case sdktypes.AudioOutPart:
 		v.Source.Inline = nil
 		return v
-	case saigetypes.ImageOutPart:
+	case sdktypes.ImageOutPart:
 		v.Source.Inline = nil
 		return v
-	case saigetypes.VideoOutPart:
+	case sdktypes.VideoOutPart:
 		v.Source.Inline = nil
 		return v
-	case saigetypes.TextPart:
+	case sdktypes.TextPart:
 		v.Text = journal.Clip(v.Text)
 		return v
 	}
 	return p
 }
 
-func clippedCitations(cs []saigetypes.Citation) []saigetypes.Citation {
+func clippedCitations(cs []sdktypes.Citation) []sdktypes.Citation {
 	if len(cs) == 0 {
 		return cs
 	}
-	out := make([]saigetypes.Citation, len(cs))
+	out := make([]sdktypes.Citation, len(cs))
 	for i, c := range cs {
 		c.Quote = journal.Clip(c.Quote)
 		out[i] = c

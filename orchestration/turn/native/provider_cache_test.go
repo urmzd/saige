@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/provider/anthropic"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // anthropicBody builds the Anthropic adapter the way a Runner does, sends one
@@ -29,16 +29,16 @@ func anthropicBody(t *testing.T, model, cacheTTL string) map[string]any {
 	if err != nil {
 		t.Fatalf("newAnthropic: %v", err)
 	}
-	ch, err := a.Stream(context.Background(), saigetypes.Request{
-		Tools: []saigetypes.ToolDef{
-			{Name: "alpha", Description: "first", Parameters: saigetypes.ParameterSchema{Type: "object"}},
-			{Name: "bravo", Description: "second", Parameters: saigetypes.ParameterSchema{Type: "object"}},
+	ch, err := a.Stream(context.Background(), sdktypes.Request{
+		Tools: []sdktypes.ToolDef{
+			{Name: "alpha", Description: "first", Parameters: sdktypes.ParameterSchema{Type: "object"}},
+			{Name: "bravo", Description: "second", Parameters: sdktypes.ParameterSchema{Type: "object"}},
 		},
-		Messages: saigetypes.ForModel([]saigetypes.Message{
-			saigetypes.SystemMsg(saigetypes.Text("You are docs-bot.")),
-			saigetypes.UserMsg(saigetypes.Text("first question")),
-			saigetypes.AssistantMsg(saigetypes.Text("first answer")),
-			saigetypes.UserMsg(saigetypes.Text("second question")),
+		Messages: sdktypes.ForModel([]sdktypes.Message{
+			sdktypes.SystemMsg(sdktypes.Text("You are docs-bot.")),
+			sdktypes.UserMsg(sdktypes.Text("first question")),
+			sdktypes.AssistantMsg(sdktypes.Text("first answer")),
+			sdktypes.UserMsg(sdktypes.Text("second question")),
 		}),
 	})
 	if err == nil {
@@ -148,13 +148,13 @@ func TestAnthropicEffortIsSentOrRefused(t *testing.T) {
 	}
 	caps := a.Capabilities()
 	if len(caps.ReasoningEfforts) == 0 {
-		t.Skipf("saige's catalog lists no efforts for %s", model)
+		t.Skipf("humagen's catalog lists no efforts for %s", model)
 	}
 	if err := checkEffort(Spec{Name: "a", Provider: "anthropic", Model: model, Effort: "low"}, caps); err != nil {
 		t.Fatalf("checkEffort refused an effort the model takes: %v", err)
 	}
-	ch, err := a.Stream(context.Background(), saigetypes.Request{
-		Messages: saigetypes.ForModel([]saigetypes.Message{saigetypes.UserMsg(saigetypes.Text("hi"))}),
+	ch, err := a.Stream(context.Background(), sdktypes.Request{
+		Messages: sdktypes.ForModel([]sdktypes.Message{sdktypes.UserMsg(sdktypes.Text("hi"))}),
 	})
 	if err == nil {
 		for range ch {
@@ -176,7 +176,7 @@ func TestAnthropicEffortIsSentOrRefused(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "ludicrous") {
 		t.Errorf("checkEffort accepted an effort the model does not take: %v", err)
 	}
-	if err := checkEffort(Spec{Name: "a", Effort: "low"}, saigetypes.ModelCapabilities{}); err == nil {
+	if err := checkEffort(Spec{Name: "a", Effort: "low"}, sdktypes.ModelCapabilities{}); err == nil {
 		t.Error("checkEffort accepted an effort for a model that takes none")
 	}
 }

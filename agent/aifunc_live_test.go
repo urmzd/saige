@@ -11,12 +11,12 @@ import (
 	"github.com/urmzd/humagen-sdk/internal/must"
 )
 
-// TestAIFuncLive makes one real call. It runs only with SAIGE_LIVE=1 and an
+// TestAIFuncLive makes one real call. It runs only with HUMAGEN_LIVE=1 and an
 // OPENAI_API_KEY.
 func TestAIFuncLive(t *testing.T) {
 	key := os.Getenv("OPENAI_API_KEY")
-	if os.Getenv("SAIGE_LIVE") != "1" || key == "" {
-		t.Skip("set SAIGE_LIVE=1 and OPENAI_API_KEY to call the provider")
+	if os.Getenv("HUMAGEN_LIVE") != "1" || key == "" {
+		t.Skip("set HUMAGEN_LIVE=1 and OPENAI_API_KEY to call the provider")
 	}
 	type in struct {
 		Word string `json:"word"`
@@ -35,11 +35,11 @@ func TestAIFuncLive(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	got, err := f.Call(ctx, in{Word: "saige"})
+	got, err := f.Call(ctx, in{Word: "humagen"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Upper != "SAIGE" || got.Letters != 5 {
+	if got.Upper != "HUMAGEN" || got.Letters != 7 {
 		t.Fatalf("got %+v", got)
 	}
 	t.Logf("version %s, answer %+v", f.Version(), got)

@@ -1,4 +1,4 @@
-// Example: arxiv: Fetches an arXiv paper abstract, ingests it through the saige
+// Example: arxiv: Fetches an arXiv paper abstract, ingests it through the humagen
 // RAG pipeline, and demonstrates the full search pipeline with chunking, hybrid search
 // (BM25 + vector), MMR reranking, citations, lookup, update, evaluation metrics,
 // and agent tool registration.

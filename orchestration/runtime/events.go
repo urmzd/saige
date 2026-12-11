@@ -4,14 +4,14 @@ import (
 	"context"
 	"slices"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/journal"
 	turnrt "github.com/urmzd/humagen-sdk/orchestration/turn"
 )
 
 // WithEvents sets which event types the runtime's runs publish: the legacy
-// run types (turnrt.EventsLegacy, the default), saige's message model beside
+// run types (turnrt.EventsLegacy, the default), humagen's message model beside
 // them (turnrt.EventsDual), or the message model alone
 // (turnrt.EventsMessages). It is the one switch: the runtime publishes the
 // lifecycle and the records accordingly, and hands the mode to every turn on
@@ -81,7 +81,7 @@ func (r *Runtime) textProvenance(d event.MessageDelta, previous publishedText, s
 		return d
 	}
 	delta, parent, err := journal.DecodeDelta(d)
-	part, text := delta.(saigetypes.PartDelta)
+	part, text := delta.(sdktypes.PartDelta)
 	if err != nil || !text || part.Text == "" || part.Validate() != nil {
 		return d
 	}

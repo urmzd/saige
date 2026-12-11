@@ -1,4 +1,4 @@
-// Package eval provides a universal evaluation framework for SAIGE subsystems.
+// Package eval provides a universal evaluation framework for HUMAGEN subsystems.
 //
 // The framework is built on three abstractions:
 //   - [Observation]: a universal eval case carrying typed I/O as JSON

@@ -14,7 +14,7 @@ import (
 	"github.com/urmzd/humagen-sdk/orchestration/turn"
 )
 
-// Providers every flow knows. A deployment adds its own (Checks.Providers).
+// Providers every orchestration knows. A deployment adds its own (Checks.Providers).
 const (
 	ProviderAnthropic = "anthropic"
 	ProviderOpenAI    = "openai"
@@ -56,14 +56,14 @@ func (c Checks) providers() []string {
 	return c.Providers
 }
 
-// Budget is a saige budget in flow's units. Money is int64 micro-USD.
+// Budget is a humagen budget in orchestration's units. Money is int64 micro-USD.
 type Budget struct {
 	MaxCostMicros int64 `json:"max_cost_micros,omitempty"`
 	MaxTokens     int   `json:"max_tokens,omitempty"`
 	MaxRequests   int   `json:"max_requests,omitempty"`
 }
 
-// Agent is one definition as flow runs it: the saige definition, its
+// Agent is one definition as orchestration runs it: the humagen definition, its
 // policy, its budgets in micro-USD, and the compiled turn.Spec a Runtime
 // executes.
 type Agent struct {
@@ -75,8 +75,8 @@ type Agent struct {
 	Spec   turn.Spec
 }
 
-// Parse reads one .agent.md file and its policy and checks both: saige's
-// own validation, then flow's. path names the file in errors.
+// Parse reads one .agent.md file and its policy and checks both: humagen's
+// own validation, then orchestration's. path names the file in errors.
 func Parse(content string, policy Policy, checks Checks) (Agent, error) {
 	def, err := sdef.Parse([]byte(content), "")
 	if err != nil {
@@ -85,7 +85,7 @@ func Parse(content string, policy Policy, checks Checks) (Agent, error) {
 	return check(def, policy, checks)
 }
 
-// check applies flow's rules to a parsed definition. Everything flow
+// check applies orchestration's rules to a parsed definition. Everything orchestration
 // cannot honor is refused rather than ignored.
 //
 //nolint:gocyclo // one check per definition field, in the order a person reads them
@@ -273,7 +273,7 @@ func check(def *sdef.Definition, policy Policy, checks Checks) (Agent, error) {
 // the integers a float64 holds exactly.
 const maxUSD = 9_000_000_000
 
-// Micros converts a saige dollar amount to micro-USD. A value that is
+// Micros converts a humagen dollar amount to micro-USD. A value that is
 // negative, not finite, too large, or finer than one micro-dollar cannot be
 // represented and is refused.
 func Micros(usd float64) (int64, error) {
@@ -320,7 +320,7 @@ func sorted(values []string) []string {
 	return out
 }
 
-// parseVersion is saige's semantic version parser.
+// parseVersion is humagen's semantic version parser.
 func parseVersion(s string) (sdef.Version, error) { return sdef.ParseVersion(s) }
 
 // CompareVersions compares two semantic versions: negative when a is below

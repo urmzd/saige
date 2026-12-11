@@ -1,13 +1,13 @@
 # orchestration
 
-Part of [saige](../README.md). Import path: `github.com/urmzd/humagen-sdk/orchestration`.
+Part of [humagen](../README.md). Import path: `github.com/urmzd/humagen-sdk/orchestration`.
 
-orchestration is the event layer and the durable turn on top of saige's agent loop.
+orchestration is the event layer and the durable turn on top of humagen's agent loop.
 Every event, from every surface and every run, is one typed envelope published
 once on a channel; subscribers ask for channels and type prefixes. A run turns
 an event into a durable turn on [`durable/`](../durable/): it pins the agent's
 definition and thread history at accept, runs each turn through one seam
-(`turn.Runtime`, natively on saige or inside [`sandbox/`](../sandbox/)), and
+(`turn.Runtime`, natively on humagen or inside [`sandbox/`](../sandbox/)), and
 can be stopped, compacted, parked on a person and resumed, with its usage
 counted once.
 
@@ -52,7 +52,7 @@ rt, err := runtime.New(durable.New(ledger, queue), definitions, broker,
 
 ```sh
 go test -race ./orchestration/...
-SAIGE_TEST_POSTGRES_DSN=postgres://... go test -race -p 1 ./orchestration/...   # the Postgres stores and the durable stop tests
+HUMAGEN_TEST_POSTGRES_DSN=postgres://... go test -race -p 1 ./orchestration/...   # the Postgres stores and the durable stop tests
 ```
 
 ## License

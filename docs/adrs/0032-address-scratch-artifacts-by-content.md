@@ -8,5 +8,5 @@
 
 A workspace stores artifacts by SHA-256 digest, under a name that points at the latest content. Writing the same bytes again returns the same reference, so a replayed durable step writes nothing new (D-14).
 The directory backend writes every file to a temporary name, syncs it, and renames it into place, so a crash never leaves a partial artifact.
-`workspace.Spill` replaces a tool result over its threshold with a preview and a `saige-artifact://` URI that `scratch_read` pages through. Nothing is dropped from context without a way back (D-22). When the store refuses the write, the full result is returned. Approval markers stay outermost when a marked tool is wrapped.
+`workspace.Spill` replaces a tool result over its threshold with a preview and a `humagen-artifact://` URI that `scratch_read` pages through. Nothing is dropped from context without a way back (D-22). When the store refuses the write, the full result is returned. Approval markers stay outermost when a marked tool is wrapped.
 The loop attaches its workspace to each tool call. A sub-agent receives a read-only view, so it can read what its caller saved but cannot change it.

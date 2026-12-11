@@ -216,7 +216,7 @@ func TestValidateToolArgsDoesNotDecode(t *testing.T) {
 }
 
 // A value sent as a JSON string reaches the tool exactly as the same value
-// sent decoded does once saige reads it back from a record, numbers included.
+// sent decoded does once humagen reads it back from a record, numbers included.
 func TestCoerceToolArgsMatchesARealValue(t *testing.T) {
 	schema := ParameterSchema{Type: "object", Properties: map[string]PropertyDef{
 		"ids":  {Type: "array"},

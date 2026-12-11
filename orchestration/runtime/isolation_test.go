@@ -14,7 +14,7 @@ import (
 	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/isolation"
 	"github.com/urmzd/humagen-sdk/orchestration/isolation/isolationtest"
@@ -27,8 +27,8 @@ type leaseTool struct {
 	then func(ctx context.Context) error
 }
 
-func (leaseTool) Definition() saigetypes.ToolDef {
-	return saigetypes.ToolDef{Name: "use_sandbox", Parameters: saigetypes.ParameterSchema{Type: "object"}}
+func (leaseTool) Definition() sdktypes.ToolDef {
+	return sdktypes.ToolDef{Name: "use_sandbox", Parameters: sdktypes.ParameterSchema{Type: "object"}}
 }
 
 func (l leaseTool) Execute(ctx context.Context, _ map[string]any) (string, error) {
@@ -48,16 +48,16 @@ func (l leaseTool) Execute(ctx context.Context, _ map[string]any) (string, error
 	return inst.ID(), nil
 }
 
-type toolCatalog struct{ t saigetypes.Tool }
+type toolCatalog struct{ t sdktypes.Tool }
 
-func (c toolCatalog) Lookup(name string) (saigetypes.Tool, error) {
+func (c toolCatalog) Lookup(name string) (sdktypes.Tool, error) {
 	if name == c.t.Definition().Name {
 		return c.t, nil
 	}
 	return nil, fmt.Errorf("%w: %q", native.ErrNoSuchTool, name)
 }
 
-func isolatedSandbox(t *testing.T, leaser isolation.Leaser, use leaseTool, script [][]saigetypes.Delta) (*runtime.Sandbox, native.Revision) {
+func isolatedSandbox(t *testing.T, leaser isolation.Leaser, use leaseTool, script [][]sdktypes.Delta) (*runtime.Sandbox, native.Revision) {
 	t.Helper()
 	ws, err := workspace.NewLocal(t.TempDir())
 	if err != nil {
@@ -73,7 +73,7 @@ func isolatedSandbox(t *testing.T, leaser isolation.Leaser, use leaseTool, scrip
 		runtime.WithRunInstances(func(_ context.Context, req runtime.Request) *isolation.Run {
 			return isolation.NewRun(leaser, isolation.Request{Tenant: req.Tenant, Run: req.RunID}, nil)
 		}),
-		runtime.WithAgentOptions(scripted(map[string][][]saigetypes.Delta{"lead": script})))
+		runtime.WithAgentOptions(scripted(map[string][][]sdktypes.Delta{"lead": script})))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestATurnReleasesItsInstanceHoweverItEnds(t *testing.T) {
 
 	t.Run("success", func(t *testing.T) {
 		l := &isolationtest.Leaser{Dir: t.TempDir()}
-		s, lead := isolatedSandbox(t, l, leaseTool{}, [][]saigetypes.Delta{call, agenttest.TextResponse("done")})
+		s, lead := isolatedSandbox(t, l, leaseTool{}, [][]sdktypes.Delta{call, agenttest.TextResponse("done")})
 		out, chunks, err := runLead(t, s, lead)
 		if err != nil || out.Text != "done" {
 			t.Fatalf("turn = %q, %v", out.Text, err)
@@ -106,7 +106,7 @@ func TestATurnReleasesItsInstanceHoweverItEnds(t *testing.T) {
 	t.Run("failure", func(t *testing.T) {
 		l := &isolationtest.Leaser{Dir: t.TempDir()}
 		// The model fails after the tool, so the turn does.
-		s, lead := isolatedSandbox(t, l, leaseTool{}, [][]saigetypes.Delta{call, {saigetypes.ErrorDelta{Error: errors.New("model down")}}})
+		s, lead := isolatedSandbox(t, l, leaseTool{}, [][]sdktypes.Delta{call, {sdktypes.ErrorDelta{Error: errors.New("model down")}}})
 		if _, _, err := runLead(t, s, lead); err == nil {
 			t.Fatal("the turn did not fail")
 		}
@@ -123,7 +123,7 @@ func TestATurnReleasesItsInstanceHoweverItEnds(t *testing.T) {
 			<-ctx.Done()
 			return ctx.Err()
 		}}
-		s, lead := isolatedSandbox(t, l, use, [][]saigetypes.Delta{call, agenttest.TextResponse("done")})
+		s, lead := isolatedSandbox(t, l, use, [][]sdktypes.Delta{call, agenttest.TextResponse("done")})
 		ctx, cancel := context.WithCancel(context.Background())
 		errc := make(chan error, 1)
 		go func() {
@@ -146,7 +146,7 @@ func TestATurnReleasesItsInstanceHoweverItEnds(t *testing.T) {
 
 	t.Run("no tool, no lease", func(t *testing.T) {
 		l := &isolationtest.Leaser{Dir: t.TempDir()}
-		s, lead := isolatedSandbox(t, l, leaseTool{}, [][]saigetypes.Delta{agenttest.TextResponse("hi")})
+		s, lead := isolatedSandbox(t, l, leaseTool{}, [][]sdktypes.Delta{agenttest.TextResponse("hi")})
 		if _, _, err := runLead(t, s, lead); err != nil {
 			t.Fatal(err)
 		}

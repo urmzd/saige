@@ -136,7 +136,7 @@ var (
 )
 
 // Bus is the broker. Implementations must pass the conformance suite in
-// pkg/bus/bustest.
+// orchestration/bus/bustest.
 type Bus interface {
 	// Publish records e and fans it out to every matching subscriber. A run
 	// event whose sequence the run has already reached, and any other event

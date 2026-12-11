@@ -1,7 +1,7 @@
 // Package mcp connects an agent to Model Context Protocol servers and exposes
 // their tools as ordinary types.Tool values.
 //
-// This is the client side. The saige-mcp binary is the server side: it exposes
+// This is the client side. The humagen-mcp binary is the server side: it exposes
 // this SDK's tools to other MCP clients. The two are unrelated at runtime.
 //
 // # Local versus remote
@@ -350,7 +350,7 @@ func (c *Client) dial(ctx context.Context) (*mcpsdk.ClientSession, error) {
 	connectCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	client := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "saige", Version: "1"}, &mcpsdk.ClientOptions{
+	client := mcpsdk.NewClient(&mcpsdk.Implementation{Name: "humagen", Version: "1"}, &mcpsdk.ClientOptions{
 		KeepAlive:                   spec.KeepAlive,
 		ToolListChangedHandler:      c.onToolListChanged,
 		ProgressNotificationHandler: c.onProgress,
@@ -869,7 +869,7 @@ func (t *serverTool) ExecuteRich(ctx context.Context, args map[string]any) (type
 
 	params := &mcpsdk.CallToolParams{Name: t.remote, Arguments: args}
 	if handler := t.progressHandler(ctx); handler != nil {
-		token := fmt.Sprintf("saige-%d", t.client.progressSeq.Add(1))
+		token := fmt.Sprintf("humagen-%d", t.client.progressSeq.Add(1))
 		t.client.progress.Store(token, progressEntry{tool: t.remote, fn: handler})
 		defer t.client.progress.Delete(token)
 		params.SetProgressToken(token)

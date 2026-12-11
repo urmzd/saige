@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
@@ -28,8 +28,8 @@ type askingTool struct {
 	calls int
 }
 
-func (t *askingTool) Definition() saigetypes.ToolDef {
-	return saigetypes.ToolDef{Name: "lookup", Description: "Look something up", Parameters: saigetypes.ParameterSchema{Type: "object"}}
+func (t *askingTool) Definition() sdktypes.ToolDef {
+	return sdktypes.ToolDef{Name: "lookup", Description: "Look something up", Parameters: sdktypes.ParameterSchema{Type: "object"}}
 }
 
 func (t *askingTool) Execute(ctx context.Context, _ map[string]any) (string, error) {
@@ -59,7 +59,7 @@ func runAsking(t *testing.T, c native.Compaction, turns int, ask func(int) bool)
 	rev := offlineRevision(1, "You look things up.")
 	rev.Spec.Tools = []string{"lookup"}
 	r, err := native.New(rev,
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return p, nil }),
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return p, nil }),
 		native.WithTools(native.StaticTools(&askingTool{compact: compact, ask: ask})),
 		native.WithMaxIter(turns+5),
 		native.WithCompaction(c),

@@ -3,7 +3,7 @@
 // # Trigger
 //
 // GitHub delivers events over a webhook signed with HMAC-SHA256 over the body,
-// so the connector is an http.Handler and a pkg/connector.Trigger at once:
+// so the connector is an http.Handler and a orchestration/connector.Trigger at once:
 // Ingest holds the publish function and parks, ServeHTTP authenticates,
 // translates and publishes. The event id is derived from the authenticated
 // raw body. GitHub does not sign X-GitHub-Delivery or X-GitHub-Event, so

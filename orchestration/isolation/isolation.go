@@ -6,7 +6,7 @@
 // for that run and destroyed when it ends. A model key, the platform's
 // database credentials and other people's secrets never enter one.
 //
-// The types mirror sandbox's pkg/isolate (Instance, Command, Stdio,
+// The types mirror sandbox/isolate (Instance, Command, Stdio,
 // ExitStatus, Compartment), so the adapter onto a sandbox driver and pool
 // only converts values. This package names no technology: a Leaser decides
 // what an instance is.

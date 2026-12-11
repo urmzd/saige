@@ -71,10 +71,10 @@ func TestCommandPolicyCheck(t *testing.T) {
 }
 
 func TestEnvPolicyStartsEmpty(t *testing.T) {
-	t.Setenv("SAIGE_TEST_SECRET", "s3cret")
-	t.Setenv("SAIGE_TEST_KEEP", "kept")
-	env := EnvPolicy{Inherit: []string{"SAIGE_TEST_KEEP", "SAIGE_TEST_UNSET"}, Set: map[string]string{"X": "1"}}.environment()
-	want := []string{"SAIGE_TEST_KEEP=kept", "X=1"}
+	t.Setenv("HUMAGEN_TEST_SECRET", "s3cret")
+	t.Setenv("HUMAGEN_TEST_KEEP", "kept")
+	env := EnvPolicy{Inherit: []string{"HUMAGEN_TEST_KEEP", "HUMAGEN_TEST_UNSET"}, Set: map[string]string{"X": "1"}}.environment()
+	want := []string{"HUMAGEN_TEST_KEEP=kept", "X=1"}
 	if !reflect.DeepEqual(env, want) {
 		t.Errorf("environment = %v, want %v", env, want)
 	}
@@ -213,7 +213,7 @@ func TestSubprocess(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("needs a POSIX shell")
 	}
-	t.Setenv("SAIGE_TEST_SECRET", "s3cret")
+	t.Setenv("HUMAGEN_TEST_SECRET", "s3cret")
 	root := t.TempDir()
 	sb, err := NewSubprocess(WithMaxOutput(16))
 	if err != nil {
@@ -235,7 +235,7 @@ func TestSubprocess(t *testing.T) {
 		{name: "stdout and exit code", args: map[string]any{"command": "echo hi"}, want: []string{"exit code: 0", "stdout:\nhi\n"}},
 		{name: "non-zero exit is a result", args: map[string]any{"command": "echo oops >&2; exit 3"}, want: []string{"exit code: 3", "stderr:\noops"}},
 		{name: "runs in the root", args: map[string]any{"command": "[ \"$(pwd -P)\" = \"$(cd '" + root + "' && pwd -P)\" ] && echo same"}, want: []string{"same"}},
-		{name: "secrets are not inherited", args: map[string]any{"command": "echo ${SAIGE_TEST_SECRET:-unset}"}, want: []string{"unset"}, wantNot: []string{"s3cret"}},
+		{name: "secrets are not inherited", args: map[string]any{"command": "echo ${HUMAGEN_TEST_SECRET:-unset}"}, want: []string{"unset"}, wantNot: []string{"s3cret"}},
 		{name: "output is capped", args: map[string]any{"command": "printf '%050d' 0"}, want: []string{"(output truncated)"}},
 		{name: "timeout kills the process group", args: map[string]any{"command": "sleep 30 & sleep 30", "timeout_seconds": 0.3}, want: []string{"timed out"}, maxTime: 10 * time.Second},
 	}

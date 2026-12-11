@@ -388,7 +388,7 @@ const mediaDigestChars = 12
 // its kind and subtype, its size (dimensions, pages or duration), its file
 // name, a short digest and its workspace reference or URI, for example
 //
-//	[image png 1024x768 sha256:9f1c2b7a4e01… saige-artifact://9f1c…]
+//	[image png 1024x768 sha256:9f1c2b7a4e01… humagen-artifact://9f1c…]
 //
 // Inline bytes and vendor file IDs are never included. It returns "" for a
 // part that is not media.

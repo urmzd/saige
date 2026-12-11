@@ -264,7 +264,7 @@ func heredocDelimiter(code string) (string, error) {
 		if _, err := rand.Read(b[:]); err != nil {
 			return "", err
 		}
-		d := "SAIGE_CODE_" + hex.EncodeToString(b[:])
+		d := "HUMAGEN_CODE_" + hex.EncodeToString(b[:])
 		if !strings.Contains(code, d) {
 			return d, nil
 		}

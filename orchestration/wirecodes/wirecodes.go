@@ -3,7 +3,7 @@
 // boundary (see types.RegisterWireSentinel).
 //
 // The orchestration packages do not register themselves, so the leaves stay free of
-// saige's types. Import this package for its side effect wherever orchestration
+// humagen's types. Import this package for its side effect wherever orchestration
 // errors reach an agent's errors or a client:
 //
 //	import _ "github.com/urmzd/humagen-sdk/orchestration/wirecodes"

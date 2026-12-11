@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
@@ -27,8 +27,8 @@ func TestResolveToolsReportsWhatATurnOffersTheModel(t *testing.T) {
 	rev.Spec.Tools = []string{"search", "jira_transition", native.AskPersonToolName, native.MCPGroup("issues"), "lookup"}
 	rev.Spec.Approvals = []string{"lookup"}
 
-	var shown [][]saigetypes.ToolDef
-	var msgs []saigetypes.Message
+	var shown [][]sdktypes.ToolDef
+	var msgs []sdktypes.Message
 	opts := []native.Option{native.WithProvider("spy", spyRequests(&shown, &msgs)), native.WithTools(catalog)}
 	r, err := native.New(rev, opts...)
 	if err != nil {
@@ -84,7 +84,7 @@ func TestResolveToolsNeedsNoModelCredential(t *testing.T) {
 	}
 
 	// And no tool is called to list it.
-	called := &agenttest.MockTool{Def: saigetypes.ToolDef{Name: "lookup", Parameters: saigetypes.ParameterSchema{Type: "object"}}}
+	called := &agenttest.MockTool{Def: sdktypes.ToolDef{Name: "lookup", Parameters: sdktypes.ParameterSchema{Type: "object"}}}
 	if _, err := native.ResolveTools(rev, native.WithTools(native.StaticTools(called))); err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func TestResolveToolsNeedsNoModelCredential(t *testing.T) {
 func TestResolveToolsRefusesWhatNewRefuses(t *testing.T) {
 	t.Parallel()
 
-	catalog := native.ToolsFunc(func(name string) (saigetypes.Tool, error) {
+	catalog := native.ToolsFunc(func(name string) (sdktypes.Tool, error) {
 		if name == "lookup" {
 			return lookupTool("lookup"), nil
 		}

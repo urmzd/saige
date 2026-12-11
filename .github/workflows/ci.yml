@@ -71,7 +71,7 @@ jobs:
           go-version-file: go.mod
       - run: go test -race -count=1 ./...
 
-  # Postgres-backed tests skip unless SAIGE_TEST_POSTGRES_DSN is set. This job
+  # Postgres-backed tests skip unless HUMAGEN_TEST_POSTGRES_DSN is set. This job
   # provides a pgvector database so they run on every pull request. Tests that
   # also need Ollama still skip here; run them with `just test-integration`.
   # Packages run one at a time (-p 1) because their tests truncate the same
@@ -92,7 +92,7 @@ jobs:
           --health-timeout 3s
           --health-retries 15
     env:
-      SAIGE_TEST_POSTGRES_DSN: postgres://postgres:test@localhost:5432/postgres?sslmode=disable
+      HUMAGEN_TEST_POSTGRES_DSN: postgres://postgres:test@localhost:5432/postgres?sslmode=disable
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -109,7 +109,6 @@ jobs:
           ./eval/online/...
           ./rag/pgstore/...
           ./rag/knowledge/pgstore/...
-          ./cmd/saige/
       # The durable engine's Postgres adapters, behind the integration tag.
       - run: go test -tags=integration -count=1 -p 1 -v ./durable/adapters/postgres/...
       # flow's Postgres stores and the durable stop tests, each in a schema of its own.
@@ -171,21 +170,6 @@ jobs:
           SANDBOX_DOCKER_TEST_RUNTIME: runc
           SANDBOX_DOCKER_TEST_REQUIRED: "1"
         run: go test -race -count=1 -v -run '^(TestConformance|TestEgressThroughTheGate)$' ./sandbox/isolate/docker/
-
-  # The platform client starts and stops a local server through Windows' own
-  # process model (creation-time stamps, console control events), which only
-  # a Windows runner compiles and exercises.
-  windows:
-    name: Platform client on Windows
-    runs-on: windows-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-      - run: go vet ./platformclient/... ./internal/wirecheck/...
-      - run: go test -count=1 -v ./platformclient/... ./internal/wirecheck/...
 
   # Benchmarks run on every pull request so a benchmark that no longer
   # compiles or panics fails the build. Timings on shared runners are noisy,

@@ -10,7 +10,7 @@ import (
 	sdef "github.com/urmzd/humagen-sdk/agent/definition"
 )
 
-// AgentSpec is the JSON shape agents were stored in before saige
+// AgentSpec is the JSON shape agents were stored in before humagen
 // definitions: one revision of one agent. It is read only, by FromAgentSpec.
 type AgentSpec struct {
 	Name         string           `json:"name"`
@@ -43,7 +43,7 @@ type AgentSpecModel struct {
 	Model    string `json:"model"`
 }
 
-// NameError lists the names in an old spec that break saige's name rule.
+// NameError lists the names in an old spec that break humagen's name rule.
 // An agent with one cannot be converted; the host disables and reports it.
 type NameError struct {
 	Agent string
@@ -108,7 +108,7 @@ func FromAgentSpec(spec AgentSpec, rev int) (Record, error) {
 
 	var b strings.Builder
 	b.WriteString("---\n")
-	line(&b, 0, "apiVersion", sdef.APIVersion)
+	line(&b, 0, "apiVersion", sdef.WriteAPIVersion)
 	line(&b, 0, "name", name)
 	line(&b, 0, "version", fmt.Sprintf("%d.0.0", rev))
 	if d := strings.TrimSpace(spec.Description); d != "" {

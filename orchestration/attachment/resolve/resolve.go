@@ -1,11 +1,11 @@
 // Package resolve turns attachment references into model input.
 //
-// A tag carries attachments as small references (see pkg/attachment). When a
+// A tag carries attachments as small references (see orchestration/attachment). When a
 // turn is about to run, something has to decide what each file becomes in the
 // conversation: an image the model looks at, text it reads, a transcript of a
 // recording, or a line saying a file was there and could not be read. That
 // decision is this package. It is the only part of the attachment path that
-// knows about saige, and it emits saige's own part types so the agent loop
+// knows about humagen, and it emits humagen's own part types so the agent loop
 // accepts the result unchanged.
 //
 // # Routing is a registry, not a switch
@@ -326,7 +326,7 @@ func WithTranscription(t Transcriber, s FrameSampler) Option {
 //	image     native
 //	audio     native
 //	video     native
-//	document  native, then text extraction (PDF, through saige)
+//	document  native, then text extraction (PDF, through humagen)
 //	text      inline
 //	archive   (nothing: a note)
 //	unknown   (nothing: a note)

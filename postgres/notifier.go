@@ -45,7 +45,7 @@ type NotifierOptions struct {
 	// notify.DefaultBuffer.
 	Buffer int
 	// ApplicationName is the listening connection's application_name.
-	// Default: "saige-notifier".
+	// Default: "humagen-notifier".
 	ApplicationName string
 	// OnReconnect runs after the listening connection is replaced and every
 	// channel is listened to again. Notifications published while it was
@@ -101,7 +101,7 @@ func NewNotifier(pool *pgxpool.Pool, opts NotifierOptions) *Notifier {
 		opts.PayloadTTL = 5 * time.Minute
 	}
 	if opts.ApplicationName == "" {
-		opts.ApplicationName = "saige-notifier"
+		opts.ApplicationName = "humagen-notifier"
 	}
 	if opts.Logger == nil {
 		opts.Logger = slog.Default()

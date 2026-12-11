@@ -13,7 +13,7 @@ import (
 
 // Content returns a valid .agent.md file for name at version with prompt.
 func Content(name, version, prompt string) string {
-	return fmt.Sprintf("---\napiVersion: saige/v1\nname: %s\nversion: %s\nmodel: offline/echo\n---\n%s\n", name, version, prompt)
+	return fmt.Sprintf("---\napiVersion: humagen/v1\nname: %s\nversion: %s\nmodel: offline/echo\n---\n%s\n", name, version, prompt)
 }
 
 // Record returns a valid record for tenant.

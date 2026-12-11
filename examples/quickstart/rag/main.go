@@ -51,11 +51,11 @@ func main() {
 	}
 	defer pipe.Close(ctx)
 
-	doc := "saige stores vectors, BM25 indexes and conversation trees in one Postgres 18 database."
-	if _, err := pipe.Ingest(ctx, &ragtypes.RawDocument{SourceURI: "notes://saige", MIMEType: "text/plain", Data: []byte(doc)}); err != nil {
+	doc := "humagen stores vectors, BM25 indexes and conversation trees in one Postgres 18 database."
+	if _, err := pipe.Ingest(ctx, &ragtypes.RawDocument{SourceURI: "notes://humagen", MIMEType: "text/plain", Data: []byte(doc)}); err != nil {
 		log.Fatal(err)
 	}
-	res, err := pipe.Search(ctx, "Which database does saige use?", ragtypes.WithLimit(3))
+	res, err := pipe.Search(ctx, "Which database does humagen use?", ragtypes.WithLimit(3))
 	if err != nil {
 		log.Fatal(err)
 	}

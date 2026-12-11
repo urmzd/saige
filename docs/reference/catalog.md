@@ -16,7 +16,7 @@ The catalog is data. It declares each model, the endpoints that serve it, and wh
 
 ## File format
 
-A catalog is one JSON object. The JSON Schema is `agent/provider/catalog/catalog.schema.json` (`saige catalog schema` prints it), so editors can complete and check files.
+A catalog is one JSON object. The JSON Schema is `agent/provider/catalog/catalog.schema.json` (`humagen catalog schema` prints it), so editors can complete and check files.
 
 The catalog separates three things that change for different reasons: the **model** (what the weights can do), the **endpoint** (where and how the model is reached), and the **offering** (a model served through one endpoint: what may actually be sent there, and what it costs). The same model can be offered on several endpoints with different parameters, media limits and prices, such as Gemini on the Gemini API and on Vertex AI.
 
@@ -101,14 +101,14 @@ A vendor needs no adapter of its own when its endpoint speaks an API an adapter 
 Fireworks models are keyed by their short ID, `fireworks/kimi-k3p1-pro` for `accounts/fireworks/models/kimi-k3p1-pro`. The API resolves the short ID, so the same string is the catalog key and the wire ID. The catalog lists the open models Fireworks serves serverless, each with the reasoning efforts, sampling parameters and image input that model accepts. A model the catalog does not list, such as a dedicated deployment, gets the `baseline.fireworks` offering: pass its full `accounts/...` ID.
 
 ```
-saige --model fireworks/kimi-k3p1-pro agent run - "question"
-saige --provider fireworks agent run - "question"     # the fireworks preset
+humagen --model fireworks/kimi-k3p1-pro agent run - "question"
+humagen --provider fireworks agent run - "question"     # the fireworks preset
 ```
 
 The `groq` endpoint is declared the same way, with `GROQ_API_KEY` and `https://api.groq.com/openai/v1`. Groq's model IDs carry their publisher, so the catalog key keeps it after the vendor: `groq/openai/gpt-oss-120b`, `groq/qwen/qwen3.8-27b`. Only the leading `groq/` is removed before the request, where `--provider openai --base-url https://api.groq.com/openai/v1 --model openai/gpt-oss-120b` loses the `openai/` the API needs.
 
 ```
-saige --model groq/openai/gpt-oss-120b agent run - "question"
+humagen --model groq/openai/gpt-oss-120b agent run - "question"
 ```
 
 Another OpenAI-compatible host is added the same way in a catalog layer, with no code change. A project catalog cannot do it, since `transport`, `auth` and `primary` are outside its allowlist.
@@ -163,7 +163,7 @@ A model with no explicit offering on an endpoint that serves its vendor gets the
 | `defaults` | Option defaults, the lowest declared layer of a preset entry's options. |
 | `dials` | How the offering compiles dials, and its own dial defaults (see [Dials](#dials)). |
 | `fallback` | `equivalents` and `larger_context`: offering IDs to consider when this one cannot serve. They never create failover by themselves. |
-| `notes` | Caveats shown by `saige models` and `saige catalog show`. |
+| `notes` | Caveats shown by `humagen models` and `humagen catalog show`. |
 
 `catalog.LookupOffering(endpoint, vendor, model)`, `Catalog.Offering` and `Catalog.ResolvedOfferings` return the resolved `types.Offering`. `catalog.Lookup` returns the `types.ModelCapabilities` of the offering on the vendor's primary endpoint, and `ModelCapabilities.Offering` points at the offering it was projected from. See [model capabilities](../architecture/model-capabilities.md).
 
@@ -255,11 +255,11 @@ A declared level, depth or surface overrides the derived one of the same key, so
 Version 1 files kept one row per model with capability flags, a `reasoning` block, `media` and batch pricing in `pricing`. They still load: `catalog.UpgradeV1` converts each layer in memory and reports a `v1_catalog` warning. Convert the file once:
 
 ```
-saige catalog migrate team.json           # print the version 2 form
-saige catalog migrate --write team.json   # rewrite the file in place
+humagen catalog migrate team.json           # print the version 2 form
+humagen catalog migrate --write team.json   # rewrite the file in place
 ```
 
-Templates split into model and offering templates, rows into models and offerings on each vendor's primary endpoint, baselines into the endpoints' default offering templates, and `pricing.batch_discount` and `batch_cached_input_per_mtok` into the batch tier. In Go, the version 1 types are `catalog.CatalogV1` and `catalog.ModelSpecV1`. `saige catalog reconcile --write` refuses a version 1 file until it is migrated.
+Templates split into model and offering templates, rows into models and offerings on each vendor's primary endpoint, baselines into the endpoints' default offering templates, and `pricing.batch_discount` and `batch_cached_input_per_mtok` into the batch tier. In Go, the version 1 types are `catalog.CatalogV1` and `catalog.ModelSpecV1`. `humagen catalog reconcile --write` refuses a version 1 file until it is migrated.
 
 ## Sources and layers
 
@@ -435,16 +435,16 @@ if err != nil {
 
 ## Recording the serving configuration
 
-Every attempt's `types.RouteDelta` carries `Preset`, `ConfigHash`, `CatalogRevision`, the effective `Options` (the entry's options merged with the request override, every dial compiled) and, when the attempt had dials, a `Dials` report of each decision ([dials](../guides/dials.md#seeing-what-was-sent)). The agent attaches the last route of the committed call to the assistant turn as `types.RoutePart`, which is persisted with the tree and stripped before provider calls. Traces add `saige.route.preset`, `saige.route.config_hash` and `saige.catalog.revision`, a `saige.route.attempt` event per attempt, and set `gen_ai.request.*` from the serving attempt. Evals record served configurations with `AgentRun.AddProvenance`, and `eval.WithProvenance` makes a comparison warn when the same profile ran with a different hash.
+Every attempt's `types.RouteDelta` carries `Preset`, `ConfigHash`, `CatalogRevision`, the effective `Options` (the entry's options merged with the request override, every dial compiled) and, when the attempt had dials, a `Dials` report of each decision ([dials](../guides/dials.md#seeing-what-was-sent)). The agent attaches the last route of the committed call to the assistant turn as `types.RoutePart`, which is persisted with the tree and stripped before provider calls. Traces add `humagen.route.preset`, `humagen.route.config_hash` and `humagen.catalog.revision`, a `humagen.route.attempt` event per attempt, and set `gen_ai.request.*` from the serving attempt. Evals record served configurations with `AgentRun.AddProvenance`, and `eval.WithProvenance` makes a comparison warn when the same profile ran with a different hash.
 
 ## CLI
 
 Layers merge in this order, lowest first:
 
 1. the embedded default;
-2. `$XDG_CONFIG_HOME/saige/catalog.json` (default `~/.config/saige/catalog.json`);
-3. `.saige/catalog.json` in the project, found by walking up to the repository root;
-4. `SAIGE_CATALOG`, one reference or a list separated by the OS path list separator;
+2. `$XDG_CONFIG_HOME/humagen/catalog.json` (default `~/.config/humagen/catalog.json`);
+3. `.humagen/catalog.json` in the project, found by walking up to the repository root;
+4. `HUMAGEN_CATALOG`, one reference or a list separated by the OS path list separator;
 5. each `--catalog` flag.
 
 A reference is a path, a `file://` URL or an `https://` URL. Missing user and project files are skipped. A file named by more than one layer, compared by its cleaned absolute path, is loaded once, at its highest place in this order.
@@ -460,20 +460,20 @@ A project file can arrive with a cloned repository, so it is checked against an 
 - a preset's `compaction`, which chooses what the agent forgets and which model it pays to summarize with;
 - `dials`, at the top level, on an offering or offering template, on a preset or on an entry, which can turn on prompt caching or raise reasoning spend.
 
-A field the allowlist does not name is refused too. Such a file fails validation unless `SAIGE_TRUST_PROJECT_CATALOG=1` is set or the same file is named with `--catalog`, which loads it once, as a trusted explicit layer. Explicit references, including remote URLs, are trusted.
+A field the allowlist does not name is refused too. Such a file fails validation unless `HUMAGEN_TRUST_PROJECT_CATALOG=1` is set or the same file is named with `--catalog`, which loads it once, as a trusted explicit layer. Explicit references, including remote URLs, are trusted.
 
 ```
-saige --preset balanced chat
-saige catalog show balanced           # per entry: endpoint, offering, modalities, tiers, options with origins, hash
-saige catalog show openai/gpt-6-luna  # a one-entry chain from the model's defaults
-saige catalog explain default --dials '{"creativity":"focused"}'  # per entry: dial decisions and raw options sent
-saige catalog validate --strict       # exit 1 on errors, or on warnings with --strict
-saige catalog validate --dry-build    # also build every adapter with a placeholder key
-saige catalog layers                  # paths, trust state and revisions
-saige catalog schema                  # the JSON Schema
-saige catalog export                  # the merged catalog as canonical JSON
-saige catalog reconcile               # compare provider model lists with the catalog
-saige catalog migrate --write FILE    # convert a version 1 layer to version 2
+humagen --preset balanced chat
+humagen catalog show balanced           # per entry: endpoint, offering, modalities, tiers, options with origins, hash
+humagen catalog show openai/gpt-6-luna  # a one-entry chain from the model's defaults
+humagen catalog explain default --dials '{"creativity":"focused"}'  # per entry: dial decisions and raw options sent
+humagen catalog validate --strict       # exit 1 on errors, or on warnings with --strict
+humagen catalog validate --dry-build    # also build every adapter with a placeholder key
+humagen catalog layers                  # paths, trust state and revisions
+humagen catalog schema                  # the JSON Schema
+humagen catalog export                  # the merged catalog as canonical JSON
+humagen catalog reconcile               # compare provider model lists with the catalog
+humagen catalog migrate --write FILE    # convert a version 1 layer to version 2
 ```
 
 The CLI picks `--preset` first, then `--model` (a one-entry chain from the offering's defaults), then `--provider` alone (the preset of that name), then `default_preset`. Without `--preset` or `--model`, the CLI runs one vendor: the first entry of `default_preset` that has credentials, or for the local Ollama entry, a server that answers. The shipped order is Anthropic, OpenAI, Google, Fireworks, Groq, then Ollama, and each vendor's entry is its cheapest current model. With no key set and Ollama not running, the CLI says which variables to set or to start Ollama; with Ollama running but no chat model pulled, it says to run `ollama pull qwen3.5:4b`. Cross-vendor failover is opt-in: `--preset default` runs the whole chain.
@@ -496,15 +496,15 @@ An Anthropic entry needs no `ANTHROPIC_API_KEY` when the Anthropic SDK can authe
 
 ## Freshness check
 
-Vendors add and retire models on their own schedule, and no list endpoint reports prices. `saige catalog reconcile` compares what each provider lists with the active catalog, and a monthly workflow turns what it finds into a pull request.
+Vendors add and retire models on their own schedule, and no list endpoint reports prices. `humagen catalog reconcile` compares what each provider lists with the active catalog and reports the drift.
 
 ### Reconcile
 
 ```
-saige catalog reconcile                                  # anthropic, openai, google
-saige catalog reconcile --providers openai,ollama        # ollama is checked only when named
-saige catalog reconcile --ignore-file .github/catalog-ignore.txt --write agent/provider/catalog/data/default.json
-saige --format json catalog reconcile                    # machine-readable report
+humagen catalog reconcile                                  # anthropic, openai, google
+humagen catalog reconcile --providers openai,ollama        # ollama is checked only when named
+humagen catalog reconcile --ignore-file catalog-ignore.txt --write agent/provider/catalog/data/default.json
+humagen --format json catalog reconcile                    # machine-readable report
 ```
 
 A provider is checked when its credentials are set: `ANTHROPIC_API_KEY` or an Anthropic login (below), `OPENAI_API_KEY`, and for Google either `GOOGLE_API_KEY` (or `GEMINI_API_KEY`) or `GOOGLE_GENAI_USE_VERTEXAI=true` with `GOOGLE_CLOUD_PROJECT`. A provider without credentials is reported as skipped. Fireworks is not reconciled: its list endpoint returns full `accounts/...` IDs, which the short catalog keys do not match, so its rows are checked by hand. Groq is not reconciled either. The report lists:
@@ -529,16 +529,9 @@ Exit status: `0` no drift, `1` drift, `2` error (a listing failed, no provider w
 
 One stub covers the dated IDs that start with its prefix. Models already in the file are skipped, the stubs are inserted before the closing brace of the `models` object and the closing bracket of the `offerings` array, and no existing byte of the file changes. Reconcile never edits an existing model's or offering's prices or capabilities. Once a stub is in the catalog, the exact model ID resolves with `Known` true, so a stub must be completed before it is merged; until its note is removed, every later run reports it as pending review.
 
-### The scheduled workflow
+### Checking the catalog on a schedule
 
-`.github/workflows/catalog-check.yml` runs on the first of each month and on demand (`workflow_dispatch`):
-
-1. It checks each provider whose secret is set (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY`) and posts a notice for each one it skips.
-2. It runs reconcile with `.github/catalog-ignore.txt` and `--write agent/provider/catalog/data/default.json`, and adds the report to the job summary.
-3. On drift with new stubs, it commits them to the `catalog/reconcile` branch and opens a pull request whose body is a review checklist followed by the report. When that pull request is already open, it only refreshes the body, so a reviewer's edits on the branch are never overwritten.
-4. On drift with no stubs to propose (only disappeared models or limit drift), the job fails with the report in its summary, so the finding is not lost.
-
-The pull request is opened with the release app's token when `SR_RELEASER_PRIVATE_KEY` is set, so CI runs on it; otherwise with `GITHUB_TOKEN`, and CI must be started by hand (close and reopen the pull request, or push to the branch).
+The SDK no longer runs reconcile on a schedule: the command lives in the [Humagen CLI](https://github.com/urmzd/humagen-cli) (`humagen catalog reconcile`). Run it by hand with the flags above, and list the models the catalog deliberately leaves out in an ignore file passed with `--ignore-file`.
 
 ### Reviewing a catalog pull request
 
@@ -548,6 +541,6 @@ For each stub:
 2. Price the offering from the vendor's price list with `as_of` and `source`, add its `tiers` and `modality_pricing`, or leave it unpriced; a budget refuses an unpriced model, which is the safe failure.
 3. Remove the `needs review` notes. Keep a note for anything a caller should know.
 
-For each disappeared model, set `superseded_by` to the current family, or add the prefix to `.github/catalog-ignore.txt` when the key simply cannot see it. For limit drift, confirm the new limit on the vendor's page before changing the model. Refresh stale prices the same way, updating `as_of`.
+For each disappeared model, set `superseded_by` to the current family, or add the prefix to the ignore file when the key simply cannot see it. For limit drift, confirm the new limit on the vendor's page before changing the model. Refresh stale prices the same way, updating `as_of`.
 
-Then bump `revision`, regenerate the lookup golden file (`go test ./agent/provider/catalog -run TestDefaultLookupGolden -update`) and review its diff, run `saige catalog validate --dry-build`, and merge. CI fails while any model or offering in the embedded catalog still carries `needs review`.
+Then bump `revision`, regenerate the lookup golden file (`go test ./agent/provider/catalog -run TestDefaultLookupGolden -update`) and review its diff, run `humagen catalog validate --dry-build`, and merge. CI fails while any model or offering in the embedded catalog still carries `needs review`.
