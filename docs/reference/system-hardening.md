@@ -133,12 +133,6 @@ Status values: **implemented** (done and covered by tests), **partial** (done wi
 | --- | --- | --- | --- |
 | Run spans (`invoke_agent`), cache usage and outcome metrics, redaction | implemented | `agent/otel/` | `option_test.go`, `provider_test.go`, `tool_test.go`, `metrics_test.go` |
 
-### CLI and servers
-
-| Item | Status | Key files | Tests |
-| --- | --- | --- | --- |
-| Strict approval prompt (only y/yes or n/no, end of input denies) | implemented | `agent/tui/approval.go`, `agent/tui/runner.go` | `approval_test.go`, `runner_test.go` |
-
 ## Breaking changes and migration
 
 Behavior changes are also listed in [upgrade notes](../guides/upgrading.md).

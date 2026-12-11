@@ -67,7 +67,6 @@ A Go SDK for building AI agents, giving them context and memory (RAG, with knowl
 | `orchestration/credential/` | The credential seam: `Source.Token(ctx, connector, Subject{App or User})`, and `Client`, an `*http.Client` that asks the source on every request |
 | `orchestration/signature/`, `orchestration/deliverystate/` | Inbound webhook authentication (a security boundary); a sink's message handle and rendering kept across replicas |
 | `orchestration/wirecodes/` | The flow sentinels' wire codes, registered on import |
-| `agent/tui/` | Bubbletea interactive + verbose streaming TUI |
 | `agent/agenttest/` | Test models (ScriptedProvider, FunctionModel, the tool-call emulator) and MockTool |
 | `rag/knowledge/` | Knowledge graph public API (`knowledge.New`, query helpers) |
 | `rag/knowledge/types/` | Core knowledge types: Entity, Relation, Fact, Episode, Graph/Store interfaces |
