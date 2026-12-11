@@ -136,6 +136,11 @@ type Output struct {
 type ModelRef struct {
 	Provider string `json:"provider"`
 	Model    string `json:"model"`
+	// Effort is the reasoning effort this model is asked for when it
+	// answers, such as low, medium or high; empty runs it at its own
+	// default. Models take different efforts, so each in a chain carries
+	// its own: the spec's Effort is the primary's, a fallback's is here.
+	Effort string `json:"effort,omitempty"`
 }
 
 // Source is one retrieval corpus the agent may ground answers in.
