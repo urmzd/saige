@@ -1,5 +1,16 @@
 # Changelog
 
+<!-- sr:release 0.81.0 -->
+## 0.81.0 (2026-12-11)
+
+### Features
+
+- **turn**: each model in a chain runs at its own reasoning effort (#270) ([177810b](https://github.com/urmzd/humagen-sdk/commit/177810b826663700bce88e71647cf1b018eab5bf))
+- **bus**: dead events, lag and a retrying handler; system event types (#272) ([1c444f0](https://github.com/urmzd/humagen-sdk/commit/1c444f0bafd55e1fadc02a511e303aea713aa0dd))
+
+[Full Changelog](https://github.com/urmzd/humagen-sdk/compare/v0.80.0...v0.81.0)
+
+
 <!-- sr:release 0.80.0 -->
 ## 0.80.0 (2026-12-11)
 
