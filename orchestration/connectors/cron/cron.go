@@ -124,7 +124,7 @@ type Members interface {
 	Join(ctx context.Context, tenant, channel, agent string, rule membership.Rule) error
 }
 
-// Connector is the schedule peer. It implements pkg/connector's Trigger face and
+// Connector is the schedule peer. It implements orchestration/connector's Trigger face and
 // no other.
 type Connector struct {
 	store      Store

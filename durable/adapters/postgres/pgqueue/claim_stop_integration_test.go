@@ -208,7 +208,7 @@ func (s *msgScanner) sawReady() bool {
 // plaintext so the gate sees protocol messages.
 func gatedPool(t *testing.T, g *answerGate) *pgxpool.Pool {
 	t.Helper()
-	url := os.Getenv("SAIGE_TEST_POSTGRES_DSN")
+	url := os.Getenv("HUMAGEN_TEST_POSTGRES_DSN")
 	if url == "" {
 		url = "postgres://postgres:test@localhost:5433/postgres?sslmode=disable"
 	}

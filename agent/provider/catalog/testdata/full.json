@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/urmzd/saige/main/agent/provider/catalog/catalog.schema.json",
+  "$schema": "https://raw.githubusercontent.com/urmzd/humagen-sdk/main/agent/provider/catalog/catalog.schema.json",
   "version": 1,
   "revision": "test.1",
   "inherit_default": false,

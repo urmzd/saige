@@ -13,7 +13,7 @@ import (
 )
 
 // legacyDir holds stored data written by the release before typed parts
-//.
+// .
 const legacyDir = "../internal/testdata/legacy/"
 
 func ptr[T any](v T) *T { return &v }
@@ -334,7 +334,7 @@ func TestMessageFormatVersion(t *testing.T) {
 // TestMarshalMessageNeverStoresBytes checks that inline media bytes are not
 // written; the digest and other locators are.
 func TestMarshalMessageNeverStoresBytes(t *testing.T) {
-	src := types.Bytes(types.MediaPNG, []byte("secret-bytes")).With(types.Source{Ref: "saige-artifact://abc"})
+	src := types.Bytes(types.MediaPNG, []byte("secret-bytes")).With(types.Source{Ref: "humagen-artifact://abc"})
 	msg := types.UserMsg(types.Image(src), types.UserToolResults(types.ToolOK("c", types.Image(src))).Parts[0])
 	raw, err := MarshalMessage(msg)
 	if err != nil {

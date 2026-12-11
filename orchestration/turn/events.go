@@ -2,14 +2,14 @@ package turn
 
 import "context"
 
-// Events is which event types a run publishes: the run types flow has always
-// published, saige's message model (run.message.v1 and run.message.delta.v1),
+// Events is which event types a run publishes: the run types orchestration has always
+// published, humagen's message model (run.message.v1 and run.message.delta.v1),
 // or both. It is one switch for a deployment, set on the host's runtime
 // (runtime.WithEvents) and read by a turn from its context.
 type Events int
 
 const (
-	// EventsLegacy publishes the run types flow has always published, and
+	// EventsLegacy publishes the run types orchestration has always published, and
 	// nothing of the message model. It is the zero value: a deployment that
 	// sets nothing publishes what it always did.
 	EventsLegacy Events = iota

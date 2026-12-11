@@ -51,7 +51,7 @@ func ragRun() []types.Delta {
 	ds = append(ds, turn(
 		types.TextPart{Text: "Refunds take 30 days [1]."},
 		types.CitationPart{Citation: types.NewCitation(types.CitationDocument, "", "Policy"), Anchor: &types.Anchor{PartIndex: 0, Start: 0, End: 7}},
-		types.ImageOutPart{Source: types.Artifact("saige-artifact://abc", types.MediaPNG)},
+		types.ImageOutPart{Source: types.Artifact("humagen-artifact://abc", types.MediaPNG)},
 	)...)
 	return ds
 }
@@ -64,7 +64,7 @@ func TestCollectAgentRunParts(t *testing.T) {
 	if _, ok := run.Parts[1].(types.CitationPart); !ok {
 		t.Fatalf("part 1 = %T", run.Parts[1])
 	}
-	if len(run.Media) != 1 || run.Media[0].Kind != types.KindImageOut || run.Media[0].Ref != "saige-artifact://abc" {
+	if len(run.Media) != 1 || run.Media[0].Kind != types.KindImageOut || run.Media[0].Ref != "humagen-artifact://abc" {
 		t.Fatalf("media = %+v", run.Media)
 	}
 	if len(run.Conversions) != 2 || run.Conversions[1].Via != "documents@1" {

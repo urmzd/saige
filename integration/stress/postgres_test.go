@@ -48,7 +48,7 @@ func TestNotifierFanOut(t *testing.T) {
 		publishers  = 10
 		messages    = 1000
 		afterKill   = 100
-		channel     = "saige.stress"
+		channel     = "humagen.stress"
 	)
 	pool := pgPool(t, 32)
 	ctx := testContext(t, 2*time.Minute)
@@ -59,13 +59,13 @@ func TestNotifierFanOut(t *testing.T) {
 		ns[i] = postgres.NewNotifier(pool, postgres.NotifierOptions{
 			MinBackoff:      10 * time.Millisecond,
 			MaxBackoff:      100 * time.Millisecond,
-			ApplicationName: "saige-stress-listener",
+			ApplicationName: "humagen-stress-listener",
 			OnReconnect:     func() { reconnects.Add(1) },
 			Logger:          quietLogger,
 		})
 		t.Cleanup(func() { _ = ns[i].Close(context.Background()) })
 	}
-	pub := postgres.NewNotifier(pool, postgres.NotifierOptions{ApplicationName: "saige-stress-publisher"})
+	pub := postgres.NewNotifier(pool, postgres.NotifierOptions{ApplicationName: "humagen-stress-publisher"})
 	t.Cleanup(func() { _ = pub.Close(context.Background()) })
 
 	// Each subscriber counts the payloads it receives.
@@ -152,7 +152,7 @@ func TestNotifierFanOut(t *testing.T) {
 	var killed int
 	err := pool.QueryRow(ctx,
 		`SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity
-		 WHERE application_name = 'saige-stress-listener' AND datname = current_database()`,
+		 WHERE application_name = 'humagen-stress-listener' AND datname = current_database()`,
 	).Scan(&killed)
 	if err != nil || killed != notifiers {
 		t.Fatalf("terminated %d listeners, want %d: %v", killed, notifiers, err)
@@ -190,7 +190,7 @@ func TestCacheCoherence(t *testing.T) {
 		workers   = 8 // per process
 		ops       = 300
 		keys      = 4
-		channel   = "saige.stress.cache"
+		channel   = "humagen.stress.cache"
 	)
 	pool := pgPool(t, 64)
 	ctx := testContext(t, 2*time.Minute)

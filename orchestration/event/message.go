@@ -6,14 +6,14 @@ import (
 )
 
 // Message model types. A run publishes its conversation and its own record as
-// saige messages and deltas: run.message.v1 for each message, and
+// humagen messages and deltas: run.message.v1 for each message, and
 // run.message.delta.v1 for each delta streamed while it is made. Both are
 // opt-in (a subscription names "run.message" to receive them) and sensitive,
 // so no subscriber to "run" and no egress adapter receives them by accident.
 //
-// This package does not import saige: the bodies hold saige's own JSON forms
+// This package does not import humagen: the bodies hold humagen's own JSON forms
 // (its part codec and its delta wire codec). Package orchestration/journal reads them
-// as saige messages and deltas, and reads a journal written with the older
+// as humagen messages and deltas, and reads a journal written with the older
 // run types into the same messages.
 const (
 	TypeMessage      = "run.message.v1"
@@ -25,7 +25,7 @@ const (
 // cut at a character boundary and marked (journal.Clip), never sent whole.
 const MaxToolOutput = 8 << 10
 
-// Message visibilities, as saige names them.
+// Message visibilities, as humagen names them.
 const (
 	VisibilityExternal = "external"
 	VisibilityInternal = "internal"
@@ -42,8 +42,8 @@ const (
 	TextSole TextProvenance = "sole"
 )
 
-// Message is the body of run.message.v1: one saige message of the run, as
-// saige's types.WireMessage writes it. An internal message is the run's own
+// Message is the body of run.message.v1: one humagen message of the run, as
+// humagen's types.WireMessage writes it. An internal message is the run's own
 // record (its status, what a model call cost): it is shown to people and
 // never sent to a model.
 type Message struct {
@@ -51,7 +51,7 @@ type Message struct {
 	// Visibility is VisibilityInternal for the run's own record, and empty
 	// for a message that is part of the conversation.
 	Visibility string `json:"visibility,omitempty"`
-	// Parts are the message's parts in saige's part codec, each an object
+	// Parts are the message's parts in humagen's part codec, each an object
 	// whose "type" names its kind.
 	Parts []json.RawMessage `json:"parts"`
 	// Parent is the path of tool call ids, from the run's own agent down, of
@@ -59,8 +59,8 @@ type Message struct {
 	Parent []string `json:"parent,omitempty"`
 }
 
-// MessageDelta is the body of run.message.delta.v1: one saige delta, as
-// saige's delta wire codec writes it. A delta from an agent the run's agent
+// MessageDelta is the body of run.message.delta.v1: one humagen delta, as
+// humagen's delta wire codec writes it. A delta from an agent the run's agent
 // runs as a tool arrives unwrapped, with Parent naming the tool calls it came
 // through, as on the older delta bodies. Tool execution deltas (tool output
 // streamed to people) are published here and never sent to a model.

@@ -232,12 +232,12 @@ func TestCodeToolLanguageSelection(t *testing.T) {
 }
 
 func TestCodeScriptQuotesCode(t *testing.T) {
-	code := "print('SAIGE_CODE_x')\n"
+	code := "print('HUMAGEN_CODE_x')\n"
 	s, err := codeScript(LanguagePython, code)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(s.text, "<<'SAIGE_CODE_") || !strings.Contains(s.text, code) {
+	if !strings.Contains(s.text, "<<'HUMAGEN_CODE_") || !strings.Contains(s.text, code) {
 		t.Errorf("script = %q", s.text)
 	}
 	if _, err := codeScript("ruby", "puts 1"); err == nil {

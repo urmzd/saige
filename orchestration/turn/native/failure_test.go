@@ -13,7 +13,7 @@ import (
 	"github.com/urmzd/humagen-sdk/agent/guardrail"
 	"github.com/urmzd/humagen-sdk/agent/provider/fallback"
 	"github.com/urmzd/humagen-sdk/agent/provider/router"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/turn"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/failure"
@@ -26,26 +26,26 @@ import (
 	"github.com/urmzd/humagen-sdk/sandbox/workspace"
 )
 
-// These tests run saige's agent loop and read its error the way a durable
+// These tests run humagen's agent loop and read its error the way a durable
 // run does, through failure.Repeats.
 
 // alwaysFails is a model whose every call fails with err.
 type alwaysFails struct{ err error }
 
-func (f alwaysFails) Stream(context.Context, saigetypes.Request) (<-chan saigetypes.Delta, error) {
+func (f alwaysFails) Stream(context.Context, sdktypes.Request) (<-chan sdktypes.Delta, error) {
 	return nil, f.err
 }
 
-func modelFailure(name string, kind saigetypes.ErrorKind, status int) error {
-	return &saigetypes.ProviderError{Provider: name, Model: "m", Kind: kind, Code: status, Err: errors.New("refused"), RetryAfter: time.Second}
+func modelFailure(name string, kind sdktypes.ErrorKind, status int) error {
+	return &sdktypes.ProviderError{Provider: name, Model: "m", Kind: kind, Code: status, Err: errors.New("refused"), RetryAfter: time.Second}
 }
 
 func invoke(ctx context.Context, a *agent.Agent) error {
-	_, err := agent.Collect(a.Invoke(ctx, []saigetypes.Message{saigetypes.UserMsg(saigetypes.Text("hello"))}), nil)
+	_, err := agent.Collect(a.Invoke(ctx, []sdktypes.Message{sdktypes.UserMsg(sdktypes.Text("hello"))}), nil)
 	return err
 }
 
-func newAgent(t *testing.T, p saigetypes.Provider, opts ...agent.Option) *agent.Agent {
+func newAgent(t *testing.T, p sdktypes.Provider, opts ...agent.Option) *agent.Agent {
 	t.Helper()
 	a, err := agent.New(agent.Config{SystemPrompt: "s", Provider: p}, opts...)
 	if err != nil {
@@ -55,18 +55,18 @@ func newAgent(t *testing.T, p saigetypes.Provider, opts ...agent.Option) *agent.
 }
 
 func answers() *agenttest.ScriptedProvider {
-	return &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{agenttest.TextResponse("fine")}}
+	return &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{agenttest.TextResponse("fine")}}
 }
 
 // A guardrail whose own model call was rate limited did not judge the input.
 func TestAGuardrailWhoseModelWasRateLimitedIsRetried(t *testing.T) {
 	t.Parallel()
-	check := guardrail.Classifier("", alwaysFails{modelFailure("judge", saigetypes.ErrorKindRateLimit, 429)}, "be nice")
+	check := guardrail.Classifier("", alwaysFails{modelFailure("judge", sdktypes.ErrorKindRateLimit, 429)}, "be nice")
 	a := newAgent(t, answers(), agent.WithInputGuardrails(agent.InputGuardrail{Guardrail: check}))
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	err := invoke(ctx, a)
-	if !errors.Is(err, saigetypes.ErrGuardrailTripped) {
+	if !errors.Is(err, sdktypes.ErrGuardrailTripped) {
 		t.Fatalf("err = %v, want a guardrail error", err)
 	}
 	if failure.Repeats(err) {
@@ -111,7 +111,7 @@ func TestATrippedGuardrailIsRetried(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	err := invoke(ctx, a)
-	if !errors.Is(err, saigetypes.ErrGuardrailTripped) {
+	if !errors.Is(err, sdktypes.ErrGuardrailTripped) {
 		t.Fatalf("err = %v, want a guardrail error", err)
 	}
 	if failure.Repeats(err) {
@@ -122,28 +122,28 @@ func TestATrippedGuardrailIsRetried(t *testing.T) {
 // A fallback chain repeats only when no member failed in passing.
 func TestAFallbackChainRepeatsOnlyWhenEveryMemberWould(t *testing.T) {
 	t.Parallel()
-	tooLong := modelFailure("backup", saigetypes.ErrorKindContextLength, 400)
+	tooLong := modelFailure("backup", sdktypes.ErrorKindContextLength, 400)
 	for name, tc := range map[string]struct {
 		members []error
 		repeats bool
 	}{
 		"rate limited, then context length": {
-			members: []error{modelFailure("primary", saigetypes.ErrorKindRateLimit, 429), tooLong},
+			members: []error{modelFailure("primary", sdktypes.ErrorKindRateLimit, 429), tooLong},
 		},
 		"unavailable, then invalid model config": {
-			members: []error{modelFailure("primary", saigetypes.ErrorKindUnavailable, 503), saigetypes.ErrInvalidModelConfig},
+			members: []error{modelFailure("primary", sdktypes.ErrorKindUnavailable, 503), sdktypes.ErrInvalidModelConfig},
 		},
 		"unavailable, then media unavailable": {
-			members: []error{modelFailure("primary", saigetypes.ErrorKindUnavailable, 503), saigetypes.ErrMediaUnavailable},
+			members: []error{modelFailure("primary", sdktypes.ErrorKindUnavailable, 503), sdktypes.ErrMediaUnavailable},
 		},
 		"context length on both": {
-			members: []error{modelFailure("primary", saigetypes.ErrorKindContextLength, 400), tooLong},
+			members: []error{modelFailure("primary", sdktypes.ErrorKindContextLength, 400), tooLong},
 			repeats: true,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			var providers []saigetypes.Provider
+			var providers []sdktypes.Provider
 			for _, m := range tc.members {
 				providers = append(providers, alwaysFails{m})
 			}
@@ -167,9 +167,9 @@ func TestAFallbackChainRepeatsOnlyWhenEveryMemberWould(t *testing.T) {
 // streamsError is a model whose every call fails mid-stream with err.
 type streamsError struct{ err error }
 
-func (f streamsError) Stream(context.Context, saigetypes.Request) (<-chan saigetypes.Delta, error) {
-	ch := make(chan saigetypes.Delta, 1)
-	ch <- saigetypes.ErrorDelta{Error: f.err}
+func (f streamsError) Stream(context.Context, sdktypes.Request) (<-chan sdktypes.Delta, error) {
+	ch := make(chan sdktypes.Delta, 1)
+	ch <- sdktypes.ErrorDelta{Error: f.err}
 	close(ch)
 	return ch, nil
 }
@@ -181,13 +181,13 @@ func (f streamsError) Stream(context.Context, saigetypes.Request) (<-chan saiget
 func TestARouterThatFailedOverFromAPassingFailureIsRetried(t *testing.T) {
 	t.Parallel()
 	for name, refused := range map[string]error{
-		"unavailable, then invalid model config": fmt.Errorf("backup: %w", saigetypes.ErrInvalidModelConfig),
-		"unavailable, then media unavailable":    fmt.Errorf("google: part 0: %w", saigetypes.ErrMediaUnavailable),
+		"unavailable, then invalid model config": fmt.Errorf("backup: %w", sdktypes.ErrInvalidModelConfig),
+		"unavailable, then media unavailable":    fmt.Errorf("google: part 0: %w", sdktypes.ErrMediaUnavailable),
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			r, err := router.New(router.Config{Profiles: []router.Profile{
-				{ID: "home", Provider: alwaysFails{modelFailure("home", saigetypes.ErrorKindUnavailable, 503)}},
+				{ID: "home", Provider: alwaysFails{modelFailure("home", sdktypes.ErrorKindUnavailable, 503)}},
 				{ID: "backup", Provider: alwaysFails{refused}},
 			}})
 			if err != nil {
@@ -199,7 +199,7 @@ func TestARouterThatFailedOverFromAPassingFailureIsRetried(t *testing.T) {
 			if !errors.Is(err, refused) {
 				t.Fatalf("err = %v, want the backup's failure", err)
 			}
-			var chain *saigetypes.FallbackError
+			var chain *sdktypes.FallbackError
 			if !errors.As(err, &chain) || len(chain.Errors) != 2 {
 				t.Fatalf("err = %v, want a chain of both failures", err)
 			}
@@ -219,9 +219,9 @@ func TestANarrowedFallbackChainThatPassedARateLimitIsRetried(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	chain, err := fallback.New(fallback.Config{FallbackOn: rule, Providers: []saigetypes.Provider{
-		streamsError{modelFailure("primary", saigetypes.ErrorKindRateLimit, 429)},
-		streamsError{modelFailure("backup", saigetypes.ErrorKindContextLength, 400)},
+	chain, err := fallback.New(fallback.Config{FallbackOn: rule, Providers: []sdktypes.Provider{
+		streamsError{modelFailure("primary", sdktypes.ErrorKindRateLimit, 429)},
+		streamsError{modelFailure("backup", sdktypes.ErrorKindContextLength, 400)},
 	}})
 	if err != nil {
 		t.Fatal(err)
@@ -229,7 +229,7 @@ func TestANarrowedFallbackChainThatPassedARateLimitIsRetried(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	err = invoke(ctx, newAgent(t, chain))
-	if !errors.Is(err, saigetypes.ErrContextLength) {
+	if !errors.Is(err, sdktypes.ErrContextLength) {
 		t.Fatalf("err = %v, want the backup's failure", err)
 	}
 	if failure.Repeats(err) {
@@ -241,16 +241,16 @@ func TestANarrowedFallbackChainThatPassedARateLimitIsRetried(t *testing.T) {
 // tools' faults may be gone on the next attempt.
 func TestARunWhoseToolCallsKeptFailingIsRetried(t *testing.T) {
 	t.Parallel()
-	p := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+	p := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 		agenttest.ToolCallResponse("c1", "lookup", map[string]any{"q": 1}),
 		agenttest.ToolCallResponse("c2", "lookup", map[string]any{"q": 2}),
 		agenttest.TextResponse("done"),
 	}}
-	lookup := &agenttest.MockTool{Def: saigetypes.ToolDef{Name: "lookup"}, Err: errors.New("dial tcp: connection reset by peer")}
+	lookup := &agenttest.MockTool{Def: sdktypes.ToolDef{Name: "lookup"}, Err: errors.New("dial tcp: connection reset by peer")}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	err := invoke(ctx, newAgent(t, p, agent.WithTools(lookup)))
-	if !errors.Is(err, saigetypes.ErrToolErrorLimit) {
+	if !errors.Is(err, sdktypes.ErrToolErrorLimit) {
 		t.Fatalf("err = %v, want the tool error limit", err)
 	}
 	if failure.Repeats(err) {
@@ -266,8 +266,8 @@ type failsThenWaits struct {
 	waiting chan struct{}
 }
 
-func (*failsThenWaits) Definition() saigetypes.ToolDef {
-	return saigetypes.ToolDef{Name: "lookup", Description: "look something up"}
+func (*failsThenWaits) Definition() sdktypes.ToolDef {
+	return sdktypes.ToolDef{Name: "lookup", Description: "look something up"}
 }
 
 func (f *failsThenWaits) Execute(ctx context.Context, _ map[string]any) (string, error) {
@@ -286,7 +286,7 @@ func (f *failsThenWaits) Execute(ctx context.Context, _ map[string]any) (string,
 // A run whose context ends during a tool call is retried.
 func TestARunCanceledDuringAToolCallIsRetried(t *testing.T) {
 	t.Parallel()
-	p := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+	p := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 		agenttest.ToolCallResponse("c1", "lookup", map[string]any{"q": 1}),
 		agenttest.ToolCallResponse("c2", "lookup", map[string]any{"q": 2}),
 		agenttest.TextResponse("done"),
@@ -307,12 +307,12 @@ func TestARunCanceledDuringAToolCallIsRetried(t *testing.T) {
 // A run that used every iteration it was given repeats.
 func TestARunThatReachedItsIterationLimitRepeats(t *testing.T) {
 	t.Parallel()
-	p := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+	p := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 		agenttest.ToolCallResponse("c1", "lookup", map[string]any{"q": 1}),
 		agenttest.ToolCallResponse("c2", "lookup", map[string]any{"q": 2}),
 		agenttest.ToolCallResponse("c3", "lookup", map[string]any{"q": 3}),
 	}}
-	lookup := &agenttest.MockTool{Def: saigetypes.ToolDef{Name: "lookup"}, Result: "nothing yet"}
+	lookup := &agenttest.MockTool{Def: sdktypes.ToolDef{Name: "lookup"}, Result: "nothing yet"}
 	a, err := agent.New(agent.Config{SystemPrompt: "s", Provider: p, MaxIter: 2}, agent.WithTools(lookup))
 	if err != nil {
 		t.Fatal(err)
@@ -320,7 +320,7 @@ func TestARunThatReachedItsIterationLimitRepeats(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	err = invoke(ctx, a)
-	if !errors.Is(err, saigetypes.ErrMaxIterations) {
+	if !errors.Is(err, sdktypes.ErrMaxIterations) {
 		t.Fatalf("err = %v, want the iteration limit", err)
 	}
 	if !failure.Repeats(err) {
@@ -337,17 +337,17 @@ func TestTheNativeRuntimesDecisionLeavesTheSandbox(t *testing.T) {
 		cause   error
 		repeats bool
 	}{
-		"context length": {cause: modelFailure("p", saigetypes.ErrorKindContextLength, 400), repeats: true},
-		"rate limited":   {cause: modelFailure("p", saigetypes.ErrorKindRateLimit, 429)},
-		"rate limited, then context length": {cause: &saigetypes.FallbackError{Errors: []error{
-			modelFailure("primary", saigetypes.ErrorKindRateLimit, 429),
-			modelFailure("backup", saigetypes.ErrorKindContextLength, 400),
+		"context length": {cause: modelFailure("p", sdktypes.ErrorKindContextLength, 400), repeats: true},
+		"rate limited":   {cause: modelFailure("p", sdktypes.ErrorKindRateLimit, 429)},
+		"rate limited, then context length": {cause: &sdktypes.FallbackError{Errors: []error{
+			modelFailure("primary", sdktypes.ErrorKindRateLimit, 429),
+			modelFailure("backup", sdktypes.ErrorKindContextLength, 400),
 		}}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			inner := &native.Runtime{Options: []native.Option{
-				native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) {
+				native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) {
 					return alwaysFails{tc.cause}, nil
 				}),
 			}}

@@ -50,7 +50,7 @@ func WriteTool(ws Workspace) types.Tool {
 	return &types.ToolFunc{
 		Def: types.ToolDef{
 			Name:        WriteToolName,
-			Description: "Save text to the scratch workspace under a name, replacing what the name held before. Returns a saige-artifact:// URI. Use it for notes and intermediate results you will need later in this task.",
+			Description: "Save text to the scratch workspace under a name, replacing what the name held before. Returns a humagen-artifact:// URI. Use it for notes and intermediate results you will need later in this task.",
 			Parameters: types.ParameterSchema{
 				Type:     types.SchemaObject,
 				Required: []string{"name", "content"},
@@ -80,8 +80,8 @@ func WriteTool(ws Workspace) types.Tool {
 // ReadTool returns scratch_read.
 func ReadTool(ws Workspace) types.Tool {
 	return readTool(ws, ReadToolName,
-		fmt.Sprintf("Read from the scratch workspace by saige-artifact:// URI or by name. Returns up to %d bytes by default; use offset to page through larger artifacts.", DefaultReadLimit),
-		"ref", "A saige-artifact:// URI or an artifact name.")
+		fmt.Sprintf("Read from the scratch workspace by humagen-artifact:// URI or by name. Returns up to %d bytes by default; use offset to page through larger artifacts.", DefaultReadLimit),
+		"ref", "A humagen-artifact:// URI or an artifact name.")
 }
 
 // readTool reads one artifact a page at a time. arg names the argument that

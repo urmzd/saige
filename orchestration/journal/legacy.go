@@ -3,7 +3,7 @@ package journal
 import (
 	"fmt"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
@@ -33,7 +33,7 @@ import (
 // never executed, the parts of a tool result beyond its text, and the
 // assistant parts the legacy types had no event for (citations the model
 // made, server tool calls, media).
-func legacyMessages(journal []event.Envelope) ([]saigetypes.Message, error) {
+func legacyMessages(journal []event.Envelope) ([]sdktypes.Message, error) {
 	var a Assembler
 	for _, e := range journal {
 		if err := legacyStep(&a, e.Data); err != nil {

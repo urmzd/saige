@@ -8,16 +8,16 @@ import (
 	"testing"
 	"time"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/turn"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/failure"
 )
 
-func provider(kind saigetypes.ErrorKind) error {
-	return &saigetypes.ProviderError{Provider: "p", Model: "m", Kind: kind, Err: errors.New("refused"), RetryAfter: time.Second}
+func provider(kind sdktypes.ErrorKind) error {
+	return &sdktypes.ProviderError{Provider: "p", Model: "m", Kind: kind, Err: errors.New("refused"), RetryAfter: time.Second}
 }
 
-func chain(members ...error) error { return &saigetypes.FallbackError{Errors: members} }
+func chain(members ...error) error { return &sdktypes.FallbackError{Errors: members} }
 
 var cases = []struct {
 	name    string
@@ -27,67 +27,67 @@ var cases = []struct {
 	{"nil", nil, false},
 	{"an unknown error", errors.New("boom"), false},
 
-	{"max iterations", saigetypes.ErrMaxIterations, true},
-	{"repeated tool calls", saigetypes.ErrRepeatedToolCalls, true},
-	{"invalid model config", saigetypes.ErrInvalidModelConfig, true},
-	{"media unavailable", saigetypes.ErrMediaUnavailable, true},
-	{"context length", provider(saigetypes.ErrorKindContextLength), true},
-	{"wrapped twice", fmt.Errorf("outer: %w", fmt.Errorf("inner: %w", saigetypes.ErrMaxIterations)), true},
-	{"after retries", &saigetypes.RetryError{Attempts: 3, Last: provider(saigetypes.ErrorKindContextLength)}, true},
+	{"max iterations", sdktypes.ErrMaxIterations, true},
+	{"repeated tool calls", sdktypes.ErrRepeatedToolCalls, true},
+	{"invalid model config", sdktypes.ErrInvalidModelConfig, true},
+	{"media unavailable", sdktypes.ErrMediaUnavailable, true},
+	{"context length", provider(sdktypes.ErrorKindContextLength), true},
+	{"wrapped twice", fmt.Errorf("outer: %w", fmt.Errorf("inner: %w", sdktypes.ErrMaxIterations)), true},
+	{"after retries", &sdktypes.RetryError{Attempts: 3, Last: provider(sdktypes.ErrorKindContextLength)}, true},
 	// The output limit: each attempt spends the whole of it and ends the same way.
-	{"output limit, as a provider reports it", provider(saigetypes.ErrorKindTruncated), true},
-	{"output limit, a tool call cut off", &saigetypes.ResponseTruncatedError{FinishReason: saigetypes.FinishReasonMaxTokens, OutputTokens: 4096}, true},
-	{"output limit, nothing produced", &saigetypes.ResponseTruncatedError{FinishReason: saigetypes.FinishReasonMaxTokens, OutputTokens: 4096, Empty: true}, true},
-	{"output limit, wrapped", fmt.Errorf("turn: %w", &saigetypes.ResponseTruncatedError{FinishReason: saigetypes.FinishReasonMaxTokens}), true},
+	{"output limit, as a provider reports it", provider(sdktypes.ErrorKindTruncated), true},
+	{"output limit, a tool call cut off", &sdktypes.ResponseTruncatedError{FinishReason: sdktypes.FinishReasonMaxTokens, OutputTokens: 4096}, true},
+	{"output limit, nothing produced", &sdktypes.ResponseTruncatedError{FinishReason: sdktypes.FinishReasonMaxTokens, OutputTokens: 4096, Empty: true}, true},
+	{"output limit, wrapped", fmt.Errorf("turn: %w", &sdktypes.ResponseTruncatedError{FinishReason: sdktypes.FinishReasonMaxTokens}), true},
 
-	{"tool error limit", saigetypes.ErrToolErrorLimit, false},
-	{"guardrail tripped", saigetypes.ErrGuardrailTripped, false},
+	{"tool error limit", sdktypes.ErrToolErrorLimit, false},
+	{"guardrail tripped", sdktypes.ErrGuardrailTripped, false},
 	// Both stay retried with an output limit somewhere under them: the
 	// retry's tools may not fail, and its check sees new output.
-	{"tool error limit, its forced answer cut short", fmt.Errorf("%w: the forced final answer was cut short: %w", saigetypes.ErrToolErrorLimit,
-		&saigetypes.ResponseTruncatedError{FinishReason: saigetypes.FinishReasonMaxTokens, OutputTokens: 4096, Empty: true}), false},
-	{"guardrail tripped, its check cut short", fmt.Errorf("%w: check failed: %w", saigetypes.ErrGuardrailTripped,
-		&saigetypes.ResponseTruncatedError{FinishReason: saigetypes.FinishReasonMaxTokens, OutputTokens: 4096}), false},
-	{"guardrail tripped, its check cut short at the provider", fmt.Errorf("%w: check failed: %w", saigetypes.ErrGuardrailTripped,
-		provider(saigetypes.ErrorKindTruncated)), false},
+	{"tool error limit, its forced answer cut short", fmt.Errorf("%w: the forced final answer was cut short: %w", sdktypes.ErrToolErrorLimit,
+		&sdktypes.ResponseTruncatedError{FinishReason: sdktypes.FinishReasonMaxTokens, OutputTokens: 4096, Empty: true}), false},
+	{"guardrail tripped, its check cut short", fmt.Errorf("%w: check failed: %w", sdktypes.ErrGuardrailTripped,
+		&sdktypes.ResponseTruncatedError{FinishReason: sdktypes.FinishReasonMaxTokens, OutputTokens: 4096}), false},
+	{"guardrail tripped, its check cut short at the provider", fmt.Errorf("%w: check failed: %w", sdktypes.ErrGuardrailTripped,
+		provider(sdktypes.ErrorKindTruncated)), false},
 	// The step limit repeats, and so does the limit that cut its forced
 	// answer short.
-	{"max iterations, its forced answer cut short", fmt.Errorf("%w: the forced final answer was cut short: %w", saigetypes.ErrMaxIterations,
-		&saigetypes.ResponseTruncatedError{FinishReason: saigetypes.FinishReasonMaxTokens, OutputTokens: 4096, Empty: true}), true},
-	{"budget exceeded", saigetypes.ErrBudgetExceeded, false},
-	{"transient", provider(saigetypes.ErrorKindTransient), false},
-	{"rate limited", provider(saigetypes.ErrorKindRateLimit), false},
-	{"unavailable", provider(saigetypes.ErrorKindUnavailable), false},
-	{"auth", provider(saigetypes.ErrorKindAuth), false},
-	{"permanent", provider(saigetypes.ErrorKindPermanent), false},
-	{"invalid request", provider(saigetypes.ErrorKindInvalidRequest), false},
-	{"content filter", provider(saigetypes.ErrorKindContentFilter), false},
-	{"rate limited after retries", &saigetypes.RetryError{Attempts: 3, Last: provider(saigetypes.ErrorKindRateLimit)}, false},
+	{"max iterations, its forced answer cut short", fmt.Errorf("%w: the forced final answer was cut short: %w", sdktypes.ErrMaxIterations,
+		&sdktypes.ResponseTruncatedError{FinishReason: sdktypes.FinishReasonMaxTokens, OutputTokens: 4096, Empty: true}), true},
+	{"budget exceeded", sdktypes.ErrBudgetExceeded, false},
+	{"transient", provider(sdktypes.ErrorKindTransient), false},
+	{"rate limited", provider(sdktypes.ErrorKindRateLimit), false},
+	{"unavailable", provider(sdktypes.ErrorKindUnavailable), false},
+	{"auth", provider(sdktypes.ErrorKindAuth), false},
+	{"permanent", provider(sdktypes.ErrorKindPermanent), false},
+	{"invalid request", provider(sdktypes.ErrorKindInvalidRequest), false},
+	{"content filter", provider(sdktypes.ErrorKindContentFilter), false},
+	{"rate limited after retries", &sdktypes.RetryError{Attempts: 3, Last: provider(sdktypes.ErrorKindRateLimit)}, false},
 
 	// A stream that ended early with a call open may be a dropped connection.
-	{"a stream that ended with a tool call open", fmt.Errorf("%w: stream ended with open tool calls [c1]", saigetypes.ErrResponseTruncated), false},
+	{"a stream that ended with a tool call open", fmt.Errorf("%w: stream ended with open tool calls [c1]", sdktypes.ErrResponseTruncated), false},
 
 	{"canceled", context.Canceled, false},
 	{"deadline exceeded", context.DeadlineExceeded, false},
-	{"stream canceled", saigetypes.ErrStreamCanceled, false},
-	{"max iterations as the context ended", errors.Join(context.Canceled, saigetypes.ErrMaxIterations), false},
-	{"max iterations as the deadline passed", errors.Join(context.DeadlineExceeded, saigetypes.ErrMaxIterations), false},
+	{"stream canceled", sdktypes.ErrStreamCanceled, false},
+	{"max iterations as the context ended", errors.Join(context.Canceled, sdktypes.ErrMaxIterations), false},
+	{"max iterations as the deadline passed", errors.Join(context.DeadlineExceeded, sdktypes.ErrMaxIterations), false},
 
-	{"chain: context length twice", chain(provider(saigetypes.ErrorKindContextLength), provider(saigetypes.ErrorKindContextLength)), true},
-	{"chain: auth, then context length", chain(provider(saigetypes.ErrorKindAuth), provider(saigetypes.ErrorKindContextLength)), true},
-	{"chain: invalid model config twice", chain(saigetypes.ErrInvalidModelConfig, fmt.Errorf("backup: %w", saigetypes.ErrInvalidModelConfig)), true},
-	{"chain: rate limited, then context length", chain(provider(saigetypes.ErrorKindRateLimit), provider(saigetypes.ErrorKindContextLength)), false},
+	{"chain: context length twice", chain(provider(sdktypes.ErrorKindContextLength), provider(sdktypes.ErrorKindContextLength)), true},
+	{"chain: auth, then context length", chain(provider(sdktypes.ErrorKindAuth), provider(sdktypes.ErrorKindContextLength)), true},
+	{"chain: invalid model config twice", chain(sdktypes.ErrInvalidModelConfig, fmt.Errorf("backup: %w", sdktypes.ErrInvalidModelConfig)), true},
+	{"chain: rate limited, then context length", chain(provider(sdktypes.ErrorKindRateLimit), provider(sdktypes.ErrorKindContextLength)), false},
 	// TestARouterThatFailedOverFromAPassingFailureIsRetried in
 	// orchestration/turn/native builds this chain through a real router: this package
-	// may not import saige's providers.
-	{"chain: unavailable, then invalid model config", chain(provider(saigetypes.ErrorKindUnavailable), saigetypes.ErrInvalidModelConfig), false},
-	{"chain: transient, then media unavailable", chain(provider(saigetypes.ErrorKindTransient), saigetypes.ErrMediaUnavailable), false},
-	{"chain: canceled, then context length", chain(context.Canceled, provider(saigetypes.ErrorKindContextLength)), false},
-	{"chain: context length, then rate limited", chain(provider(saigetypes.ErrorKindContextLength), provider(saigetypes.ErrorKindRateLimit)), false},
-	{"chain in a chain: rate limited inside", chain(chain(provider(saigetypes.ErrorKindRateLimit), provider(saigetypes.ErrorKindAuth)), provider(saigetypes.ErrorKindContextLength)), false},
-	{"chain, wrapped: rate limited, then context length", fmt.Errorf("turn: %w", chain(provider(saigetypes.ErrorKindRateLimit), provider(saigetypes.ErrorKindContextLength))), false},
-	{"chain: output limit twice", chain(provider(saigetypes.ErrorKindTruncated), provider(saigetypes.ErrorKindTruncated)), true},
-	{"chain: rate limited, then output limit", chain(provider(saigetypes.ErrorKindRateLimit), provider(saigetypes.ErrorKindTruncated)), false},
+	// may not import humagen's providers.
+	{"chain: unavailable, then invalid model config", chain(provider(sdktypes.ErrorKindUnavailable), sdktypes.ErrInvalidModelConfig), false},
+	{"chain: transient, then media unavailable", chain(provider(sdktypes.ErrorKindTransient), sdktypes.ErrMediaUnavailable), false},
+	{"chain: canceled, then context length", chain(context.Canceled, provider(sdktypes.ErrorKindContextLength)), false},
+	{"chain: context length, then rate limited", chain(provider(sdktypes.ErrorKindContextLength), provider(sdktypes.ErrorKindRateLimit)), false},
+	{"chain in a chain: rate limited inside", chain(chain(provider(sdktypes.ErrorKindRateLimit), provider(sdktypes.ErrorKindAuth)), provider(sdktypes.ErrorKindContextLength)), false},
+	{"chain, wrapped: rate limited, then context length", fmt.Errorf("turn: %w", chain(provider(sdktypes.ErrorKindRateLimit), provider(sdktypes.ErrorKindContextLength))), false},
+	{"chain: output limit twice", chain(provider(sdktypes.ErrorKindTruncated), provider(sdktypes.ErrorKindTruncated)), true},
+	{"chain: rate limited, then output limit", chain(provider(sdktypes.ErrorKindRateLimit), provider(sdktypes.ErrorKindTruncated)), false},
 	{"chain: empty", chain(), false},
 }
 
@@ -136,15 +136,15 @@ func TestTheDecisionSurvivesTheWire(t *testing.T) {
 				t.Errorf("Repeats after the wire = %v, want %v", got, tc.repeats)
 			}
 			for _, sentinel := range []error{
-				saigetypes.ErrMaxIterations, saigetypes.ErrRepeatedToolCalls, saigetypes.ErrToolErrorLimit,
-				saigetypes.ErrContextLength, saigetypes.ErrInvalidModelConfig, saigetypes.ErrGuardrailTripped,
-				saigetypes.ErrRateLimited, context.Canceled,
+				sdktypes.ErrMaxIterations, sdktypes.ErrRepeatedToolCalls, sdktypes.ErrToolErrorLimit,
+				sdktypes.ErrContextLength, sdktypes.ErrInvalidModelConfig, sdktypes.ErrGuardrailTripped,
+				sdktypes.ErrRateLimited, context.Canceled,
 			} {
 				if errors.Is(tc.err, sentinel) && !errors.Is(wrapped, sentinel) {
 					t.Errorf("the error no longer matches %v", sentinel)
 				}
 			}
-			if saigetypes.IsTransient(tc.err) != saigetypes.IsTransient(wrapped) {
+			if sdktypes.IsTransient(tc.err) != sdktypes.IsTransient(wrapped) {
 				t.Errorf("IsTransient changed across the wire")
 			}
 		})
@@ -159,7 +159,7 @@ func TestAFormWithoutADecisionIsRetried(t *testing.T) {
 		t.Fatal(err)
 	}
 	err := wire.Err()
-	if !errors.Is(err, saigetypes.ErrMaxIterations) {
+	if !errors.Is(err, sdktypes.ErrMaxIterations) {
 		t.Fatalf("the error does not match its sentinel: %v", err)
 	}
 	if failure.Repeats(err) {
@@ -173,7 +173,7 @@ func TestAFormWithoutADecisionIsRetried(t *testing.T) {
 // A decision a Runtime already made is the answer, whatever the error matches.
 func TestADecisionAlreadyMadeIsKept(t *testing.T) {
 	t.Parallel()
-	if failure.Repeats(fmt.Errorf("task: %w", turn.WithRepeats(saigetypes.ErrMaxIterations, false))) {
+	if failure.Repeats(fmt.Errorf("task: %w", turn.WithRepeats(sdktypes.ErrMaxIterations, false))) {
 		t.Error("Repeats is true for an error decided not to repeat")
 	}
 	if !failure.Repeats(fmt.Errorf("task: %w", turn.WithRepeats(errors.New("boom"), true))) {
@@ -182,7 +182,7 @@ func TestADecisionAlreadyMadeIsKept(t *testing.T) {
 	if turn.WithRepeats(nil, true) != nil {
 		t.Error("a nil error did not stay nil")
 	}
-	if _, ok := turn.Repeats(saigetypes.ErrMaxIterations); ok {
+	if _, ok := turn.Repeats(sdktypes.ErrMaxIterations); ok {
 		t.Error("an unmarked error reports a decision")
 	}
 }

@@ -4,11 +4,11 @@ import (
 	"sync/atomic"
 	"testing"
 
-	saige "github.com/urmzd/humagen-sdk/agent"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdkagent "github.com/urmzd/humagen-sdk/agent"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 )
 
-// saige refuses to wrap up some streams (a remote one, a replayed one, one
+// humagen refuses to wrap up some streams (a remote one, a replayed one, one
 // under a durable step runner). A person who pressed stop does not care which
 // kind of stream their turn is: it must still end. So a refused stop cancels
 // the stream instead, and remembers that it did, so the turn is reported as
@@ -16,9 +16,9 @@ import (
 func TestAStreamThatCannotWrapUpIsCancelledAndStillReportedStopped(t *testing.T) {
 	t.Parallel()
 
-	deltas := make(chan saigetypes.Delta)
+	deltas := make(chan sdktypes.Delta)
 	var cancelled atomic.Bool
-	stream := saige.NewRemoteStream(deltas, nil, func() {
+	stream := sdkagent.NewRemoteStream(deltas, nil, func() {
 		if cancelled.CompareAndSwap(false, true) {
 			close(deltas)
 		}
@@ -48,11 +48,11 @@ func TestAStreamThatCannotWrapUpIsCancelledAndStillReportedStopped(t *testing.T)
 func TestAStopAfterTheStreamEndedIsNotACancellation(t *testing.T) {
 	t.Parallel()
 
-	a, err := saige.New(saige.Config{Name: "a", SystemPrompt: "p", Provider: offlineProviderFor(t)})
+	a, err := sdkagent.New(sdkagent.Config{Name: "a", SystemPrompt: "p", Provider: offlineProviderFor(t)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	stream := a.Invoke(t.Context(), []saigetypes.Message{saigetypes.UserMsg(saigetypes.Text("hi"))})
+	stream := a.Invoke(t.Context(), []sdktypes.Message{sdktypes.UserMsg(sdktypes.Text("hi"))})
 	drain(stream)
 	if err := stream.Wait(); err != nil {
 		t.Fatal(err)
@@ -68,9 +68,9 @@ func TestAStopAfterTheStreamEndedIsNotACancellation(t *testing.T) {
 	}
 }
 
-func offlineProviderFor(t *testing.T) saigetypes.Provider {
+func offlineProviderFor(t *testing.T) sdktypes.Provider {
 	t.Helper()
-	p, err := offlineProvider([][]saigetypes.Delta{saigetypes.PartDeltas(0, saigetypes.Text("done"))})(Spec{})
+	p, err := offlineProvider([][]sdktypes.Delta{sdktypes.PartDeltas(0, sdktypes.Text("done"))})(Spec{})
 	if err != nil {
 		t.Fatal(err)
 	}

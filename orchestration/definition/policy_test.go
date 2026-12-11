@@ -18,7 +18,7 @@ func TestPolicyZeroGrantsNothing(t *testing.T) {
 	if len(p.Subscriptions) != 0 || len(p.Approvers) != 0 || p.SelfApproval || len(p.Knowledge) != 0 {
 		t.Errorf("the zero policy holds grants: %+v", p)
 	}
-	content := "---\napiVersion: saige/v1\nname: docs-bot\nversion: 1.0.0\nmodel: offline/echo\ntools:\n  mcp:\n    - server: github\n---\nAnswer.\n"
+	content := "---\napiVersion: humagen/v1\nname: docs-bot\nversion: 1.0.0\nmodel: offline/echo\ntools:\n  mcp:\n    - server: github\n---\nAnswer.\n"
 	a, err := definition.Parse(content, p, definition.Checks{})
 	if err != nil {
 		t.Fatal(err)
@@ -104,7 +104,7 @@ func TestPolicyChoices(t *testing.T) {
 			t.Errorf("%s: Validate accepted %+v", name, c)
 		}
 	}
-	content := "---\napiVersion: saige/v1\nname: docs-bot\nversion: 1.0.0\nmodel: offline/echo\n---\nAnswer.\n"
+	content := "---\napiVersion: humagen/v1\nname: docs-bot\nversion: 1.0.0\nmodel: offline/echo\n---\nAnswer.\n"
 	if _, err := definition.Parse(content, definition.Policy{Choices: &definition.Choices{Models: []string{"nowhere/x"}}}, definition.Checks{}); err == nil {
 		t.Error("Parse accepted a model choice behind an unknown provider")
 	}
@@ -116,7 +116,7 @@ func TestPolicyChoices(t *testing.T) {
 // Accept admits a provider the deployment adds while it runs; without it, only
 // the provider table counts.
 func TestChecksAcceptAdmitsAProviderAddedAtRunTime(t *testing.T) {
-	content := "---\napiVersion: saige/v1\nname: docs-bot\nversion: 1.0.0\nmodel: team-anthropic/claude-sonnet-5-5\n---\nAnswer.\n"
+	content := "---\napiVersion: humagen/v1\nname: docs-bot\nversion: 1.0.0\nmodel: team-anthropic/claude-sonnet-5-5\n---\nAnswer.\n"
 	if _, err := definition.Parse(content, definition.Policy{}, definition.Checks{}); err == nil {
 		t.Fatal("Parse accepted a provider outside the table with no Accept")
 	}

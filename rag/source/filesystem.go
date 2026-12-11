@@ -22,7 +22,7 @@ const (
 	SkipToolDir      = "tool-dir"      // a VCS or dependency directory (DefaultSkipDirs)
 	SkipHidden       = "hidden"        // a dot file or dot directory
 	SkipSecret       = "secret"        // a name on the secret deny list (DefaultDenyPatterns)
-	SkipIgnored      = "ignored"       // matched by .gitignore or .saigeignore
+	SkipIgnored      = "ignored"       // matched by .gitignore, .saigeignore or .humagenignore
 	SkipExcluded     = "excluded"      // matched an Exclude glob
 	SkipNotIncluded  = "not-included"  // matched no Include glob
 	SkipExtension    = "extension"     // not one of Extensions
@@ -50,15 +50,17 @@ var DefaultDenyPatterns = []string{
 
 // IgnoreFiles are the ignore files a Filesystem reads in every directory it
 // walks, in this order, unless NoIgnoreFiles is set. A later file's rules
-// take precedence, so .saigeignore can re-include what .gitignore drops.
-var IgnoreFiles = []string{".gitignore", ".saigeignore"}
+// take precedence, so .humagenignore can re-include what .gitignore drops.
+// .saigeignore, the file's name before the Humagen rename, is still read,
+// so the rules a repository wrote there keep applying.
+var IgnoreFiles = []string{".gitignore", ".saigeignore", ".humagenignore"}
 
 // Filesystem fetches documents from a local directory.
 //
 // By default it skips version control and dependency directories
 // (DefaultSkipDirs), dot files and dot directories, files whose names
 // suggest credentials (DefaultDenyPatterns), and paths matched by
-// .gitignore or .saigeignore files in the walked tree. Rules are checked in
+// .gitignore, .saigeignore or .humagenignore files in the walked tree. Rules are checked in
 // that order, then Exclude, Include, and Extensions. A skipped directory is
 // not descended into, so nothing under it can be re-included.
 // Only regular files are fetched; symbolic links and other special entries
@@ -94,7 +96,7 @@ type Filesystem struct {
 	IncludeToolDirs bool
 	// AllowSecretNames turns off the DefaultDenyPatterns check.
 	AllowSecretNames bool
-	// NoIgnoreFiles turns off .gitignore and .saigeignore handling.
+	// NoIgnoreFiles turns off .gitignore, .saigeignore and .humagenignore handling.
 	NoIgnoreFiles bool
 }
 

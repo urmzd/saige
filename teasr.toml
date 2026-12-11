@@ -13,7 +13,7 @@ type = "terminal"
 name = "agent-basic"
 theme = "monokai"
 cwd = "."
-command = "sh -c 'cat \"$SAIGE_TOOL_CALL_CAPTURE\"'"
+command = "sh -c 'cat \"$HUMAGEN_TOOL_CALL_CAPTURE\"'"
 cols = 54
 rows = 7
 interactions = [{ type = "wait", duration = 600 }]

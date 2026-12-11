@@ -1,6 +1,0 @@
----
-description: Component conventions
-globs: web/**/*.tsx
-alwaysApply: false
----
-Prefer function components.

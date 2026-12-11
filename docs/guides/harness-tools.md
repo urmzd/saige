@@ -60,7 +60,7 @@ The command policy (`exec.Policy.Commands`) checks shell code, and checks the in
 | Time limits | 2 minutes per call by default, 10 at most. Set `Timeout` and `MaxTimeout`. |
 | Private addresses | `fetch_url` refuses loopback, private, link-local, and cloud metadata addresses, checked after DNS on every connection. |
 | Output limits | A built sandbox keeps up to 1 MiB of stdout and stderr each (`MaxOutputBytes`). |
-| Spill | Any result over 16 KiB is stored in the workspace and replaced by a 2 KiB preview naming its `saige-artifact://` URI. The model pages through the rest with `scratch_read`. Tune with `Spill`, or turn it off with `NoSpill`. |
+| Spill | Any result over 16 KiB is stored in the workspace and replaced by a 2 KiB preview naming its `humagen-artifact://` URI. The model pages through the rest with `scratch_read`. Tune with `Spill`, or turn it off with `NoSpill`. |
 
 ### Capability classes and grants
 
@@ -162,7 +162,7 @@ Discovery is disclosure, not permission: a discovered tool still passes through 
 
 ### CLI
 
-`saige agent run -` take `--tools`:
+`humagen agent run -` take `--tools`:
 
 | Value | Tools |
 |---|---|
@@ -172,10 +172,10 @@ Discovery is disclosure, not permission: a discovered tool still passes through 
 | a group list | For example `read,exec` |
 
 ```bash
-saige agent run - --tools readonly "Summarize this repository"
-saige agent run - --tools harness --workspace ./repo --approve allow "Run the tests"
-saige agent run - --tools read,exec --sandbox docker --approve allow "Run the tests"
-saige agent run - --tools harness --approve allow "Run the tests and summarize failures"
+humagen agent run - --tools readonly "Summarize this repository"
+humagen agent run - --tools harness --workspace ./repo --approve allow "Run the tests"
+humagen agent run - --tools read,exec --sandbox docker --approve allow "Run the tests"
+humagen agent run - --tools harness --approve allow "Run the tests and summarize failures"
 ```
 
 `--workspace` sets the root (default `.`), `--sandbox` picks `subprocess` or `docker`, and `--exec-network` sets `deny` or `allow`. `agent run` cannot prompt, so `--approve` decides: `deny` by default, or `allow` for explicitly authorized execution.

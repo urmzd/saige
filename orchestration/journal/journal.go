@@ -1,10 +1,10 @@
-// Package journal reads and writes a run's events as saige messages and
+// Package journal reads and writes a run's events as humagen messages and
 // deltas.
 //
-// A run publishes saige's message model as two event types (see
-// orchestration/event): run.message.v1 holds one saige message, and
-// run.message.delta.v1 one saige delta. This package converts between those
-// bodies and saige's types, and replays a run's journal into the messages it
+// A run publishes humagen's message model as two event types (see
+// orchestration/event): run.message.v1 holds one humagen message, and
+// run.message.delta.v1 one humagen delta. This package converts between those
+// bodies and humagen's types, and replays a run's journal into the messages it
 // holds (Messages).
 //
 // A journal written before the message model holds the older run types
@@ -17,7 +17,7 @@
 // mapping (Record), and the agent's messages with the same folding
 // (Assembler), so the two readings agree.
 //
-// The package imports saige's types and flow's events, nothing else.
+// The package imports humagen's types and orchestration's events, nothing else.
 package journal
 
 import (
@@ -26,15 +26,15 @@ import (
 	"slices"
 	"strconv"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 )
 
 // EncodeMessage returns the run.message.v1 body for m, a message of the agent
 // at parent: the tool call ids, from the run's own agent down, of the calls it
 // runs under, nil for the run's own agent.
-func EncodeMessage(m saigetypes.Message, parent []string) (event.Message, error) {
-	w, err := saigetypes.ToWire(m)
+func EncodeMessage(m sdktypes.Message, parent []string) (event.Message, error) {
+	w, err := sdktypes.ToWire(m)
 	if err != nil {
 		return event.Message{}, fmt.Errorf("journal: %w", err)
 	}
@@ -44,10 +44,10 @@ func EncodeMessage(m saigetypes.Message, parent []string) (event.Message, error)
 	}, nil
 }
 
-// DecodeMessage reads a run.message.v1 body as a saige message.
-func DecodeMessage(b event.Message) (saigetypes.Message, error) {
-	m, err := saigetypes.WireMessage{
-		Role: saigetypes.Role(b.Role), Visibility: saigetypes.Visibility(b.Visibility), Parts: b.Parts,
+// DecodeMessage reads a run.message.v1 body as a humagen message.
+func DecodeMessage(b event.Message) (sdktypes.Message, error) {
+	m, err := sdktypes.WireMessage{
+		Role: sdktypes.Role(b.Role), Visibility: sdktypes.Visibility(b.Visibility), Parts: b.Parts,
 	}.Message()
 	if err != nil {
 		return nil, fmt.Errorf("journal: %w", err)
@@ -58,19 +58,19 @@ func DecodeMessage(b event.Message) (saigetypes.Message, error) {
 // EncodeDelta returns the run.message.delta.v1 body for d. A delta wrapped in
 // ToolExecDelta, at any depth, is unwrapped: the body holds the innermost
 // delta, and Parent the tool call ids it came through.
-func EncodeDelta(d saigetypes.Delta) (event.MessageDelta, error) {
-	path, inner := saigetypes.FlattenDelta(d)
-	env, err := saigetypes.NewDeltaEnvelope(inner)
+func EncodeDelta(d sdktypes.Delta) (event.MessageDelta, error) {
+	path, inner := sdktypes.FlattenDelta(d)
+	env, err := sdktypes.NewDeltaEnvelope(inner)
 	if err != nil {
 		return event.MessageDelta{}, fmt.Errorf("journal: %w", err)
 	}
 	return event.MessageDelta{V: env.V, Kind: env.Kind, Data: env.Data, Parent: path}, nil
 }
 
-// DecodeDelta reads a run.message.delta.v1 body as the saige delta it holds,
+// DecodeDelta reads a run.message.delta.v1 body as the humagen delta it holds,
 // and the tool call ids it came through. Nest wraps it back.
-func DecodeDelta(b event.MessageDelta) (saigetypes.Delta, []string, error) {
-	d, err := saigetypes.Envelope{V: b.V, Kind: b.Kind, Data: b.Data}.Delta()
+func DecodeDelta(b event.MessageDelta) (sdktypes.Delta, []string, error) {
+	d, err := sdktypes.Envelope{V: b.V, Kind: b.Kind, Data: b.Data}.Delta()
 	if err != nil {
 		return nil, nil, fmt.Errorf("journal: %w", err)
 	}
@@ -78,10 +78,10 @@ func DecodeDelta(b event.MessageDelta) (saigetypes.Delta, []string, error) {
 }
 
 // Nest wraps d in one ToolExecDelta per tool call id of parent, outermost
-// first, as saige's stream delivers a nested agent's delta.
-func Nest(parent []string, d saigetypes.Delta) saigetypes.Delta {
+// first, as humagen's stream delivers a nested agent's delta.
+func Nest(parent []string, d sdktypes.Delta) sdktypes.Delta {
 	for i := len(parent) - 1; i >= 0; i-- {
-		d = saigetypes.ToolExecDelta{ToolCallID: parent[i], Inner: d}
+		d = sdktypes.ToolExecDelta{ToolCallID: parent[i], Inner: d}
 	}
 	return d
 }
@@ -112,13 +112,13 @@ func Legacy(t string) bool {
 // messages twice. Any other journal is read through the legacy reader. Every
 // message is returned as the codec reads it back, so the two readings compare
 // equal.
-func Messages(journal []event.Envelope) ([]saigetypes.Message, error) {
+func Messages(journal []event.Envelope) ([]sdktypes.Message, error) {
 	journal = ordered(journal)
 	modern := slices.ContainsFunc(journal, func(e event.Envelope) bool { return e.Type == event.TypeMessage })
 	if !modern {
 		return legacyMessages(journal)
 	}
-	var out []saigetypes.Message
+	var out []sdktypes.Message
 	for _, e := range journal {
 		b, ok := e.Data.(event.Message)
 		if !ok || len(b.Parent) > 0 {
@@ -136,7 +136,7 @@ func Messages(journal []event.Envelope) ([]saigetypes.Message, error) {
 // normalize returns m as the codec reads it back, so that a message built in
 // memory and one read from a body compare equal (numbers in arguments decode
 // as json.Number, for one).
-func normalize(m saigetypes.Message) (saigetypes.Message, error) {
+func normalize(m sdktypes.Message) (sdktypes.Message, error) {
 	b, err := EncodeMessage(m, nil)
 	if err != nil {
 		return nil, err

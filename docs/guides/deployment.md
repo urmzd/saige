@@ -2,7 +2,7 @@
 
 ## Minimal deployment
 
-saige needs one database and nothing else: a single PostgreSQL 18 server with two extensions.
+humagen needs one database and nothing else: a single PostgreSQL 18 server with two extensions.
 
 | Component | Role |
 | --- | --- |
@@ -11,12 +11,12 @@ saige needs one database and nothing else: a single PostgreSQL 18 server with tw
 | [ParadeDB pg_search](https://github.com/paradedb/paradedb) (`pg_search`) | The BM25 index on `rag_variant` (variant text, section heading, document title), used by `rag/pgstore` keyword search. |
 | LISTEN/NOTIFY | Built into PostgreSQL. Cross-process notifications use it, so no separate message broker is needed. |
 
-There is no Redis, no separate search engine, and no in-process index to rebuild. Every saige process connected to the database sees the same vectors, the same BM25 index, and the same notifications.
+There is no Redis, no separate search engine, and no in-process index to rebuild. Every humagen process connected to the database sees the same vectors, the same BM25 index, and the same notifications.
 
 The `paradedb/paradedb` image ships PostgreSQL 18 with both extensions. CI and the integration compose file pin this tag:
 
 ```sh
-docker run -d --name saige-postgres -p 5432:5432 \
+docker run -d --name humagen-postgres -p 5432:5432 \
   -e POSTGRES_PASSWORD=postgres \
   paradedb/paradedb:0.26.1-pg18
 ```
@@ -103,4 +103,4 @@ claude, err := anthropic.New(anthropic.Config{Identity: id, Model: "claude-sonne
 
 ## Licensing
 
-pg_search is licensed under AGPL-3.0, separately from saige. It runs inside the PostgreSQL server as an extension; saige talks to it over the ordinary Postgres protocol and does not link or redistribute it. Review the AGPL-3.0 terms for how you deploy and modify the database server, and see ParadeDB for commercial licensing.
+pg_search is licensed under AGPL-3.0, separately from humagen. It runs inside the PostgreSQL server as an extension; humagen talks to it over the ordinary Postgres protocol and does not link or redistribute it. Review the AGPL-3.0 terms for how you deploy and modify the database server, and see ParadeDB for commercial licensing.

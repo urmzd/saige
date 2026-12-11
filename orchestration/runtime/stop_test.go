@@ -16,7 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/durable"
 	"github.com/urmzd/humagen-sdk/durable/ledger"
 	dqueue "github.com/urmzd/humagen-sdk/durable/queue"
@@ -110,7 +110,7 @@ type durableLedger interface {
 var durableSchemas atomic.Uint64
 
 // newDurable returns an empty run ledger and queue: the durable engine's
-// suggested Postgres tables in a schema of its own when $SAIGE_TEST_POSTGRES_DSN is set,
+// suggested Postgres tables in a schema of its own when $HUMAGEN_TEST_POSTGRES_DSN is set,
 // durable's in-memory ones otherwise. It is the ledger a stop is recorded in.
 func newDurable(t *testing.T) (durableLedger, dqueue.Queue, runtime.RecordReader) {
 	t.Helper()
@@ -373,25 +373,25 @@ func (p *patient) inFlight(t *testing.T) {
 // was asked, and whether the held call was cancelled.
 type heldModel struct {
 	partial string
-	then    [][]saigetypes.Delta
+	then    [][]sdktypes.Delta
 
 	mu        sync.Mutex
-	requests  []saigetypes.Request
+	requests  []sdktypes.Request
 	started   chan struct{}
 	cancelled chan struct{}
 }
 
-func newHeldModel(partial string, then ...[]saigetypes.Delta) *heldModel {
+func newHeldModel(partial string, then ...[]sdktypes.Delta) *heldModel {
 	return &heldModel{partial: partial, then: then, started: make(chan struct{}), cancelled: make(chan struct{})}
 }
 
-func (h *heldModel) Stream(ctx context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
+func (h *heldModel) Stream(ctx context.Context, req sdktypes.Request) (<-chan sdktypes.Delta, error) {
 	h.mu.Lock()
 	n := len(h.requests)
 	h.requests = append(h.requests, req)
 	h.mu.Unlock()
 
-	ch := make(chan saigetypes.Delta, 8)
+	ch := make(chan sdktypes.Delta, 8)
 	go func() {
 		defer close(ch)
 		if n > 0 {
@@ -403,7 +403,7 @@ func (h *heldModel) Stream(ctx context.Context, req saigetypes.Request) (<-chan 
 			return
 		}
 		if h.partial != "" {
-			for _, d := range saigetypes.PartDeltas(0, saigetypes.Text(h.partial))[:2] {
+			for _, d := range sdktypes.PartDeltas(0, sdktypes.Text(h.partial))[:2] {
 				ch <- d
 			}
 		}
@@ -414,14 +414,14 @@ func (h *heldModel) Stream(ctx context.Context, req saigetypes.Request) (<-chan 
 	return ch, nil
 }
 
-func (h *heldModel) asked() []saigetypes.Request {
+func (h *heldModel) asked() []sdktypes.Request {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return append([]saigetypes.Request(nil), h.requests...)
+	return append([]sdktypes.Request(nil), h.requests...)
 }
 
 // sandboxOf builds the real executor over models chosen by agent name.
-func sandboxOf(t *testing.T, sp *specs, models map[string]saigetypes.Provider, opts ...runtime.SandboxOption) *runtime.Sandbox {
+func sandboxOf(t *testing.T, sp *specs, models map[string]sdktypes.Provider, opts ...runtime.SandboxOption) *runtime.Sandbox {
 	t.Helper()
 	ws, err := workspace.NewLocal(t.TempDir())
 	if err != nil {
@@ -430,7 +430,7 @@ func sandboxOf(t *testing.T, sp *specs, models map[string]saigetypes.Provider, o
 	tools := tool.NewRegistry()
 	plane := controlplane.NewMemory(inproc.NewFactory(tools, ws), metrics.Nop())
 	opts = append([]runtime.SandboxOption{runtime.WithAgentOptions(
-		native.WithProvider(native.ProviderOffline, func(spec native.Spec) (saigetypes.Provider, error) {
+		native.WithProvider(native.ProviderOffline, func(spec native.Spec) (sdktypes.Provider, error) {
 			p, ok := models[spec.Name]
 			if !ok {
 				return nil, fmt.Errorf("no model for %q", spec.Name)
@@ -501,7 +501,7 @@ func TestTheStopMarkerIsAFixedLine(t *testing.T) {
 func TestAStoppedRunKeepsItsPartialAnswerAndTheNextTurnIsShownIt(t *testing.T) {
 	w := newWorld(t)
 	model := newHeldModel("The deploy failed because", agenttest.TextResponse("It failed on the migration."))
-	rt := w.runtime(t, sandboxOf(t, w.specs, map[string]saigetypes.Provider{"docs-bot": model}))
+	rt := w.runtime(t, sandboxOf(t, w.specs, map[string]sdktypes.Provider{"docs-bot": model}))
 	w.work(t, rt, nil)
 
 	first := tag("docs-bot", "evt-1", "why did the deploy fail?")
@@ -575,7 +575,7 @@ func TestAStoppedRunKeepsItsPartialAnswerAndTheNextTurnIsShownIt(t *testing.T) {
 	if len(msgs.All()) != 4 {
 		t.Fatalf("the follow-up request has %d messages, want the system prompt, the stopped exchange and the reply", len(msgs.All()))
 	}
-	if _, ok := msgs.All()[2].(saigetypes.AssistantMessage); !ok {
+	if _, ok := msgs.All()[2].(sdktypes.AssistantMessage); !ok {
 		t.Fatalf("the stopped answer reached the model as %T, want an assistant message", msgs.All()[2])
 	}
 	if rendered := fmt.Sprintf("%+v", msgs.All()[2]); !strings.Contains(rendered, "The deploy failed because\n\n[This turn was stopped before it finished.]") {
@@ -696,7 +696,7 @@ func TestAStopBeforeTheTurnStartsIsNotLost(t *testing.T) {
 func TestAStopBeforeTheTurnStartsStopsARealTurn(t *testing.T) {
 	w := newWorld(t)
 	model := newHeldModel("")
-	rt := w.runtime(t, sandboxOf(t, w.specs, map[string]saigetypes.Provider{"docs-bot": model}))
+	rt := w.runtime(t, sandboxOf(t, w.specs, map[string]sdktypes.Provider{"docs-bot": model}))
 
 	tg := tag("docs-bot", "evt-1", "explain the outage")
 	runID := w.accept(t, rt, tg)
@@ -960,12 +960,12 @@ func TestStoppingAParentCancelsTheSubTaskItIsWaitingOn(t *testing.T) {
 	})
 
 	helper := newHeldModel("Counting")
-	lead := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+	lead := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 		agenttest.ToolCallResponse("call-1", runtime.DelegateToolName("helper"), map[string]any{"text": "Count the failing tests"}),
 		agenttest.TextResponse("never reached"),
 	}}
 	// One node: the helper runs on the node the lead's turn holds.
-	exec := sandboxOf(t, w.specs, map[string]saigetypes.Provider{"lead": lead, "helper": helper}, runtime.WithReplicas(1))
+	exec := sandboxOf(t, w.specs, map[string]sdktypes.Provider{"lead": lead, "helper": helper}, runtime.WithReplicas(1))
 	rt := w.runtime(t, exec)
 	w.work(t, rt, nil)
 

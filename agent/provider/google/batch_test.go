@@ -172,7 +172,7 @@ func TestVertexBatch(t *testing.T) {
 	if _, err := a.Submit(context.Background(), batchReqs(), types.BatchSubmitOptions{}); !errors.Is(err, types.ErrInvalidModelConfig) {
 		t.Fatalf("adapter on vertex err = %v, want a pointer to NewVertexBatch", err)
 	}
-	vb, err := NewVertexBatch(a, "gs://bkt/saige", WithStorageEndpoint(srv.URL), WithStorageClient(http.DefaultClient))
+	vb, err := NewVertexBatch(a, "gs://bkt/humagen", WithStorageEndpoint(srv.URL), WithStorageClient(http.DefaultClient))
 	if err != nil {
 		t.Fatal(err)
 	}

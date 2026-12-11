@@ -18,7 +18,7 @@ import (
 )
 
 // legacyGolden is a run recorded by the release before the message model, on
-// its bus and in its durable journal. SAIGE_UPDATE_GOLDEN=1 rewrites it; it
+// its bus and in its durable journal. HUMAGEN_UPDATE_GOLDEN=1 rewrites it; it
 // pins the event bodies and ordering of the default event mode.
 var legacyGolden = filepath.Join("testdata", "legacy_run.golden.jsonl")
 
@@ -44,7 +44,7 @@ func TestDefaultModeMatchesGoldenRun(t *testing.T) {
 		bus.Write(raw)
 		bus.WriteByte('\n')
 	}
-	if os.Getenv("SAIGE_UPDATE_GOLDEN") == "1" {
+	if os.Getenv("HUMAGEN_UPDATE_GOLDEN") == "1" {
 		if err := os.MkdirAll("testdata", 0o755); err != nil {
 			t.Fatal(err)
 		}

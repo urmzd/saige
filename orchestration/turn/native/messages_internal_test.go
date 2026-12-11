@@ -12,18 +12,18 @@ import (
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/journal"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 )
 
 func TestPublishedToolArgumentsAreSanitizedAndScoped(t *testing.T) {
 	tr := newTranslator(scrubToken)
 	path := []string{"parent", "child|#"}
 	sibling := []string{"parent/child|#"}
-	untrusted := &saigetypes.ToolExecArguments{
+	untrusted := &sdktypes.ToolExecArguments{
 		JSON: json.RawMessage(`{"token":"untrusted-metadata"}`), FromExecution: true,
 	}
 	request := func(scope []string, user, token string) {
-		tr.Delta(journal.Nest(scope, saigetypes.PartEnd{Part: saigetypes.ToolCallPart{
+		tr.Delta(journal.Nest(scope, sdktypes.PartEnd{Part: sdktypes.ToolCallPart{
 			ID: "c1", Name: "login", Arguments: map[string]any{"user": user, "token": token},
 		}}))
 	}
@@ -31,7 +31,7 @@ func TestPublishedToolArgumentsAreSanitizedAndScoped(t *testing.T) {
 	request(path, "asked", "requested-token")
 	request(sibling, "sibling", "sibling-token")
 
-	publish := func(scope []string, d saigetypes.Delta) (event.Body, saigetypes.Delta) {
+	publish := func(scope []string, d sdktypes.Delta) (event.Body, sdktypes.Delta) {
 		t.Helper()
 		nested := journal.Nest(scope, d)
 		legacy, ok := tr.Delta(nested)
@@ -58,8 +58,8 @@ func TestPublishedToolArgumentsAreSanitizedAndScoped(t *testing.T) {
 		return legacy, decoded
 	}
 
-	legacy, d := publish(path, saigetypes.ToolExecStartDelta{ToolCallID: "c1", Name: "login", Arguments: untrusted})
-	start := d.(saigetypes.ToolExecStartDelta).Arguments
+	legacy, d := publish(path, sdktypes.ToolExecStartDelta{ToolCallID: "c1", Name: "login", Arguments: untrusted})
+	start := d.(sdktypes.ToolExecStartDelta).Arguments
 	if start == nil || start.FromExecution || !bytes.Equal(start.JSON, legacy.(event.ToolCall).Arguments) ||
 		string(start.JSON) != `{"token":"[redacted]","user":"asked"}` {
 		t.Fatalf("nested requested arguments = %+v, want the sanitized legacy arguments", start)
@@ -67,20 +67,20 @@ func TestPublishedToolArgumentsAreSanitizedAndScoped(t *testing.T) {
 
 	oversized := strings.Repeat("x", event.MaxToolArguments)
 	tr.Ran("c1", "login", map[string]any{"user": oversized, "token": "approved-token"}, path...)
-	legacy, d = publish(path, saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "login", Arguments: untrusted})
-	end := d.(saigetypes.ToolExecEndDelta).Arguments
+	legacy, d = publish(path, sdktypes.ToolExecEndDelta{ToolCallID: "c1", Name: "login", Arguments: untrusted})
+	end := d.(sdktypes.ToolExecEndDelta).Arguments
 	size := len(`{"token":"[redacted]","user":""}`) + len(oversized)
 	if end == nil || !end.FromExecution || len(end.JSON) != 0 || end.Bytes != size ||
 		end.Bytes != legacy.(event.ToolDone).ArgumentsBytes {
 		t.Fatalf("nested done arguments = %+v, want the legacy oversized count %d from execution", end, size)
 	}
-	_, d = publish(sibling, saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "login", Error: "denied"})
-	end = d.(saigetypes.ToolExecEndDelta).Arguments
+	_, d = publish(sibling, sdktypes.ToolExecEndDelta{ToolCallID: "c1", Name: "login", Error: "denied"})
+	end = d.(sdktypes.ToolExecEndDelta).Arguments
 	if end == nil || end.FromExecution || string(end.JSON) != `{"token":"[redacted]","user":"sibling"}` {
 		t.Fatalf("sibling done arguments = %+v, want only the sibling's request", end)
 	}
-	legacy, d = publish(nil, saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "login", Error: "denied", Arguments: untrusted})
-	end = d.(saigetypes.ToolExecEndDelta).Arguments
+	legacy, d = publish(nil, sdktypes.ToolExecEndDelta{ToolCallID: "c1", Name: "login", Error: "denied", Arguments: untrusted})
+	end = d.(sdktypes.ToolExecEndDelta).Arguments
 	if end == nil || end.FromExecution || !bytes.Equal(end.JSON, legacy.(event.ToolDone).Arguments) ||
 		string(end.JSON) != `{"token":"[redacted]","user":"root"}` {
 		t.Fatalf("denied root arguments = %+v, want sanitized requested arguments without execution provenance", end)
@@ -127,15 +127,15 @@ func TestTypedRetrievalCitationCarriesTheHostsSourceCoordinates(t *testing.T) {
 	if err != nil || len(path) != 0 {
 		t.Fatalf("decode = %#v, %v, %v", delta, path, err)
 	}
-	got, ok := delta.(saigetypes.CitationDelta)
-	want := saigetypes.RetrievalSource{Label: "[policy]", DocumentID: "doc", SectionID: "section", SectionHeading: "Release", SectionIndex: 12}
+	got, ok := delta.(sdktypes.CitationDelta)
+	want := sdktypes.RetrievalSource{Label: "[policy]", DocumentID: "doc", SectionID: "section", SectionHeading: "Release", SectionIndex: 12}
 	if !ok || got.Retrieval == nil || *got.Retrieval != want || got.Citation.Ordinal != 4 ||
-		got.Citation.Kind != saigetypes.CitationRetrieval || got.Citation.Quote != citation.Text ||
+		got.Citation.Kind != sdktypes.CitationRetrieval || got.Citation.Quote != citation.Text ||
 		got.Citation.Title != citation.Source.DocumentTitle || got.Citation.URI != citation.Source.SourceURI {
 		t.Fatalf("typed citation = %#v, source = %#v", got, got.Retrieval)
 	}
 	filtered, allowed := m.t.sanitize(got, nil)
-	if normal, ok := filtered.(saigetypes.CitationDelta); !allowed || !ok || normal.Retrieval != nil {
+	if normal, ok := filtered.(sdktypes.CitationDelta); !allowed || !ok || normal.Retrieval != nil {
 		t.Fatalf("ordinary tool citation could supply host coordinates: %#v", filtered)
 	}
 }
@@ -145,35 +145,35 @@ func TestTypedRetrievalCitationCarriesTheHostsSourceCoordinates(t *testing.T) {
 // bytes, and nothing of the run's lifecycle or accounting, which the host
 // publishes as records. Nested deltas are scrubbed the same way.
 func TestPublishedDeltasAreScrubbed(t *testing.T) {
-	login := saigetypes.ToolCallPart{ID: "c1", Name: "login", Arguments: map[string]any{"token": "s3cret", "user": "ana"}}
-	scrubbed := saigetypes.ToolCallPart{ID: "c1", Name: "login", Arguments: map[string]any{"token": "[redacted]", "user": "ana"}}
+	login := sdktypes.ToolCallPart{ID: "c1", Name: "login", Arguments: map[string]any{"token": "s3cret", "user": "ana"}}
+	scrubbed := sdktypes.ToolCallPart{ID: "c1", Name: "login", Arguments: map[string]any{"token": "[redacted]", "user": "ana"}}
 	for _, tc := range []struct {
 		name string
-		in   saigetypes.Delta
-		want saigetypes.Delta // nil: not published
+		in   sdktypes.Delta
+		want sdktypes.Delta // nil: not published
 	}{
-		{"argument fragment", saigetypes.PartDelta{Index: 1, Args: `{"token":"s3`}, nil},
-		{"text", saigetypes.PartDelta{Index: 0, Text: "hi"}, saigetypes.PartDelta{Index: 0, Text: "hi"}},
-		{"signature", saigetypes.PartDelta{Index: 0, Signature: "sig"}, nil},
-		{"audio bytes", saigetypes.PartDelta{Index: 0, Data: []byte{1, 2}}, nil},
-		{"complete call", saigetypes.PartEnd{Index: 1, Part: login}, saigetypes.PartEnd{Index: 1, Part: scrubbed}},
-		{"reasoning", saigetypes.PartEnd{Index: 0, Part: saigetypes.ThinkingPart{Text: "t", Signature: "sig"}},
-			saigetypes.PartEnd{Index: 0, Part: saigetypes.ThinkingPart{Text: "t"}}},
-		{"nested call", saigetypes.ToolExecDelta{ToolCallID: "a1", Inner: saigetypes.PartEnd{Index: 1, Part: login}},
-			saigetypes.ToolExecDelta{ToolCallID: "a1", Inner: saigetypes.PartEnd{Index: 1, Part: scrubbed}}},
-		{"nested tool output", saigetypes.ToolExecDelta{ToolCallID: "a1", Inner: saigetypes.PartDelta{Text: "compiling"}},
-			saigetypes.ToolExecDelta{ToolCallID: "a1", Inner: saigetypes.PartDelta{Text: "compiling"}}},
-		{"marker", saigetypes.MarkerDelta{ToolCallID: "c1", ToolName: "login", Arguments: map[string]any{"token": "s3cret"},
-			Interrupt: &saigetypes.Interrupt{ID: "i1", Payload: json.RawMessage(`{"token":"s3cret"}`)}},
-			saigetypes.MarkerDelta{ToolCallID: "c1", ToolName: "login", Interrupt: &saigetypes.Interrupt{ID: "i1"}}},
-		{"tool end", saigetypes.ToolExecEndDelta{ToolCallID: "c1", Result: "ok",
-			Parts: []saigetypes.ToolOutputPart{saigetypes.Image(saigetypes.Bytes(saigetypes.MediaPNG, []byte{1}))}},
-			saigetypes.ToolExecEndDelta{ToolCallID: "c1", Result: "ok"}},
-		{"usage", saigetypes.UsageDelta{PromptTokens: 3}, nil},
-		{"error", saigetypes.ErrorDelta{Error: errors.New("boom")}, nil},
-		{"route", saigetypes.RouteDelta{Model: "m"}, nil},
-		{"done", saigetypes.DoneDelta{}, nil},
-		{"stopped", saigetypes.StoppedDelta{Reason: "r"}, nil},
+		{"argument fragment", sdktypes.PartDelta{Index: 1, Args: `{"token":"s3`}, nil},
+		{"text", sdktypes.PartDelta{Index: 0, Text: "hi"}, sdktypes.PartDelta{Index: 0, Text: "hi"}},
+		{"signature", sdktypes.PartDelta{Index: 0, Signature: "sig"}, nil},
+		{"audio bytes", sdktypes.PartDelta{Index: 0, Data: []byte{1, 2}}, nil},
+		{"complete call", sdktypes.PartEnd{Index: 1, Part: login}, sdktypes.PartEnd{Index: 1, Part: scrubbed}},
+		{"reasoning", sdktypes.PartEnd{Index: 0, Part: sdktypes.ThinkingPart{Text: "t", Signature: "sig"}},
+			sdktypes.PartEnd{Index: 0, Part: sdktypes.ThinkingPart{Text: "t"}}},
+		{"nested call", sdktypes.ToolExecDelta{ToolCallID: "a1", Inner: sdktypes.PartEnd{Index: 1, Part: login}},
+			sdktypes.ToolExecDelta{ToolCallID: "a1", Inner: sdktypes.PartEnd{Index: 1, Part: scrubbed}}},
+		{"nested tool output", sdktypes.ToolExecDelta{ToolCallID: "a1", Inner: sdktypes.PartDelta{Text: "compiling"}},
+			sdktypes.ToolExecDelta{ToolCallID: "a1", Inner: sdktypes.PartDelta{Text: "compiling"}}},
+		{"marker", sdktypes.MarkerDelta{ToolCallID: "c1", ToolName: "login", Arguments: map[string]any{"token": "s3cret"},
+			Interrupt: &sdktypes.Interrupt{ID: "i1", Payload: json.RawMessage(`{"token":"s3cret"}`)}},
+			sdktypes.MarkerDelta{ToolCallID: "c1", ToolName: "login", Interrupt: &sdktypes.Interrupt{ID: "i1"}}},
+		{"tool end", sdktypes.ToolExecEndDelta{ToolCallID: "c1", Result: "ok",
+			Parts: []sdktypes.ToolOutputPart{sdktypes.Image(sdktypes.Bytes(sdktypes.MediaPNG, []byte{1}))}},
+			sdktypes.ToolExecEndDelta{ToolCallID: "c1", Result: "ok"}},
+		{"usage", sdktypes.UsageDelta{PromptTokens: 3}, nil},
+		{"error", sdktypes.ErrorDelta{Error: errors.New("boom")}, nil},
+		{"route", sdktypes.RouteDelta{Model: "m"}, nil},
+		{"done", sdktypes.DoneDelta{}, nil},
+		{"stopped", sdktypes.StoppedDelta{Reason: "r"}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			tr := newTranslator(scrubToken)
@@ -201,15 +201,15 @@ func TestPublishedDeltasAreScrubbed(t *testing.T) {
 func TestPublishedToolOutputIsBounded(t *testing.T) {
 	tr := newTranslator(nil)
 	huge := strings.Repeat("é", 2<<20) // 4 MiB of two-byte characters
-	png := saigetypes.Image(saigetypes.Bytes(saigetypes.MediaPNG, []byte(strings.Repeat("x", 1<<20))))
-	for name, d := range map[string]saigetypes.Delta{
-		"tool end":       saigetypes.ToolExecEndDelta{ToolCallID: "c1", Result: huge, Error: huge},
-		"streamed":       saigetypes.ToolExecDelta{ToolCallID: "c1", Inner: saigetypes.PartDelta{Text: huge}},
-		"nested answer":  saigetypes.ToolExecDelta{ToolCallID: "c1", Inner: saigetypes.PartEnd{Part: saigetypes.Text(huge)}},
-		"citation quote": saigetypes.CitationDelta{Citation: saigetypes.Citation{Quote: huge}},
-		"server tool media": saigetypes.PartEnd{Index: 0, Part: saigetypes.ServerToolResultPart{CallID: "s1",
-			ToolKind: saigetypes.ServerToolCodeExecution, Text: huge, Result: json.RawMessage(`"` + strings.Repeat("y", 1<<20) + `"`),
-			Outputs: []saigetypes.Part{png}}},
+	png := sdktypes.Image(sdktypes.Bytes(sdktypes.MediaPNG, []byte(strings.Repeat("x", 1<<20))))
+	for name, d := range map[string]sdktypes.Delta{
+		"tool end":       sdktypes.ToolExecEndDelta{ToolCallID: "c1", Result: huge, Error: huge},
+		"streamed":       sdktypes.ToolExecDelta{ToolCallID: "c1", Inner: sdktypes.PartDelta{Text: huge}},
+		"nested answer":  sdktypes.ToolExecDelta{ToolCallID: "c1", Inner: sdktypes.PartEnd{Part: sdktypes.Text(huge)}},
+		"citation quote": sdktypes.CitationDelta{Citation: sdktypes.Citation{Quote: huge}},
+		"server tool media": sdktypes.PartEnd{Index: 0, Part: sdktypes.ServerToolResultPart{CallID: "s1",
+			ToolKind: sdktypes.ServerToolCodeExecution, Text: huge, Result: json.RawMessage(`"` + strings.Repeat("y", 1<<20) + `"`),
+			Outputs: []sdktypes.Part{png}}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			b, _ := tr.Delta(d)

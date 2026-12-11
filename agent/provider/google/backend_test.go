@@ -175,8 +175,8 @@ func (u *unavailableTransport) RoundTrip(req *http.Request) (*http.Response, err
 		Body: io.NopCloser(strings.NewReader(`{"error":{"code":503,"message":"busy","status":"UNAVAILABLE"}}`)), Request: req}, nil
 }
 
-// TestSDKDoesNotRetry checks that a retryable status reaches saige after one
-// request, so saige's retry layer stays the only one.
+// TestSDKDoesNotRetry checks that a retryable status reaches humagen after one
+// request, so humagen's retry layer stays the only one.
 func TestSDKDoesNotRetry(t *testing.T) {
 	for _, vertex := range []bool{false, true} {
 		rt := &unavailableTransport{}

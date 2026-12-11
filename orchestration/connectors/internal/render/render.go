@@ -34,7 +34,7 @@
 //
 // # Typed bodies
 //
-// Events carry typed bodies (pkg/event), so the document switches on the body
+// Events carry typed bodies (orchestration/event), so the document switches on the body
 // type and never decodes bytes by convention. A type it does not render, an
 // Unknown body included, changes nothing.
 //

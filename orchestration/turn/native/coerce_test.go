@@ -7,15 +7,15 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
 )
 
-var idsSchema = saigetypes.ParameterSchema{
+var idsSchema = sdktypes.ParameterSchema{
 	Type: "object", Required: []string{"ids"},
-	Properties: map[string]saigetypes.PropertyDef{"ids": {Type: "array"}},
+	Properties: map[string]sdktypes.PropertyDef{"ids": {Type: "array"}},
 }
 
 // approveAndResume parks a turn on the call c1, approves it as asked, and
@@ -51,15 +51,15 @@ func TestApprovedJSONStringRunsWithExactNumbers(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			model := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
-				toolCalls(saigetypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"ids": tc.ids}}),
+			model := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
+				toolCalls(sdktypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"ids": tc.ids}}),
 				agenttest.TextResponse("done"),
 			}}
-			deploy := &agenttest.MockTool{Def: saigetypes.ToolDef{Name: "deploy", Parameters: idsSchema}, Result: "deployed"}
+			deploy := &agenttest.MockTool{Def: sdktypes.ToolDef{Name: "deploy", Parameters: idsSchema}, Result: "deployed"}
 			rev := offlineRevision(1, "You deploy things.")
 			rev.Spec.Tools, rev.Spec.Approvals = []string{"deploy"}, []string{"deploy"}
 			r, err := native.New(rev, native.WithTools(native.StaticTools(deploy)),
-				native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return model, nil }))
+				native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return model, nil }))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -81,7 +81,7 @@ func TestApprovedJSONStringRunsWithExactNumbers(t *testing.T) {
 // answers differently for a JSON string and its decoded value.
 type guardedIDs struct{ *agenttest.MockTool }
 
-func (guardedIDs) Approval(call saigetypes.ToolCallPart) (native.ApprovalRequest, bool) {
+func (guardedIDs) Approval(call sdktypes.ToolCallPart) (native.ApprovalRequest, bool) {
 	if _, ok := call.Arguments["ids"].([]any); !ok {
 		return native.ApprovalRequest{}, false
 	}
@@ -93,15 +93,15 @@ func (guardedIDs) Approval(call saigetypes.ToolCallPart) (native.ApprovalRequest
 // and runs once approved.
 func TestApprovingToolDecidesOnTheDecodedValue(t *testing.T) {
 	t.Parallel()
-	model := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
-		toolCalls(saigetypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"ids": `["a"]`}}),
+	model := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
+		toolCalls(sdktypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"ids": `["a"]`}}),
 		agenttest.TextResponse("done"),
 	}}
-	tool := guardedIDs{&agenttest.MockTool{Def: saigetypes.ToolDef{Name: "deploy", Parameters: idsSchema}, Result: "deployed"}}
+	tool := guardedIDs{&agenttest.MockTool{Def: sdktypes.ToolDef{Name: "deploy", Parameters: idsSchema}, Result: "deployed"}}
 	rev := offlineRevision(1, "You deploy things.")
 	rev.Spec.Tools = []string{"deploy"}
 	r, err := native.New(rev, native.WithTools(native.StaticTools(tool)),
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return model, nil }))
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return model, nil }))
 	if err != nil {
 		t.Fatal(err)
 	}

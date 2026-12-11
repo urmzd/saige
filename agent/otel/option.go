@@ -15,13 +15,13 @@ import (
 	"github.com/urmzd/humagen-sdk/agent/types"
 )
 
-// Config configures OpenTelemetry tracing and metrics for SAIGE agents.
+// Config configures OpenTelemetry tracing and metrics for HUMAGEN agents.
 type Config struct {
 	// TracerProvider to use. If nil, the global provider is used.
 	TracerProvider trace.TracerProvider
 	// MeterProvider to use for metrics. If nil, the global provider is used.
 	MeterProvider metric.MeterProvider
-	// ServiceName used for the tracer and meter. Defaults to "saige".
+	// ServiceName used for the tracer and meter. Defaults to "humagen".
 	ServiceName string
 	// Redactor, when set, rewrites every error message before it is written to
 	// a span status or exception event, and every value CaptureToolContent
@@ -44,7 +44,7 @@ func (c Config) tracer() trace.Tracer {
 	}
 	name := c.ServiceName
 	if name == "" {
-		name = "saige"
+		name = "humagen"
 	}
 	return tp.Tracer(name)
 }
@@ -56,7 +56,7 @@ func (c Config) meter() metric.Meter {
 	}
 	name := c.ServiceName
 	if name == "" {
-		name = "saige"
+		name = "humagen"
 	}
 	return mp.Meter(name)
 }

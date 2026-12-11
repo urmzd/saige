@@ -7,7 +7,7 @@ import (
 
 	"github.com/urmzd/humagen-sdk/agent"
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
@@ -16,8 +16,8 @@ import (
 // citingSearch is a tool whose result cites one web source.
 type citingSearch struct{ uri, title string }
 
-func (citingSearch) Definition() saigetypes.ToolDef {
-	return saigetypes.ToolDef{Name: "search", Parameters: saigetypes.ParameterSchema{Type: "object"}}
+func (citingSearch) Definition() sdktypes.ToolDef {
+	return sdktypes.ToolDef{Name: "search", Parameters: sdktypes.ParameterSchema{Type: "object"}}
 }
 
 func (s citingSearch) Execute(ctx context.Context, args map[string]any) (string, error) {
@@ -25,10 +25,10 @@ func (s citingSearch) Execute(ctx context.Context, args map[string]any) (string,
 	return r.Text(), err
 }
 
-func (s citingSearch) ExecuteRich(context.Context, map[string]any) (saigetypes.ToolResult, error) {
-	return saigetypes.ToolResult{
-		Parts:     []saigetypes.ToolOutputPart{saigetypes.Text("passage")},
-		Citations: []saigetypes.Citation{saigetypes.NewCitation(saigetypes.CitationWeb, s.uri, s.title)},
+func (s citingSearch) ExecuteRich(context.Context, map[string]any) (sdktypes.ToolResult, error) {
+	return sdktypes.ToolResult{
+		Parts:     []sdktypes.ToolOutputPart{sdktypes.Text("passage")},
+		Citations: []sdktypes.Citation{sdktypes.NewCitation(sdktypes.CitationWeb, s.uri, s.title)},
 	}, nil
 }
 
@@ -36,11 +36,11 @@ func (s citingSearch) ExecuteRich(context.Context, map[string]any) (saigetypes.T
 // delegating call: the child's label, with Parent naming the delegation.
 // orchestration/connectors/internal/render matches this shape (see its cite tests).
 func TestTranslatorPublishesASubAgentsCitationUnderItsDelegation(t *testing.T) {
-	parent := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+	parent := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 		agenttest.ToolCallResponse("d1", "delegate_to_researcher", map[string]any{"task": "find"}),
 		agenttest.TextResponse("The researcher found it [1]."),
 	}}
-	child := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+	child := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 		agenttest.ToolCallResponse("s1", "search", map[string]any{}),
 		agenttest.TextResponse("Found [1]."),
 	}}
@@ -49,13 +49,13 @@ func TestTranslatorPublishesASubAgentsCitationUnderItsDelegation(t *testing.T) {
 		Provider: parent,
 		SubAgents: []agent.SubAgentDef{{
 			Name: "researcher", Provider: child,
-			Tools: saigetypes.NewToolRegistry(citingSearch{uri: "https://example.com/a", title: "Alpha"}),
+			Tools: sdktypes.NewToolRegistry(citingSearch{uri: "https://example.com/a", title: "Alpha"}),
 		}},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	deltas := agenttest.CollectDeltas(a.Invoke(context.Background(), []saigetypes.Message{saigetypes.UserMsg(saigetypes.Text("go"))}).Deltas())
+	deltas := agenttest.CollectDeltas(a.Invoke(context.Background(), []sdktypes.Message{sdktypes.UserMsg(sdktypes.Text("go"))}).Deltas())
 
 	tr := native.NewTranslator()
 	var cites []event.Citation
@@ -80,13 +80,13 @@ func TestTranslatorPublishesASubAgentsCitationUnderItsDelegation(t *testing.T) {
 // child's label: two sibling delegations that each cite one source both
 // publish "[1]", under their own delegation.
 func TestTranslatorKeepsEachSubAgentsOwnLabel(t *testing.T) {
-	parent := &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+	parent := &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 		agenttest.ToolCallResponse("d1", "delegate_to_r1", map[string]any{"task": "find"}),
 		agenttest.ToolCallResponse("d2", "delegate_to_r2", map[string]any{"task": "find"}),
 		agenttest.TextResponse("A [1] and B [2]."),
 	}}
 	childOf := func() *agenttest.ScriptedProvider {
-		return &agenttest.ScriptedProvider{Responses: [][]saigetypes.Delta{
+		return &agenttest.ScriptedProvider{Responses: [][]sdktypes.Delta{
 			agenttest.ToolCallResponse("s1", "search", map[string]any{}),
 			agenttest.TextResponse("Found [1]."),
 		}}
@@ -95,14 +95,14 @@ func TestTranslatorKeepsEachSubAgentsOwnLabel(t *testing.T) {
 		Name:     "lead",
 		Provider: parent,
 		SubAgents: []agent.SubAgentDef{
-			{Name: "r1", Provider: childOf(), Tools: saigetypes.NewToolRegistry(citingSearch{uri: "https://example.com/a", title: "A"})},
-			{Name: "r2", Provider: childOf(), Tools: saigetypes.NewToolRegistry(citingSearch{uri: "https://example.com/b", title: "B"})},
+			{Name: "r1", Provider: childOf(), Tools: sdktypes.NewToolRegistry(citingSearch{uri: "https://example.com/a", title: "A"})},
+			{Name: "r2", Provider: childOf(), Tools: sdktypes.NewToolRegistry(citingSearch{uri: "https://example.com/b", title: "B"})},
 		},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	deltas := agenttest.CollectDeltas(a.Invoke(context.Background(), []saigetypes.Message{saigetypes.UserMsg(saigetypes.Text("go"))}).Deltas())
+	deltas := agenttest.CollectDeltas(a.Invoke(context.Background(), []sdktypes.Message{sdktypes.UserMsg(sdktypes.Text("go"))}).Deltas())
 
 	tr := native.NewTranslator()
 	got := map[string]string{}

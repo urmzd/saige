@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/runtime"
@@ -20,7 +20,7 @@ import (
 // with approval and to docs-bot freely, with delegations as child runs. A
 // child of ops runs on the ops model, by default one that asks a person
 // which env, so a child that started would wait.
-func gatedWorld(t *testing.T, w *world, ttl time.Duration, batch []saigetypes.ToolCallPart, ops saigetypes.Provider) (*runtime.Runtime, *parking, *fanout) {
+func gatedWorld(t *testing.T, w *world, ttl time.Duration, batch []sdktypes.ToolCallPart, ops sdktypes.Provider) (*runtime.Runtime, *parking, *fanout) {
 	t.Helper()
 	if ops == nil {
 		ops = routed{tool: native.AskPersonToolName, args: map[string]any{"question": "Which env?", "options": []any{"prod", "staging"}}, done: "Child chose"}
@@ -32,7 +32,7 @@ func gatedWorld(t *testing.T, w *world, ttl time.Duration, batch []saigetypes.To
 		Approvals: []string{runtime.DelegateToolName("ops")},
 	})
 	lead := &fanout{batch: batch}
-	p.exec = sandboxOf(t, w.specs, map[string]saigetypes.Provider{
+	p.exec = sandboxOf(t, w.specs, map[string]sdktypes.Provider{
 		"lead":     lead,
 		"ops":      ops,
 		"docs-bot": bystander(),
@@ -62,9 +62,9 @@ func TestADeniedDelegationStartsNoChildRun(t *testing.T) {
 	} {
 		for _, batch := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s batch=%v", c.name, batch), func(t *testing.T) {
-				calls := []saigetypes.ToolCallPart{{ID: "g1", Name: gated, Arguments: map[string]any{"text": "deploy"}}}
+				calls := []sdktypes.ToolCallPart{{ID: "g1", Name: gated, Arguments: map[string]any{"text": "deploy"}}}
 				if batch {
-					calls = append(calls, saigetypes.ToolCallPart{ID: "f1", Name: free, Arguments: map[string]any{"text": "document"}})
+					calls = append(calls, sdktypes.ToolCallPart{ID: "f1", Name: free, Arguments: map[string]any{"text": "document"}})
 				}
 				var ttl time.Duration
 				if c.expire {
@@ -146,15 +146,15 @@ func TestADeniedDelegationStartsNoChildRun(t *testing.T) {
 // echo answers with the request it was sent.
 type echo struct{}
 
-func (echo) Stream(_ context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
+func (echo) Stream(_ context.Context, req sdktypes.Request) (<-chan sdktypes.Delta, error) {
 	var asked string
 	for _, m := range req.Messages.All() {
-		if _, ok := m.(saigetypes.UserMessage); ok {
-			asked = saigetypes.TextOf(m)
+		if _, ok := m.(sdktypes.UserMessage); ok {
+			asked = sdktypes.TextOf(m)
 		}
 	}
 	deltas := agenttest.TextResponse("Child was asked: " + asked)
-	ch := make(chan saigetypes.Delta, len(deltas))
+	ch := make(chan sdktypes.Delta, len(deltas))
 	for _, d := range deltas {
 		ch <- d
 	}
@@ -171,9 +171,9 @@ func TestAnApprovedEditIsWhatTheDelegationStartsWith(t *testing.T) {
 	gated, free := runtime.DelegateToolName("ops"), runtime.DelegateToolName("docs-bot")
 	for _, batch := range []bool{false, true} {
 		t.Run(fmt.Sprintf("batch=%v", batch), func(t *testing.T) {
-			calls := []saigetypes.ToolCallPart{{ID: "g1", Name: gated, Arguments: map[string]any{"text": "deploy to prod"}}}
+			calls := []sdktypes.ToolCallPart{{ID: "g1", Name: gated, Arguments: map[string]any{"text": "deploy to prod"}}}
 			if batch {
-				calls = append(calls, saigetypes.ToolCallPart{ID: "f1", Name: free, Arguments: map[string]any{"text": "document"}})
+				calls = append(calls, sdktypes.ToolCallPart{ID: "f1", Name: free, Arguments: map[string]any{"text": "document"}})
 			}
 			w := newWorld(t)
 			rt, p, lead := gatedWorld(t, w, 0, calls, echo{})

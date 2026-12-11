@@ -43,18 +43,18 @@ func TestMain(m *testing.M) {
 }
 
 // testPool returns a pool on a database of its own, created once per run on
-// the server named by SAIGE_TEST_POSTGRES_DSN, migrated, with memory_record
+// the server named by HUMAGEN_TEST_POSTGRES_DSN, migrated, with memory_record
 // emptied for each test. A database of its own keeps other packages' tests,
 // which truncate agent tables, from racing these. Tests are skipped when the
 // variable is unset. A disposable server:
 //
 //	docker run --rm -e POSTGRES_PASSWORD=test -p 5433:5432 paradedb/paradedb:0.26.1-pg18
-//	SAIGE_TEST_POSTGRES_DSN=postgres://postgres:test@localhost:5433/postgres go test ./agent/memory/pgstore/
+//	HUMAGEN_TEST_POSTGRES_DSN=postgres://postgres:test@localhost:5433/postgres go test ./agent/memory/pgstore/
 func testPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	dsn := os.Getenv("SAIGE_TEST_POSTGRES_DSN")
+	dsn := os.Getenv("HUMAGEN_TEST_POSTGRES_DSN")
 	if dsn == "" {
-		t.Skip("SAIGE_TEST_POSTGRES_DSN not set; skipping PostgreSQL integration test")
+		t.Skip("HUMAGEN_TEST_POSTGRES_DSN not set; skipping PostgreSQL integration test")
 	}
 	dbOnce.Do(func() { dbPool, dbDrop, dbErr = freshDatabase(dsn) })
 	if dbErr != nil {
@@ -72,7 +72,7 @@ func freshDatabase(dsn string) (*pgxpool.Pool, func(), error) {
 	if err != nil {
 		return nil, nil, err
 	}
-	name := "saige_memory_" + strings.ToLower(rand.Text()[:12])
+	name := "humagen_memory_" + strings.ToLower(rand.Text()[:12])
 	if _, err := admin.Exec(ctx, `CREATE DATABASE `+name); err != nil {
 		admin.Close()
 		return nil, nil, fmt.Errorf("create database: %w", err)

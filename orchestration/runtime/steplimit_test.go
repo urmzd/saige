@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/runtime"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
@@ -27,13 +27,13 @@ const limitPrompt = "You reached your step limit. Say so, then answer from what 
 // time, until a call carries limitPrompt; that one it answers.
 type stopsWhenTold struct{ calls atomic.Int64 }
 
-func (m *stopsWhenTold) Stream(_ context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
+func (m *stopsWhenTold) Stream(_ context.Context, req sdktypes.Request) (<-chan sdktypes.Delta, error) {
 	n := m.calls.Add(1)
 	deltas := agenttest.ToolCallResponse(fmt.Sprintf("c%d", n), "lookup", map[string]any{"n": n})
-	if last := req.Messages.All()[len(req.Messages.All())-1]; strings.Contains(saigetypes.TextOf(last), limitPrompt) {
+	if last := req.Messages.All()[len(req.Messages.All())-1]; strings.Contains(sdktypes.TextOf(last), limitPrompt) {
 		deltas = agenttest.TextResponse("I stopped at my step limit.")
 	}
-	ch := make(chan saigetypes.Delta, len(deltas))
+	ch := make(chan sdktypes.Delta, len(deltas))
 	for _, d := range deltas {
 		ch <- d
 	}
@@ -56,7 +56,7 @@ func TestAForcedAnswerCompletesTheRunAndSaysSo(t *testing.T) {
 	s, err := runtime.NewSandbox(plane, tools, newSpecs(), runtime.WithAgentOptions(
 		native.WithMaxIter(1),
 		native.WithForceFinal(limitPrompt),
-		native.WithProvider(native.ProviderOffline, func(native.Spec) (saigetypes.Provider, error) { return model, nil })))
+		native.WithProvider(native.ProviderOffline, func(native.Spec) (sdktypes.Provider, error) { return model, nil })))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestAForcedAnswerCompletesTheRunAndSaysSo(t *testing.T) {
 	if !body.Forced {
 		t.Error("the completed event is not marked forced")
 	}
-	if !strings.Contains(body.ForcedReason, saigetypes.ErrMaxIterations.Error()) {
+	if !strings.Contains(body.ForcedReason, sdktypes.ErrMaxIterations.Error()) {
 		t.Errorf("ForcedReason = %q, want it to name the iteration limit", body.ForcedReason)
 	}
 	if n := model.calls.Load(); n != 2 {
@@ -134,7 +134,7 @@ func TestAParentReadsThatItsCalledRunWasForced(t *testing.T) {
 		Name: "lead", Provider: native.ProviderOffline, Model: "scripted", SystemPrompt: "Lead.",
 		Access: native.Access{Spawn: []string{"ops"}},
 	})
-	p.exec = sandboxOf(t, w.specs, map[string]saigetypes.Provider{
+	p.exec = sandboxOf(t, w.specs, map[string]sdktypes.Provider{
 		"lead": routed{tool: runtime.DelegateToolName("ops"), args: map[string]any{"text": "review"}, done: "Lead got:"},
 		"ops":  &stopsWhenTold{},
 	}, runtime.WithAgentOptions(native.WithMaxIter(1), native.WithForceFinal(limitPrompt)))
@@ -146,7 +146,7 @@ func TestAParentReadsThatItsCalledRunWasForced(t *testing.T) {
 	if !strings.Contains(out.Text, "I stopped at my step limit.") {
 		t.Fatalf("the parent answered %q, want the child's answer in it", out.Text)
 	}
-	if !strings.Contains(out.Text, "reached its step limit") || !strings.Contains(out.Text, saigetypes.ErrMaxIterations.Error()) {
+	if !strings.Contains(out.Text, "reached its step limit") || !strings.Contains(out.Text, sdktypes.ErrMaxIterations.Error()) {
 		t.Errorf("the parent read %q, want a note that the called run reached its step limit and why", out.Text)
 	}
 }

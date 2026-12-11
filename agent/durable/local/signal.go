@@ -13,6 +13,9 @@ import (
 
 // SignalChannel is the notifier channel an Engine with a Notifier announces
 // state changes on.
+//
+// It keeps the name it had before the Humagen rename, so processes of both
+// versions wake each other during a rolling deploy.
 const SignalChannel = "saige.durable.local"
 
 // Signal kinds.

@@ -2,10 +2,10 @@
 // it. A Runtime takes a pinned definition and the event that triggered the
 // turn, and streams back catalog event bodies.
 //
-// The native Runtime (pkg/turn/native) wraps saige. Any other implementation
+// The native Runtime (orchestration/turn/native) wraps humagen. Any other implementation
 // is welcome: the run's durability stays with durable and its isolation with
-// sandbox (pkg/turn/sandbox wraps any Runtime). This package imports
-// neither saige nor anything that does.
+// sandbox (orchestration/turn/sandbox wraps any Runtime). This package imports
+// neither humagen nor anything that does.
 //
 // What a turn may read beyond its arguments travels on its context: the stop
 // and compact signals (StopSignal, CompactSignal), the host's holds

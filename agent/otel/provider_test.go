@@ -121,13 +121,13 @@ func TestTracedProviderChatStream(t *testing.T) {
 			wantModel: "y",
 			check: func(t *testing.T, s *spySpan) {
 				for key, want := range map[string]string{
-					"gen_ai.provider.name":   "b",
-					"saige.route.profile":    "canary",
-					"saige.route.provider":   "b",
-					"saige.route.model":      "y",
-					"saige.route.experiment": "exp1",
-					"saige.route.variant":    "treatment",
-					"saige.route.reason":     "fallback",
+					"gen_ai.provider.name":     "b",
+					"humagen.route.profile":    "canary",
+					"humagen.route.provider":   "b",
+					"humagen.route.model":      "y",
+					"humagen.route.experiment": "exp1",
+					"humagen.route.variant":    "treatment",
+					"humagen.route.reason":     "fallback",
 				} {
 					if got := s.str(key); got != want {
 						t.Errorf("%s = %q, want %q", key, got, want)
@@ -146,10 +146,10 @@ func TestTracedProviderChatStream(t *testing.T) {
 				if got := s.str("error.type"); got != "rate_limit" {
 					t.Errorf("error.type = %q, want rate_limit", got)
 				}
-				if got := s.int("saige.error.retry_after_ms"); got != 2000 {
+				if got := s.int("humagen.error.retry_after_ms"); got != 2000 {
 					t.Errorf("retry_after_ms = %d, want 2000", got)
 				}
-				if v, _ := s.attr("saige.error.transient"); !v.AsBool() {
+				if v, _ := s.attr("humagen.error.transient"); !v.AsBool() {
 					t.Error("rate limit not marked transient")
 				}
 				if got := s.int("gen_ai.usage.input_tokens"); got != 5 {
@@ -165,7 +165,7 @@ func TestTracedProviderChatStream(t *testing.T) {
 				if got := s.str("error.type"); got != "context_length" {
 					t.Errorf("error.type = %q, want context_length", got)
 				}
-				if v, _ := s.attr("saige.error.transient"); v.AsBool() {
+				if v, _ := s.attr("humagen.error.transient"); v.AsBool() {
 					t.Error("context length marked transient")
 				}
 			},
@@ -263,7 +263,7 @@ func TestTracedProviderEntryPoints(t *testing.T) {
 		if got := s.int("gen_ai.request.max_tokens"); got != maxTokens {
 			t.Errorf("max_tokens = %d", got)
 		}
-		if got := s.str("saige.request.tool_choice"); got != "required" {
+		if got := s.str("humagen.request.tool_choice"); got != "required" {
 			t.Errorf("tool_choice = %q", got)
 		}
 	})

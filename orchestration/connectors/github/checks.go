@@ -19,7 +19,7 @@ type CheckAPI interface {
 	UpdateCheck(context.Context, Ref, int64, Check) error
 }
 
-// Check is the GitHub check-run payload. ExternalID is the stable flow run ID.
+// Check is the GitHub check-run payload. ExternalID is the stable orchestration run ID.
 type Check struct {
 	Name       string      `json:"name"`
 	HeadSHA    string      `json:"head_sha,omitempty"`

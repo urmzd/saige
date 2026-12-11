@@ -81,7 +81,7 @@ var schemaTypes = map[string]bool{
 // Two keywords are read more loosely than JSON Schema 2020-12 reads them:
 //   - additionalProperties false is read as true: the model may send a key
 //     the server then rejects. zod writes it on every object.
-//   - "nullable": true allows null, as OpenAPI 3.0 and saige's own
+//   - "nullable": true allows null, as OpenAPI 3.0 and humagen's own
 //     PropertyDef encoding read it. JSON Schema ignores the keyword.
 //
 // Everything else is refused: other unions, an allOf of several schemas,

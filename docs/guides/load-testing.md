@@ -10,13 +10,13 @@ In-process tests need nothing else:
 go test -tags stress -race -count=1 -v ./integration/stress/
 ```
 
-Set `SAIGE_TEST_POSTGRES_DSN` to also run the Postgres tests. Each test creates and drops its own database. The server needs pgvector and pg_search:
+Set `HUMAGEN_TEST_POSTGRES_DSN` to also run the Postgres tests. Each test creates and drops its own database. The server needs pgvector and pg_search:
 
 ```sh
-docker run -d --rm --name saige-stress -e POSTGRES_PASSWORD=test -p 5433:5432 paradedb/paradedb:0.26.1-pg18
-SAIGE_TEST_POSTGRES_DSN='postgres://postgres:test@localhost:5433/postgres?sslmode=disable' \
+docker run -d --rm --name humagen-stress -e POSTGRES_PASSWORD=test -p 5433:5432 paradedb/paradedb:0.26.1-pg18
+HUMAGEN_TEST_POSTGRES_DSN='postgres://postgres:test@localhost:5433/postgres?sslmode=disable' \
   go test -tags stress -race -count=1 -v ./integration/stress/
-docker rm -f saige-stress
+docker rm -f humagen-stress
 ```
 
 Each test reports p50, p99, and throughput with `t.Log`, so run with `-v` to see them.
@@ -29,14 +29,14 @@ Each test reports p50, p99, and throughput with `t.Log`, so run with `-v` to see
 | `TestCacheCoherence` | Postgres | Four two-level caches over one `postgres.CacheStore` under concurrent get, set, and invalidate. Once writers stop, every process reads what the store holds. |
 | `TestPgstoreIngestAndHybridSearch` | Postgres | Concurrent ingest while readers fuse vector and keyword searches. Afterwards each document ranks first for its own vector and keyword. |
 | `TestDurableWorkersCompete` | Postgres | Four workflow workers share one queue. Each run's tool and model steps execute once, and approval runs resume after `Decide`. |
-| `TestLiveBurst` | `SAIGE_LIVE=1`, keys | 20 parallel calls each to `gpt-6-luna` and `claude-haiku-5-5` through `retry.Provider`. Reports 429s, retries, whether `Retry-After` was honored, and successes. |
+| `TestLiveBurst` | `HUMAGEN_LIVE=1`, keys | 20 parallel calls each to `gpt-6-luna` and `claude-haiku-5-5` through `retry.Provider`. Reports 429s, retries, whether `Retry-After` was honored, and successes. |
 
 Tunables:
 
 | Variable | Default | Effect |
 | --- | --- | --- |
-| `SAIGE_STRESS_AGENTS` | 200 | Agents in `TestConcurrentAgents` |
-| `SAIGE_STRESS_BURST` | 20 | Parallel calls per model in `TestLiveBurst` |
+| `HUMAGEN_STRESS_AGENTS` | 200 | Agents in `TestConcurrentAgents` |
+| `HUMAGEN_STRESS_BURST` | 20 | Parallel calls per model in `TestLiveBurst` |
 
 The live burst sends a one-word prompt with a 32-token output cap, so a run costs well under a cent. It reads `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` and skips a model whose key is unset.
 

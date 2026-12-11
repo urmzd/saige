@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/runtime"
@@ -26,12 +26,12 @@ import (
 // delegations to ops unless it is given one.
 type fanout struct {
 	calls atomic.Int32
-	batch []saigetypes.ToolCallPart
+	batch []sdktypes.ToolCallPart
 }
 
-func (m *fanout) Stream(_ context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
+func (m *fanout) Stream(_ context.Context, req sdktypes.Request) (<-chan sdktypes.Delta, error) {
 	m.calls.Add(1)
-	var deltas []saigetypes.Delta
+	var deltas []sdktypes.Delta
 	if results := resultsIn(req.Messages.All()); len(results) > 0 {
 		deltas = agenttest.TextResponse("Lead got: " + strings.Join(results, " | "))
 	} else {
@@ -39,16 +39,16 @@ func (m *fanout) Stream(_ context.Context, req saigetypes.Request) (<-chan saige
 		if batch == nil {
 			tool := runtime.DelegateToolName("ops")
 			for _, x := range []string{"a", "b", "c"} {
-				batch = append(batch, saigetypes.ToolCallPart{ID: "d" + x, Name: tool, Arguments: map[string]any{"text": "deploy " + x}})
+				batch = append(batch, sdktypes.ToolCallPart{ID: "d" + x, Name: tool, Arguments: map[string]any{"text": "deploy " + x}})
 			}
 		}
 		for i, call := range batch {
 			deltas = append(deltas,
-				saigetypes.PartStart{Index: i, Kind: saigetypes.KindToolCall, ID: call.ID, Name: call.Name},
-				saigetypes.PartEnd{Index: i, Part: call})
+				sdktypes.PartStart{Index: i, Kind: sdktypes.KindToolCall, ID: call.ID, Name: call.Name},
+				sdktypes.PartEnd{Index: i, Part: call})
 		}
 	}
-	ch := make(chan saigetypes.Delta, len(deltas))
+	ch := make(chan sdktypes.Delta, len(deltas))
 	for _, d := range deltas {
 		ch <- d
 	}
@@ -57,11 +57,11 @@ func (m *fanout) Stream(_ context.Context, req saigetypes.Request) (<-chan saige
 }
 
 // resultsIn is the text of every tool result in a conversation, in order.
-func resultsIn(msgs []saigetypes.Message) []string {
+func resultsIn(msgs []sdktypes.Message) []string {
 	var out []string
 	for _, m := range msgs {
-		for _, p := range saigetypes.PartsOf(m) {
-			if tr, ok := p.(saigetypes.ToolResultPart); ok {
+		for _, p := range sdktypes.PartsOf(m) {
+			if tr, ok := p.(sdktypes.ToolResultPart); ok {
 				out = append(out, tr.Text())
 			}
 		}
@@ -79,7 +79,7 @@ func fanoutWorld(t *testing.T, w *world) (*runtime.Runtime, *parking, *fanout) {
 		Access: native.Access{Spawn: []string{"ops"}},
 	})
 	lead := &fanout{}
-	p.exec = sandboxOf(t, w.specs, map[string]saigetypes.Provider{
+	p.exec = sandboxOf(t, w.specs, map[string]sdktypes.Provider{
 		"lead": lead,
 		"ops": routed{tool: native.AskPersonToolName, args: map[string]any{
 			"question": "Which env?", "options": []any{"prod", "staging", "dev"},
@@ -241,15 +241,15 @@ func TestStoppingAParentWaitingOnABatchStopsEveryChild(t *testing.T) {
 // A replay after the resume asks, calls and runs nothing again.
 func TestAMixedBatchParksOnceAndRunsItsOtherCallOnce(t *testing.T) {
 	w := newWorld(t)
-	batch := []saigetypes.Delta{}
-	for i, c := range []saigetypes.ToolCallPart{
+	batch := []sdktypes.Delta{}
+	for i, c := range []sdktypes.ToolCallPart{
 		{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}},
 		{ID: "q1", Name: native.AskPersonToolName, Arguments: map[string]any{"question": "Which region?", "options": []any{"eu", "us"}}},
 		{ID: "q2", Name: native.AskPersonToolName, Arguments: map[string]any{"question": "Why?"}},
 	} {
 		batch = append(batch,
-			saigetypes.PartStart{Index: i, Kind: saigetypes.KindToolCall, ID: c.ID, Name: c.Name},
-			saigetypes.PartEnd{Index: i, Part: c})
+			sdktypes.PartStart{Index: i, Kind: sdktypes.KindToolCall, ID: c.ID, Name: c.Name},
+			sdktypes.PartEnd{Index: i, Part: c})
 	}
 	// deploy needs no approval here: it is the call that waits on nothing.
 	p := newParkingWith(t, w, func(s *native.Spec) { s.Approvals = nil }, batch, agenttest.TextResponse("Done."))
@@ -344,23 +344,23 @@ func TestAParkIsAnnouncedOnceItsQuestionsCanBeAnswered(t *testing.T) {
 		pending   []string
 		err       error
 	}
-	region := saigetypes.ToolCallPart{ID: "q1", Name: native.AskPersonToolName, Arguments: map[string]any{"question": "Which region?", "options": []any{"eu", "us"}}}
-	why := saigetypes.ToolCallPart{ID: "q2", Name: native.AskPersonToolName, Arguments: map[string]any{"question": "Why?"}}
+	region := sdktypes.ToolCallPart{ID: "q1", Name: native.AskPersonToolName, Arguments: map[string]any{"question": "Which region?", "options": []any{"eu", "us"}}}
+	why := sdktypes.ToolCallPart{ID: "q2", Name: native.AskPersonToolName, Arguments: map[string]any{"question": "Why?"}}
 	for _, tc := range []struct {
 		name  string
-		calls []saigetypes.ToolCallPart
+		calls []sdktypes.ToolCallPart
 		want  []string
 	}{
-		{name: "one question", calls: []saigetypes.ToolCallPart{why}, want: []string{"audit"}},
-		{name: "two questions", calls: []saigetypes.ToolCallPart{region, why}, want: []string{"eu", "audit"}},
+		{name: "one question", calls: []sdktypes.ToolCallPart{why}, want: []string{"audit"}},
+		{name: "two questions", calls: []sdktypes.ToolCallPart{region, why}, want: []string{"eu", "audit"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
-			batch := []saigetypes.Delta{}
+			batch := []sdktypes.Delta{}
 			for i, c := range tc.calls {
 				batch = append(batch,
-					saigetypes.PartStart{Index: i, Kind: saigetypes.KindToolCall, ID: c.ID, Name: c.Name},
-					saigetypes.PartEnd{Index: i, Part: c})
+					sdktypes.PartStart{Index: i, Kind: sdktypes.KindToolCall, ID: c.ID, Name: c.Name},
+					sdktypes.PartEnd{Index: i, Part: c})
 			}
 			p := newParking(t, w, batch, agenttest.TextResponse("Done."))
 

@@ -1,11 +1,11 @@
-// Package definition is where flow's agents come from: saige definitions
-// (.agent.md files) plus a flow Policy sidecar, kept per tenant in an
+// Package definition is where orchestration's agents come from: humagen definitions
+// (.agent.md files) plus an orchestration Policy sidecar, kept per tenant in an
 // insert-only Source, and pinned by a run so a replay never runs a newer
 // prompt.
 //
-// saige owns what an agent is (saige/agent/definition): its name, its
+// humagen owns what an agent is (humagen/agent/definition): its name, its
 // semantic version, its model, its tools, its sub-agents and its approval
-// rules. The Policy holds what saige does not: the channels it listens on,
+// rules. The Policy holds what humagen does not: the channels it listens on,
 // the workspace areas and MCP write grants it holds, who may approve or
 // answer its questions, and when it falls back to another model. A zero
 // Policy grants nothing.
@@ -20,7 +20,7 @@
 // # Pins
 //
 // Resolve picks the highest version of a name and every sub-agent it
-// reaches, and returns a Pin: the exact versions, saige's resolved digest,
+// reaches, and returns a Pin: the exact versions, humagen's resolved digest,
 // the policy hash and one hash over all of them. Verify reloads exactly
 // those versions and recomputes both hashes. Any mismatch, missing row or
 // empty digest fails terminally (durable.NonRetryable): the run never
@@ -45,7 +45,7 @@ var (
 	// ErrConflict reports a write drafted against a version that is no
 	// longer the latest.
 	ErrConflict = errors.New("definition: conflict")
-	// ErrInvalid reports a definition or policy flow will not store or run.
+	// ErrInvalid reports a definition or policy orchestration will not store or run.
 	ErrInvalid = errors.New("definition: invalid")
 	// ErrRetired reports a name that was retired: it takes no new version
 	// and starts no new run.
@@ -62,10 +62,10 @@ type Record struct {
 	Version string `json:"version"`
 	// Content is the .agent.md file: YAML frontmatter and the prompt.
 	Content string `json:"content"`
-	// Digest is saige's digest of Content ("sha256:<hex>"). The store
+	// Digest is humagen's digest of Content ("sha256:<hex>"). The store
 	// computes it; a caller's value is ignored.
 	Digest string `json:"digest"`
-	// Policy is the flow sidecar, and PolicyHash its Hash.
+	// Policy is the orchestration sidecar, and PolicyHash its Hash.
 	Policy     Policy    `json:"policy"`
 	PolicyHash string    `json:"policy_hash"`
 	CreatedAt  time.Time `json:"created_at"`
@@ -125,7 +125,7 @@ func (p Page) size() int {
 }
 
 // NormalizeName is how a name a person typed is looked up: trimmed and
-// lowercased. saige's grammar is lowercase, so this never makes a valid name
+// lowercased. humagen's grammar is lowercase, so this never makes a valid name
 // invalid.
 func NormalizeName(name string) string { return strings.ToLower(strings.TrimSpace(name)) }
 

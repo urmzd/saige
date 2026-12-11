@@ -34,8 +34,8 @@ func ArtifactTools(ws Workspace) []types.Tool {
 // ReadArtifactTool returns read_artifact.
 func ReadArtifactTool(ws Workspace) types.Tool {
 	return readTool(ws, ReadArtifactToolName,
-		fmt.Sprintf("Read part of an artifact you were given by saige-artifact:// URI. Returns up to %d bytes from offset; page through with the offset the result names.", DefaultReadLimit),
-		"uri", "The saige-artifact:// URI, or an artifact name.")
+		fmt.Sprintf("Read part of an artifact you were given by humagen-artifact:// URI. Returns up to %d bytes from offset; page through with the offset the result names.", DefaultReadLimit),
+		"uri", "The humagen-artifact:// URI, or an artifact name.")
 }
 
 // SearchArtifactTool returns search_artifact.
@@ -49,7 +49,7 @@ func SearchArtifactTool(ws Workspace) types.Tool {
 				Required: []string{"query"},
 				Properties: map[string]types.PropertyDef{
 					"query": {Type: types.SchemaString, Description: "Words to find, case-insensitive."},
-					"uri":   {Type: types.SchemaString, Description: "The saige-artifact:// URI to search. Empty searches everything."},
+					"uri":   {Type: types.SchemaString, Description: "The humagen-artifact:// URI to search. Empty searches everything."},
 					"k":     {Type: types.SchemaInteger, Description: "Maximum matches. Default 10."},
 				},
 			},
@@ -98,12 +98,12 @@ func CopyArtifactTool(ws Workspace) types.Tool {
 	return &types.ToolFunc{
 		Def: types.ToolDef{
 			Name:        CopyArtifactToolName,
-			Description: "Store an artifact under a new name without reading it. Returns the copy's saige-artifact:// URI.",
+			Description: "Store an artifact under a new name without reading it. Returns the copy's humagen-artifact:// URI.",
 			Parameters: types.ParameterSchema{
 				Type:     types.SchemaObject,
 				Required: []string{"from", "name"},
 				Properties: map[string]types.PropertyDef{
-					"from": {Type: types.SchemaString, Description: "The saige-artifact:// URI or name to copy."},
+					"from": {Type: types.SchemaString, Description: "The humagen-artifact:// URI or name to copy."},
 					"name": {Type: types.SchemaString, Description: "The name to store the copy under."},
 				},
 			},
@@ -138,7 +138,7 @@ func CopyFileTool(ws Workspace, root string) types.Tool {
 	return &types.ToolFunc{
 		Def: types.ToolDef{
 			Name:        CopyFileToolName,
-			Description: "Store a file in the workspace without reading it into the conversation. Returns its saige-artifact:// URI and a short preview; read more with read_artifact.",
+			Description: "Store a file in the workspace without reading it into the conversation. Returns its humagen-artifact:// URI and a short preview; read more with read_artifact.",
 			Parameters: types.ParameterSchema{
 				Type:     types.SchemaObject,
 				Required: []string{"path"},

@@ -9,8 +9,8 @@
 ## Getting Started
 
 ```bash
-git clone git@github.com:urmzd/saige.git
-cd saige
+git clone git@github.com:urmzd/humagen-sdk.git
+cd humagen
 ```
 
 ## Development
@@ -61,6 +61,6 @@ uvx --from zensical==0.1.2 zensical build
 
 The preview command prints its local address. The build writes the static site to `site/`. Edit the Markdown in `docs/` and the navigation in `zensical.toml`.
 
-To see the shared typefaces, logo and colors locally under `/saige/`, follow [Preview a guide with the shared brand](https://github.com/urmzd/urmzd.github.io#preview-a-guide-with-the-shared-brand) after building the site.
+To see the shared typefaces, logo and colors locally under `/humagen/`, follow [Preview a guide with the shared brand](https://github.com/urmzd/urmzd.github.io#preview-a-guide-with-the-shared-brand) after building the site.
 
 Pull requests to `main` build the site in strict mode. The portfolio documentation workflow publishes `main` to [the Humagen SDK guide](https://docs.urmzd.com/humagen-sdk/).

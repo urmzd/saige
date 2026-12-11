@@ -1,5 +1,58 @@
 # Upgrading to this release
 
+## The SDK is building blocks only
+
+The layering is CLI, then server, then SDK. The CLI is [urmzd/humagen-cli](https://github.com/urmzd/humagen-cli) (command `humagen`). The server is [urmzd/humagen](https://github.com/urmzd/humagen) (command `humagenctl`). The SDK ships no executables. No `saige` name remains except the stored identifiers listed at the end of this section.
+
+### Removed
+
+| Removed | Replacement |
+| --- | --- |
+| `cmd/saige`, the `saige` command | `humagen` from the Humagen CLI |
+| `cmd/saige-mcp`, the `saige-mcp` command | The MCP server in the Humagen CLI |
+| `cmd/internal/agenthost`, `cmd/internal/approvals` | The Humagen CLI |
+| `install.sh`, release binaries, the Docker image | Install the Humagen CLI |
+| `saige update` | The Humagen CLI's own update command |
+| The monthly catalog-check workflow (`saige catalog reconcile`) | Run the reconcile command from the Humagen CLI |
+| `platformclient` | `pkg/client` in urmzd/humagen |
+| `agent/tui` and the `examples/agent/tui` and `examples/agent/runner` examples | The terminal UI in the Humagen CLI |
+| `docs/guides/harnesses.md` | The Humagen CLI documentation |
+
+### Renamed
+
+| Before | After | Old value still read? |
+| --- | --- | --- |
+| `<name>.saige.yml` profile suffix (`definition.ProfileSuffix`) | `<name>.humagen.yml` | No. Rename the file. |
+| `apiVersion: saige/v1` in agent definitions (`definition.APIVersion`) | `humagen/v1` | Yes (`definition.LegacyAPIVersion`). It reads as `humagen/v1`. Writers still emit `saige/v1` for one release (`definition.WriteAPIVersion`), so older processes read what newer ones write. |
+| `apiVersion: saige/v1alpha1` in profiles (`definition.ProfileAPIVersion`) | `humagen/v1alpha1` | Yes (`definition.LegacyProfileAPIVersion`). |
+| `saige-artifact://` URIs (`types.ArtifactScheme`, `workspace.URIScheme`) | `humagen-artifact://` | Yes (`types.LegacyArtifactScheme`, `workspace.LegacyURIScheme`). Only the new scheme is written, so a process on an older SDK cannot read media refs a newer one stored: after an upgrade, roll forward rather than back. |
+| `Saige-Wire-Version` header | `Humagen-Wire-Version` | A server that speaks the wire format should accept both. |
+| `application/vnd.saige.events+json` | `application/vnd.humagen.events+json` | A server that speaks the wire format should accept both. |
+| Every `SAIGE_*` environment variable, such as `SAIGE_TEST_POSTGRES_DSN` and `SAIGE_LIVE` | `HUMAGEN_*` | No. Rename the variable, including CI secrets and variables. |
+| `.saigeignore` in RAG file sources | `.humagenignore` | Yes: `.saigeignore` is still read, before `.humagenignore`. |
+| `saige.eval.json` default manifest name | `humagen.eval.json` | No. |
+| `.saige/` and `~/.config/saige/` configuration directories | `.humagen/` and `~/.config/humagen/` | No. |
+| AG-UI custom events `saige.delta`, `saige.media`, `saige.refusal` | `humagen.delta`, `humagen.media`, `humagen.refusal` | No. |
+| OpenTelemetry attributes and events `saige.*` | `humagen.*` | No. Update dashboards and alerts. |
+| OpenTelemetry default service name `saige` | `humagen` | No. |
+| `docs/assets/saige-mascot.webp` | `docs/assets/humagen-mascot.webp` | Not applicable. |
+| Skills `saige-create-harness`, `saige-mimic-harness` | `humagen-create-harness`, `humagen-mimic-harness` | No. |
+| `event.UsageCall.SaigeAccountingID` (Go field) | `event.UsageCall.CallID` | The JSON name `saige_accounting_id` is unchanged. |
+| Import alias `saigetypes` | `sdktypes` | Not applicable. |
+| `bench/saige` module | `bench/humagen` | Not applicable. |
+
+### Kept for stored data
+
+These names stay because stored data or in-flight runs hold them:
+
+- Postgres tables, indexes, the trigger and the notify channel: `saige_agent_definitions`, `saige_batch_jobs`, `saige_cache`, `saige_notifications`.
+- Durable ledger names: the workflow `saige.agent.run`, the steps `saige.batch.submit:` and `saige.batch.results:`, the event and channel `saige.batch`, and the lock `saige.agent_node.children:`.
+- The migration advisory lock `saige.migrations`.
+- The gob type names `github.com/urmzd/saige/agent/types.*` that old durable runs wrote.
+- The JSON field `saige_accounting_id` in `run.usage.v1` events.
+- The memory file marker `<!-- saige-memory `.
+- The vendor batch metadata keys `saige_key` (Google) and `saige_tag` (OpenAI).
+
 ## Go module path
 
 The Humagen SDK now declares `github.com/urmzd/humagen-sdk` as its Go module path.

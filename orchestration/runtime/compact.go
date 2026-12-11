@@ -22,7 +22,7 @@ import (
 // made it, and publishes context.compacted with Trigger "requested" and who
 // asked. The deployment has to take requests: WithCompactRequests on the
 // runtime and native.Compaction.OnRequest on its agents, both of which
-// flow.WithCompaction sets.
+// orchestration.WithCompaction sets.
 //
 // # How the request reaches the turn
 //

@@ -251,9 +251,9 @@ func TestFilesystemIgnoreFiles(t *testing.T) {
 	writeFile(t, dir, "src/.gitignore", "tmp/\n!*.log\n")
 	writeFile(t, dir, "src/kept.log", "log")
 	writeFile(t, dir, "trailing.md", "t")
-	// .saigeignore beats .gitignore in the same directory.
+	// .humagenignore beats .gitignore in the same directory.
 	writeFile(t, dir, "docs/.gitignore", "private/*\n")
-	writeFile(t, dir, "docs/.saigeignore", "!private/y.md\n")
+	writeFile(t, dir, "docs/.humagenignore", "!private/y.md\n")
 
 	got, skipped := fetchRel(t, &source.Filesystem{Dir: dir, Recursive: true})
 	want := []string{
@@ -300,4 +300,16 @@ func TestFilesystemSkippedCoversURIs(t *testing.T) {
 		t.Fatalf("%+v covers the wrong URIs", skips[0])
 	}
 	var _ types.FilteringSource = &source.Filesystem{}
+}
+
+// A repository that kept files out with .saigeignore, the ignore file's name
+// before the Humagen rename, still keeps them out.
+func TestFilesystemReadsTheOldIgnoreFile(t *testing.T) {
+	dir := t.TempDir()
+	writeTree(t, dir, "readme.txt", "private/salaries.txt")
+	writeFile(t, dir, ".saigeignore", "private/\n")
+	got, skipped := fetchRel(t, &source.Filesystem{Dir: dir, Recursive: true})
+	if len(got) != 1 || got[0] != "readme.txt" {
+		t.Fatalf("fetched %v, skipped %v: .saigeignore was not read", got, skipped)
+	}
 }

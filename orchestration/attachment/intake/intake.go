@@ -34,7 +34,7 @@
 //     credentials are chosen per hop by the connector, so a bearer token for
 //     one host is never replayed to wherever that host redirects.
 //
-// This package is stdlib plus pkg/blob, pkg/attachment and pkg/address.
+// This package is stdlib plus orchestration/blob, orchestration/attachment and orchestration/address.
 package intake
 
 import (

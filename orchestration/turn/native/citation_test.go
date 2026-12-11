@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	ragtypes "github.com/urmzd/humagen-sdk/rag/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
@@ -129,16 +129,16 @@ func decodeCitation(t *testing.T, c event.Body) event.Citation {
 }
 
 // citingTool attributes its result to the sources it was made with.
-type citingTool struct{ cites []saigetypes.Citation }
+type citingTool struct{ cites []sdktypes.Citation }
 
-func (citingTool) Definition() saigetypes.ToolDef {
-	return saigetypes.ToolDef{Name: "search", Parameters: saigetypes.ParameterSchema{Type: "object"}}
+func (citingTool) Definition() sdktypes.ToolDef {
+	return sdktypes.ToolDef{Name: "search", Parameters: sdktypes.ParameterSchema{Type: "object"}}
 }
 
 func (citingTool) Execute(context.Context, map[string]any) (string, error) { return "found", nil }
 
-func (c citingTool) ExecuteRich(context.Context, map[string]any) (saigetypes.ToolResult, error) {
-	return saigetypes.ToolResult{Parts: []saigetypes.ToolOutputPart{saigetypes.Text("found")}, Citations: c.cites}, nil
+func (c citingTool) ExecuteRich(context.Context, map[string]any) (sdktypes.ToolResult, error) {
+	return sdktypes.ToolResult{Parts: []sdktypes.ToolOutputPart{sdktypes.Text("found")}, Citations: c.cites}, nil
 }
 
 // A tool can cite a source the turn's retrieval already published. When it
@@ -153,9 +153,9 @@ func TestAToolsCitationOfARetrievedSourceIsNotPublishedTwice(t *testing.T) {
 	rev.Spec.Sources = []native.Source{{Name: "runbook", URI: "file://runbook.md"}}
 	rev.Spec.Tools = []string{"search"}
 	r, err := native.New(rev,
-		native.WithTools(native.StaticTools(citingTool{cites: []saigetypes.Citation{
-			saigetypes.NewCitation(saigetypes.CitationRetrieval, runbook, "Runbook"),
-			saigetypes.NewCitation(saigetypes.CitationWeb, "https://example.test/blog", "Blog"),
+		native.WithTools(native.StaticTools(citingTool{cites: []sdktypes.Citation{
+			sdktypes.NewCitation(sdktypes.CitationRetrieval, runbook, "Runbook"),
+			sdktypes.NewCitation(sdktypes.CitationWeb, "https://example.test/blog", "Blog"),
 		}})),
 		native.WithRetriever(retrieverFunc(func(context.Context, string) (*ragtypes.AssembledContext, error) {
 			return &ragtypes.AssembledContext{

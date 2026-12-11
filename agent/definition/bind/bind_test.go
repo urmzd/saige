@@ -60,7 +60,7 @@ func resolve(t *testing.T, ref string, files ...string) *definition.Resolved {
 }
 
 func file(name, extra, prompt string) string {
-	return "---\napiVersion: saige/v1\nname: " + name + "\nversion: 1.0.0\n" + extra + "---\n" + prompt + "\n"
+	return "---\napiVersion: humagen/v1\nname: " + name + "\nversion: 1.0.0\n" + extra + "---\n" + prompt + "\n"
 }
 
 func bind(t *testing.T, res *definition.Resolved, env Env) *Bound {

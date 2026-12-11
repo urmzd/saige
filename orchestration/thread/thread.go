@@ -24,7 +24,7 @@
 // reused. Two things depend on it.
 //
 // A durable run replays from the top on every attempt, so the history it reads
-// has to be the same on attempt three as it was on attempt one. pkg/runtime
+// has to be the same on attempt three as it was on attempt one. orchestration/runtime
 // pins "history up to sequence N" in the run's input when the tag is accepted
 // and loads exactly that on every attempt. The pin only means something if the
 // entries at or below N can never change.
@@ -53,8 +53,8 @@
 // # Boundary
 //
 // This package stores and orders messages. It does not know what a run is
-// beyond an id, does not render anything for a model (pkg/turn/native does), and
-// does not decide when history is pinned or appended (pkg/runtime does). It
+// beyond an id, does not render anything for a model (orchestration/turn/native does), and
+// does not decide when history is pinned or appended (orchestration/runtime does). It
 // imports only the leaves that name its inputs.
 package thread
 
@@ -123,7 +123,7 @@ type Key struct {
 //	connector://workspace/path[?thread=<value>]
 //
 // The connector, workspace and path are kept as they are. Of the parameters
-// only "thread" is kept, because pkg/address defines parameters as positioning
+// only "thread" is kept, because orchestration/address defines parameters as positioning
 // rather than identity and "thread" is the one exception a surface needs: two
 // Slack threads in one channel share a path and differ only there. Everything
 // else is dropped. A GitHub pull request address carries head_sha, which
@@ -208,7 +208,7 @@ type Entry struct {
 	// all anyone knows. The store stamps a zero value with its own clock.
 	At time.Time `json:"at"`
 	// Attachments are the files that came with the message, as references,
-	// in the order the surface listed them. The bytes stay in pkg/blob: a
+	// in the order the surface listed them. The bytes stay in orchestration/blob: a
 	// journal entry is replayed into every later run of the thread, and a
 	// reference is what can be replayed byte for byte. Nil for a message
 	// with none, which is also what every entry written before this field

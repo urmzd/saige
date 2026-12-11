@@ -14,6 +14,8 @@ func TestCheckClientSource(t *testing.T) {
 	}{
 		{Bytes(MediaPNG, []byte("x")), true},
 		{Artifact(ArtifactScheme+strings.Repeat("ab", 32), MediaPNG), true},
+		{Artifact(LegacyArtifactScheme+strings.Repeat("ab", 32), MediaPNG), true},
+		{Artifact(LegacyArtifactScheme+"abc", MediaPNG), false},
 		{Artifact(ArtifactScheme+"abc", MediaPNG), false},
 		{Artifact(ArtifactScheme+strings.Repeat("AB", 32), MediaPNG), false},
 		{Source{Ref: "s3://bucket/x", MediaType: MediaPNG}, false},

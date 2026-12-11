@@ -170,7 +170,7 @@ func TestHarnessSpillsLargeOutput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(out) > 1024 || !strings.Contains(out, "saige-artifact://") || !strings.Contains(out, "scratch_read") {
+	if len(out) > 1024 || !strings.Contains(out, "humagen-artifact://") || !strings.Contains(out, "scratch_read") {
 		t.Fatalf("large output was not spilled (%d bytes):\n%s", len(out), out)
 	}
 	refs, err := ws.List(ctx)
@@ -192,7 +192,7 @@ func TestHarnessSpillsLargeOutput(t *testing.T) {
 	}
 
 	small, err := tools["execute_code"].Execute(ctx, map[string]any{"language": "shell", "code": "echo small"})
-	if err != nil || strings.Contains(small, "saige-artifact://") {
+	if err != nil || strings.Contains(small, "humagen-artifact://") {
 		t.Errorf("small output = %q, %v", small, err)
 	}
 
@@ -241,7 +241,7 @@ func TestHarnessErrors(t *testing.T) {
 		t.Error("an unknown network policy must fail")
 	}
 	if _, err := Harness(ctx, HarnessOptions{Root: root, Groups: []Group{GroupExec}, SandboxKind: SandboxDocker, Network: exec.NetworkAllow,
-		DockerImage: "saige-test/none:latest"}); err == nil {
+		DockerImage: "humagen-test/none:latest"}); err == nil {
 		t.Error("a docker sandbox that cannot run must fail")
 	}
 }

@@ -34,7 +34,7 @@ type Reference struct {
 	Tokens int
 }
 
-// URI returns the content's saige-artifact:// URI.
+// URI returns the content's humagen-artifact:// URI.
 func (r Reference) URI() string { return r.Ref.URI() }
 
 // String renders the reference with its preview and says how to read the

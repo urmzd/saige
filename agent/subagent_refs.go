@@ -69,7 +69,7 @@ func referencesResults(defs []SubAgentDef) bool {
 
 // Ref stores data in the workspace of the tool call ctx belongs to and
 // returns a reference to show the model in place of the data: its
-// saige-artifact:// URI and a preview. A tool returns it as its result so a
+// humagen-artifact:// URI and a preview. A tool returns it as its result so a
 // large value costs the context only what the model then reads with
 // read_artifact. Hosts outside a tool call use workspace.NewReference with
 // their workspace directly.
@@ -90,7 +90,7 @@ func Ref(ctx context.Context, name string, data []byte) (string, error) {
 // receives instead, and whether the child should get the artifact tools:
 // something was stored, or the task already names an artifact.
 func (t *subAgentTool) passByReference(ctx context.Context, child *Agent, task string, history []types.Message) (string, []types.Message, bool, error) {
-	named := strings.Contains(task, workspace.URIScheme+"://")
+	named := strings.Contains(task, workspace.URIScheme+"://") || strings.Contains(task, workspace.LegacyURIScheme+"://")
 	refs := t.refs.withDefaults()
 	if refs.Off || child.scratch == nil {
 		return task, history, named, nil

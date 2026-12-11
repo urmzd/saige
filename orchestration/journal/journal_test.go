@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/journal"
 )
@@ -44,7 +44,7 @@ func raw(t *testing.T, v any) json.RawMessage {
 }
 
 // messages reads a journal and fails the test on an error.
-func messages(t *testing.T, j []event.Envelope) []saigetypes.Message {
+func messages(t *testing.T, j []event.Envelope) []sdktypes.Message {
 	t.Helper()
 	got, err := journal.Messages(j)
 	if err != nil {
@@ -54,7 +54,7 @@ func messages(t *testing.T, j []event.Envelope) []saigetypes.Message {
 }
 
 // encoded is each message as its run.message.v1 body, for comparing.
-func encoded(t *testing.T, msgs []saigetypes.Message) []string {
+func encoded(t *testing.T, msgs []sdktypes.Message) []string {
 	t.Helper()
 	out := make([]string, len(msgs))
 	for i, m := range msgs {
@@ -111,42 +111,42 @@ func TestALegacyJournalReadsIntoMessages(t *testing.T) {
 	)
 
 	qRaw, aRaw := raw(t, q), raw(t, ans)
-	want := []saigetypes.Message{
-		saigetypes.InternalMsg(saigetypes.StatusPart{Phase: saigetypes.RunAccepted}),
-		saigetypes.InternalMsg(saigetypes.StatusPart{Phase: saigetypes.RunStarted, Attempt: 1}),
-		saigetypes.InternalMsg(saigetypes.RepositoryContextPart{Repository: "github.com/acme/site", Ref: "abc", Digest: "sha256:m",
-			Files: []saigetypes.RepositoryContext{{Path: "AGENTS.md", Format: "agents-md", Hash: "h", Bytes: 4, Status: "given"}}}),
+	want := []sdktypes.Message{
+		sdktypes.InternalMsg(sdktypes.StatusPart{Phase: sdktypes.RunAccepted}),
+		sdktypes.InternalMsg(sdktypes.StatusPart{Phase: sdktypes.RunStarted, Attempt: 1}),
+		sdktypes.InternalMsg(sdktypes.RepositoryContextPart{Repository: "github.com/acme/site", Ref: "abc", Digest: "sha256:m",
+			Files: []sdktypes.RepositoryContext{{Path: "AGENTS.md", Format: "agents-md", Hash: "h", Bytes: 4, Status: "given"}}}),
 		// The usage record closes the model's message; the call's
 		// arguments arrive as it executes and still land on it.
-		saigetypes.AssistantMsg(saigetypes.ThinkingPart{Text: "Look it up."}, saigetypes.Text("Let me check."),
-			saigetypes.ToolCallPart{ID: "c1", Name: "search", Arguments: map[string]any{"q": "orchestration", "n": 3}}),
-		saigetypes.InternalMsg(saigetypes.UsagePart{AccountingID: "r1/a1/1", Agent: "ops", Model: "m", Requests: 1,
-			PromptTokens: 900, CompletionTokens: 40, Cost: &saigetypes.Money{Micros: 1250, Currency: "USD", AsOf: "2026-07-24"},
-			ContextWindow: 200000, ServerToolUses: map[saigetypes.ServerToolKind]int{saigetypes.ServerToolWebSearch: 1}}),
-		saigetypes.InternalMsg(saigetypes.ActionPart{Name: "post", Target: "slack://T1/C1", Summary: "posted",
+		sdktypes.AssistantMsg(sdktypes.ThinkingPart{Text: "Look it up."}, sdktypes.Text("Let me check."),
+			sdktypes.ToolCallPart{ID: "c1", Name: "search", Arguments: map[string]any{"q": "orchestration", "n": 3}}),
+		sdktypes.InternalMsg(sdktypes.UsagePart{AccountingID: "r1/a1/1", Agent: "ops", Model: "m", Requests: 1,
+			PromptTokens: 900, CompletionTokens: 40, Cost: &sdktypes.Money{Micros: 1250, Currency: "USD", AsOf: "2026-07-24"},
+			ContextWindow: 200000, ServerToolUses: map[sdktypes.ServerToolKind]int{sdktypes.ServerToolWebSearch: 1}}),
+		sdktypes.InternalMsg(sdktypes.ActionPart{Name: "post", Target: "slack://T1/C1", Summary: "posted",
 			Detail: json.RawMessage(`{"ts":"1"}`)}),
-		saigetypes.ToolResults(saigetypes.ToolOK("c1", saigetypes.Text("3 hits"))),
-		saigetypes.AssistantMsg(saigetypes.Text("Deploying."),
-			saigetypes.ToolCallPart{ID: "c2", Name: "deploy", Arguments: map[string]any{"env": "prod"}}),
-		saigetypes.InternalMsg(saigetypes.StatusPart{Phase: saigetypes.RunParked, Attempt: 1, Reason: "waiting on a person",
+		sdktypes.ToolResults(sdktypes.ToolOK("c1", sdktypes.Text("3 hits"))),
+		sdktypes.AssistantMsg(sdktypes.Text("Deploying."),
+			sdktypes.ToolCallPart{ID: "c2", Name: "deploy", Arguments: map[string]any{"env": "prod"}}),
+		sdktypes.InternalMsg(sdktypes.StatusPart{Phase: sdktypes.RunParked, Attempt: 1, Reason: "waiting on a person",
 			Questions: []json.RawMessage{qRaw}}),
-		saigetypes.InternalMsg(saigetypes.StatusPart{Phase: saigetypes.RunResumed, Attempt: 2, Answers: []json.RawMessage{aRaw}}),
-		saigetypes.InternalMsg(saigetypes.UsagePart{AccountingID: "run:r2", Child: "r2", Agent: "deployer", Depth: 1, Calls: 2,
-			PromptTokens: 10, CompletionTokens: 5, Cost: &saigetypes.Money{Micros: 1250, Currency: "USD", AsOf: "2026-07-24"}}),
-		saigetypes.InternalMsg(saigetypes.StatusPart{Phase: saigetypes.RunParked, Run: "r2", Agent: "deployer",
+		sdktypes.InternalMsg(sdktypes.StatusPart{Phase: sdktypes.RunResumed, Attempt: 2, Answers: []json.RawMessage{aRaw}}),
+		sdktypes.InternalMsg(sdktypes.UsagePart{AccountingID: "run:r2", Child: "r2", Agent: "deployer", Depth: 1, Calls: 2,
+			PromptTokens: 10, CompletionTokens: 5, Cost: &sdktypes.Money{Micros: 1250, Currency: "USD", AsOf: "2026-07-24"}}),
+		sdktypes.InternalMsg(sdktypes.StatusPart{Phase: sdktypes.RunParked, Run: "r2", Agent: "deployer",
 			Questions: []json.RawMessage{qRaw}}),
-		saigetypes.ToolResults(saigetypes.ToolResultPart{CallID: "c2",
-			Parts: []saigetypes.ToolOutputPart{saigetypes.Text("denied by policy")}, IsError: true}),
-		saigetypes.InternalMsg(saigetypes.CompactionPart{Strategy: "summary", Trigger: saigetypes.CompactionTriggerInputPressure,
+		sdktypes.ToolResults(sdktypes.ToolResultPart{CallID: "c2",
+			Parts: []sdktypes.ToolOutputPart{sdktypes.Text("denied by policy")}, IsError: true}),
+		sdktypes.InternalMsg(sdktypes.CompactionPart{Strategy: "summary", Trigger: sdktypes.CompactionTriggerInputPressure,
 			TokensBefore: 9000, TokensAfter: 2000, SummarizedCount: 30, KeptCount: 4}),
-		saigetypes.AssistantMsg(saigetypes.Text("It failed.")),
-		saigetypes.InternalMsg(saigetypes.StatusPart{Phase: saigetypes.RunCompleted, Attempt: 2, Forced: true, ForcedReason: "step limit"}),
+		sdktypes.AssistantMsg(sdktypes.Text("It failed.")),
+		sdktypes.InternalMsg(sdktypes.StatusPart{Phase: sdktypes.RunCompleted, Attempt: 2, Forced: true, ForcedReason: "step limit"}),
 	}
 	got := messages(t, j)
 	if g, w := encoded(t, got), encoded(t, want); !reflect.DeepEqual(g, w) {
 		t.Fatalf("legacy journal read as\n%v\nwant\n%v", g, w)
 	}
-	if qs, err := journal.Questions(saigetypes.PartsOf(got[8])[0].(saigetypes.StatusPart)); err != nil || len(qs) != 1 || qs[0].ID != "q1" {
+	if qs, err := journal.Questions(sdktypes.PartsOf(got[8])[0].(sdktypes.StatusPart)); err != nil || len(qs) != 1 || qs[0].ID != "q1" {
 		t.Fatalf("the parked status's questions read back as %+v, %v", qs, err)
 	}
 }
@@ -154,23 +154,23 @@ func TestALegacyJournalReadsIntoMessages(t *testing.T) {
 // A journal that holds the message model is read from it alone: a run that
 // published both models wrote every message twice.
 func TestAJournalWithMessagesIsReadFromThem(t *testing.T) {
-	status, err := journal.EncodeMessage(saigetypes.InternalMsg(saigetypes.StatusPart{Phase: saigetypes.RunStarted, Attempt: 1}), nil)
+	status, err := journal.EncodeMessage(sdktypes.InternalMsg(sdktypes.StatusPart{Phase: sdktypes.RunStarted, Attempt: 1}), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	answer, err := journal.EncodeMessage(saigetypes.AssistantMsg(saigetypes.Text("Hi.")), nil)
+	answer, err := journal.EncodeMessage(sdktypes.AssistantMsg(sdktypes.Text("Hi.")), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	nested, err := journal.EncodeMessage(saigetypes.AssistantMsg(saigetypes.Text("nested")), []string{"c1"})
+	nested, err := journal.EncodeMessage(sdktypes.AssistantMsg(sdktypes.Text("nested")), []string{"c1"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	j := storedJournal(t, event.Started{Attempt: 1}, status, event.Text{Text: "Hi."}, nested, answer)
 	got := messages(t, j)
-	want := []saigetypes.Message{
-		saigetypes.InternalMsg(saigetypes.StatusPart{Phase: saigetypes.RunStarted, Attempt: 1}),
-		saigetypes.AssistantMsg(saigetypes.Text("Hi.")),
+	want := []sdktypes.Message{
+		sdktypes.InternalMsg(sdktypes.StatusPart{Phase: sdktypes.RunStarted, Attempt: 1}),
+		sdktypes.AssistantMsg(sdktypes.Text("Hi.")),
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("read %#v, want %#v", got, want)
@@ -181,16 +181,16 @@ func TestAJournalWithMessagesIsReadFromThem(t *testing.T) {
 }
 
 // A nested agent's delta is published unwrapped, with the calls it came
-// through as its Parent, and wraps back into the delta saige streamed.
+// through as its Parent, and wraps back into the delta humagen streamed.
 func TestDeltasRoundTripNested(t *testing.T) {
-	for _, d := range []saigetypes.Delta{
-		saigetypes.PartDelta{Index: 0, Text: "hi"},
-		saigetypes.ToolExecStartDelta{ToolCallID: "c1", Name: "build"},
-		saigetypes.ToolExecDelta{ToolCallID: "c1", Inner: saigetypes.ToolExecDelta{ToolCallID: "c2",
-			Inner: saigetypes.PartDelta{Index: 0, Text: "compiling"}}},
-		saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "build", Result: "ok"},
-		saigetypes.ToolExecDelta{ToolCallID: "parent", Inner: saigetypes.ToolExecEndDelta{
-			ToolCallID: "c1", Name: "build", Result: "ok", Arguments: &saigetypes.ToolExecArguments{
+	for _, d := range []sdktypes.Delta{
+		sdktypes.PartDelta{Index: 0, Text: "hi"},
+		sdktypes.ToolExecStartDelta{ToolCallID: "c1", Name: "build"},
+		sdktypes.ToolExecDelta{ToolCallID: "c1", Inner: sdktypes.ToolExecDelta{ToolCallID: "c2",
+			Inner: sdktypes.PartDelta{Index: 0, Text: "compiling"}}},
+		sdktypes.ToolExecEndDelta{ToolCallID: "c1", Name: "build", Result: "ok"},
+		sdktypes.ToolExecDelta{ToolCallID: "parent", Inner: sdktypes.ToolExecEndDelta{
+			ToolCallID: "c1", Name: "build", Result: "ok", Arguments: &sdktypes.ToolExecArguments{
 				JSON: json.RawMessage(`{"env":"staging"}`), FromExecution: true,
 			},
 		}},
@@ -208,8 +208,8 @@ func TestDeltasRoundTripNested(t *testing.T) {
 			t.Fatalf("%T round tripped to %#v, parent %v", d, got, parent)
 		}
 	}
-	b, _ := journal.EncodeDelta(saigetypes.ToolExecDelta{ToolCallID: "c1", Inner: saigetypes.PartDelta{Text: "x"}})
-	if want := []string{"c1"}; !reflect.DeepEqual(b.Parent, want) || b.Kind != saigetypes.WirePartDelta {
+	b, _ := journal.EncodeDelta(sdktypes.ToolExecDelta{ToolCallID: "c1", Inner: sdktypes.PartDelta{Text: "x"}})
+	if want := []string{"c1"}; !reflect.DeepEqual(b.Parent, want) || b.Kind != sdktypes.WirePartDelta {
 		t.Fatalf("nested delta body = %+v", b)
 	}
 }
@@ -217,11 +217,11 @@ func TestDeltasRoundTripNested(t *testing.T) {
 // An internal message renders nothing for a model; the conversation renders
 // its text.
 func TestOnlyExternalMessagesRenderForAModel(t *testing.T) {
-	internal, _ := journal.EncodeMessage(saigetypes.InternalMsg(saigetypes.StatusPart{Phase: saigetypes.RunStarted}), nil)
-	tool, _ := journal.EncodeMessage(saigetypes.SystemMessage{Parts: []saigetypes.SystemPart{saigetypes.Text("streamed output")},
-		Visibility: saigetypes.VisibilityInternal}, nil)
-	answer, _ := journal.EncodeMessage(saigetypes.AssistantMsg(saigetypes.Text("Hi.")), nil)
-	execEnd, _ := journal.EncodeDelta(saigetypes.ToolExecEndDelta{ToolCallID: "c1", Result: "secret output"})
+	internal, _ := journal.EncodeMessage(sdktypes.InternalMsg(sdktypes.StatusPart{Phase: sdktypes.RunStarted}), nil)
+	tool, _ := journal.EncodeMessage(sdktypes.SystemMessage{Parts: []sdktypes.SystemPart{sdktypes.Text("streamed output")},
+		Visibility: sdktypes.VisibilityInternal}, nil)
+	answer, _ := journal.EncodeMessage(sdktypes.AssistantMsg(sdktypes.Text("Hi.")), nil)
+	execEnd, _ := journal.EncodeDelta(sdktypes.ToolExecEndDelta{ToolCallID: "c1", Result: "secret output"})
 	for _, tc := range []struct {
 		b    event.Body
 		want string
@@ -247,11 +247,11 @@ func TestRedeliveredAndReorderedEventsReadOnce(t *testing.T) {
 	if got := messages(t, messy); !reflect.DeepEqual(got, want) {
 		t.Fatalf("read %v, want %v", encoded(t, got), encoded(t, want))
 	}
-	if text := saigetypes.TextOf(want[1]); text != "Hello" {
+	if text := sdktypes.TextOf(want[1]); text != "Hello" {
 		t.Fatalf("answer = %q", text)
 	}
 	// The message model too.
-	m, _ := journal.EncodeMessage(saigetypes.AssistantMsg(saigetypes.Text("Hello")), nil)
+	m, _ := journal.EncodeMessage(sdktypes.AssistantMsg(sdktypes.Text("Hello")), nil)
 	mj := storedJournal(t, m)
 	if got := messages(t, []event.Envelope{mj[0], mj[0]}); len(got) != 1 {
 		t.Fatalf("a redelivered message read %d times", len(got))

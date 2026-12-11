@@ -12,7 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/urmzd/humagen-sdk/agent/agenttest"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 	dqueue "github.com/urmzd/humagen-sdk/durable/queue"
 	drun "github.com/urmzd/humagen-sdk/durable/run"
 
@@ -29,7 +29,7 @@ import (
 // stored reads a run's durable journal back as a host reads it: every entry
 // durable.Emit recorded, decoded from its stored bytes (runtime.DecodeEntry).
 // A queue that keeps no journal, as the Postgres queue these tests run on
-// under SAIGE_TEST_POSTGRES_DSN does not, records nothing durable.Emit
+// under HUMAGEN_TEST_POSTGRES_DSN does not, records nothing durable.Emit
 // writes: the run's events are then read from the bus instead, each through
 // its stored bytes, so the test still runs against that ledger.
 func stored(t *testing.T, w *world, runID string) []event.Envelope {
@@ -92,7 +92,7 @@ func legacyOnly(events []event.Envelope) []event.Envelope {
 }
 
 // readJournal reads a journal into messages, failing the test on an error.
-func readJournal(t *testing.T, events []event.Envelope) []saigetypes.Message {
+func readJournal(t *testing.T, events []event.Envelope) []sdktypes.Message {
 	t.Helper()
 	msgs, err := runjournal.Messages(events)
 	if err != nil {
@@ -102,10 +102,10 @@ func readJournal(t *testing.T, events []event.Envelope) []saigetypes.Message {
 }
 
 // statuses returns the run's own status parts in order.
-func statuses(msgs []saigetypes.Message) []saigetypes.StatusPart {
-	var out []saigetypes.StatusPart
+func statuses(msgs []sdktypes.Message) []sdktypes.StatusPart {
+	var out []sdktypes.StatusPart
 	for _, m := range msgs {
-		for _, s := range saigetypes.Each[saigetypes.StatusPart](m) {
+		for _, s := range sdktypes.Each[sdktypes.StatusPart](m) {
 			if s.Run == "" {
 				out = append(out, s)
 			}
@@ -114,8 +114,8 @@ func statuses(msgs []saigetypes.Message) []saigetypes.StatusPart {
 	return out
 }
 
-func phases(ss []saigetypes.StatusPart) []saigetypes.RunPhase {
-	out := make([]saigetypes.RunPhase, len(ss))
+func phases(ss []sdktypes.StatusPart) []sdktypes.RunPhase {
+	out := make([]sdktypes.RunPhase, len(ss))
 	for i, s := range ss {
 		out[i] = s.Phase
 	}
@@ -123,10 +123,10 @@ func phases(ss []saigetypes.StatusPart) []saigetypes.RunPhase {
 }
 
 // conversation returns the external messages: what the model was part of.
-func conversation(msgs []saigetypes.Message) []saigetypes.Message {
-	var out []saigetypes.Message
+func conversation(msgs []sdktypes.Message) []sdktypes.Message {
+	var out []sdktypes.Message
 	for _, m := range msgs {
-		if !saigetypes.IsInternal(m) {
+		if !sdktypes.IsInternal(m) {
 			out = append(out, m)
 		}
 	}
@@ -134,10 +134,10 @@ func conversation(msgs []saigetypes.Message) []saigetypes.Message {
 }
 
 // describe renders messages one per line, for a failure message.
-func describe(msgs []saigetypes.Message) string {
+func describe(msgs []sdktypes.Message) string {
 	var b strings.Builder
 	for _, m := range msgs {
-		w, _ := saigetypes.ToWire(m)
+		w, _ := sdktypes.ToWire(m)
 		fmt.Fprintf(&b, "%s %s:", w.Role, w.Visibility)
 		for _, p := range w.Parts {
 			b.WriteString(" ")
@@ -150,23 +150,23 @@ func describe(msgs []saigetypes.Message) string {
 
 // unexecutedArgsCleared returns msgs with the arguments of every tool call
 // that has no result cleared.
-func unexecutedArgsCleared(msgs []saigetypes.Message) []saigetypes.Message {
+func unexecutedArgsCleared(msgs []sdktypes.Message) []sdktypes.Message {
 	ran := map[string]bool{}
 	for _, m := range msgs {
-		for _, r := range saigetypes.Each[saigetypes.ToolResultPart](m) {
+		for _, r := range sdktypes.Each[sdktypes.ToolResultPart](m) {
 			ran[r.CallID] = true
 		}
 	}
-	out := make([]saigetypes.Message, len(msgs))
+	out := make([]sdktypes.Message, len(msgs))
 	for i, m := range msgs {
-		a, ok := m.(saigetypes.AssistantMessage)
+		a, ok := m.(sdktypes.AssistantMessage)
 		if !ok {
 			out[i] = m
 			continue
 		}
 		parts := slices.Clone(a.Parts)
 		for j, p := range parts {
-			if c, ok := p.(saigetypes.ToolCallPart); ok && !ran[c.ID] {
+			if c, ok := p.(sdktypes.ToolCallPart); ok && !ran[c.ID] {
 				c.Arguments = nil
 				parts[j] = c
 			}
@@ -179,17 +179,17 @@ func unexecutedArgsCleared(msgs []saigetypes.Message) []saigetypes.Message {
 
 // deployer is the parking world's agent with its deploy tool free to run: no
 // approval.
-func deployer(t *testing.T, w *world, script ...[]saigetypes.Delta) *parking {
+func deployer(t *testing.T, w *world, script ...[]sdktypes.Delta) *parking {
 	t.Helper()
 	return newParkingWith(t, w, func(s *native.Spec) { s.Approvals = nil }, script...)
 }
 
 // slowDeployer is deployer over a model that takes a few milliseconds to
 // answer, so each call's timing is measurable in whole milliseconds.
-func slowDeployer(t *testing.T, w *world, script ...[]saigetypes.Delta) *parking {
+func slowDeployer(t *testing.T, w *world, script ...[]sdktypes.Delta) *parking {
 	t.Helper()
 	p := deployer(t, w, script...)
-	p.exec = sandboxOf(t, w.specs, map[string]saigetypes.Provider{"ops": slow{p.model}},
+	p.exec = sandboxOf(t, w.specs, map[string]sdktypes.Provider{"ops": slow{p.model}},
 		runtime.WithCatalog(func(runtime.Request, func(event.Action) error) (native.Tools, error) {
 			return native.StaticTools(p.deploy), nil
 		}))
@@ -199,24 +199,24 @@ func slowDeployer(t *testing.T, w *world, script ...[]saigetypes.Delta) *parking
 // slow is a provider that waits before it answers.
 type slow struct{ *agenttest.ScriptedProvider }
 
-func (s slow) Stream(ctx context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
+func (s slow) Stream(ctx context.Context, req sdktypes.Request) (<-chan sdktypes.Delta, error) {
 	time.Sleep(5 * time.Millisecond)
 	return s.ScriptedProvider.Stream(ctx, req)
 }
 
 // untimed returns msgs with the timing of each usage part cleared: the legacy
 // run.usage.v1 never carried it.
-func untimed(msgs []saigetypes.Message) []saigetypes.Message {
-	out := make([]saigetypes.Message, len(msgs))
+func untimed(msgs []sdktypes.Message) []sdktypes.Message {
+	out := make([]sdktypes.Message, len(msgs))
 	for i, m := range msgs {
 		out[i] = m
-		sm, ok := m.(saigetypes.SystemMessage)
+		sm, ok := m.(sdktypes.SystemMessage)
 		if !ok {
 			continue
 		}
 		parts := slices.Clone(sm.Parts)
 		for j, p := range parts {
-			if u, ok := p.(saigetypes.UsagePart); ok {
+			if u, ok := p.(sdktypes.UsagePart); ok {
 				u.FirstTokenMS, u.DurationMS = 0, 0
 				parts[j] = u
 			}
@@ -258,27 +258,27 @@ func TestARunJournalReadsIntoTheSameMessagesFromEitherModel(t *testing.T) {
 	// The bus saw the same run the journal kept, announced first: the run
 	// is accepted before any attempt exists, so its status is on the bus
 	// alone.
-	accepted := saigetypes.InternalMsg(saigetypes.StatusPart{Phase: saigetypes.RunAccepted})
-	if live := readJournal(t, p.bus.of(runID)); !reflect.DeepEqual(live, append([]saigetypes.Message{accepted}, modern...)) {
+	accepted := sdktypes.InternalMsg(sdktypes.StatusPart{Phase: sdktypes.RunAccepted})
+	if live := readJournal(t, p.bus.of(runID)); !reflect.DeepEqual(live, append([]sdktypes.Message{accepted}, modern...)) {
 		t.Fatalf("the bus and the journal disagree\nbus:\n%s\njournal:\n%s", describe(live), describe(modern))
 	}
 
-	want := []saigetypes.Message{
-		saigetypes.AssistantMsg(saigetypes.Text("Deploying."),
-			saigetypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}}),
-		saigetypes.ToolResults(saigetypes.ToolOK("c1", saigetypes.Text("deployed to prod"))),
-		saigetypes.AssistantMsg(saigetypes.Text("Deployed to prod.")),
+	want := []sdktypes.Message{
+		sdktypes.AssistantMsg(sdktypes.Text("Deploying."),
+			sdktypes.ToolCallPart{ID: "c1", Name: "deploy", Arguments: map[string]any{"env": "prod"}}),
+		sdktypes.ToolResults(sdktypes.ToolOK("c1", sdktypes.Text("deployed to prod"))),
+		sdktypes.AssistantMsg(sdktypes.Text("Deployed to prod.")),
 	}
 	got := conversation(modern)
 	if describe(got) != describe(want) {
 		t.Fatalf("conversation =\n%s\nwant\n%s", describe(got), describe(want))
 	}
-	if ph := phases(statuses(modern)); !slices.Equal(ph, []saigetypes.RunPhase{saigetypes.RunStarted, saigetypes.RunCompleted}) {
+	if ph := phases(statuses(modern)); !slices.Equal(ph, []sdktypes.RunPhase{sdktypes.RunStarted, sdktypes.RunCompleted}) {
 		t.Fatalf("status phases = %v, want started then completed", ph)
 	}
-	var usage []saigetypes.UsagePart
+	var usage []sdktypes.UsagePart
 	for _, m := range modern {
-		for _, u := range saigetypes.Each[saigetypes.UsagePart](m) {
+		for _, u := range sdktypes.Each[sdktypes.UsagePart](m) {
 			usage = append(usage, u)
 		}
 	}
@@ -299,9 +299,9 @@ func TestARunJournalReadsIntoTheSameMessagesFromEitherModel(t *testing.T) {
 		}
 	}
 	for _, m := range modern {
-		for _, p := range saigetypes.PartsOf(m) {
-			if saigetypes.IsMetadata(p) != saigetypes.IsInternal(m) {
-				t.Errorf("%s part in a message of visibility %s", p.Kind(), saigetypes.VisibilityOf(m))
+		for _, p := range sdktypes.PartsOf(m) {
+			if sdktypes.IsMetadata(p) != sdktypes.IsInternal(m) {
+				t.Errorf("%s part in a message of visibility %s", p.Kind(), sdktypes.VisibilityOf(m))
 			}
 		}
 	}
@@ -349,9 +349,9 @@ func TestToolExecutionDeltasReachASubscriber(t *testing.T) {
 			t.Fatal(err)
 		}
 		switch v := d.(type) {
-		case saigetypes.ToolExecStartDelta:
+		case sdktypes.ToolExecStartDelta:
 			start = start || (v.ToolCallID == "c1" && v.Name == "deploy" && len(parent) == 0)
-		case saigetypes.ToolExecEndDelta:
+		case sdktypes.ToolExecEndDelta:
 			if v.ToolCallID == "c1" {
 				if v.Result != "deployed to staging" {
 					t.Fatalf("tool end = %+v", v)
@@ -394,15 +394,15 @@ func TestStatusMessagesFollowTheLedger(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		then   func(*testing.T, *parking, *runtime.Runtime, string, event.Question)
-		phases []saigetypes.RunPhase
+		phases []sdktypes.RunPhase
 		ledger drun.RunStatus
 	}{
-		{"answered", approve, []saigetypes.RunPhase{saigetypes.RunStarted, saigetypes.RunParked, saigetypes.RunResumed,
-			saigetypes.RunCompleted}, drun.StatusSucceeded},
+		{"answered", approve, []sdktypes.RunPhase{sdktypes.RunStarted, sdktypes.RunParked, sdktypes.RunResumed,
+			sdktypes.RunCompleted}, drun.StatusSucceeded},
 		// The stop is announced by the attempt that reads it, which resumes
 		// the run to end it.
-		{"stopped while parked", stop, []saigetypes.RunPhase{saigetypes.RunStarted, saigetypes.RunParked,
-			saigetypes.RunResumed, saigetypes.RunStopped}, drun.StatusSucceeded},
+		{"stopped while parked", stop, []sdktypes.RunPhase{sdktypes.RunStarted, sdktypes.RunParked,
+			sdktypes.RunResumed, sdktypes.RunStopped}, drun.StatusSucceeded},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := newWorld(t)
@@ -414,7 +414,7 @@ func TestStatusMessagesFollowTheLedger(t *testing.T) {
 			q := p.parkedOn(t, rt, runID)
 
 			parked := statuses(readJournal(t, p.bus.of(runID)))
-			if ph := phases(parked); !slices.Equal(ph, []saigetypes.RunPhase{saigetypes.RunAccepted, saigetypes.RunStarted, saigetypes.RunParked}) {
+			if ph := phases(parked); !slices.Equal(ph, []sdktypes.RunPhase{sdktypes.RunAccepted, sdktypes.RunStarted, sdktypes.RunParked}) {
 				t.Fatalf("while parked the statuses are %v", ph)
 			}
 			if qs, err := runjournal.Questions(parked[2]); err != nil || len(qs) != 1 || qs[0].ID != q.ID {
@@ -446,8 +446,8 @@ func TestStatusMessagesFollowTheLedger(t *testing.T) {
 	t.Run("failed", func(t *testing.T) {
 		w := newWorld(t)
 		p := deployer(t, w)
-		p.model.Errors = []error{fmt.Errorf("%w: the test refuses", saigetypes.ErrInvalidModelConfig)}
-		p.model.Responses = [][]saigetypes.Delta{nil}
+		p.model.Errors = []error{fmt.Errorf("%w: the test refuses", sdktypes.ErrInvalidModelConfig)}
+		p.model.Responses = [][]sdktypes.Delta{nil}
 		rt := p.rt(t, runtime.WithEvents(turn.EventsDual))
 		p.workers(t, rt, 1, 0)
 		runID := p.accept(t, rt, tag("ops", "evt-1", "ship"))
@@ -461,7 +461,7 @@ func TestStatusMessagesFollowTheLedger(t *testing.T) {
 			t.Fatalf("the ledger has the run %v (%v), want failed", rec.Status, err)
 		}
 		ss := statuses(readJournal(t, stored(t, w, runID)))
-		if ph := phases(ss); !slices.Equal(ph, []saigetypes.RunPhase{saigetypes.RunStarted, saigetypes.RunFailed}) {
+		if ph := phases(ss); !slices.Equal(ph, []sdktypes.RunPhase{sdktypes.RunStarted, sdktypes.RunFailed}) {
 			t.Fatalf("status phases = %v, want started then failed", ph)
 		}
 		if f := ss[1]; !f.Terminal || !strings.Contains(f.Error, "the test refuses") {
@@ -495,7 +495,7 @@ func TestStopDuringParkAnnouncementGetsItsOwnSequenceBand(t *testing.T) {
 	if out := p.result(t, rt, runID); out.Stopped == nil || out.Stopped.Reason != "Not today" {
 		t.Fatalf("result = %+v, want the recorded stop", out)
 	}
-	want := []saigetypes.RunPhase{saigetypes.RunStarted, saigetypes.RunParked, saigetypes.RunResumed, saigetypes.RunStopped}
+	want := []sdktypes.RunPhase{sdktypes.RunStarted, sdktypes.RunParked, sdktypes.RunResumed, sdktypes.RunStopped}
 	if got := phases(statuses(readJournal(t, stored(t, w, runID)))); !slices.Equal(got, want) {
 		t.Fatalf("status phases = %v, want %v", got, want)
 	}
@@ -520,13 +520,13 @@ func TestTheMessageModelAloneReplacesTheLegacyTypes(t *testing.T) {
 		}
 	}
 	msgs := readJournal(t, stored(t, w, runID))
-	if ph := phases(statuses(msgs)); !slices.Equal(ph, []saigetypes.RunPhase{saigetypes.RunStarted, saigetypes.RunCompleted}) {
+	if ph := phases(statuses(msgs)); !slices.Equal(ph, []sdktypes.RunPhase{sdktypes.RunStarted, sdktypes.RunCompleted}) {
 		t.Fatalf("status phases = %v", ph)
 	}
 	// The announcement is a status too, in run.accepted.v1's place.
 	if first := events[0]; first.Seq != runtime.SeqAccepted || first.Type != event.TypeMessage {
 		t.Fatalf("the run was announced with %s at %d", first.Type, first.Seq)
-	} else if ph, ok := first.Data.(event.Message).Status(); !ok || ph != string(saigetypes.RunAccepted) {
+	} else if ph, ok := first.Data.(event.Message).Status(); !ok || ph != string(sdktypes.RunAccepted) {
 		t.Fatalf("the announcement reports %q", ph)
 	}
 	if got := conversation(msgs); len(got) != 3 {
@@ -559,7 +559,7 @@ func TestLiveTextProvenanceSurvivesTheJournal(t *testing.T) {
 	}
 	// The script supplies the same wrapped frames as a nested agent, while
 	// the turn and durable publisher exercise the real publication modes.
-	var script []saigetypes.Delta
+	var script []sdktypes.Delta
 	for _, fragment := range wantLegacy {
 		for _, d := range agenttest.TextResponse(fragment.Text) {
 			script = append(script, runjournal.Nest(fragment.Parent, d))
@@ -592,7 +592,7 @@ func TestLiveTextProvenanceSurvivesTheJournal(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					part, ok := d.(saigetypes.PartDelta)
+					part, ok := d.(sdktypes.PartDelta)
 					if !ok || part.Text == "" {
 						if b.TextProvenance != "" || b.LegacyTextSeq != 0 {
 							t.Errorf("%s claims text provenance %q", b.Kind, b.TextProvenance)

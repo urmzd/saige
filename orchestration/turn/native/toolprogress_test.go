@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/turn/native"
@@ -19,9 +19,9 @@ func streamArguments(t *testing.T, tr *native.Translator, path []string, index i
 	var out []event.ToolCall
 	for len(arguments) > 0 {
 		n := min(size, len(arguments))
-		var d saigetypes.Delta = saigetypes.PartDelta{Index: index, Args: arguments[:n]}
+		var d sdktypes.Delta = sdktypes.PartDelta{Index: index, Args: arguments[:n]}
 		for i := len(path) - 1; i >= 0; i-- {
-			d = saigetypes.ToolExecDelta{ToolCallID: path[i], Inner: d}
+			d = sdktypes.ToolExecDelta{ToolCallID: path[i], Inner: d}
 		}
 		arguments = arguments[n:]
 		if c, ok := tr.Delta(d); ok {
@@ -43,7 +43,7 @@ func TestArgumentsUnderOneStepReportNoProgress(t *testing.T) {
 	t.Parallel()
 
 	tr := native.NewTranslator()
-	tr.Delta(saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c1", Name: "file_write"})
+	tr.Delta(sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c1", Name: "file_write"})
 	arguments := document(event.ToolArgumentsStep - 100)
 	if len(arguments) >= event.ToolArgumentsStep {
 		t.Fatalf("the test's arguments are %d bytes, want under one step", len(arguments))
@@ -62,7 +62,7 @@ func TestArgumentProgressIsReportedOncePerStep(t *testing.T) {
 	const fragment = 100
 	arguments := document(5*event.ToolArgumentsStep + 300)
 	tr := native.NewTranslator()
-	tr.Delta(saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c1", Name: "file_write"})
+	tr.Delta(sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c1", Name: "file_write"})
 	got := streamArguments(t, tr, nil, 0, arguments, fragment)
 
 	// The size is the bytes received when a step was passed: the end of
@@ -96,16 +96,16 @@ func TestAFragmentPastSeveralStepsIsReportedOnce(t *testing.T) {
 	t.Parallel()
 
 	tr := native.NewTranslator()
-	tr.Delta(saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c1", Name: "file_write"})
+	tr.Delta(sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c1", Name: "file_write"})
 	big := strings.Repeat("x", 3*event.ToolArgumentsStep+10)
-	c, ok := tr.Delta(saigetypes.PartDelta{Index: 0, Args: big})
+	c, ok := tr.Delta(sdktypes.PartDelta{Index: 0, Args: big})
 	if !ok {
 		t.Fatal("a fragment past three steps produced no event")
 	}
 	if got := decodeCall(t, c).ArgumentsBytes; got != len(big) {
 		t.Errorf("progress reports %d bytes, want %d", got, len(big))
 	}
-	if c, ok := tr.Delta(saigetypes.PartDelta{Index: 0, Args: "xx"}); ok {
+	if c, ok := tr.Delta(sdktypes.PartDelta{Index: 0, Args: "xx"}); ok {
 		t.Errorf("a fragment within the step already reported produced %s", raw(c))
 	}
 }
@@ -119,7 +119,7 @@ func TestArgumentProgressNeverCarriesArguments(t *testing.T) {
 	arguments := document(4 * event.ToolArgumentsStep)
 	tr := native.NewTranslator()
 	for index, size := range []int{1, 333, len(arguments)} {
-		tr.Delta(saigetypes.PartStart{Index: index, Kind: saigetypes.KindToolCall, ID: "c" + string(rune('1'+index)), Name: "file_write"})
+		tr.Delta(sdktypes.PartStart{Index: index, Kind: sdktypes.KindToolCall, ID: "c" + string(rune('1'+index)), Name: "file_write"})
 		got := streamArguments(t, tr, nil, index, arguments, size)
 		if len(got) == 0 {
 			t.Fatalf("fragments of %d bytes published no progress", size)
@@ -144,16 +144,16 @@ func TestArgumentProgressNeverCarriesArguments(t *testing.T) {
 func TestANestedCallsProgressKeepsItsParentPath(t *testing.T) {
 	t.Parallel()
 
-	under := func(path []string, d saigetypes.Delta) saigetypes.Delta {
+	under := func(path []string, d sdktypes.Delta) sdktypes.Delta {
 		for i := len(path) - 1; i >= 0; i-- {
-			d = saigetypes.ToolExecDelta{ToolCallID: path[i], Inner: d}
+			d = sdktypes.ToolExecDelta{ToolCallID: path[i], Inner: d}
 		}
 		return d
 	}
 	tr := native.NewTranslator()
 	paths := [][]string{nil, {"a"}, {"a", "b"}}
 	for _, path := range paths {
-		tr.Delta(under(path, saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c1", Name: "file_write"}))
+		tr.Delta(under(path, sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c1", Name: "file_write"}))
 	}
 	for i, path := range paths {
 		// Each agent's call is a step longer than the one above it.
@@ -204,17 +204,17 @@ func TestExecutingAndDoneCarryTheArgumentsAfterProgress(t *testing.T) {
 			}
 
 			tr := native.NewTranslator()
-			tr.Delta(saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c1", Name: "file_write"})
+			tr.Delta(sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c1", Name: "file_write"})
 			if got := streamArguments(t, tr, nil, 0, arguments, 200); len(got) == 0 {
 				t.Fatal("the arguments published no progress")
 			}
-			if c, ok := tr.Delta(saigetypes.PartEnd{Index: 0}); ok {
+			if c, ok := tr.Delta(sdktypes.PartEnd{Index: 0}); ok {
 				t.Fatalf("the end of the call's part produced %s", raw(c))
 			}
 
-			c, _ := tr.Delta(saigetypes.ToolExecStartDelta{ToolCallID: "c1", Name: "file_write"})
+			c, _ := tr.Delta(sdktypes.ToolExecStartDelta{ToolCallID: "c1", Name: "file_write"})
 			call := decodeCall(t, c)
-			c, _ = tr.Delta(saigetypes.ToolExecEndDelta{ToolCallID: "c1", Name: "file_write", Result: "ok"})
+			c, _ = tr.Delta(sdktypes.ToolExecEndDelta{ToolCallID: "c1", Name: "file_write", Result: "ok"})
 			done := decodeDone(t, c)
 			if call.Phase != event.PhaseExecuting {
 				t.Errorf("the call ran in phase %q", call.Phase)
@@ -250,7 +250,7 @@ func TestProgressNeedsAnOpenCallWithAnID(t *testing.T) {
 		t.Errorf("fragments for a part never opened published %d events", len(got))
 	}
 
-	tr.Delta(saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, Name: "file_write"})
+	tr.Delta(sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, Name: "file_write"})
 	if got := streamArguments(t, tr, nil, 0, arguments, 128); len(got) != 0 {
 		t.Errorf("a call with no id published %d progress events: %+v", len(got), got)
 	}
@@ -268,10 +268,10 @@ func TestAPartStartingAtAnOpenCallsIndexEndsItsProgress(t *testing.T) {
 	t.Run("another kind of part", func(t *testing.T) {
 		t.Parallel()
 		tr := native.NewTranslator()
-		tr.Delta(saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c1", Name: "file_write"})
-		tr.Delta(saigetypes.PartDelta{Index: 0, Args: `{"path":`})
+		tr.Delta(sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c1", Name: "file_write"})
+		tr.Delta(sdktypes.PartDelta{Index: 0, Args: `{"path":`})
 		// The call's part never ends. A server tool call starts at its index.
-		if c, ok := tr.Delta(saigetypes.PartStart{Index: 0, Kind: saigetypes.KindServerToolCall, ID: "srv_1", Name: "web_search"}); ok {
+		if c, ok := tr.Delta(sdktypes.PartStart{Index: 0, Kind: sdktypes.KindServerToolCall, ID: "srv_1", Name: "web_search"}); ok {
 			t.Fatalf("a server tool call's start produced %s", raw(c))
 		}
 		if got := streamArguments(t, tr, nil, 0, arguments, 128); len(got) != 0 {
@@ -282,11 +282,11 @@ func TestAPartStartingAtAnOpenCallsIndexEndsItsProgress(t *testing.T) {
 	t.Run("another tool call", func(t *testing.T) {
 		t.Parallel()
 		tr := native.NewTranslator()
-		tr.Delta(saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c1", Name: "file_write"})
+		tr.Delta(sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c1", Name: "file_write"})
 		if got := streamArguments(t, tr, nil, 0, document(event.ToolArgumentsStep), 128); len(got) != 1 {
 			t.Fatalf("the first call published %d progress events, want 1", len(got))
 		}
-		tr.Delta(saigetypes.PartStart{Index: 0, Kind: saigetypes.KindToolCall, ID: "c2", Name: "file_write"})
+		tr.Delta(sdktypes.PartStart{Index: 0, Kind: sdktypes.KindToolCall, ID: "c2", Name: "file_write"})
 		got := streamArguments(t, tr, nil, 0, arguments, 128)
 		if len(got) != 3 {
 			t.Fatalf("the second call published %d progress events, want 3", len(got))

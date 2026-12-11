@@ -41,8 +41,8 @@ func generateSchema() map[string]any {
 	g := &schemaGen{defs: map[string]any{}}
 	root := g.object(reflect.TypeFor[Definition]())
 	root["$schema"] = "https://json-schema.org/draft/2020-12/schema"
-	root["$id"] = "https://raw.githubusercontent.com/urmzd/saige/main/agent/definition/definition.schema.json"
-	root["title"] = "saige agent definition frontmatter"
+	root["$id"] = "https://raw.githubusercontent.com/urmzd/humagen-sdk/main/agent/definition/definition.schema.json"
+	root["title"] = "humagen agent definition frontmatter"
 	root["$defs"] = g.defs
 	return root
 }
@@ -97,7 +97,7 @@ func (g *schemaGen) field(owner reflect.Type, name string, t reflect.Type) map[s
 	}
 	switch {
 	case owner == reflect.TypeFor[Definition]() && name == "apiVersion":
-		return strEnum(APIVersion)
+		return strEnum(APIVersion, LegacyAPIVersion)
 	case owner == reflect.TypeFor[Definition]() && name == "name":
 		return map[string]any{"type": "string", "pattern": "^[a-z]([a-z0-9-]*[a-z0-9])?$", "maxLength": maxNameLen}
 	case owner == reflect.TypeFor[ToolsSpec]() && name == "harness":

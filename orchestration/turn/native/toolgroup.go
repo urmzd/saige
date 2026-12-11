@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 )
 
 // MCPGroupPrefix marks an entry of Spec.Tools as a tool group: "mcp:urmzd"
@@ -49,15 +49,15 @@ func groupMembers(name string) string {
 }
 
 // ToolGroup is a set of tools a spec grants under one name: an MCP
-// provider's callable tools, as pkg/mcptools builds them for one grant.
+// provider's callable tools, as orchestration/mcptools builds them for one grant.
 //
 // The runner registers the members with the model, each under its own name,
 // and never the group: there is no tool called "mcp:urmzd" for a model to
 // call. That keeps approvals, tool events and usage about the tool that ran
 // ("urmzd__create_issue"), which is the thing a person can judge.
 //
-// The wiring from pkg/mcptools lives with the host because this package does
-// not depend on MCP. pkg/runtime's WithToolGroupSource with an
+// The wiring from orchestration/mcptools lives with the host because this package does
+// not depend on MCP. orchestration/runtime's WithToolGroupSource with an
 // *mcptools.Grants supplies every "mcp:" group from the tool provider store,
 // per tenant; a host with a single session can also build one by hand:
 //
@@ -90,7 +90,7 @@ func groupMembers(name string) string {
 // of those agents once. Grant tools one by one when the set must not move.
 type ToolGroup struct {
 	Name  string
-	Tools []saigetypes.Tool
+	Tools []sdktypes.Tool
 }
 
 // ToolGroups is the optional face of a Tools catalog that also resolves tool

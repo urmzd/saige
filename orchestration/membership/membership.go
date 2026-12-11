@@ -2,7 +2,7 @@
 // what each member wakes for.
 //
 // A member is an agent joined to a channel prefix within one tenant, with a
-// Rule. The dispatcher (pkg/dispatch) asks Members for the channel an event
+// Rule. The host's dispatcher asks Members for the channel an event
 // arrived on and wakes each member whose rule matches the event.
 //
 // Everything is default deny. A store with no rows has no members, a Rule with
@@ -86,7 +86,7 @@ type Member struct {
 }
 
 // Store records memberships. Implementations must pass the suite in
-// pkg/membership/membershiptest.
+// orchestration/membership/membershiptest.
 type Store interface {
 	// Join makes agent a member of channel (a channel prefix, see
 	// event.ChannelHasPrefix) in tenant with rule. Joining again replaces

@@ -17,7 +17,7 @@
 //
 // Trigger and Sink are separate faces rather than two halves of one request.
 // No connector ever calls another connector: triggers publish, sinks
-// subscribe (pkg/egress), and the bus is the only thing in between.
+// subscribe (orchestration/egress), and the bus is the only thing in between.
 //
 // The Actor face is what turns "the agent replied" into "the work got done".
 // Actions are the connector's native verbs, executed under the agent's policy

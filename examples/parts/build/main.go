@@ -45,7 +45,7 @@ func main() {
 	}
 
 	// Parts from an untrusted client (a request body, an editor) may carry
-	// inline bytes, an https URL or a saige-artifact:// reference, and
+	// inline bytes, an https URL or a humagen-artifact:// reference, and
 	// nothing else.
 	untrusted := []types.UserPart{
 		types.Image(types.URL("https://example.com/a.png", types.MediaPNG)),

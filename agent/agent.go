@@ -1109,7 +1109,7 @@ func satisfiesResponseSchema(schema *types.ParameterSchema, msg *types.Assistant
 // then rejects it (or omits it, when the modality dial permits). A URI with
 // no resolver, such as https or gs, is left for the provider to fetch: the
 // plan decides per attempt whether the serving endpoint reads it. A part
-// whose bytes were stored as a saige-artifact reference gets them back
+// whose bytes were stored as a humagen-artifact reference gets them back
 // first (resolveRefs).
 func (a *Agent) resolveSources(ctx context.Context, messages []types.Message) []types.Message {
 	messages = a.resolveRefs(ctx, messages)

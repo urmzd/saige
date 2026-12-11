@@ -41,7 +41,7 @@ type SubAgentResult struct {
 	// the limit. The parent model is told, through ParentText.
 	Forced       bool   `json:"forced,omitempty"`
 	ForcedReason string `json:"forced_reason,omitempty"`
-	// OutputRef is the saige-artifact:// URI of Output when it was too
+	// OutputRef is the humagen-artifact:// URI of Output when it was too
 	// large to return inline (see SubAgentReferences). The parent model
 	// then received the URI and a preview; Output still holds all of it.
 	OutputRef string `json:"output_ref,omitempty"`

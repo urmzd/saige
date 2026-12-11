@@ -98,13 +98,13 @@ func (p *countingProvider) record(err error) {
 
 // TestLiveBurst sends a burst of parallel one-word requests to each small
 // model through a retry-wrapped adapter and reports rate limits, retries and
-// Retry-After handling. It needs SAIGE_LIVE=1 and the provider keys; each
+// Retry-After handling. It needs HUMAGEN_LIVE=1 and the provider keys; each
 // request is a few dozen tokens, so a run costs well under a cent.
 func TestLiveBurst(t *testing.T) {
-	if os.Getenv("SAIGE_LIVE") != "1" {
-		t.Skip("SAIGE_LIVE=1 not set; skipping live burst")
+	if os.Getenv("HUMAGEN_LIVE") != "1" {
+		t.Skip("HUMAGEN_LIVE=1 not set; skipping live burst")
 	}
-	burst := envInt(t, "SAIGE_STRESS_BURST", 20)
+	burst := envInt(t, "HUMAGEN_STRESS_BURST", 20)
 	models := []struct {
 		name, key string
 		build     func(key string) types.Provider

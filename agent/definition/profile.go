@@ -16,10 +16,15 @@ import (
 
 // ProfileAPIVersion, ProfileKind and ProfileSuffix identify harness profile files.
 const (
-	ProfileAPIVersion = "saige/v1alpha1"
+	ProfileAPIVersion = "humagen/v1alpha1"
 	ProfileKind       = "HarnessProfile"
-	ProfileSuffix     = ".saige.yml"
+	ProfileSuffix     = ".humagen.yml"
 )
+
+// LegacyProfileAPIVersion is the profile apiVersion written before the
+// Humagen rename. The reader accepts it as ProfileAPIVersion. Nothing
+// writes it. The old .saige.yml file suffix is not read.
+const LegacyProfileAPIVersion = "saige/v1alpha1"
 
 // Profile names the agents, explicit entry points and allowed delegation
 // links of a harness. Agent definitions still own their tools and prompts.
@@ -66,7 +71,7 @@ type ProfileWorkspace struct {
 }
 
 // ParseProfile reads a single strict YAML document. Its name defaults to
-// the part of the filename before .saige.yml.
+// the part of the filename before .humagen.yml.
 func ParseProfile(raw []byte, path string) (*Profile, error) {
 	name, ok := strings.CutSuffix(filepath.Base(path), ProfileSuffix)
 	if !ok {
@@ -112,6 +117,9 @@ func ParseProfile(raw []byte, path string) (*Profile, error) {
 func (p *Profile) validate() error {
 	if p == nil {
 		return fmt.Errorf("a profile is required")
+	}
+	if p.APIVersion == LegacyProfileAPIVersion {
+		p.APIVersion = ProfileAPIVersion
 	}
 	if p.APIVersion != ProfileAPIVersion || p.Kind != ProfileKind {
 		return fmt.Errorf("expected apiVersion %s and kind %s", ProfileAPIVersion, ProfileKind)

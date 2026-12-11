@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	saige "github.com/urmzd/humagen-sdk/agent"
+	sdkagent "github.com/urmzd/humagen-sdk/agent"
 	"github.com/urmzd/humagen-sdk/agent/provider/wrapper"
-	saigetypes "github.com/urmzd/humagen-sdk/agent/types"
+	sdktypes "github.com/urmzd/humagen-sdk/agent/types"
 
 	"github.com/urmzd/humagen-sdk/orchestration/event"
 	"github.com/urmzd/humagen-sdk/orchestration/turn"
@@ -20,13 +20,13 @@ import (
 
 // Parking a turn on a person.
 //
-// A turn can need a person in two ways, and both are saige's own vocabulary:
+// A turn can need a person in two ways, and both are humagen's own vocabulary:
 //
-//   - A tool call that needs approval. A tool carries saige markers
+//   - A tool call that needs approval. A tool carries humagen markers
 //     (types.MarkedTool), either because the host's catalog wrapped it or
 //     because the agent's spec lists it in Approvals; or it implements
 //     Approving and its Approval says this particular call needs one, which
-//     saige is told through a tool gate. saige stops at the call and asks;
+//     humagen is told through a tool gate. humagen stops at the call and asks;
 //     the answer is approve, deny, or approve with edited arguments.
 //   - The ask_person tool (AskPersonTool), which the agent calls to put a
 //     question to a person: a choice among options, or a free-text reply. Its
@@ -43,7 +43,7 @@ import (
 // next to the question would otherwise take effect before the person decided,
 // and again when the batch is continued. The turn ends with Result.Parked: the
 // question, the model's message (Parked.Pending), and the conversation up to
-// it (Parked.Transcript), exactly as saige holds them.
+// it (Parked.Transcript), exactly as humagen holds them.
 //
 // # One park for the whole batch
 //
@@ -65,7 +65,7 @@ import (
 // The continuation is a turn with Turn.Resume. Its input is the same
 // conversation the parked turn had, rebuilt from the same pinned history and
 // request, then the transcript. Its first model call is not sent: it is
-// answered with the recorded message, so saige executes that batch itself,
+// answered with the recorded message, so humagen executes that batch itself,
 // with the answer, through its own tool path (markers, hooks, schema checks),
 // and every later call sends exactly the bytes an uninterrupted turn would
 // have sent. That is what keeps the provider's prompt cache warm across a
@@ -130,7 +130,7 @@ type Parked struct {
 	// is always given the whole transcript.
 	Since int `json:"since,omitempty"`
 	// Transcript is the conversation the turn had when it parked, oldest
-	// first, as saige messages in their persisted wire form (see
+	// first, as humagen messages in their persisted wire form (see
 	// EncodeMessage). Without Whole it is only what the turn added after the
 	// request; with Whole it is the whole conversation after the system
 	// prompt, because the turn compacted and the history it started from is
@@ -164,37 +164,37 @@ func (p Parked) Waits() []Wait {
 	return []Wait{{Question: p.Question, CallID: p.CallID}}
 }
 
-// parkedReason is what the hooks that end a turn at its question tell saige.
+// parkedReason is what the hooks that end a turn at its question tell humagen.
 // It never reaches a caller: the turn reports Result.Parked instead.
 const parkedReason = "waiting on a person"
 
 // AskPersonTool returns the ask_person tool. native registers it for any
 // agent whose spec names it; a host can register it in a catalog of its own
 // too.
-func AskPersonTool() saigetypes.Tool { return askPerson{} }
+func AskPersonTool() sdktypes.Tool { return askPerson{} }
 
 type askPerson struct{}
 
-func (askPerson) Definition() saigetypes.ToolDef {
-	return saigetypes.ToolDef{
+func (askPerson) Definition() sdktypes.ToolDef {
+	return sdktypes.ToolDef{
 		Name: AskPersonToolName,
 		Description: "Ask a person a question and wait for the answer. Give options to ask them to choose one; " +
 			"leave them out to ask for a reply in their own words. Use it when the work needs a decision or " +
 			"information only a person has. The run waits, possibly for a long time, so ask once, clearly.",
-		Parameters: saigetypes.ParameterSchema{
-			Type:     saigetypes.SchemaObject,
+		Parameters: sdktypes.ParameterSchema{
+			Type:     sdktypes.SchemaObject,
 			Required: []string{"question"},
-			Properties: map[string]saigetypes.PropertyDef{
-				"question": {Type: saigetypes.SchemaString, Description: "One clear question."},
-				"options": {Type: "array", Items: &saigetypes.PropertyDef{Type: saigetypes.SchemaString},
+			Properties: map[string]sdktypes.PropertyDef{
+				"question": {Type: sdktypes.SchemaString, Description: "One clear question."},
+				"options": {Type: "array", Items: &sdktypes.PropertyDef{Type: sdktypes.SchemaString},
 					Description: "The answers to choose from, when the answer is one of a few. Leave out for a free-text reply."},
-				"default": {Type: saigetypes.SchemaString,
+				"default": {Type: sdktypes.SchemaString,
 					Description: "The answer to use if nobody answers in time. For a choice it must be one of the options. Leave out when there is no safe default."},
-				"asked_of": {Type: saigetypes.SchemaString,
+				"asked_of": {Type: sdktypes.SchemaString,
 					Description: "Who should answer, as a role or a person, if the request says. Leave out otherwise."},
 			},
 		},
-		Capability: saigetypes.ToolCapabilityRead,
+		Capability: sdktypes.ToolCapabilityRead,
 	}
 }
 
@@ -207,7 +207,7 @@ func (askPerson) Execute(ctx context.Context, args map[string]any) (string, erro
 		// A call that is not a question never parked: say what was wrong.
 		return "", err
 	}
-	info, _ := saigetypes.ToolCallInfoFromContext(ctx)
+	info, _ := sdktypes.ToolCallInfoFromContext(ctx)
 	answers, _ := ctx.Value(answersKey{}).(map[string]event.Answer)
 	a, ok := answers[info.ID]
 	if !ok {
@@ -266,11 +266,11 @@ const MaxApprovalWait = 7 * 24 * time.Hour
 // refuses the call. A tool that is also listed in a spec's Approvals is asked
 // about once, with the question Approval describes when it asks.
 type Approving interface {
-	Approval(call saigetypes.ToolCallPart) (ApprovalRequest, bool)
+	Approval(call sdktypes.ToolCallPart) (ApprovalRequest, bool)
 }
 
 // PersonScoped is a tool that may run with the credential of the person the
-// turn acts for, as a person-scoped MCP provider's tools do (pkg/mcptools).
+// turn acts for, as a person-scoped MCP provider's tools do (orchestration/mcptools).
 // ActsForPerson reports whether it does. An approval of a call to one says
 // so (event.QuestionTool.ActsForPerson), and the runtime takes edited
 // arguments for it only from that person.
@@ -280,8 +280,8 @@ type PersonScoped interface {
 
 // actsForPerson reports whether t, unwrapped from the marker a spec's
 // Approvals adds, runs with the credential of the person the turn acts for.
-func actsForPerson(t saigetypes.Tool) bool {
-	if marked, ok := t.(*saigetypes.MarkedTool); ok {
+func actsForPerson(t sdktypes.Tool) bool {
+	if marked, ok := t.(*sdktypes.MarkedTool); ok {
 		t = marked.Inner
 	}
 	p, ok := t.(PersonScoped)
@@ -290,35 +290,35 @@ func actsForPerson(t saigetypes.Tool) bool {
 
 // approvingOf returns the Approving behind a registered tool, unwrapping the
 // marker a spec's Approvals adds.
-func approvingOf(tools *saigetypes.ToolRegistry, name string) (Approving, saigetypes.Tool, bool) {
+func approvingOf(tools *sdktypes.ToolRegistry, name string) (Approving, sdktypes.Tool, bool) {
 	t, ok := tools.Get(name)
 	if !ok {
 		return nil, nil, false
 	}
 	inner := t
-	if marked, ok := t.(*saigetypes.MarkedTool); ok {
+	if marked, ok := t.(*sdktypes.MarkedTool); ok {
 		inner = marked.Inner
 	}
 	a, ok := inner.(Approving)
 	return a, t, ok
 }
 
-// approvalGate tells saige which calls an Approving tool wants approved, so
-// saige stops at them and asks exactly as it does at a marked tool: the ask
+// approvalGate tells humagen which calls an Approving tool wants approved, so
+// humagen stops at them and asks exactly as it does at a marked tool: the ask
 // reaches the turn as a MarkerDelta, which decide answers. Every other call
 // is allowed, leaving markers to the marker path.
-func approvalGate(tools *saigetypes.ToolRegistry) saigetypes.ToolGate {
-	return saigetypes.GateFunc(func(_ context.Context, def saigetypes.ToolDef, args map[string]any) saigetypes.GateDecision {
+func approvalGate(tools *sdktypes.ToolRegistry) sdktypes.ToolGate {
+	return sdktypes.GateFunc(func(_ context.Context, def sdktypes.ToolDef, args map[string]any) sdktypes.GateDecision {
 		a, _, ok := approvingOf(tools, def.Name)
 		if !ok {
-			return saigetypes.Allow()
+			return sdktypes.Allow()
 		}
-		req, ok := a.Approval(saigetypes.ToolCallPart{Name: def.Name, Arguments: args})
+		req, ok := a.Approval(sdktypes.ToolCallPart{Name: def.Name, Arguments: args})
 		if !ok {
-			return saigetypes.Allow()
+			return sdktypes.Allow()
 		}
-		d := saigetypes.RequireApproval(req.Prompt)
-		d.Marker = &saigetypes.Marker{Kind: MarkerApproval, Message: req.Prompt}
+		d := sdktypes.RequireApproval(req.Prompt)
+		d.Marker = &sdktypes.Marker{Kind: MarkerApproval, Message: req.Prompt}
 		return d
 	})
 }
@@ -345,13 +345,13 @@ func cleanApprovers(in []string) []string {
 // call to it, as at a question, with the question AwaitQuestion describes,
 // and the continuation runs the call with the answer it was given (AnswerFor).
 type Awaiting interface {
-	AwaitQuestion(call saigetypes.ToolCallPart) (event.Question, bool)
+	AwaitQuestion(call sdktypes.ToolCallPart) (event.Question, bool)
 }
 
 // AnswerFor returns the answer the tool call ctx belongs to was continued
 // with, for an Awaiting tool's Execute.
 func AnswerFor(ctx context.Context) (event.Answer, bool) {
-	info, ok := saigetypes.ToolCallInfoFromContext(ctx)
+	info, ok := sdktypes.ToolCallInfoFromContext(ctx)
 	if !ok {
 		return event.Answer{}, false
 	}
@@ -438,11 +438,11 @@ func clipText(s string) string {
 }
 
 // parker decides whether a turn parks, and ends it at the question when it
-// does. Its hooks run on saige's loop goroutine and on tool goroutines, and the
+// does. Its hooks run on humagen's loop goroutine and on tool goroutines, and the
 // delta loop reads it, so its state is guarded.
 type parker struct {
 	enabled bool
-	tools   *saigetypes.ToolRegistry
+	tools   *sdktypes.ToolRegistry
 	agent   string
 	scope   string
 	ttl     time.Duration
@@ -453,29 +453,29 @@ type parker struct {
 	mu      sync.Mutex
 	parking bool
 	waits   []Wait
-	pending *saigetypes.AssistantMessage
+	pending *sdktypes.AssistantMessage
 	batch   map[string]bool
 }
 
-func (p *parker) hooks() saige.Hooks {
-	return saige.Hooks{
+func (p *parker) hooks() sdkagent.Hooks {
+	return sdkagent.Hooks{
 		Name: "orchestration.park",
-		AfterModelCall: func(ctx context.Context, ev *saige.AfterModelCallEvent) error {
+		AfterModelCall: func(ctx context.Context, ev *sdkagent.AfterModelCallEvent) error {
 			if len(ev.Path) > 0 || ev.Message == nil || ev.Err != nil {
 				return nil
 			}
 			p.afterModel(ctx, *ev.Message)
 			return nil
 		},
-		BeforeTool: func(_ context.Context, ev *saige.BeforeToolEvent) error {
+		BeforeTool: func(_ context.Context, ev *sdkagent.BeforeToolEvent) error {
 			if len(ev.Path) == 0 && p.holds(ev.Call.ID) {
-				return saige.Abort(parkedReason)
+				return sdkagent.Abort(parkedReason)
 			}
 			return nil
 		},
-		BeforeModelCall: func(_ context.Context, ev *saige.BeforeModelCallEvent) error {
+		BeforeModelCall: func(_ context.Context, ev *sdkagent.BeforeModelCallEvent) error {
 			if len(ev.Path) == 0 && p.isParking() {
-				return saige.Abort(parkedReason)
+				return sdkagent.Abort(parkedReason)
 			}
 			return nil
 		},
@@ -485,13 +485,13 @@ func (p *parker) hooks() saige.Hooks {
 // afterModel looks at a message the model just sent, before any of its tool
 // calls run. Every call that needs a person or awaits a result and has no
 // answer is a wait, and any wait parks the whole batch, once, on all of them.
-func (p *parker) afterModel(ctx context.Context, msg saigetypes.AssistantMessage) {
+func (p *parker) afterModel(ctx context.Context, msg sdktypes.AssistantMessage) {
 	if !p.enabled {
 		return
 	}
-	var calls []saigetypes.ToolCallPart
+	var calls []sdktypes.ToolCallPart
 	for _, part := range msg.Parts {
-		if tc, ok := part.(saigetypes.ToolCallPart); ok {
+		if tc, ok := part.(sdktypes.ToolCallPart); ok {
 			calls = append(calls, tc)
 		}
 	}
@@ -519,7 +519,7 @@ func (p *parker) afterModel(ctx context.Context, msg saigetypes.AssistantMessage
 // holdWait is the wait a host's hold puts on a batch: the oldest hold its
 // answers do not settle, alone. A hold comes first: nothing in the batch
 // runs, and nothing it waits on starts, until the hold is settled.
-func (p *parker) holdWait(ctx context.Context, calls []saigetypes.ToolCallPart) []Wait {
+func (p *parker) holdWait(ctx context.Context, calls []sdktypes.ToolCallPart) []Wait {
 	if len(calls) == 0 || p.held == nil {
 		return nil
 	}
@@ -538,7 +538,7 @@ func (p *parker) holdWait(ctx context.Context, calls []saigetypes.ToolCallPart) 
 // delegation that needs approval starts only once it is approved, with the
 // arguments it was approved with, and one whose approval is denied starts
 // nothing.
-func (p *parker) callWaits(calls []saigetypes.ToolCallPart) []Wait {
+func (p *parker) callWaits(calls []sdktypes.ToolCallPart) []Wait {
 	var waits []Wait
 	for _, tc := range calls {
 		if a, answered := p.answers[tc.ID]; !answered {
@@ -568,9 +568,9 @@ func (p *parker) callWaits(calls []saigetypes.ToolCallPart) []Wait {
 // approval edited, when it edited them, and as the model asked otherwise. It
 // reports false for a call the answer refuses: an approval answered with
 // anything but approve (the denial an unanswered one expires into included),
-// or approved with edited arguments that cannot be read, which saige is
+// or approved with edited arguments that cannot be read, which humagen is
 // told is a refusal too (see decide).
-func (p *parker) approved(tc saigetypes.ToolCallPart, a event.Answer) (saigetypes.ToolCallPart, bool) {
+func (p *parker) approved(tc sdktypes.ToolCallPart, a event.Answer) (sdktypes.ToolCallPart, bool) {
 	if q, ok := p.need(tc); !ok || q.Kind != event.QuestionApproval {
 		return tc, true
 	}
@@ -585,7 +585,7 @@ func (p *parker) approved(tc saigetypes.ToolCallPart, a event.Answer) (saigetype
 }
 
 // need reports the question a call puts to a person, if it puts one.
-func (p *parker) need(tc saigetypes.ToolCallPart) (event.Question, bool) {
+func (p *parker) need(tc sdktypes.ToolCallPart) (event.Question, bool) {
 	now := p.now().UTC()
 	q := event.Question{Agent: p.agent, At: now, ExpiresAt: now.Add(p.ttl)}
 	if tc.Name == AskPersonToolName {
@@ -605,7 +605,7 @@ func (p *parker) need(tc saigetypes.ToolCallPart) (event.Question, bool) {
 				q.Default = &event.Answer{Text: a.def, Expired: true}
 			}
 		}
-		q.ID = saigetypes.InterruptID(p.scope, nil, q.Kind, tc.ID)
+		q.ID = sdktypes.InterruptID(p.scope, nil, q.Kind, tc.ID)
 		if q.Default != nil {
 			q.Default.QuestionID = q.ID
 		}
@@ -616,7 +616,7 @@ func (p *parker) need(tc saigetypes.ToolCallPart) (event.Question, bool) {
 		// them, as approvalGate asks it when the call runs; the question
 		// shows them as the model sent them.
 		decided := tc
-		if args, err := saigetypes.CoerceToolArgs(t.Definition().Parameters, tc.Arguments); err == nil {
+		if args, err := sdktypes.CoerceToolArgs(t.Definition().Parameters, tc.Arguments); err == nil {
 			decided.Arguments = args
 		}
 		if req, ok := a.Approval(decided); ok {
@@ -634,7 +634,7 @@ func (p *parker) need(tc saigetypes.ToolCallPart) (event.Question, bool) {
 	if !ok {
 		return event.Question{}, false
 	}
-	marked, ok := t.(*saigetypes.MarkedTool)
+	marked, ok := t.(*sdktypes.MarkedTool)
 	if !ok || len(marked.Markers) == 0 {
 		return event.Question{}, false
 	}
@@ -652,14 +652,14 @@ func (p *parker) need(tc saigetypes.ToolCallPart) (event.Question, bool) {
 
 // approval completes an approval question about tc: the default prompt, the
 // call, its id, and a denial as the default on expiry.
-func (p *parker) approval(q event.Question, tc saigetypes.ToolCallPart, t saigetypes.Tool) event.Question {
+func (p *parker) approval(q event.Question, tc sdktypes.ToolCallPart, t sdktypes.Tool) event.Question {
 	if q.Prompt == "" {
 		q.Prompt = fmt.Sprintf("Allow %s to call %s?", p.agent, tc.Name)
 	}
 	args, _ := json.Marshal(tc.Arguments)
 	schema, _ := json.Marshal(t.Definition().Parameters)
 	q.Tool = &event.QuestionTool{Name: tc.Name, CallID: tc.ID, Arguments: args, Schema: schema, ActsForPerson: actsForPerson(t)}
-	q.ID = saigetypes.InterruptID(p.scope, nil, q.Kind, tc.ID)
+	q.ID = sdktypes.InterruptID(p.scope, nil, q.Kind, tc.ID)
 	q.Default = &event.Answer{QuestionID: q.ID, Decision: event.DecisionDeny, Expired: true,
 		Note: "nobody answered before the question expired"}
 	return q
@@ -684,19 +684,19 @@ func (p *parker) hold(h Hold) event.Question {
 	if h.ExpiresIn > 0 {
 		q.ExpiresAt = now.Add(min(h.ExpiresIn, MaxApprovalWait))
 	}
-	q.ID = saigetypes.InterruptID(p.scope, nil, q.Kind, holdKey(h.ID))
+	q.ID = sdktypes.InterruptID(p.scope, nil, q.Kind, holdKey(h.ID))
 	q.Default = &event.Answer{QuestionID: q.ID, Decision: event.DecisionDeny, Expired: true,
 		Note: "nobody answered before the question expired"}
 	return q
 }
 
 // await reports the wait a call to an Awaiting tool parks on.
-func (p *parker) await(tc saigetypes.ToolCallPart) (event.Question, bool) {
+func (p *parker) await(tc sdktypes.ToolCallPart) (event.Question, bool) {
 	t, ok := p.tools.Get(tc.Name)
 	if !ok {
 		return event.Question{}, false
 	}
-	if marked, ok := t.(*saigetypes.MarkedTool); ok {
+	if marked, ok := t.(*sdktypes.MarkedTool); ok {
 		t = marked.Inner
 	}
 	aw, ok := t.(Awaiting)
@@ -710,7 +710,7 @@ func (p *parker) await(tc saigetypes.ToolCallPart) (event.Question, bool) {
 	q.Kind = event.QuestionDelegation
 	q.Agent, q.At = p.agent, p.now().UTC()
 	q.ExpiresAt, q.Default = time.Time{}, nil
-	q.ID = saigetypes.InterruptID(p.scope, nil, q.Kind, tc.ID)
+	q.ID = sdktypes.InterruptID(p.scope, nil, q.Kind, tc.ID)
 	return q, true
 }
 
@@ -733,64 +733,64 @@ func (p *parker) answer(callID string) (event.Answer, bool) {
 	return a, ok
 }
 
-// MarkerApproval is the kind of the saige marker a tool listed in a spec's
+// MarkerApproval is the kind of the humagen marker a tool listed in a spec's
 // Approvals carries.
 const MarkerApproval = "human_approval"
 
-// decide is what saige is told about a marked call: the answer the turn was
+// decide is what humagen is told about a marked call: the answer the turn was
 // continued with, or a refusal.
-func (p *parker) decide(callID string) saige.Resolution {
+func (p *parker) decide(callID string) sdkagent.Resolution {
 	if a, ok := p.answer(callID); ok {
 		if r, err := resolution(a); err == nil {
 			return r
 		}
-		return saige.Resolution{Message: "the approved arguments could not be read"}
+		return sdkagent.Resolution{Message: "the approved arguments could not be read"}
 	}
 	if p.holds(callID) {
-		return saige.Resolution{Message: parkedReason}
+		return sdkagent.Resolution{Message: parkedReason}
 	}
-	return saige.Resolution{Message: "no person can approve this call here; it was not run"}
+	return sdkagent.Resolution{Message: "no person can approve this call here; it was not run"}
 }
 
-// resolution is what saige is told about a marked call that has an answer.
-func resolution(a event.Answer) (saige.Resolution, error) {
+// resolution is what humagen is told about a marked call that has an answer.
+func resolution(a event.Answer) (sdkagent.Resolution, error) {
 	if a.Decision != event.DecisionApprove {
 		msg := strings.TrimSpace(a.Note)
 		if msg == "" {
 			msg = "the person declined"
 		}
-		return saige.Resolution{Message: msg, Approver: a.By}, nil
+		return sdkagent.Resolution{Message: msg, Approver: a.By}, nil
 	}
-	r := saige.Resolution{Approved: true, Message: a.Note, Approver: a.By}
+	r := sdkagent.Resolution{Approved: true, Message: a.Note, Approver: a.By}
 	if len(a.Arguments) > 0 {
-		// Numbers stay json.Number, as saige reads tool arguments from a
+		// Numbers stay json.Number, as humagen reads tool arguments from a
 		// record: an integer above 2^53 must not come back rounded.
 		var args map[string]any
 		dec := json.NewDecoder(bytes.NewReader(a.Arguments))
 		dec.UseNumber()
 		if err := dec.Decode(&args); err != nil {
-			return saige.Resolution{}, fmt.Errorf("edited arguments: %w", err)
+			return sdkagent.Resolution{}, fmt.Errorf("edited arguments: %w", err)
 		}
 		r.ModifiedArgs = args
 	}
 	return r, nil
 }
 
-// parked builds the turn's Parked from the conversation saige ended with.
+// parked builds the turn's Parked from the conversation humagen ended with.
 // base is how many messages of it, after the system prompt, the turn was
 // given rather than produced; whole keeps them.
-func (p *parker) parked(branch []saigetypes.Message, base int, whole bool) (*Parked, error) {
+func (p *parker) parked(branch []sdktypes.Message, base int, whole bool) (*Parked, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if !p.parking || p.pending == nil || len(p.waits) == 0 {
 		return nil, errors.New("the turn did not park")
 	}
 	// The branch is: the system prompt, what the turn was given, what it
-	// produced, the pending message, and the errors saige recorded for the
+	// produced, the pending message, and the errors humagen recorded for the
 	// batch it never ran. The transcript is the part between.
 	end := -1
 	for i := len(branch) - 1; i >= 0; i-- {
-		if am, ok := branch[i].(saigetypes.AssistantMessage); ok && sameCalls(am, *p.pending) {
+		if am, ok := branch[i].(sdktypes.AssistantMessage); ok && sameCalls(am, *p.pending) {
 			end = i
 			break
 		}
@@ -800,7 +800,7 @@ func (p *parker) parked(branch []saigetypes.Message, base int, whole bool) (*Par
 	}
 	start := 0
 	if len(branch) > 0 {
-		if _, ok := branch[0].(saigetypes.SystemMessage); ok {
+		if _, ok := branch[0].(sdktypes.SystemMessage); ok {
 			start = 1
 		}
 	}
@@ -837,11 +837,11 @@ func (p *parker) parked(branch []saigetypes.Message, base int, whole bool) (*Par
 
 // sameCalls reports whether two assistant messages ask for the same tool
 // calls, which is how the pending message is found again in the branch.
-func sameCalls(a, b saigetypes.AssistantMessage) bool {
-	ids := func(m saigetypes.AssistantMessage) []string {
+func sameCalls(a, b sdktypes.AssistantMessage) bool {
+	ids := func(m sdktypes.AssistantMessage) []string {
 		var out []string
 		for _, p := range m.Parts {
-			if tc, ok := p.(saigetypes.ToolCallPart); ok {
+			if tc, ok := p.(sdktypes.ToolCallPart); ok {
 				out = append(out, tc.ID)
 			}
 		}
@@ -859,24 +859,24 @@ func sameCalls(a, b saigetypes.AssistantMessage) bool {
 	return true
 }
 
-// wireMessage is a saige message in a form that survives JSON: its role and
-// its parts in saige's own part codec.
+// wireMessage is a humagen message in a form that survives JSON: its role and
+// its parts in humagen's own part codec.
 type wireMessage struct {
-	Role  saigetypes.Role   `json:"role"`
+	Role  sdktypes.Role     `json:"role"`
 	Parts []json.RawMessage `json:"parts"`
 	// Visibility is set for an internal message only.
-	Visibility saigetypes.Visibility `json:"visibility,omitempty"`
+	Visibility sdktypes.Visibility `json:"visibility,omitempty"`
 }
 
-// EncodeMessage writes a saige message for a parked turn's record. Media a
+// EncodeMessage writes a humagen message for a parked turn's record. Media a
 // part carries inline is kept: the continuation sends it again.
-func EncodeMessage(m saigetypes.Message) (json.RawMessage, error) {
+func EncodeMessage(m sdktypes.Message) (json.RawMessage, error) {
 	w := wireMessage{Role: m.Role()}
-	if saigetypes.IsInternal(m) {
-		w.Visibility = saigetypes.VisibilityInternal
+	if sdktypes.IsInternal(m) {
+		w.Visibility = sdktypes.VisibilityInternal
 	}
-	for _, part := range saigetypes.PartsOf(m) {
-		raw, err := saigetypes.MarshalPartInline(part)
+	for _, part := range sdktypes.PartsOf(m) {
+		raw, err := sdktypes.MarshalPartInline(part)
 		if err != nil {
 			return nil, fmt.Errorf("native: encode %s message: %w", m.Role(), err)
 		}
@@ -886,44 +886,44 @@ func EncodeMessage(m saigetypes.Message) (json.RawMessage, error) {
 }
 
 // DecodeMessage reads a message EncodeMessage wrote.
-func DecodeMessage(raw json.RawMessage) (saigetypes.Message, error) {
+func DecodeMessage(raw json.RawMessage) (sdktypes.Message, error) {
 	var w wireMessage
 	if err := json.Unmarshal(raw, &w); err != nil {
 		return nil, fmt.Errorf("native: decode message: %w", err)
 	}
 	m, err := decodeWire(w)
-	if err != nil || w.Visibility != saigetypes.VisibilityInternal {
+	if err != nil || w.Visibility != sdktypes.VisibilityInternal {
 		return m, err
 	}
-	return saigetypes.WithVisibility(m, saigetypes.VisibilityInternal), nil
+	return sdktypes.WithVisibility(m, sdktypes.VisibilityInternal), nil
 }
 
-func decodeWire(w wireMessage) (saigetypes.Message, error) {
+func decodeWire(w wireMessage) (sdktypes.Message, error) {
 	switch w.Role {
-	case saigetypes.RoleSystem:
-		var m saigetypes.SystemMessage
+	case sdktypes.RoleSystem:
+		var m sdktypes.SystemMessage
 		for _, raw := range w.Parts {
-			p, err := saigetypes.UnmarshalRolePart[saigetypes.SystemPart](raw)
+			p, err := sdktypes.UnmarshalRolePart[sdktypes.SystemPart](raw)
 			if err != nil {
 				return nil, fmt.Errorf("native: decode system message: %w", err)
 			}
 			m.Parts = append(m.Parts, p)
 		}
 		return m, nil
-	case saigetypes.RoleUser:
-		var m saigetypes.UserMessage
+	case sdktypes.RoleUser:
+		var m sdktypes.UserMessage
 		for _, raw := range w.Parts {
-			p, err := saigetypes.UnmarshalRolePart[saigetypes.UserPart](raw)
+			p, err := sdktypes.UnmarshalRolePart[sdktypes.UserPart](raw)
 			if err != nil {
 				return nil, fmt.Errorf("native: decode user message: %w", err)
 			}
 			m.Parts = append(m.Parts, p)
 		}
 		return m, nil
-	case saigetypes.RoleAssistant:
-		var m saigetypes.AssistantMessage
+	case sdktypes.RoleAssistant:
+		var m sdktypes.AssistantMessage
 		for _, raw := range w.Parts {
-			p, err := saigetypes.UnmarshalRolePart[saigetypes.AssistantPart](raw)
+			p, err := sdktypes.UnmarshalRolePart[sdktypes.AssistantPart](raw)
 			if err != nil {
 				return nil, fmt.Errorf("native: decode assistant message: %w", err)
 			}
@@ -937,22 +937,22 @@ func decodeWire(w wireMessage) (saigetypes.Message, error) {
 
 // replayFirst answers the first model call of a continuation with the message
 // the parked turn ended on, and sends every later call to the real provider.
-// It embeds saige's decorator base, so every optional provider interface
+// It embeds humagen's decorator base, so every optional provider interface
 // (capabilities, options, structured output) is the real provider's.
 type replayFirst struct {
 	wrapper.Base
-	msg  saigetypes.AssistantMessage
+	msg  sdktypes.AssistantMessage
 	mu   sync.Mutex
 	used bool
 }
 
-func newReplayFirst(inner saigetypes.Provider, msg saigetypes.AssistantMessage) *replayFirst {
+func newReplayFirst(inner sdktypes.Provider, msg sdktypes.AssistantMessage) *replayFirst {
 	r := &replayFirst{msg: msg}
 	r.Base = wrapper.NewBase(inner, nil)
 	return r
 }
 
-func (r *replayFirst) Stream(ctx context.Context, req saigetypes.Request) (<-chan saigetypes.Delta, error) {
+func (r *replayFirst) Stream(ctx context.Context, req sdktypes.Request) (<-chan sdktypes.Delta, error) {
 	r.mu.Lock()
 	first := !r.used
 	r.used = true
@@ -963,11 +963,11 @@ func (r *replayFirst) Stream(ctx context.Context, req saigetypes.Request) (<-cha
 		// dropped.
 		return r.Base.Stream(ctx, req)
 	}
-	deltas := saigetypes.MessageDeltas(r.msg)
+	deltas := sdktypes.MessageDeltas(r.msg)
 	// This is a durable replay, not a provider request. Its zero receipt releases
-	// saige's reservation without consuming the continuation's live allowance.
-	deltas = append(deltas, saigetypes.UsageDelta{CacheHit: true})
-	ch := make(chan saigetypes.Delta, len(deltas))
+	// humagen's reservation without consuming the continuation's live allowance.
+	deltas = append(deltas, sdktypes.UsageDelta{CacheHit: true})
+	ch := make(chan sdktypes.Delta, len(deltas))
 	for _, d := range deltas {
 		ch <- d
 	}
@@ -985,7 +985,7 @@ type replaying struct {
 	seenLast bool
 }
 
-func newReplaying(msg *saigetypes.AssistantMessage) *replaying {
+func newReplaying(msg *sdktypes.AssistantMessage) *replaying {
 	if msg == nil {
 		return &replaying{}
 	}
@@ -993,19 +993,19 @@ func newReplaying(msg *saigetypes.AssistantMessage) *replaying {
 }
 
 // drop reports whether d belongs to the recorded call.
-func (r *replaying) drop(d saigetypes.Delta) bool {
+func (r *replaying) drop(d sdktypes.Delta) bool {
 	if !r.active {
 		return false
 	}
 	switch v := d.(type) {
-	case saigetypes.PartStart, saigetypes.PartDelta:
+	case sdktypes.PartStart, sdktypes.PartDelta:
 		return true
-	case saigetypes.PartEnd:
+	case sdktypes.PartEnd:
 		if v.Index >= r.lastPart {
 			r.seenLast = true
 		}
 		return true
-	case saigetypes.UsageDelta:
+	case sdktypes.UsageDelta:
 		if r.seenLast {
 			r.active = false
 			return true
@@ -1021,13 +1021,13 @@ func (r *replaying) drop(d saigetypes.Delta) bool {
 
 // batchDelta reports the tool call a delta is about, for the deltas of a
 // batch the turn parked on, which never ran and are not published.
-func batchDelta(d saigetypes.Delta) (string, bool) {
+func batchDelta(d sdktypes.Delta) (string, bool) {
 	switch v := d.(type) {
-	case saigetypes.ToolExecStartDelta:
+	case sdktypes.ToolExecStartDelta:
 		return v.ToolCallID, true
-	case saigetypes.ToolExecEndDelta:
+	case sdktypes.ToolExecEndDelta:
 		return v.ToolCallID, true
-	case saigetypes.ToolExecDelta:
+	case sdktypes.ToolExecDelta:
 		return v.ToolCallID, true
 	}
 	return "", false

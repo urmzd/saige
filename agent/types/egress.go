@@ -75,12 +75,12 @@ var vendorFileHosts = []string{
 
 // CheckClientSource reports whether s may come from an untrusted client,
 // such as the body of a request to a server. Such a client may send inline
-// bytes, a saige-artifact reference to content it uploaded (the host
+// bytes, a humagen-artifact reference to content it uploaded (the host
 // resolves it only in the client's own session store, never elsewhere),
 // and an https URL to public content. It may not send a vendor file, a URI
 // with another scheme (http, gs, s3, file), a bare name such as "files/abc"
 // or "file_abc", a URL on a vendor's file store, or a reference that is not
-// a saige-artifact digest: each of those is resolved with the host's
+// a humagen-artifact digest: each of those is resolved with the host's
 // credentials, could reach another tenant's data, or (http) can be read or
 // rewritten in transit. The error matches ErrUntrustedLocator.
 func CheckClientSource(s Source) error {
@@ -109,10 +109,10 @@ func CheckClientSource(s Source) error {
 	return nil
 }
 
-// isArtifactRef reports whether ref is a saige-artifact reference to a
+// isArtifactRef reports whether ref is a humagen-artifact reference to a
 // content digest: the scheme and 64 lowercase hex characters.
 func isArtifactRef(ref string) bool {
-	d, ok := strings.CutPrefix(ref, ArtifactScheme)
+	d, ok := cutArtifactScheme(ref)
 	if !ok || len(d) != 64 {
 		return false
 	}
