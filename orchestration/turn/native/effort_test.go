@@ -37,7 +37,7 @@ func TestEffortReachesThePrimaryOnly(t *testing.T) {
 func TestAFallbackRunsAtItsOwnEffort(t *testing.T) {
 	t.Parallel()
 
-	m := newModels(map[string]saigetypes.Provider{
+	m := newModels(map[string]sdktypes.Provider{
 		"primary": &agenttest.ScriptedProvider{},
 		"backup":  &agenttest.ScriptedProvider{},
 	})
