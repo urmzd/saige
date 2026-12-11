@@ -255,7 +255,10 @@ func NewExtract(name, version string, byType map[string]types.Extractor) Extract
 // DefaultExtract extracts PDF text with humagen's document extractor, the same
 // one humagen's RAG ingestion uses, one section per page.
 func DefaultExtract() Extract {
-	return NewExtract("humagen-extract", "2", map[string]types.Extractor{
+	// The name is part of every stored extraction's key, so it keeps the name
+	// it had before the Humagen rename: a new name would extract every
+	// stored document again and change the prompts of existing sessions.
+	return NewExtract("saige-extract", "2", map[string]types.Extractor{
 		attachment.TypePDF: extractor.NewAuto().PartExtractor(),
 	})
 }

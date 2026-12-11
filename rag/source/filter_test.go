@@ -301,3 +301,15 @@ func TestFilesystemSkippedCoversURIs(t *testing.T) {
 	}
 	var _ types.FilteringSource = &source.Filesystem{}
 }
+
+// A repository that kept files out with .saigeignore, the ignore file's name
+// before the Humagen rename, still keeps them out.
+func TestFilesystemReadsTheOldIgnoreFile(t *testing.T) {
+	dir := t.TempDir()
+	writeTree(t, dir, "readme.txt", "private/salaries.txt")
+	writeFile(t, dir, ".saigeignore", "private/\n")
+	got, skipped := fetchRel(t, &source.Filesystem{Dir: dir, Recursive: true})
+	if len(got) != 1 || got[0] != "readme.txt" {
+		t.Fatalf("fetched %v, skipped %v: .saigeignore was not read", got, skipped)
+	}
+}

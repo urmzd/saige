@@ -29,7 +29,7 @@ The layering is CLI, then server, then SDK. The CLI is [urmzd/humagen-cli](https
 | `Saige-Wire-Version` header | `Humagen-Wire-Version` | A server that speaks the wire format should accept both. |
 | `application/vnd.saige.events+json` | `application/vnd.humagen.events+json` | A server that speaks the wire format should accept both. |
 | Every `SAIGE_*` environment variable, such as `SAIGE_TEST_POSTGRES_DSN` and `SAIGE_LIVE` | `HUMAGEN_*` | No. Rename the variable, including CI secrets and variables. |
-| `.saigeignore` in RAG file sources | `.humagenignore` | No. |
+| `.saigeignore` in RAG file sources | `.humagenignore` | Yes: `.saigeignore` is still read, before `.humagenignore`. |
 | `saige.eval.json` default manifest name | `humagen.eval.json` | No. |
 | `.saige/` and `~/.config/saige/` configuration directories | `.humagen/` and `~/.config/humagen/` | No. |
 | AG-UI custom events `saige.delta`, `saige.media`, `saige.refusal` | `humagen.delta`, `humagen.media`, `humagen.refusal` | No. |

@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/urmzd/humagen-sdk/agent/types"
+	"github.com/urmzd/humagen-sdk/agent/workspace"
 )
 
 // Inputs made of parts.
@@ -265,8 +266,16 @@ func resolverFor(src types.Source, resolvers map[string]types.Resolver) (string,
 		if !found {
 			continue
 		}
-		if r, ok := resolvers[strings.ToLower(scheme)]; ok {
+		scheme = strings.ToLower(scheme)
+		if r, ok := resolvers[scheme]; ok {
 			return loc, r
+		}
+		// A ref written before the Humagen rename names the old scheme; the
+		// workspace resolver reads both.
+		if scheme == workspace.LegacyURIScheme {
+			if r, ok := resolvers[workspace.URIScheme]; ok {
+				return loc, r
+			}
 		}
 	}
 	return "", nil

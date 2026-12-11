@@ -503,7 +503,7 @@ Vendors add and retire models on their own schedule, and no list endpoint report
 ```
 humagen catalog reconcile                                  # anthropic, openai, google
 humagen catalog reconcile --providers openai,ollama        # ollama is checked only when named
-humagen catalog reconcile --ignore-file .github/catalog-ignore.txt --write agent/provider/catalog/data/default.json
+humagen catalog reconcile --ignore-file catalog-ignore.txt --write agent/provider/catalog/data/default.json
 humagen --format json catalog reconcile                    # machine-readable report
 ```
 
@@ -529,16 +529,9 @@ Exit status: `0` no drift, `1` drift, `2` error (a listing failed, no provider w
 
 One stub covers the dated IDs that start with its prefix. Models already in the file are skipped, the stubs are inserted before the closing brace of the `models` object and the closing bracket of the `offerings` array, and no existing byte of the file changes. Reconcile never edits an existing model's or offering's prices or capabilities. Once a stub is in the catalog, the exact model ID resolves with `Known` true, so a stub must be completed before it is merged; until its note is removed, every later run reports it as pending review.
 
-### The scheduled workflow
+### Checking the catalog on a schedule
 
-`.github/workflows/catalog-check.yml` runs on the first of each month and on demand (`workflow_dispatch`):
-
-1. It checks each provider whose secret is set (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY`) and posts a notice for each one it skips.
-2. It runs reconcile with `.github/catalog-ignore.txt` and `--write agent/provider/catalog/data/default.json`, and adds the report to the job summary.
-3. On drift with new stubs, it commits them to the `catalog/reconcile` branch and opens a pull request whose body is a review checklist followed by the report. When that pull request is already open, it only refreshes the body, so a reviewer's edits on the branch are never overwritten.
-4. On drift with no stubs to propose (only disappeared models or limit drift), the job fails with the report in its summary, so the finding is not lost.
-
-The pull request is opened with the release app's token when `SR_RELEASER_PRIVATE_KEY` is set, so CI runs on it; otherwise with `GITHUB_TOKEN`, and CI must be started by hand (close and reopen the pull request, or push to the branch).
+The SDK no longer runs reconcile on a schedule: the command lives in the [Humagen CLI](https://github.com/urmzd/humagen-cli) (`humagen catalog reconcile`). Run it by hand with the flags above, and list the models the catalog deliberately leaves out in an ignore file passed with `--ignore-file`.
 
 ### Reviewing a catalog pull request
 
@@ -548,6 +541,6 @@ For each stub:
 2. Price the offering from the vendor's price list with `as_of` and `source`, add its `tiers` and `modality_pricing`, or leave it unpriced; a budget refuses an unpriced model, which is the safe failure.
 3. Remove the `needs review` notes. Keep a note for anything a caller should know.
 
-For each disappeared model, set `superseded_by` to the current family, or add the prefix to `.github/catalog-ignore.txt` when the key simply cannot see it. For limit drift, confirm the new limit on the vendor's page before changing the model. Refresh stale prices the same way, updating `as_of`.
+For each disappeared model, set `superseded_by` to the current family, or add the prefix to the ignore file when the key simply cannot see it. For limit drift, confirm the new limit on the vendor's page before changing the model. Refresh stale prices the same way, updating `as_of`.
 
 Then bump `revision`, regenerate the lookup golden file (`go test ./agent/provider/catalog -run TestDefaultLookupGolden -update`) and review its diff, run `humagen catalog validate --dry-build`, and merge. CI fails while any model or offering in the embedded catalog still carries `needs review`.

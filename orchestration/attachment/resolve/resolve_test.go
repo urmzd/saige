@@ -479,7 +479,7 @@ func TestAPDFIsReadAsExtractedTextByAModelThatCannotTakeItNatively(t *testing.T)
 	if !strings.Contains(got, "Total due: 4200 EUR") {
 		t.Fatalf("extracted text missing: %q", got)
 	}
-	if !strings.Contains(got, `name="invoice.pdf"`) || !strings.Contains(got, `extracted-by="humagen-extract@2"`) {
+	if !strings.Contains(got, `name="invoice.pdf"`) || !strings.Contains(got, `extracted-by="saige-extract@2"`) {
 		t.Errorf("header does not name the file and how it was read: %q", got)
 	}
 	if len(media(res.Parts)) != 0 {

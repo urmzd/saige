@@ -51,7 +51,9 @@ var DefaultDenyPatterns = []string{
 // IgnoreFiles are the ignore files a Filesystem reads in every directory it
 // walks, in this order, unless NoIgnoreFiles is set. A later file's rules
 // take precedence, so .humagenignore can re-include what .gitignore drops.
-var IgnoreFiles = []string{".gitignore", ".humagenignore"}
+// .saigeignore, the file's name before the Humagen rename, is still read:
+// it can only keep more files out.
+var IgnoreFiles = []string{".gitignore", ".saigeignore", ".humagenignore"}
 
 // Filesystem fetches documents from a local directory.
 //
